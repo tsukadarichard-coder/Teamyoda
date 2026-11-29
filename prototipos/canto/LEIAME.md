@@ -40,6 +40,23 @@ Para testar os casos difíceis: cante muito baixo (o app diz que não ouviu), ca
 - **Evolução**: a mesma frase ao longo das tentativas, com play em cada uma e “o que melhorou”; região onde a voz ficou estável; apagar uma gravação ou todas.
 - **Desafio semanal**: gravação de início, dias de treino, gravação de fim, comparação. Compartilhar envia o arquivo WAV pelo menu do celular (WhatsApp, etc.), só quando a pessoa pede.
 
+## Treinar com músicas do YouTube
+
+Em **Músicas › Do YouTube**: cole o link, escolha o trecho (4 a 30 s) e o app:
+
+1. **Aprende a melodia pelo microfone.** Sem fone, o vídeo toca pelo alto-falante e o app extrai a melodia principal (a voz do cantor) da mistura: soma de harmônicos no espectro, preferência pela linha mais aguda e contínua, notas por trechos estáveis. O app não tem acesso ao som do vídeo (o player é do YouTube) e **guarda só as notas**, nunca o som.
+2. **Pede confirmação de ouvido**: “O que eu entendi” (voz sintetizada cantando as notas) ao lado de “O original”. Só treina numa melodia que a pessoa confirmou.
+3. **Treina igual às músicas próprias**: com fone, a pessoa canta junto com o vídeo (que começa 2 s antes do trecho), com o ponto da voz sobre as faixas da melodia aprendida; resultado, um foco, escada “ô” → **ouvir e repetir** (ouve a frase no vídeo e canta sozinho) → **junto com o vídeo**, comparação e Evolução. Sem fone, tudo vira “ouvir e repetir”, porque o microfone ouviria o vídeo no lugar da voz.
+
+Limites honestos:
+- Funciona bem quando a voz do cantor se destaca. Com instrumentos mais altos que a voz, a extração pode pegar outra linha; karaokê sem voz não tem melodia para aprender (às vezes o app pega um instrumento, por isso a confirmação de ouvido).
+- Não dá para mudar o tom de um vídeo. O app explica as saídas: cantar uma oitava abaixo/acima (ele entende) ou treinar com outra versão do YouTube.
+- Só tocam vídeos que o dono deixa incorporar; os outros mostram o aviso do YouTube.
+- Busca dentro do app exigiria a chave da API de dados do YouTube: por enquanto a pessoa procura no YouTube e cola o link.
+- A sincronia usa o relógio do player (`getCurrentTime`); a análise procura o melhor encaixe de cada frase (até ~0,45 s) e não comenta o tempo da entrada nos trechos do YouTube.
+- iPhone: com o microfone aberto, o iOS pode mandar o som do vídeo para o alto-falante de ligação; ainda não testado.
+- Nesta máquina de desenvolvimento o YouTube é bloqueado: o fluxo foi testado com um player falso que imita a API oficial e com uma música sintética (voz + acordes + baixo). Com a voz no mesmo volume dos acordes, a extração acertou 11 de 11 notas; com os acordes no dobro do volume da voz, 7 de 11. Falta testar com vídeos reais.
+
 ## O que é demonstração (e está marcado como tal)
 
 - **Voz-guia e base** são sintetizadas no navegador. As três músicas (“Deixa o sol entrar”, “Volta pra casa devagar”, “Quintal em festa”) são composições originais feitas para o teste.
@@ -78,7 +95,8 @@ Trocar as regras por um modelo de IA no futuro: o modelo recebe as mesmas observ
 
 ## O que ficou para depois
 
-- Músicas conhecidas: exigem bases e melodias licenciadas (e mapa de melodia sincronizado com cada versão).
+- Músicas conhecidas com base própria e mudança de tom: exigem bases licenciadas. (Treinar em cima do vídeo do YouTube já funciona, sem mudar o tom.)
+- Busca de músicas dentro do app (API de dados do YouTube, com chave).
 - Conta, sincronização entre aparelhos e grupo de amigos de verdade (com convite e privacidade).
 - Assinatura (hipótese: o grátis ensina e permite o desafio; trilhas personalizadas e aprofundamento seriam pagos). Nada de cobrança no protótipo.
 - Escolha pedagógica por modelo de IA usando as mesmas observações.

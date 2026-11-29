@@ -24,6 +24,10 @@ Um churrasco. Os amigos querem escolher karaokês do YouTube, acompanhar a letra
   - **Busca livre**: qualquer karaokê, só para cantar, sem nota.
 - Treino com mudança de tom continua usando bases próprias ou licenciadas (não dá para mudar o tom de um vídeo do YouTube de forma confiável e autorizada).
 
+## O que o treino individual já adianta
+
+O treino já aprende a melodia de um trecho do YouTube pelo microfone (`extrairMelodia`), com confirmação de ouvido. Isso pode virar o “mapa de melodia” da festa: o mapa é capturado antes, com calma, e fica guardado para aquele vídeo. Ainda assim, durante a festa o problema continua sendo ouvir a voz limpa por cima da caixa de som.
+
 ## Por que ficou para depois (limitações que precisam de prova)
 
 - **Caixa Bluetooth comum recebe o áudio do celular, mas não garante devolver ao app a voz cantada no microfone da caixa.** Na JBL PartyBox Encore original, o P2 (AUX IN) é uma **entrada**: não existe saída para mandar a voz de volta ao celular.
