@@ -159,6 +159,7 @@ const num=(x,c=1)=>x.toLocaleString('pt-BR',{minimumFractionDigits:c,maximumFrac
 const NOMES=['Dó','Dó#','Ré','Ré#','Mi','Fá','Fá#','Sol','Sol#','Lá','Lá#','Si'];
 const nomeNota=m=>{const r=Math.round(m);return NOMES[((r%12)+12)%12]+(Math.floor(r/12)-1);};
 const dataCurta=t=>new Date(t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+const VERSAO='29/11 · v4';
 const ehIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const dentroDeMoldura=(()=>{try{return window.top!==window.self;}catch(e){return true;}})();
 const SAIR={sair:true};
@@ -1011,9 +1012,9 @@ function abaHoje(){const pl=S.p.plano;return`<header class="topo"><div class="ma
  <h2>O que você quer treinar?</h2><div class="lista">${CATEGORIAS.map(c=>`<button class="item" data-fluxo="categoria" data-c="${c.id}"><b>“${esc(c.frase)}”</b><span class="mut">${esc(c.sub)}</span></button>`).join('')}</div>
  <h2>Sem microfone agora?</h2><p class="mut">Veja como a análise funciona com uma voz sintetizada de demonstração.</p><button class="btn2" data-fluxo="demo">Ver a demonstração da análise</button>
  <details class="card"><summary>Ideia para depois: videokê da festa</summary><p>Para o churrasco: escolher karaokês do YouTube, letra na TV pelo espelhamento, a caixa de som que vocês já têm, fila, nota automática e ranking individual ou por equipes (com o mesmo número de apresentações por equipe). Até quatro celulares entrariam na sala por QR Code.</p><p class="peq mut">Ficou para uma fase futura: para dar nota é preciso um mapa da melodia sincronizado com cada versão, e uma caixa Bluetooth comum não devolve ao celular a voz do microfone dela. Detalhes no documento do projeto.</p></details>
- <p class="rodape">Protótipo. As músicas são composições originais feitas para o teste; a voz-guia e a base são sintetizadas. Gravações e progresso ficam só neste aparelho. Sem cobrança.</p>`;}
+ <p class="rodape">Protótipo. As músicas são composições originais feitas para o teste; a voz-guia e a base são sintetizadas. Gravações e progresso ficam só neste aparelho. Sem cobrança.</p><p class="rodape" style="margin-top:6px">Versão ${VERSAO}</p>`;}
 function abaMusicas(){const r=regiaoEstavel();return`<h1>Músicas</h1><h2 style="margin-top:6px">Do que você gosta de cantar?</h2><div class="chips">${ESTILOS.map(([v,l])=>`<button class="chip ${S.p.estilos.includes(v)?'on':''}" data-act="estilo" data-v="${v}">${l}</button>`).join('')}</div>
- <h2>Do YouTube</h2>${htmlYT()}
+ <h2>Do YouTube</h2><p class="peq mut" style="margin:-4px 0 0">Versão ${VERSAO}</p>${htmlYT()}
  <h2>Minhas músicas pra cantar</h2><div id="sugestoes">${htmlSugestoes()}</div>
  ${r?`<div class="card"><b>Onde a sua voz ficou firme</b>${barraRegiao(r)}<p class="peq mut" style="margin:6px 0 0">Estimativa com ${r.n} notas que você cantou com estabilidade. Não é classificação de voz: muda com treino, aquecimento e o dia.</p></div>`:''}
  <h2>Catálogo de treino</h2>${MUSICAS.map(mu=>{const t=S.p.tons[mu.id]||0;return`<div class="card"><h3>${esc(mu.titulo)}</h3><p class="peq mut">${esc(mu.clima)} · composição original</p><p class="peq">“${esc(textoFrase(mu,0))}…”</p>
