@@ -3,6 +3,10 @@
 <title>Canta Comigo</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#FF7A0F">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Canta Comigo">
 <meta name="robots" content="noindex,nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
@@ -161,7 +165,7 @@ const num=(x,c=1)=>x.toLocaleString('pt-BR',{minimumFractionDigits:c,maximumFrac
 const NOMES=['Dó','Dó#','Ré','Ré#','Mi','Fá','Fá#','Sol','Sol#','Lá','Lá#','Si'];
 const nomeNota=m=>{const r=Math.round(m);return NOMES[((r%12)+12)%12]+(Math.floor(r/12)-1);};
 const dataCurta=t=>new Date(t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
-const VERSAO='29/11 · v8';
+const VERSAO='29/11 · v9';
 const ehIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const dentroDeMoldura=(()=>{try{return window.top!==window.self;}catch(e){return true;}})();
 const SAIR={sair:true};
@@ -211,7 +215,8 @@ const CATEGORIAS=[
  {id:'folego',frase:'Meu ar acaba antes do fim.',sub:'Respiro marcado na letra e ar saindo devagar.'},
  {id:'diccao',frase:'As palavras saem emboladas.',sub:'Falar devagar, falar no ritmo e cantar.'},
  {id:'timbre',frase:'Quero experimentar outro som na minha voz.',sub:'A mesma frase de dois jeitos, para você escolher.'},
- {id:'soltar',frase:'Quero soltar a voz.',sub:'Vocalizes curtos com vogais, lábios e espaço na boca.'}
+ {id:'soltar',frase:'Quero soltar a voz.',sub:'Vocalizes curtos com vogais, lábios e espaço na boca.'},
+ {id:'ouvido',frase:'Quero treinar o ouvido.',sub:'Jogos sem cantar: achar a nota errada, qual é mais aguda.'}
 ];
 const baseVoc=()=>{const r=regiaoEstavel();if(r)return Math.round((r.lo+r.hi)/2)-3;return S.p.guiaOit===-1?48:57;};
 const F=(ctx,a,b)=>({musica:ctx.mu,ini:ctx.mu.frases[a][0],fim:ctx.mu.frases[b??a][1],tom:ctx.tom});
@@ -328,7 +333,7 @@ function vogais(b){const out=[];let t=0;[0,2,4].forEach(x=>{['mã','mê','mi','m
 
 /* ============ estado e armazenamento local ============ */
 const CHAVE='canta-comigo:v1';
-const PADRAO={v:1,estilos:[],guiaOit:null,calib:null,calibPulou:false,tons:{},preferidas:{},conforto:{},dominio:{},plano:null,takes:[],sessoes:[],desafio:null,exFeitos:{},reacoes:{},ultimaMusica:'sol',yt:[],jornada:null};
+const PADRAO={v:1,estilos:[],guiaOit:null,calib:null,calibPulou:false,tons:{},preferidas:{},conforto:{},dominio:{},plano:null,takes:[],sessoes:[],desafio:null,exFeitos:{},reacoes:{},ultimaMusica:'sol',yt:[],jornada:null,meta:null,guiasPessoais:{},lembrete:null};
 const S={p:carregar(),fone:null,guia:'alta',sons:{}};
 function carregar(){try{const t=localStorage.getItem(CHAVE);if(t)return Object.assign(JSON.parse(JSON.stringify(PADRAO)),JSON.parse(t));}catch(e){}return JSON.parse(JSON.stringify(PADRAO));}
 function salvar(){try{localStorage.setItem(CHAVE,JSON.stringify(S.p));}catch(e){}}
@@ -529,6 +534,13 @@ const ACOES={
  ytAjusta:a=>{const q=a.dataset.q;const base=S.ytSel[q]??FONTE.tempo();S.ytSel[q]=clamp(+(base+(+a.dataset.d)).toFixed(1),0,FONTE.duracao()||9999);const el=document.getElementById('yt-'+q);if(el)el.textContent=fmtT(S.ytSel[q]);FONTE.irPara(S.ytSel[q]);},
  ytApagar:a=>{const id=a.dataset.id;S.p.yt=(S.p.yt||[]).filter(y=>y.id!==id);Audios.apagar('src-'+id);salvar();abrirAba('musicas',true);},
  copiarLink:async()=>{const m=document.getElementById('msgCopia');try{await navigator.clipboard.writeText(S.linkOutro);if(m)m.textContent='Copiado. Mande para o outro aparelho (WhatsApp, e-mail…).';}catch(e){if(m)m.textContent='Não deu para copiar: segure o dedo no link e copie.';}},
+ filme:async()=>{const box=document.getElementById('filmeBox');if(!box)return;box.innerHTML='<p class="peq">Montando…</p>';const f=await montarFilme();if(!f){box.innerHTML='<p class="peq mut">Ainda é cedo: preciso de pelo menos duas gravações para comparar (o teste de partida e um exercício depois, ou dois refrões da mesma música).</p>';return;}S.filme=f;
+  box.innerHTML=`<div class="frases" style="margin-top:10px">${f.marcas.map(m=>`<div class="fr"><span>${esc(m.rot)}</span><span>${num(m.t,0)} s</span></div>`).join('')}</div><div class="par">${som('▶ Ouvir de novo',()=>Motor.buffer(S.filme.aud,0,S.filme.dur,1))}<button class="btn2" data-act="filmeShare">Compartilhar</button></div><p class="peq mut" id="msgFilme"></p>`;Motor.pararTudo();Motor.buffer(f.aud,0,f.dur,1);},
+ filmeShare:()=>{if(S.filme)compartilharBlob(wav(S.filme.aud),'meu-antes-e-depois.wav',document.getElementById('msgFilme'));},
+ instalar:()=>{if(promptInstalar){promptInstalar.prompt();promptInstalar=null;}},
+ lembreteOn:()=>lembreteLigar(),lembreteOff:()=>lembreteDesligar(),
+ somAcerto:()=>{S.p.somAcerto=S.p.somAcerto===false;salvar();abrirAba('evolucao',true);},
+ arqTom:a=>{const y=(S.p.yt||[]).find(x=>x.id===a.dataset.id);if(!y)return;y.tom=clamp((y.tom||0)+(+a.dataset.d),-4,4);salvar();abrirAba('musicas',true);},
  reagir:a=>{const k=a.dataset.k;S.p.reacoes[k]=!S.p.reacoes[k];salvar();a.classList.toggle('on',!!S.p.reacoes[k]);},
  compartilhar:async a=>{const id=a.dataset.id,msg=document.getElementById('msgShare');const aud=await Audios.pegar(id);if(!aud){if(msg)msg.textContent='Esta gravação não está mais no aparelho.';return;}const blob=wav(aud);const file=new File([blob],'canta-comigo.wav',{type:'audio/wav'});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Minha tentativa',text:'Ouve como ficou meu refrão.'});if(msg)msg.textContent='';return;}}catch(e){if(e&&e.name==='AbortError')return;}
@@ -536,13 +548,13 @@ const ACOES={
   try{const url=URL.createObjectURL(blob);const l=document.createElement('a');l.href=url;l.download='canta-comigo.wav';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);if(msg)msg.textContent='Arquivo baixado: envie para quem você quiser.';}catch(e){if(msg)msg.textContent='Não deu para compartilhar daqui. Abra a versão do navegador.';}}
 };
 document.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(a){e.preventDefault();ACOES[a.dataset.act]&&ACOES[a.dataset.act](a);return;}
- const g=e.target.closest('[data-go]');if(g){e.preventDefault();if(resolver){const r=resolver;resolver=null;Motor.pararTudo();r(g.dataset.go);}return;}
+ const g=e.target.closest('[data-go]');if(g){e.preventDefault();if(g.dataset.falar){try{const u=new SpeechSynthesisUtterance(' ');u.lang='pt-BR';speechSynthesis.speak(u);}catch(x){}}if(resolver){const r=resolver;resolver=null;Motor.pararTudo();r(g.dataset.go);}return;}
  const t=e.target.closest('[data-aba]');if(t){abrirAba(t.dataset.aba);return;}
  const f=e.target.closest('[data-fluxo]');if(f){e.preventDefault();iniciarFluxo(f.dataset.fluxo,{...f.dataset});}});
 document.addEventListener('change',e=>{const el=e.target;if(el&&el.id&&el.id.startsWith('arqMusica')&&el.files&&el.files[0]){S.arquivo=el.files[0];el.value='';if(resolver){const r=resolver;resolver=null;r('arquivo');}else iniciarFluxo('arquivo',{});}});
 document.addEventListener('submit',e=>{if(e.target&&e.target.id==='ytForm'){e.preventDefault();iniciarFluxo('youtube',{link:document.getElementById('ytLink').value});}});
 let emFluxo=false;
-async function iniciarFluxo(nome,ds){if(emFluxo)return;emFluxo=true;try{Motor.init();await({cantar:fluxoCantar,continuar:fluxoContinuar,categoria:fluxoCategoria,exercicio:d=>rodarExercicio(EXERCICIOS.find(x=>x.id===d.id),{fi:d.fi?+d.fi:0}),desafio:fluxoDesafio,demo:fluxoDemo,calibrar:async()=>{await prepararMic();await calibrar(true);},musica:d=>fluxoCantar({m:d.m,direto:true}),youtube:fluxoYoutube,jteste:fluxoTeste,jsessao:fluxoSessao,arquivo:fluxoArquivo,yttreinar:d=>ytCantar(musica(d.id))}[nome])(ds);}
+async function iniciarFluxo(nome,ds){if(emFluxo)return;emFluxo=true;try{Motor.init();await({cantar:fluxoCantar,continuar:fluxoContinuar,categoria:fluxoCategoria,exercicio:d=>rodarExercicio(EXERCICIOS.find(x=>x.id===d.id),{fi:d.fi?+d.fi:0}),desafio:fluxoDesafio,demo:fluxoDemo,calibrar:async()=>{await prepararMic();await calibrar(true);},musica:d=>fluxoCantar({m:d.m,direto:true}),youtube:fluxoYoutube,meta:fluxoMeta,metafinal:fluxoMetaFinal,semtela:fluxoSoAudio,jteste:fluxoTeste,jsessao:fluxoSessao,arquivo:fluxoArquivo,yttreinar:d=>ytCantar(musica(d.id))}[nome])(ds);}
  catch(e){if(e!==SAIR){console.error(e);await mostrarErro(e).catch(()=>{});}}finally{emFluxo=false;resolver=null;Motor.pararTudo();if(Mic.gravando)Mic.parar();abrirAba(S.abaVolta||'hoje');}}
 const cab=(t,sub='')=>`<header class="fcab"><button class="x" data-go="sair" aria-label="Sair">✕</button><div><b>${esc(t)}</b>${sub?`<small>${esc(sub)}</small>`:''}</div></header>`;
 const passosBar=(k,tot,feitos)=>`<div class="passos">${Array.from({length:tot},(_,i)=>`<i class="${feitos&&feitos[i]?'ok':i<=k?'on':''}"></i>`).join('')}</div>`;
@@ -566,13 +578,15 @@ async function palco(cfg){if(window.__palcoTeste)return window.__palcoTeste(cfg,
  if(arq){const A=cfg.musica.arq,mo=Motor.montar(cfg);const fimN=mo.ev.length?Math.max(...mo.ev.map(e=>e.t+e.d)):0;const vStart=cfg.musica.yt.ini+mo.b0;let aPos=vStart-2-A.aud0,lead=2;if(aPos<0){lead+=aPos;aPos=0;}const T=c.currentTime+.35;Motor.buffer(A.aud,aPos,aPos+lead+fimN+.8,1,T);toc={...mo,contT:[],t0:T+lead,fimNotas:fimN,dur:fimN+.6,fim:T+lead+fimN+.6,parar:()=>Motor.pararTudo()};}
  else if(yt){const mo=Motor.montar(cfg);const fimN=mo.ev.length?Math.max(...mo.ev.map(e=>e.t+e.d)):0;ytIni=cfg.musica.yt.ini+mo.b0;toc={...mo,contT:[],t0:NaN,fimNotas:fimN,dur:fimN+.6,fim:Infinity,parar:()=>YT_.pausar()};YT_.player.seekTo(Math.max(0,ytIni-2),true);YT_.player.playVideo();}
  else toc=Motor.tocar({...cfg,atraso:.35});
+ if(!yt&&!arq&&cfg.guiaPessoal){const gm=S.p.takes.find(t=>t.id===cfg.guiaPessoal);const ga=gm&&await Audios.pegar(gm.id);const w=ga&&janelaMeta(gm,cfg.ini,cfg.fim);if(w)Motor.buffer(ga,w.ini,w.fim,ganhoNormal(ga,w.ini,w.fim)*.7,toc.t0+w.evs[0].t-.25);}
+ let son=null;if(cfg.somAfinacao){try{const o=c.createOscillator(),gg=c.createGain();o.type='sine';gg.gain.value=0;o.connect(gg);gg.connect(Motor.master);o.start();son={o,g:gg};}catch(e){}}
  const lat=yt?0:latAtual(),calibrada=yt?false:!!S.p.calib,lo=yt?0:Motor.latSaida();const grupos=gruposDe(toc,cfg);
  const cv=document.getElementById('pc'),ctx2=cv.getContext('2d'),pl=document.getElementById('pletra'),pp=document.getElementById('pprox'),pc=document.getElementById('pcont'),nv=document.getElementById('pnv');
  const ms=toc.ev.map(e=>e.m).concat(cfg.sirene?cfg.sirene.map(x=>x[1]):[]);const mMin=(ms.length?Math.min(...ms):55)-3,mMax=(ms.length?Math.max(...ms):67)+3;const trilha=[];let gAtual=-1,raf=0,fim=false;
  const desenhaLetra=gi=>{if(gi===gAtual)return;gAtual=gi;const g=grupos[gi];if(!g){pl.innerHTML=modo==='sopro'?'<span>sss…</span>':'';pp.textContent='';return;}pl.innerHTML=letraHTML(toc.ev,g.ev,cfg.respiros);const n=grupos[gi+1];pp.textContent=n?n.ev.map(i=>{const s=toc.ev[i].s;return s.endsWith('-')?s.slice(0,-1):s+' ';}).join('').trim():'';};
  if(!toc.ev.length)desenhaLetra(-1);
  return new Promise(res=>{
-  const terminar=interr=>{if(fim)return;fim=true;if(isNaN(toc.t0)){toc.t0=c.currentTime;interr=true;}cancelAnimationFrame(raf);toc.parar();const g=Mic.parar();document.removeEventListener('visibilitychange',vis);Mic.onPerda=null;
+  const terminar=interr=>{if(fim)return;fim=true;if(son){try{son.o.stop();}catch(e){}}if(cfg.guiaPessoal)Motor.pararTudo();if(isNaN(toc.t0)){toc.t0=c.currentTime;interr=true;}cancelAnimationFrame(raf);toc.parar();const g=Mic.parar();document.removeEventListener('visibilitychange',vis);Mic.onPerda=null;
    res({...g,toc,cfg,lat,calibrada,interrompida:!!interr,tFimRec:g.pcm.length/g.sr,modo});};
   const vis=()=>{if(document.hidden)terminar(true);};document.addEventListener('visibilitychange',vis);Mic.onPerda=()=>terminar(true);
   document.getElementById('penc').onclick=()=>terminar(modo!=='sopro'&&c.currentTime<toc.t0+toc.fimNotas+lo-.15);
@@ -584,6 +598,7 @@ async function palco(cfg){if(window.__palcoTeste)return window.__palcoTeste(cfg,
    if(cfg.sirene){ctx2.strokeStyle='rgba(60,200,180,.45)';ctx2.lineWidth=10;ctx2.lineCap='round';ctx2.beginPath();cfg.sirene.forEach(([b,m],i)=>{const x=px+(b*toc.spb-t)*esc2;i?ctx2.lineTo(x,y(m)):ctx2.moveTo(x,y(m));});ctx2.stroke();if(t>=0&&t<=cfg.sirene.at(-1)[0]*toc.spb){for(let i=1;i<cfg.sirene.length;i++){const[a0,m0]=cfg.sirene[i-1],[a1,m1]=cfg.sirene[i];const ta=a0*toc.spb,tb=a1*toc.spb;if(t>=ta&&t<=tb)alvo=m0+(m1-m0)*(t-ta)/(tb-ta);}}}
    ctx2.strokeStyle='rgba(255,255,255,.35)';ctx2.lineWidth=2;ctx2.beginPath();ctx2.moveTo(px,0);ctx2.lineTo(px,H);ctx2.stroke();
    const v=Mic.aoVivo();if(v){nv.style.width=Math.min(100,v.rms*600)+'%';if(v.m!=null){let m=v.m;const ref=alvo??(toc.ev.find(e=>e.t>t)?.m)??(mMin+mMax)/2;m+=12*Math.round((ref-m)/12);trilha.push({t,m,ok:alvo!=null&&Math.abs(m-alvo)<=.5});}}
+   if(son){const eA=toc.ev.find(e=>!e.demo&&t>=e.t-.05&&t<e.t+e.d);let gv=0;if(eA&&v&&v.m!=null){let m=v.m;m+=12*Math.round((eA.m-m)/12);const d=Math.abs(m-eA.m);if(d<=.5)gv=.04+.09*(1-d/.5);son.o.frequency.setTargetAtTime(midi2hz(eA.m+12*(cfg.oitava??S.p.guiaOit??0)),now,.02);}son.g.gain.setTargetAtTime(gv,now,.06);}
    while(trilha.length&&trilha[0].t<t-1.6)trilha.shift();if(!cfg.semPonto){trilha.forEach(p=>{ctx2.fillStyle=p.ok?'rgba(82,204,138,.8)':'rgba(255,110,162,.7)';ctx2.beginPath();ctx2.arc(px+(p.t-t)*esc2,y(p.m),3,0,7);ctx2.fill();});
    const ult=trilha[trilha.length-1];if(ult&&ult.t>t-.12){ctx2.fillStyle=ult.ok?'#52CC8A':'#FF6EA2';ctx2.beginPath();ctx2.arc(px,y(ult.m),11,0,7);ctx2.fill();ctx2.strokeStyle='#fff';ctx2.lineWidth=2.5;ctx2.stroke();}}
    if((yt||arq)&&t<0){if(isNaN(toc.t0)&&now-pedidoT>4){pc.style.fontSize='22px';pc.textContent='Toque no ▶ do vídeo';}else{pc.style.fontSize='';pc.textContent=isNaN(toc.t0)?'':String(Math.max(1,Math.ceil(-t)));}}else if(t<0&&toc.contT.length){const tb=now-lo;let j=-1;toc.contT.forEach((ct,i)=>{if(tb>=ct)j=i;});pc.textContent=j>=0?String(j+1):'';}else pc.textContent=modo==='sopro'&&t>=0?num(Math.max(0,t),1)+' s':'';
@@ -613,7 +628,7 @@ async function guardarTake(tk,an,info,persistir=true){const id='t'+Date.now().to
  const meta={id,quando:Date.now(),musica:info.musica,tom:info.tom||0,tipo:info.tipo,base:+tk.base.toFixed(3),spb:tk.toc.spb,k:an.k||0,calibrada:tk.calibrada,demo:!!tk.demo,
   evs:tk.toc.ev.map(e=>({t:+e.t.toFixed(3),d:+e.d.toFixed(3),m:e.m,idx:e.idx,s:e.s})),grupos:an.grupos.map(g=>({fi:g.fi,shift:g.shift,completo:g.completo,idx:g.ev.map(i=>tk.toc.ev[i].idx)})),
   notas:an.notas.map(n=>({idx:n.idx,alvo:n.alvo,med:n.med!=null?+n.med.toFixed(2):null,err:n.err,st:n.st,est:n.disp!=null&&n.disp<70})),explicito:!!tk.cfg.notas,desafio:info.desafio||null};
- await Audios.por(id,tk.aud,persistir);if(persistir){S.p.takes.push(meta);const prot=new Set([S.p.desafio?.inicio?.id,S.p.desafio?.fim?.id,S.p.jornada?.teste?.metaId,S.p.jornada?.ultimaNota]);while(S.p.takes.length>60){const i=S.p.takes.findIndex(t=>!prot.has(t.id));if(i<0)break;const[x]=S.p.takes.splice(i,1);Audios.apagar(x.id);}salvar();}return meta;}
+ await Audios.por(id,tk.aud,persistir);if(persistir){S.p.takes.push(meta);const prot=new Set([S.p.desafio?.inicio?.id,S.p.desafio?.fim?.id,S.p.jornada?.teste?.metaId,S.p.jornada?.ultimaNota,S.p.meta?.final,...Object.values(S.p.guiasPessoais||{}).map(g=>g.id)]);while(S.p.takes.length>60){const i=S.p.takes.findIndex(t=>!prot.has(t.id));if(i<0)break;const[x]=S.p.takes.splice(i,1);Audios.apagar(x.id);}salvar();}return meta;}
 function janelaMeta(meta,a,b){const evs=meta.evs.filter(e=>e.idx>=a&&e.idx<=b);if(!evs.length)return null;const g=meta.grupos.find(g=>g.idx.includes(evs[0].idx));const sh=meta.base+(g?g.shift:0);return{ini:sh+evs[0].t-.25,fim:sh+evs[evs.length-1].t+evs[evs.length-1].d+.35,evs};}
 async function ouvirMeta(meta,a,b,modo){const j=janelaMeta(meta,a,b);if(!j)return 0;const c=Motor.init(),t=c.currentTime+.08;const aud=modo!=='ref'?await Audios.pegar(meta.id):null;let d=0;
  if(aud)d=Motor.buffer(aud,j.ini,j.fim,ganhoNormal(aud,j.ini,j.fim),t);
@@ -675,7 +690,7 @@ async function calibrar(manual){while(true){await tela(`${cab('Calibrar o tempo'
   const r=await tela(`${cab('Calibrar o tempo')}<h1>Não consegui ouvir as palmas direito.</h1><p>Ouvi ${m.n} de 6 palmas junto dos cliques${m.mad?', mas elas ficaram espalhadas':''}. Tente com palmas mais fortes, perto do celular.</p><div class="acoes"><button class="btn" data-go="denovo">Tentar de novo</button><button class="btn2" data-go="pular">Pular por agora</button></div>`);
   if(r==='pular'){S.p.calibPulou=true;salvar();return false;}}}
 
-function cfgRefrao(mu,tom,extra={}){const g=S.fone===false?'sem':S.guia;return{musica:mu,ini:0,fim:ultimaNota(mu),tom,base:true,guia:g!=='sem',volGuia:g==='alta'?.5:.22,contagem:4,titulo:mu.titulo,...extra};}
+function cfgRefrao(mu,tom,extra={}){const g=S.fone===false?'sem':S.guia;const gp=g==='minha'?guiaPessoalDe(mu.id,0,ultimaNota(mu),tom):null;return{musica:mu,ini:0,fim:ultimaNota(mu),tom,base:true,guia:g!=='sem'&&!gp&&g!=='minha',guiaPessoal:gp,volGuia:g==='alta'?.5:.22,contagem:4,titulo:mu.titulo,...extra};}
 const chipsGuia=()=>S.fone===false?`<p class="mut peq">Sem fone: a voz-guia fica desligada durante a gravação para não confundir a análise.</p>`:`<p class="peq" style="margin:14px 0 4px">Voz-guia durante a gravação</p><div class="chips">${[['alta','Alta'],['baixa','Baixinha'],['sem','Sem guia']].map(([v,l])=>`<button class="chip ${S.guia===v?'on':''}" data-act="guia" data-v="${v}">${l}</button>`).join('')}</div>`;
 async function fluxoCantar(ds={}){let mu;
  if(ds.m)mu=musica(ds.m);else{const r=await tela(`${cab('Cantar agora','Escolha um refrão')}<h1>Qual refrão você quer cantar?</h1><p class="mut">Músicas originais feitas para este protótipo, com base e voz-guia.</p><div class="lista">${MUSICAS.map(m=>`<button class="item" data-go="${m.id}"><b>${esc(m.titulo)}</b><span class="mut">${esc(m.clima)} · ${m.frases.length} frases</span></button>`).join('')}</div>`);mu=musica(r);}
@@ -686,7 +701,7 @@ async function fluxoCantar(ds={}){let mu;
   await tela(`${cab(mu.titulo,'Passo 1 · Ouvir')}<h1>Primeiro, ouça o refrão.</h1><p class="mut">Demonstração com voz sintetizada e base. A letra acende no tempo.</p><div class="letraGrande" id="ltr">${linhas.map(ids=>`<span class="linha">${letraHTML(evTmp,ids)}</span>`).join('')}</div>
    ${som('▶ Ouvir a demonstração',demo,'btn2')}<div class="acoes"><button class="btn" data-go="ok">Já ouvi, quero cantar</button></div>`);}
  await prepararMic();
- await tela(`${cab(mu.titulo,'Passo 2 · Cantar')}<h1>Sua vez.</h1><p>Depois da contagem de 4, cante o refrão inteiro junto com a base. Errar faz parte: é daqui que sai o seu treino.</p>${chipsGuia()}<div class="acoes"><button class="btn grande" data-go="ok">Começar a contagem</button></div>`);
+ await tela(`${cab(mu.titulo,'Passo 2 · Cantar')}<h1>Sua vez.</h1><p>Depois da contagem de 4, cante o refrão inteiro junto com a base. Errar faz parte: é daqui que sai o seu treino.</p>${chipsGuia()}${S.fone!==false&&guiaPessoalDe(mu.id,0,ultimaNota(mu),tom)?`<div class="chips"><button class="chip ${S.guia==='minha'?'on':''}" data-act="guia" data-v="minha">Guia: a minha melhor versão</button></div>`:''}<div class="acoes"><button class="btn grande" data-go="ok">Começar a contagem</button></div>`);
  const{tk,an,meta}=await gravarAnalisar(cfgRefrao(mu,tom,ds.semGuia?{guia:false}:{}),'afinacao',{tipo:'refrao',musica:mu.id,tom});
  registrarSessao();await resultadoRefrao(mu,tom,tk,an,meta);}
 async function fluxoContinuar(){const pl=S.p.plano;if(!pl)return fluxoCantar();const mu=musica(pl.acao.musica),tom=S.p.preferidas[mu.id]?.tom??S.p.tons[mu.id]??0;
@@ -697,7 +712,7 @@ async function fluxoContinuar(){const pl=S.p.plano;if(!pl)return fluxoCantar();c
 function registrarSessao(){const hoje=new Date().toISOString().slice(0,10);if(!S.p.sessoes.includes(hoje))S.p.sessoes.push(hoje);if(S.p.sessoes.length>120)S.p.sessoes.shift();salvar();}
 
 const cantarDeNovo=(mu,o={})=>mu.yt?ytCantar(mu):fluxoCantar({m:mu.id,pularDemo:true,...o});
-async function resultadoRefrao(mu,tom,tk,an,meta,demo=false){const foco=Treinador.escolher(an,{mu,dominio:S.p.dominio,conforto:S.p.conforto});const tx=Treinador.texto(foco,mu,an);const yt=!!mu.yt;
+async function resultadoRefrao(mu,tom,tk,an,meta,demo=false){if(!demo&&!mu.yt&&an&&an.grupos&&an.grupos.every(g=>g.completo)&&tk.toc.ev.length===mu.notas.length)talvezGuardarGuia(meta,an,mu.id,0,ultimaNota(mu),tom);const foco=Treinador.escolher(an,{mu,dominio:S.p.dominio,conforto:S.p.conforto});const tx=Treinador.texto(foco,mu,an);const yt=!!mu.yt;
  const chipsFrases=an.grupos.map((g,gi)=>{if(g.fi==null)return'';const ns=an.notas.filter(n=>n.gi===gi&&n.err!=null);const c=ns.filter(n=>n.st==='certa').length;const st=!g.completo?'':c===ns.length?'certa':c>=ns.length*.6?'quase':'fora';
   return`<div class="fr"><span>${esc(nomeFrase(mu,g.fi))}</span><span class="st-${st}">${g.completo?(ns.length?`${c} de ${ns.length} na nota`:'sem medida'):'não cantada'}</span></div>`;}).join('');
  let alvoEis=[],focoIdx=null,pA=0,pB=0;
@@ -779,6 +794,7 @@ async function comparar(mu,origem,depois,fi,n){const[fa,fb]=mu.frases[fi];const 
 async function perguntarConforto(mu,tom){const r=await tela(`${cab(mu.titulo,'Conforto')}<h1>Como foi cantar essa música?</h1><p class="mut">Só você sabe isso. Eu uso a resposta para sugerir o tom.</p><div class="lista">
   <button class="item" data-go="ok"><b>Confortável</b></button><button class="item" data-go="agudo"><b>Puxado no agudo</b><span class="mut">as notas altas apertam</span></button><button class="item" data-go="grave"><b>Puxado no grave</b><span class="mut">as notas baixas somem</span></button><button class="item" data-go="nsei"><b>Não sei dizer</b></button></div>`);
  S.p.conforto[mu.id]=r;salvar();if(r!=='agudo'&&r!=='grave')return;
+ if(mu.arq){const y=(S.p.yt||[]).find(x=>x.id===mu.id);const r2=await tela(`${cab(mu.titulo,'Tom')}<h1>Quer que eu toque esta gravação um pouco mais ${r==='agudo'?'grave':'aguda'}?</h1><p>Eu mudo o tom da gravação inteira (dois degraus). O som fica um pouco artificial, mas a melodia continua a mesma. Dá para ajustar depois em Músicas.</p><div class="acoes"><button class="btn" data-go="sim">Sim, mudar o tom</button><button class="btn2" data-go="nao">Agora não</button></div>`);if(r2==='sim'&&y){y.tom=clamp((y.tom||0)+(r==='agudo'?-2:2),-4,4);salvar();}return;}
  if(mu.yt){await tela(`${cab(mu.titulo,'Tom')}<h1>Num vídeo do YouTube não dá para mudar o tom.</h1><p>Duas saídas que funcionam:</p><div class="card"><p><b>Cantar uma oitava ${r==='agudo'?'abaixo':'acima'}.</b> É a mesma melodia, ${r==='agudo'?'mais grave':'mais aguda'}; eu entendo e comparo do mesmo jeito.</p><p style="margin:0"><b>Procurar outra versão no YouTube</b> (“tom abaixo”, “versão masculina/feminina”) e treinar nela: eu aprendo a melodia dessa versão.</p></div><div class="acoes"><button class="btn" data-go="ok">Entendi</button></div>`);return;}
  const r2=await tela(`${cab(mu.titulo,'Tom')}<h1>Quer testar a mesma frase em dois tons?</h1><p>Mudar o tom é cantar a música inteira um pouco mais ${r==='agudo'?'grave':'aguda'}. Você canta as duas versões, ouve e escolhe.</p><div class="acoes"><button class="btn" data-go="sim">Testar dois tons</button><button class="btn2" data-go="nao">Agora não</button></div>`);if(r2==='sim')await testarTons(mu,tom,r);}
 async function testarTons(mu,tomA,dir,livre){const tomB=tomA+(dir==='agudo'?-2:2);let fi=0;const ext=mu.frases.map(([a,b])=>{let x=mu.notas[a].m;for(let i=a;i<=b;i++)x=dir==='agudo'?Math.max(x,mu.notas[i].m):Math.min(x,mu.notas[i].m);return x;});fi=ext.indexOf(dir==='agudo'?Math.max(...ext):Math.min(...ext));
@@ -792,7 +808,7 @@ async function fim(mu){const pl=S.p.plano;await tela(`${cab('Fim da sessão')}<h
   <p>Suas gravações ficam em <b>Evolução</b>, para comparar o mesmo trecho ao longo dos dias.</p><div class="acoes"><button class="btn" data-go="ok">Voltar para Hoje</button></div>`);}
 
 /* ============ exercícios por objetivo ============ */
-async function fluxoCategoria(ds){const cat=CATEGORIAS.find(c=>c.id===ds.c);const exs=EXERCICIOS.filter(e=>e.cat===cat.id);
+async function fluxoCategoria(ds){if(ds.c==='ouvido')return fluxoOuvido();const cat=CATEGORIAS.find(c=>c.id===ds.c);const exs=EXERCICIOS.filter(e=>e.cat===cat.id);
  const r=await tela(`${cab('Treinar',cat.frase)}<h1>“${esc(cat.frase)}”</h1><p class="mut">${esc(cat.sub)}</p><div class="lista">${exs.map(e=>`<button class="item" data-go="${e.id}"><b>${esc(e.titulo)} <span class="mut" style="display:inline;font-size:13px">· ${'●'.repeat(e.dif)}${'○'.repeat(3-e.dif)}</span></b><span class="mut">${esc(e.objetivo)}</span></button>`).join('')}</div>
   <p class="mut peq" style="margin-top:14px">Os exercícios usam a música que você cantou por último: “${esc(musica(S.p.ultimaMusica).titulo)}”. Troque em Músicas.</p>`);
  await rodarExercicio(EXERCICIOS.find(e=>e.id===r),{});}
@@ -877,7 +893,7 @@ const nomeSil=(mu,i)=>mu.yt?`a nota de ${tNota(mu,i)}`:`“${limpa(mu.notas[i].s
 const nomePal=(mu,i)=>mu.yt?`a nota de ${tNota(mu,i)}`:`“${palavraDe(mu,i)}”`;
 const nomeFrase=(mu,fi)=>mu.yt?`A frase de ${tNota(mu,mu.frases[fi][0])}`:`“${textoFrase(mu,fi)}”`;
 function idYoutube(t){t=String(t||'').trim();const m=t.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([A-Za-z0-9_-]{11})/);if(m)return m[1];return/^[A-Za-z0-9_-]{11}$/.test(t)?t:null;}
-function musicaYT(y){const notas=y.notas.map(n=>({b:n.b,d:n.d,m:n.m,s:''}));const frases=[];let a=0;
+function musicaYT(y){const notas=y.notas.map(n=>({b:n.b,d:n.d,m:n.m+(y.tipo==='arquivo'?(y.tom||0):0),s:''}));const frases=[];let a=0;
  for(let i=1;i<=notas.length;i++){if(i===notas.length||notas[i].b-(notas[i-1].b+notas[i-1].d)>=.45||notas[i].b-notas[a].b>7){frases.push([a,i-1]);a=i;}}
  const mu={id:y.id,titulo:y.titulo,clima:y.tipo==='arquivo'?'da sua gravação':'do YouTube',estilos:[],bpm:60,notas,frases,acordes:[],fimBeat:y.fim-y.ini,yt:{videoId:y.videoId||null,ini:y.ini,fim:y.fim}};if(y.tipo==='arquivo')mu.arq={aud0:y.aud0};return mu;}
 const YT_={api:null,player:null,vid:null,erro:null,
@@ -1018,7 +1034,7 @@ function fonteArquivo(aud,titulo){let pos=0,st=0,src=null;const f={titulo:()=>ti
  irPara(t){const ia=!!src;f.parar();pos=clamp(t,0,f.duracao());if(ia)f.tocarDe(pos);},trecho:(a,b)=>f.tocarDe(a,b)};return f;}
 async function decodificar(file){const c=Motor.init();const ab=await file.arrayBuffer();const buf=await new Promise((res,rej)=>{try{const pr=c.decodeAudioData(ab,res,rej);if(pr&&pr.then)pr.then(res,rej);}catch(e){rej(e);}});
  const n=buf.length,ch=buf.numberOfChannels,mono=new Float32Array(n);for(let k=0;k<ch;k++){const d=buf.getChannelData(k);for(let i=0;i<n;i++)mono[i]+=d[i]/ch;}return decimar(mono,buf.sampleRate);}
-async function garantirFonte(mu){if(mu.arq){if(!mu.arq.aud){const a=await Audios.pegar('src-'+mu.id);if(!a){await tela(`${cab(mu.titulo)}<h1>A gravação desta música não está mais neste aparelho.</h1><p>Escolha o arquivo de novo em Músicas › Do YouTube ou de uma gravação.</p><div class="acoes"><button class="btn" data-go="sair">Voltar</button></div>`);throw SAIR;}mu.arq.aud=a;}document.body.classList.remove('ytOn');return;}await ytAbrir(mu);}
+async function garantirFonte(mu){if(mu.arq){if(!mu.arq.aud){const a=await Audios.pegar('src-'+mu.id);if(!a){await tela(`${cab(mu.titulo)}<h1>A gravação desta música não está mais neste aparelho.</h1><p>Escolha o arquivo de novo em Músicas › Do YouTube ou de uma gravação.</p><div class="acoes"><button class="btn" data-go="sair">Voltar</button></div>`);throw SAIR;}const yi=(S.p.yt||[]).find(x=>x.id===mu.id),tm=(yi&&yi.tom)||0;let au=a;if(tm){const kk='src-'+mu.id+'@'+tm;au=Audios.mem.get(kk);if(!au){carregando('Mudando o tom da gravação…');await pausa(40);au=transpor(a,tm);Audios.mem.set(kk,au);}}mu.arq.aud=au;}document.body.classList.remove('ytOn');return;}await ytAbrir(mu);}
 function tocarFonte(mu,a,b){if(mu.arq){const A=mu.arq;return Motor.buffer(A.aud,Math.max(0,a-A.aud0),b-A.aud0,1);}return ytTrecho(a,b);}
 const COMO_GRAVAR=`<details><summary>Como gravar a tela no iPhone</summary><ol class="peq" style="padding-left:20px;margin:6px 0">
  <li>Abra a música no app do YouTube (ou no Safari) e pare um pouco antes do trecho.</li><li>Deslize do canto superior direito para baixo e toque no botão de gravar (●). Se ele não aparecer: Ajustes › Central de Controle › Gravação de Tela.</li>
@@ -1049,7 +1065,147 @@ async function fluxoArquivo(){const file=S.arquivo;S.arquivo=null;if(!file)retur
  finally{clearInterval(tick);FONTE&&FONTE.parar&&FONTE.parar();}}
 function htmlYT(){const l=S.p.yt||[];const cartaoLink=`<div class="card"><p style="margin-top:0">Cole o link de uma música do YouTube. Você escolhe o trecho, eu aprendo a melodia ouvindo pelo microfone e depois treino você nela, junto com a música original.</p>
  <form id="ytForm" class="ytForm"><input id="ytLink" type="url" inputmode="url" placeholder="https://youtu.be/…" autocomplete="off" aria-label="Link do YouTube"><button class="btn" type="submit">Abrir</button></form>
- <p class="peq mut" style="margin-top:8px">Prefira a versão original, com a voz do cantor (no karaokê sem voz não há melodia para eu aprender). O vídeo toca no player do YouTube; o app não baixa o vídeo nem guarda o som, só as notas.</p><a class="peq" href="https://www.youtube.com/" target="_blank" rel="noopener">Abrir o YouTube para procurar uma música</a></div>`;const cartaoArq=`<div class="card sol"><b>${ehIOS?'No iPhone, o jeito prático: gravar a tela':'Com um aparelho só: use uma gravação'}</b><p class="peq" style="margin:6px 0 10px">Grave a tela enquanto a música toca no YouTube e escolha a gravação aqui. Eu leio o som direto do arquivo, sem microfone, e no treino toco o trecho para você cantar junto. Também serve qualquer áudio: mp3, áudio do WhatsApp, o professor cantando a frase. Fica só neste aparelho.</p>${botaoArquivo('arqMusica','Escolher gravação ou áudio','btn')}${COMO_GRAVAR}</div>`;return(ehIOS?cartaoArq+cartaoLink:cartaoLink+cartaoArq)+`${l.map(y=>`<div class="card"><h3>${esc(y.titulo)}</h3><p class="peq mut">${y.tipo==='arquivo'?'Gravação · ':'YouTube · '}trecho ${fmtT(y.ini)}–${fmtT(y.fim)} · ${y.notas.length} notas aprendidas (${Math.round(y.cobertura*100)}% do trecho)</p><div class="par"><button class="btn" data-fluxo="yttreinar" data-id="${esc(y.id)}">Treinar</button><button class="btn2" data-act="confirmar" data-alvo="ap-${esc(y.id)}">Apagar</button></div><div class="conf" id="ap-${esc(y.id)}"><button class="btn2 mini" data-act="ytApagar" data-id="${esc(y.id)}">Sim, apagar este trecho</button></div></div>`).join('')}`;}
+ <p class="peq mut" style="margin-top:8px">Prefira a versão original, com a voz do cantor (no karaokê sem voz não há melodia para eu aprender). O vídeo toca no player do YouTube; o app não baixa o vídeo nem guarda o som, só as notas.</p><a class="peq" href="https://www.youtube.com/" target="_blank" rel="noopener">Abrir o YouTube para procurar uma música</a></div>`;const cartaoArq=`<div class="card sol"><b>${ehIOS?'No iPhone, o jeito prático: gravar a tela':'Com um aparelho só: use uma gravação'}</b><p class="peq" style="margin:6px 0 10px">Grave a tela enquanto a música toca no YouTube e escolha a gravação aqui. Eu leio o som direto do arquivo, sem microfone, e no treino toco o trecho para você cantar junto. Também serve qualquer áudio: mp3, áudio do WhatsApp, o professor cantando a frase. Fica só neste aparelho.</p>${botaoArquivo('arqMusica','Escolher gravação ou áudio','btn')}${COMO_GRAVAR}</div>`;return(ehIOS?cartaoArq+cartaoLink:cartaoLink+cartaoArq)+`${l.map(y=>`<div class="card"><h3>${esc(y.titulo)}</h3><p class="peq mut">${y.tipo==='arquivo'?'Gravação · ':'YouTube · '}trecho ${fmtT(y.ini)}–${fmtT(y.fim)} · ${y.notas.length} notas aprendidas (${Math.round(y.cobertura*100)}% do trecho)</p>${y.tipo==='arquivo'?`<div class="tomBox" style="margin-bottom:10px"><button class="btn2 mini" data-act="arqTom" data-id="${esc(y.id)}" data-d="-1">− grave</button><span class="tomTxt">${esc(tomNome(y.tom||0))}</span><button class="btn2 mini" data-act="arqTom" data-id="${esc(y.id)}" data-d="1">+ agudo</button></div>${y.tom?'<p class="peq mut">Com o tom mudado, o som da gravação fica um pouco artificial.</p>':''}`:''}<div class="par"><button class="btn" data-fluxo="yttreinar" data-id="${esc(y.id)}">Treinar</button><button class="btn2" data-act="confirmar" data-alvo="ap-${esc(y.id)}">Apagar</button></div><div class="conf" id="ap-${esc(y.id)}"><button class="btn2 mini" data-act="ytApagar" data-id="${esc(y.id)}">Sim, apagar este trecho</button></div></div>`).join('')}`;}
+
+/* ============ VOZ FALADA E SONS DE RESPOSTA (treino sem tela) ============ */
+let vozPT=null;
+function escolherVoz(){try{const vs=speechSynthesis.getVoices();vozPT=vs.find(v=>/pt[-_]BR/i.test(v.lang))||vs.find(v=>/^pt/i.test(v.lang))||null;}catch(e){}}
+try{if(window.speechSynthesis){speechSynthesis.onvoiceschanged=escolherVoz;escolherVoz();}}catch(e){}
+function falar(txt){return new Promise(res=>{let ok=false;const fim=()=>{if(!ok){ok=true;res();}};try{if(!window.speechSynthesis)return fim();const u=new SpeechSynthesisUtterance(txt);u.lang='pt-BR';if(vozPT)u.voice=vozPT;u.rate=1.03;u.onend=fim;u.onerror=fim;speechSynthesis.cancel();speechSynthesis.speak(u);setTimeout(fim,Math.min(9000,1500+txt.length*80));}catch(e){fim();}});}
+function plim(ok){const notas=ok?[{b:0,d:.12,m:84,s:''},{b:.13,d:.3,m:91,s:''}]:[{b:0,d:.18,m:64,s:''},{b:.2,d:.3,m:60,s:''}];return Motor.tocar({notas,bpm:60,semPiso:true,contagem:0,guia:true,volGuia:.28,oitava:0,tom:0}).dur;}
+const diasEntre=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5);
+const dataBR=iso=>iso.split('-').reverse().slice(0,2).join('/');
+
+/* ============ IDEIA 1 · META: a música do dia especial vira o plano ============ */
+function analisarMusica(mu,tom){const ns=mu.notas.map((n,i)=>({...n,i,m:n.m+tom}));const k=Math.round((centroVoz()-mediana(ns.map(n=>n.m)))/12)*12;
+ const ivs=[];for(const[a,b]of mu.frases)for(let i=a+1;i<=b;i++){const d=ns[i].m-ns[i-1].m;if(Math.abs(d)>=2.5)ivs.push({p:i-1,n:i,d});}
+ ivs.sort((x,y)=>Math.abs(y.d)-Math.abs(x.d));const saltos=[],vistos=new Set();for(const x of ivs){const c=Math.round(x.d);if(vistos.has(c))continue;vistos.add(c);saltos.push(x);if(saltos.length>=3)break;}
+ const alta=ns.reduce((a,b)=>b.m>a.m?b:a),baixa=ns.reduce((a,b)=>b.m<a.m?b:a),longa=ns.reduce((a,b)=>b.d>a.d?b:a);return{k,saltos,alta,baixa,longa,ns};}
+function faseMeta(M){const tot=Math.max(1,diasEntre(M.criada,M.data)),pas=Math.max(0,diasEntre(M.criada,hojeISO()));return clamp(Math.floor(4*pas/tot),0,3);}
+const FASES_META=['Os pontos difíceis da música, separados','As frases com esses pontos','O refrão com a guia','O refrão sem a guia e a versão final'];
+function itensDaMeta(){const M=S.p.meta;if(!M)return[];const mu=musica(M.musica),tom=M.tom||0,A=analisarMusica(mu,tom),R=n=>Math.round(n.m+A.k),fase=faseMeta(M),it=[];
+ if(fase===0){A.saltos.slice(0,2).forEach(x=>it.push({skill:'salto',notas:[R(A.ns[x.p]),R(A.ns[x.n])],meta:true}));it.push({skill:'nota',notas:[R(A.alta)],meta:true});}
+ else if(fase===1){const fis=[...new Set([A.saltos[0]&&A.saltos[0].n,A.alta.i,A.longa.i].filter(x=>x!=null).map(i=>fraseDe(mu,i)))].slice(0,2);fis.forEach(fi=>it.push({skill:'frase',mu:mu.id,tom,fi,meta:true}));if(A.saltos[0])it.push({skill:'salto',notas:[R(A.ns[A.saltos[0].p]),R(A.ns[A.saltos[0].n])],meta:true});}
+ else{it.push({skill:'frase',mu:mu.id,tom,fi:fraseDe(mu,A.alta.i),meta:true});it.push({skill:'refrao',mu:mu.id,tom,meta:true,apoioMin:fase===3?2:0});}
+ return it;}
+function listaMusicasMeta(){return[...MUSICAS.map(m=>({id:m.id,titulo:m.titulo,sub:m.clima})),...(S.p.yt||[]).map(y=>({id:y.id,titulo:y.titulo,sub:y.tipo==='arquivo'?'sua gravação':'do YouTube'}))];}
+async function fluxoMeta(){const ls=listaMusicasMeta();
+ const id=await tela(`${cab('Minha meta')}<h1>Qual música você quer cantar num dia especial?</h1><p class="mut">Um churrasco, um aniversário, o karaokê com os amigos. Eu monto o treino a partir dela, até o dia.</p><div class="lista">${ls.map(x=>`<button class="item" data-go="${esc(x.id)}"><b>${esc(x.titulo)}</b><span class="mut">${esc(x.sub)}</span></button>`).join('')}</div><p class="peq mut" style="margin-top:12px">Para usar uma música do YouTube, primeiro ensine a melodia em Músicas.</p>`);
+ const mu=musica(id),tomP=mu.yt?0:(S.p.preferidas[mu.id]?.tom??S.p.tons[mu.id]??0),padrao=somaDias(hojeISO(),28);
+ await tela(`${cab('Minha meta',mu.titulo)}<h1>Quando é o dia?</h1><p class="mut">Quatro semanas é um bom prazo. Com menos de uma semana o plano fica bem apertado.</p><input id="metaData" type="date" value="${padrao}" min="${somaDias(hojeISO(),3)}" style="font:inherit;font-size:18px;padding:12px;border:1.5px solid var(--line);border-radius:12px;width:100%;background:var(--card);color:var(--ink)"><div class="acoes"><button class="btn" data-go="ok">Continuar</button></div>`);
+ let data=(document.getElementById('metaData')||{}).value||padrao;if(diasEntre(hojeISO(),data)<3)data=somaDias(hojeISO(),3);
+ const A=analisarMusica(mu,tomP),R=regiaoJ(),alta=Math.round(A.alta.m+A.k),baixa=Math.round(A.baixa.m+A.k);const passa=alta>R.hi+1,falta=baixa<R.lo-1;let tom=tomP;
+ const pontos=[];A.saltos.slice(0,2).forEach(x=>pontos.push(`um salto de ${Math.abs(Math.round(x.d))} degraus ${x.d>0?'para cima':'para baixo'} em ${nomePal(mu,x.n)}`));pontos.push(`a nota mais aguda, em ${nomeSil(mu,A.alta.i)}`);if(A.longa.d>=2)pontos.push(`a nota mais longa, em ${nomeSil(mu,A.longa.i)}`);
+ let avisoTom='';if(!mu.yt&&(passa||falta)){const sug=passa?-(alta-(R.hi+1)):((R.lo-1)-baixa);tom=clamp(tomP+sug,-5,5);avisoTom=`A música passa da região onde a sua voz andou confortável. Vou usar ${tomNome(tom).toLowerCase()}, e você pode mudar em Músicas.`;}
+ else if(mu.arq&&(passa||falta))avisoTom='A música passa da região onde a sua voz andou confortável. Dá para mudar o tom desta gravação em Músicas.';
+ await tela(`${cab('Minha meta',mu.titulo)}<h1>Meta: “${esc(mu.titulo)}” em ${dataBR(data)}.</h1><div class="card"><p style="margin:0 0 6px"><b>Os pontos difíceis desta música para você:</b></p>${pontos.map(p=>`<p class="peq" style="margin:0 0 4px">• ${esc(p)}</p>`).join('')}</div>${avisoTom?`<div class="aviso">${esc(avisoTom)}</div>`:''}
+  <div class="card sol"><p style="margin:0 0 6px"><b>O plano, todo dia junto com a sessão:</b></p>${FASES_META.map((f,i)=>`<p class="peq" style="margin:0 0 4px">${i+1}. ${esc(f)}</p>`).join('')}<p class="peq" style="margin:6px 0 0">No dia, você grava a versão final para guardar (e mostrar, se quiser).</p></div>
+  <div class="acoes"><button class="btn" data-go="ok">Combinado</button></div>`);
+ S.p.meta={musica:mu.id,tom,data,criada:hojeISO(),final:null};salvar();}
+function cardMeta(){const M=S.p.meta;if(!M)return`<section class="card"><small class="mut">Meta · opcional</small><h3>Tem uma música para cantar num dia especial?</h3><p class="peq mut">Me diga qual e quando. Eu treino você nos pontos difíceis dela até o dia.</p><button class="btn2" data-fluxo="meta">Escolher minha meta</button></section>`;
+ const mu=musica(M.musica),falt=diasEntre(hojeISO(),M.data),fase=faseMeta(M);
+ if(M.final){const t=S.p.takes.find(x=>x.id===M.final);return`<section class="card"><small class="mut">Meta cumprida</small><h3>Você gravou “${esc(mu.titulo)}”.</h3>${t?som('▶ Ouvir a versão final',()=>ouvirMeta(t,0,ultimaNota(mu),'voce')):''}<button class="link" data-act="confirmar" data-alvo="cfMeta">Escolher uma nova meta</button><div class="conf" id="cfMeta"><button class="btn2 mini" data-fluxo="meta">Sim, nova meta</button></div></section>`;}
+ return`<section class="card"><small class="mut">Meta · “${esc(mu.titulo)}” em ${dataBR(M.data)}</small><h3>${falt>0?`Faltam ${falt} dia${falt>1?'s':''}.`:falt===0?'É hoje!':'O dia passou.'} Agora: ${esc(FASES_META[fase].toLowerCase())}.</h3><p class="peq mut">Os exercícios da meta entram na sessão de hoje.</p>
+  ${fase>=3||falt<=0?'<button class="btn" data-fluxo="metafinal">Gravar a versão final</button>':''}<button class="link" data-act="confirmar" data-alvo="cfMeta2">Mudar a meta</button><div class="conf" id="cfMeta2"><button class="btn2 mini" data-fluxo="meta">Escolher outra música ou data</button></div></section>`;}
+async function fluxoMetaFinal(){const M=S.p.meta;if(!M)return;const mu=musica(M.musica);if(mu.yt)await garantirFonte(mu);await prepararMic();
+ await tela(`${cab('Versão final',mu.titulo)}<h1>A versão final.</h1><p>Cante do jeito que vai cantar no dia: inteira, sem parar${mu.yt?'':', sem a voz-guia'}. Ela fica guardada para você ouvir e comparar com o começo.</p><div class="acoes"><button class="btn grande" data-go="ok">Gravar</button></div>`);
+ const cfg=mu.yt?(S.fone===false?cfgRepetir(mu,0,ultimaNota(mu),mu.titulo):{musica:mu,ini:0,fim:ultimaNota(mu),yt:true,titulo:mu.titulo}):cfgRefrao(mu,M.tom||0,{guia:false});
+ const{tk,an,meta}=await gravarAnalisar(cfg,'afinacao',{tipo:'refrao',musica:mu.id,tom:M.tom||0,desafio:'meta'});M.final=meta.id;salvar();registrarSessao();await resultadoRefrao(mu,M.tom||0,tk,an,meta);}
+
+/* ============ IDEIA 2 · TREINO SEM TELA: eu falo, você canta, eu respondo com som ============ */
+async function fluxoSoAudio(){if(!J()){await tela(`${cab('Treino sem tela')}<h1>Primeiro, o teste de partida.</h1><p>O treino sem tela usa o seu nível e a sua região. Leva 3 minutos.</p><div class="acoes"><button class="btn" data-go="ok">Fazer o teste</button></div>`);return fluxoTeste();}
+ const j=J();await prepararMic();const nv=NIVEIS[j.nivel];const skill=['nota','degraus','salto'].includes(nv.skill)?nv.skill:'salto';
+ await tela(`${cab('Treino sem tela')}<h1>Pode guardar o celular no bolso.</h1><p>Eu falo o que fazer, toco a nota, ouço você e respondo com som: um “plim” quando você acerta, e o som da nota acende no seu ouvido quando a voz chega nela. São 8 rodadas, uns 4 minutos.</p>
+  <p class="peq mut">${S.fone===false?'Sem fone dá, mas com fone fica melhor.':'De fone.'} A voz que fala é a do próprio celular. Para parar, toque em Encerrar.</p><div class="acoes"><button class="btn grande" data-go="ok" data-falar="1">Começar</button></div>`);
+ let oks=0,feitas=0,falhas=0;await falar('Vamos lá. Oito rodadas.');
+ for(let r=0;r<8;r++){const it=gerarItem(skill),apoio=apoioDe(skill);
+  telaBruta(`<div class="palco"><div class="pfig"><div class="pcont" style="font-size:40px">Rodada ${r+1} de 8</div></div><p class="pdica">Ouça a instrução</p></div>`);document.body.classList.add('emPalco');
+  await falar(apoio<2?(it.skill==='nota'?'Cante junto comigo, um ô longo.':'Cante junto comigo.'):(it.skill==='nota'?'Ouça a nota. Depois cante sozinho.':'Ouça. Depois cante sozinho.'));
+  const tk=await palco({...cfgItem(it,apoio),semPonto:true,somAfinacao:true,titulo:`Sem tela · ${r+1} de 8`,dica:'Pode não olhar. Eu aviso.'});
+  if(tk.interrompida){await falar('Parei.');break;}
+  const an=analisar(tk,'afinacao');if(!an.q.ok){falhas++;if(falhas>2){await falar('Não estou te ouvindo direito. Vamos parar por aqui.');break;}await falar(an.q.motivo==='estourou'?'O som estourou. Afaste um pouco o celular. De novo.':'Não ouvi direito. De novo.');r--;continue;}
+  const av=avaliarItem(it,an);feitas++;if(av.ok)oks++;await pausa(150);plim(av.ok);await pausa(650);
+  const msg=registrarApoio(skill,av.ok);j.hist.push({dia:hojeISO(),skill,ok:av.ok,apoio,nivel:j.nivel,semTela:true});salvar();
+  let f=av.ok?sorteio(['Isso!','Na nota.','Boa!','Acertou.']):(av.pior?(av.pior.err<0?'Ficou um pouco abaixo.':'Ficou um pouco acima.'):'Quase.')+(r<7?' Vamos de novo.':'');
+  if(msg)f+=av.ok?' Agora com menos ajuda.':' Vou te ajudar mais.';await falar(f);}
+ if(!j.sessoes.includes(hojeISO()))j.sessoes.push(hojeISO());registrarSessao();salvar();
+ await falar(feitas?`Fim. Você acertou ${oks} de ${feitas}.`:'Fim.');
+ await tela(`${cab('Treino sem tela','Fim')}<h1>${feitas?`${oks} de ${feitas} certos.`:'Treino encerrado.'}</h1><p>O apoio deste exercício agora está em: ${esc(APOIOS[apoioDe(skill)].toLowerCase())}.</p><div class="acoes"><button class="btn" data-go="ok">Voltar para Hoje</button></div>`);}
+
+/* ============ IDEIA 4 · ACHAR O ERRO: uma nota errada de propósito ============ */
+async function jogoErro(rodadas,titulo){let shift=3,acertos=0,seg=0;
+ for(let r=0;r<rodadas;r++){const mu=sorteio(MUSICAS),fi=Math.floor(Math.random()*mu.frases.length),[a,b]=mu.frases[fi],idxs=[];for(let i=a;i<=b;i++)idxs.push(i);
+  const alvo=sorteio(idxs.slice(1)),dir=Math.random()<.5?1:-1,tom=centroVoz()-Math.round(mediana(idxs.map(i=>mu.notas[i].m)));
+  const notas=idxs.map(i=>({b:mu.notas[i].b,d:mu.notas[i].d,m:mu.notas[i].m+(i===alvo?dir*shift:0),s:mu.notas[i].s}));
+  const errada=()=>Motor.tocar({notas,bpm:mu.bpm,contagem:0,guia:true,volGuia:.5,oitava:0,tom,semPiso:true}).dur,certa=()=>Motor.tocar({musica:mu,ini:a,fim:b,contagem:0,guia:true,volGuia:.5,oitava:0,tom}).dur;
+  setTimeout(()=>{try{errada();}catch(e){}},250);
+  const resp=await tela(`${cab(titulo,`Rodada ${r+1} de ${rodadas}`)}${passosBar(r,rodadas)}<h1>Uma nota está errada. Em qual palavra?</h1><p class="mut">“${esc(textoFrase(mu,fi))}”, de ${esc(mu.titulo)}. A nota errada está ${shift} degrau${shift>1?'s':''} fora.</p>
+   ${som('▶ Ouvir de novo',errada)}<div class="chips" style="margin-top:12px">${idxs.map(i=>`<button class="chip" data-go="${i}">${esc(limpa(mu.notas[i].s))}</button>`).join('')}</div>`);
+  const certo=+resp===alvo;if(certo){acertos++;seg++;if(seg>=2&&shift>1){shift--;seg=0;}}else{seg=0;shift=Math.min(4,shift+1);}
+  await tela(`${cab(titulo,`Rodada ${r+1} de ${rodadas}`)}${passosBar(r,rodadas)}<h1>${certo?'Achou!':`Era em “${esc(limpa(mu.notas[alvo].s))}”.`}</h1><p>A nota errada estava ${dir>0?'mais aguda':'mais grave'} do que devia. Ouça as duas versões:</p>
+   <div class="par">${som('▶ Com o erro',errada)}${som('▶ Certa',certa)}</div><div class="acoes"><button class="btn" data-go="ok">${r<rodadas-1?'Próxima':'Terminar'}</button></div>`);}
+ return{acertos,shift};}
+async function fluxoOuvido(){const r=await tela(`${cab('Ouvido')}<h1>Treinar o ouvido, sem cantar.</h1><p class="mut">Bom para os dias de voz cansada.</p><div class="lista"><button class="item" data-go="erro"><b>Achar o erro</b><span class="mut">Uma frase de música com uma nota errada de propósito. Onde está?</span></button><button class="item" data-go="agudo"><b>Qual é mais aguda?</b><span class="mut">Duas notas, cada vez mais parecidas.</span></button></div>`);
+ if(r==='erro'){const x=await jogoErro(6,'Achar o erro');await tela(`${cab('Achar o erro','Fim')}<h1>${x.acertos} de 6.</h1><p>Você terminou achando erros de ${x.shift} degrau${x.shift>1?'s':''}. Quanto menor, mais fino o ouvido.</p><div class="acoes"><button class="btn" data-go="ok">Voltar</button></div>`);}
+ else{const x=await jogoOuvido(8,J()?Math.min(400,J().ouvido.limiar*2):300,'Qual é mais aguda?');if(J()){J().ouvido.limiar=x.limiar;J().ouvido.hist.push({dia:hojeISO(),limiar:x.limiar});salvar();}await tela(`${cab('Qual é mais aguda?','Fim')}<h1>${x.acertos} de 8.</h1><p>Você percebeu diferenças de ${num(x.limiar/100,2)} semitom.</p><div class="acoes"><button class="btn" data-go="ok">Voltar</button></div>`);}}
+
+/* ============ IDEIA 5 · A SUA VOZ COMO GUIA ============ */
+const chaveGuia=(muId,ini,fim,tom)=>`${muId}|${ini}-${fim}|${tom||0}`;
+function guiaPessoalDe(muId,ini,fim,tom){const g=(S.p.guiasPessoais||{})[chaveGuia(muId,ini,fim,tom)];return g&&S.p.takes.some(t=>t.id===g.id)?g.id:null;}
+function talvezGuardarGuia(meta,an,muId,ini,fim,tom){if(!meta||!an||!an.medidas||meta.demo)return;const taxa=an.certas/an.medidas;if(taxa<.9||an.medidas<an.total*.8)return;S.p.guiasPessoais=S.p.guiasPessoais||{};const k=chaveGuia(muId,ini,fim,tom),g=S.p.guiasPessoais[k];if(g&&g.taxa>taxa&&S.p.takes.some(t=>t.id===g.id))return;S.p.guiasPessoais[k]={id:meta.id,taxa:+taxa.toFixed(2)};salvar();return true;}
+
+/* ============ IDEIA 6 · MUDAR O TOM DE UMA GRAVAÇÃO (reamostrar + WSOLA) ============ */
+function transpor(aud,semi){if(!semi)return aud;const r=Math.pow(2,semi/12),x=aud.pcm,n=x.length,m=Math.floor(n/r),y=new Float32Array(m+2);
+ for(let i=0;i<m;i++){const p=i*r,i0=Math.floor(p),f=p-i0;y[i]=x[i0]*(1-f)+(i0+1<n?x[i0+1]:0)*f;}
+ const W=Math.round(aud.sr*.05)&~1,Hs=W/2,tol=Math.round(aud.sr*.01),win=new Float32Array(W);for(let j=0;j<W;j++)win[j]=.5-.5*Math.cos(2*Math.PI*j/W);
+ const out=new Float32Array(n+W),ws=new Float32Array(n+W),alfa=n/m;let prev=0;
+ for(let k=0;;k++){const o=k*Hs;if(o+W>n)break;const nom=Math.round(k*Hs/alfa);let best=clamp(nom,0,m-W);
+  if(k>0){const nat=prev+Hs;let bc=-Infinity;for(let d=-tol;d<=tol;d+=2){const s=nom+d;if(s<0||s+W>m||nat+W>m)continue;let c=0;for(let j=0;j<W;j+=4)c+=y[s+j]*y[nat+j];if(c>bc){bc=c;best=s;}}}
+  for(let j=0;j<W;j++){out[o+j]+=y[best+j]*win[j];ws[o+j]+=win[j];}prev=best;}
+ for(let i=0;i<n;i++)out[i]=ws[i]>.05?out[i]/ws[i]:0;return{sr:aud.sr,pcm:out.subarray(0,n)};}
+
+/* ============ IDEIA 8 · O FILME DA EVOLUÇÃO ============ */
+async function montarFilme(){const tk=S.p.takes.filter(t=>!t.demo),j=J(),clips=[];
+ const add=async(meta,a,b,rot)=>{if(!meta)return;const aud=await Audios.pegar(meta.id);const w=aud&&janelaMeta(meta,a,b);if(!w)return;clips.push({rot,aud,ini:Math.max(0,w.ini),fim:Math.min(w.fim,w.ini+10),quando:meta.quando});};
+ if(j&&j.teste)await add(tk.find(t=>t.id===j.teste.metaId),0,0,'Dia 1: achar a nota');
+ const ref=tk.filter(t=>t.tipo==='refrao'&&MUSICAS.some(m=>m.id===t.musica));const cont={};ref.forEach(t=>cont[t.musica]=(cont[t.musica]||0)+1);const mid=Object.keys(cont).sort((a,b)=>cont[b]-cont[a])[0];
+ const rs=ref.filter(t=>t.musica===mid);if(rs.length){const mu=musica(mid),[fa,fb]=mu.frases[0];await add(rs[0],fa,fb,`Primeiro refrão (${dataCurta(rs[0].quando).slice(0,5)})`);
+  if(j&&j.ultimaNota&&j.teste&&j.ultimaNota!==j.teste.metaId)await add(tk.find(t=>t.id===j.ultimaNota),0,0,'Achar a nota, agora');
+  if(rs.length>1)await add(rs[rs.length-1],fa,fb,`Refrão mais recente (${dataCurta(rs[rs.length-1].quando).slice(0,5)})`);}
+ else if(j&&j.ultimaNota&&j.teste&&j.ultimaNota!==j.teste.metaId)await add(tk.find(t=>t.id===j.ultimaNota),0,0,'Achar a nota, agora');
+ if(clips.length<2)return null;const SR=24000,partes=[],marcas=[];let t=0;
+ const ding=()=>{const n=Math.round(SR*.7),d=new Float32Array(n);[88,95].forEach((mm,q)=>{const f=midi2hz(mm),o=Math.round(q*.12*SR);for(let i=o;i<n;i++){const tt=(i-o)/SR;d[i]+=.12*Math.sin(2*Math.PI*f*tt)*Math.exp(-tt*6);}});return d;};
+ for(const c of clips){const g=ganhoNormal(c.aud,c.ini,c.fim),i0=Math.floor(c.ini*c.aud.sr),i1=Math.min(c.aud.pcm.length,Math.ceil(c.fim*c.aud.sr)),r=c.aud.sr/SR,len=Math.floor((i1-i0)/r),seg=new Float32Array(len);
+  for(let i=0;i<len;i++){const p=i0+i*r,a=Math.floor(p),f=p-a;seg[i]=clamp(((c.aud.pcm[a]||0)*(1-f)+(c.aud.pcm[a+1]||0)*f)*g,-1,1);}const fd=Math.min(480,len>>2);for(let i=0;i<fd;i++){seg[i]*=i/fd;seg[len-1-i]*=i/fd;}
+  const dg=ding();partes.push(dg);t+=dg.length/SR;marcas.push({t,rot:c.rot});partes.push(seg);t+=len/SR;partes.push(new Float32Array(Math.round(SR*.4)));t+=.4;}
+ const tot=partes.reduce((s,p)=>s+p.length,0),pcm=new Float32Array(tot);let o=0;for(const p of partes){pcm.set(p,o);o+=p.length;}return{aud:{sr:SR,pcm},marcas,dur:tot/SR};}
+function htmlFilme(){return`<h2>Meu antes e depois</h2><div class="card"><p class="peq">Um áudio de uns 30 segundos com o seu começo e o seu agora, um depois do outro. É a prova de que treinar funciona.</p><button class="btn2" data-act="filme">Montar e ouvir</button><div id="filmeBox"></div></div>`;}
+async function compartilharBlob(blob,nome,msg){const file=new File([blob],nome,{type:'audio/wav'});try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Canta Comigo'});if(msg)msg.textContent='';return;}}catch(e){if(e&&e.name==='AbortError')return;}
+ if(dentroDeMoldura){if(msg)msg.textContent='Nesta prévia não dá para enviar arquivos. Na versão do navegador, isso abre o menu de compartilhar do celular.';return;}
+ try{const url=URL.createObjectURL(blob),l=document.createElement('a');l.href=url;l.download=nome;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);if(msg)msg.textContent='Arquivo baixado: envie para quem você quiser.';}catch(e){if(msg)msg.textContent='Não deu para compartilhar daqui.';}}
+
+/* ============ IDEIA 7 · INSTALAR NA TELA DE INÍCIO E LEMBRETE DIÁRIO ============ */
+const instalado=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;}catch(e){return false;}};
+let promptInstalar=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptInstalar=e;const b=document.getElementById('lembreteBox');if(b)b.innerHTML=htmlLembreteInner();});
+try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!dentroDeMoldura)navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(e){}
+const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0));};
+function htmlLembreteInner(){const L=S.p.lembrete;
+ if(dentroDeMoldura)return`<p class="peq mut" style="margin:0">Na versão do navegador você instala o app na tela de início e recebe um lembrete por dia.</p>`;
+ if(ehIOS&&!instalado())return`<p class="peq" style="margin:0 0 6px"><b>Instale na tela de início:</b> no Safari, toque em Compartilhar (o quadrado com a seta) › <b>Adicionar à Tela de Início</b>. Depois abra pelo ícone: abre em tela cheia e aqui aparece o lembrete diário.</p>`;
+ const inst=!instalado()&&promptInstalar?'<button class="btn2 mini" data-act="instalar">Instalar o app</button> ':'';
+ if(!('PushManager' in window)||!('serviceWorker' in navigator)||!('Notification' in window))return`${inst}<p class="peq mut" style="margin:6px 0 0">Este navegador não recebe lembretes.</p>`;
+ if(L)return`${inst}<p class="peq" style="margin:0 0 6px">Lembrete ligado: todo dia às ${String(L.hora).padStart(2,'0')}h, se a sessão ainda não tiver sido feita.</p><button class="btn2 mini" data-act="lembreteOff">Desligar</button>`;
+ return`${inst}<p class="peq" style="margin:0 0 6px">Um lembrete por dia, só se a sessão ainda não tiver sido feita.</p><div class="tomBox"><select id="lembreteHora" style="font:inherit;font-size:16px;padding:8px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)">${Array.from({length:17},(_,i)=>i+6).map(h=>`<option value="${h}" ${h===19?'selected':''}>${String(h).padStart(2,'0')}h</option>`).join('')}</select><button class="btn2 mini" data-act="lembreteOn">Ligar o lembrete</button></div><p class="peq mut" id="lembreteMsg" style="margin:6px 0 0"></p>`;}
+const htmlLembrete=()=>`<section class="card"><small class="mut">Todo dia, sem esquecer</small><div id="lembreteBox">${htmlLembreteInner()}</div></section>`;
+async function lembreteLigar(){const msg=document.getElementById('lembreteMsg'),hora=+((document.getElementById('lembreteHora')||{}).value||19);const dizer=t=>{if(msg)msg.textContent=t;};
+ try{const perm=await Notification.requestPermission();if(perm!=='granted'){dizer('Sem a permissão de notificações o lembrete não chega. Dá para liberar nos ajustes do aparelho.');return;}
+  dizer('Ligando…');const reg=await navigator.serviceWorker.ready;const r=await fetch('/.netlify/functions/lembrete');const{chave}=await r.json();if(!chave){dizer('O servidor de lembretes ainda não está configurado.');return;}
+  const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(chave)});
+  const ok=await fetch('/.netlify/functions/lembrete',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({acao:'assinar',sub:sub.toJSON(),hora,fuso:-new Date().getTimezoneOffset()})});if(!ok.ok)throw new Error('servidor '+ok.status);
+  S.p.lembrete={hora,endpoint:sub.endpoint};salvar();const b=document.getElementById('lembreteBox');if(b)b.innerHTML=htmlLembreteInner();}catch(e){dizer('Não deu para ligar o lembrete agora ('+(e&&e.message||'erro')+').');}}
+async function lembreteDesligar(){const L=S.p.lembrete;try{const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe();}catch(e){}
+ try{if(L)await fetch('/.netlify/functions/lembrete',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({acao:'cancelar',endpoint:L.endpoint})});}catch(e){}S.p.lembrete=null;salvar();const b=document.getElementById('lembreteBox');if(b)b.innerHTML=htmlLembreteInner();}
+function avisarSessaoFeita(){const L=S.p.lembrete;if(!L)return;try{fetch('/.netlify/functions/lembrete',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({acao:'feita',endpoint:L.endpoint,dia:hojeISO()})}).catch(()=>{});}catch(e){}}
 
 /* ============ JORNADA: teste de partida, 6 níveis, sessão diária, guia que sai aos poucos, revisão espaçada ============
    Diferente de um curso gravado: o app ouve cada tentativa, decide o próximo passo e volta ao que já foi aprendido.
@@ -1079,9 +1235,11 @@ function cfgItem(it,apoio){const semPonto=apoio>=3;
  if(it.notas){const d=it.skill==='nota'?3.5:it.skill==='salto'?1.6:1,bpm=it.skill==='degraus'?76:64;let t=0;
   const alvo=it.notas.map((m,i)=>{const n={b:t,d:(i===it.notas.length-1&&it.skill!=='nota')?d*1.6:d,m,s:'ô',idx:i};t+=n.d+(it.skill==='salto'?.4:.05);return n;});
   if(apoio<2)return{notas:alvo,bpm,oitava:0,tom:0,guia:true,volGuia:apoio===0?.5:.2,contagem:2,semPonto,titulo:nomeItem(it)};
-  const L=t+1.2;return{notas:[...alvo.map(n=>({...n,demo:true,s:'ouça',idx:100+n.idx})),...alvo.map(n=>({...n,b:n.b+L}))],bpm,oitava:0,tom:0,guia:false,contagem:2,semPonto,titulo:nomeItem(it),dica:semPonto?'Ouça, depois cante sozinho. Sem o ponto: confie no ouvido.':'Ouça, depois cante sozinho.'};}
+  const L=t+1.2;return{notas:[...alvo.map(n=>({...n,demo:true,s:'ouça',idx:100+n.idx})),...alvo.map(n=>({...n,b:n.b+L}))],bpm,oitava:0,tom:0,guia:false,contagem:2,semPonto,somAfinacao:S.p.somAcerto!==false,titulo:nomeItem(it),dica:semPonto?'Ouça, depois cante sozinho. Sem o ponto: confie no ouvido.':'Ouça, depois cante sozinho.'};}
  const mu=musica(it.mu),ini=it.skill==='frase'?mu.frases[it.fi][0]:0,fim=it.skill==='frase'?mu.frases[it.fi][1]:ultimaNota(mu);
- return{musica:mu,ini,fim,tom:it.tom||0,base:true,guia:apoio<2,volGuia:apoio===0?.45:.18,contagem:4,semPonto,titulo:mu.titulo,dica:semPonto?'Sem o ponto: confie no ouvido.':undefined};}
+ if(mu.yt)return S.fone===false?{...cfgRepetir(mu,ini,fim,mu.titulo),semPonto}:{musica:mu,ini,fim,yt:true,titulo:mu.titulo,semPonto,somAfinacao:apoio>=2&&S.p.somAcerto!==false};
+ const gp=apoio<2?guiaPessoalDe(mu.id,ini,fim,it.tom||0):null;
+ return{musica:mu,ini,fim,tom:it.tom||0,base:true,guia:apoio<2&&!gp,guiaPessoal:gp,volGuia:apoio===0?.45:.18,contagem:4,semPonto,somAfinacao:apoio>=2&&S.p.somAcerto!==false,titulo:mu.titulo,dica:semPonto?'Sem o ponto: confie no ouvido.':gp?'A guia é a sua melhor gravação desta parte.':undefined};}
 function avaliarItem(it,an){const ns=an.notas.filter(n=>n.completo),med=ns.filter(n=>n.err!=null);const certas=med.filter(n=>n.st==='certa').length;const pior=med.slice().sort((a,b)=>Math.abs(b.err)-Math.abs(a.err))[0]||null;
  if(it.notas){if(it.skill==='nota'){const n=med[0];return{ok:!!(n&&n.st==='certa'&&(n.disp==null||n.disp<90)),certas,total:ns.length,pior,instavel:!!(n&&n.st==='certa'&&n.disp>=90)};}return{ok:ns.length>0&&certas/ns.length>=.8,certas,total:ns.length,pior};}
  return{ok:med.length>=ns.length*.6&&med.length>0&&certas/med.length>=.8,certas,total:med.length,pior};}
@@ -1100,12 +1258,15 @@ async function jogoOuvido(rodadas,inicio,titulo){let d=clamp(inicio,25,400),seg=
 async function rodarItem(it,o){const j=J();const apoio=o.apoio;const cfg=cfgItem(it,apoio);const rot=o.rot||'Sessão de hoje';
  const instr=it.notas?(apoio<2?(it.skill==='nota'?'Cante junto com a guia um “ô” longo e firme, na mesma nota.':'Cante junto com a guia, um “ô” em cada nota.'):(it.skill==='nota'?'Primeiro ouça a nota, sem cantar. Depois cante sozinho a mesma nota, com um “ô” longo e firme.':'Primeiro ouça as notas, sem cantar. Depois cante sozinho as mesmas notas, com “ô”.'))
   :(apoio<2?`Cante ${it.skill==='frase'?'a frase':'o refrão'} com a base e a guia${apoio===1?' baixinha':''}.`:`Se quiser, ouça antes. Depois cante ${it.skill==='frase'?'a frase':'o refrão'} com a base, sem a guia.`);
- const letra=it.mu?`<p class="letraGrande">${esc(it.skill==='frase'?textoFrase(musica(it.mu),it.fi):musica(it.mu).frases.map((f,fi)=>textoFrase(musica(it.mu),fi)).join(' / '))}</p>`:'';
- const ouvir=it.mu?som('▶ Ouvir antes',()=>Motor.tocar({...cfg,guia:true,volGuia:.45,contagem:1}).dur):(apoio<2?som('▶ Ouvir antes',()=>Motor.tocar({...cfg,contagem:0}).dur):'');
- const r=await tela(`${cab(rot,o.passo||'')}${o.barra||''}<h1>${esc(nomeItem(it))}${o.revisao?' · revisão':''}</h1><div class="destaque"><p class="fala">${esc(instr)}</p><p class="peq mut" style="margin:0">${esc(APOIOS[apoio])}${apoio>=3?'. A tela não mostra o ponto desta vez.':''}</p></div>${letra}${ouvir}
+ const muIt=it.mu?musica(it.mu):null;const letra=muIt&&!muIt.yt?`<p class="letraGrande">${esc(it.skill==='frase'?textoFrase(musica(it.mu),it.fi):musica(it.mu).frases.map((f,fi)=>textoFrase(musica(it.mu),fi)).join(' / '))}</p>`:'';
+ if(cfg.musica&&cfg.musica.yt)await garantirFonte(cfg.musica);
+ const gpOuvir=cfg.guiaPessoal?S.p.takes.find(t=>t.id===cfg.guiaPessoal):null;
+ const ouvir=it.mu?(cfg.musica&&cfg.musica.yt?som('▶ Ouvir antes',()=>tocarFonte(cfg.musica,cfg.musica.yt.ini+cfg.musica.notas[cfg.ini].b-.2,cfg.musica.yt.ini+cfg.musica.notas[cfg.fim].b+cfg.musica.notas[cfg.fim].d+.3)):som('▶ Ouvir antes',()=>Motor.tocar({...cfg,guia:true,guiaPessoal:null,volGuia:.45,contagem:1}).dur))+(gpOuvir?'<div style="height:8px"></div>'+som('▶ Ouvir a sua melhor versão',()=>ouvirMeta(gpOuvir,cfg.ini,cfg.fim,'voce')):''):(apoio<2?som('▶ Ouvir antes',()=>Motor.tocar({...cfg,contagem:0}).dur):'');
+ const r=await tela(`${cab(rot,o.passo||'')}${o.barra||''}<h1>${esc(nomeItem(it))}${o.revisao?' · revisão':it.meta?' · meta':''}</h1><div class="destaque"><p class="fala">${esc(instr)}</p><p class="peq mut" style="margin:0">${esc(APOIOS[apoio])}${apoio>=3?'. A tela não mostra o ponto desta vez.':''}</p></div>${letra}${ouvir}
   <div class="acoes"><button class="btn grande" data-go="ok">Cantar</button>${o.podePular===false?'':'<button class="link" data-go="pular">Pular este</button>'}</div>`);
  if(r==='pular')return{pulou:true};
  const{tk,an,meta}=await gravarAnalisar(cfg,'afinacao',{tipo:'jornada',musica:it.mu||'jornada',tom:it.tom||0});const av=avaliarItem(it,an);
+ const virouGuia=it.mu&&!(cfg.musica&&cfg.musica.yt)&&!cfg.notas?talvezGuardarGuia(meta,an,it.mu,cfg.ini,cfg.fim,it.tom||0):false;
  const palpite=await tela(`${cab(rot,o.passo||'')}${o.barra||''}<h1>Você acha que acertou?</h1><p class="mut">Responda antes de ver. Isso treina o seu ouvido interno, aquele que funciona quando não tem app.</p>
   <div class="lista"><button class="item" data-go="acertei"><b>Acertei</b></button><button class="item" data-go="quase"><b>Quase</b></button><button class="item" data-go="errei"><b>Errei</b></button><button class="item" data-go="nsei"><b>Não sei dizer</b></button></div>`);
  let fala;if(palpite==='nsei')fala='Tudo bem. Com o tempo você vai sentir a diferença sozinho.';
@@ -1120,7 +1281,7 @@ async function rodarItem(it,o){const j=J();const apoio=o.apoio;const cfg=cfgItem
  const titulo=av.ok?(it.skill==='nota'?'Na nota!':'Acertou!'):av.instavel?'Chegou na nota, mas tremeu':av.pior?`Ficou ${Math.abs(av.pior.err)<=100?'pertinho, ':''}${av.pior.err<0?'abaixo':'acima'}`:'Não deu para medir tudo';
  const detalhe=it.notas&&it.skill!=='nota'?`<p class="peq mut">${av.certas} de ${av.total} notas na nota.</p>`:it.mu?`<p class="peq mut">${av.certas} de ${av.total} notas medidas na nota.</p>`:'';
  await tela(`${cab(rot,o.passo||'')}${o.barra||''}<h1>${esc(titulo)}</h1><div class="aviso">${esc(fala)}</div><div class="fig">${curvaSVG(tk,an,eis,null)}</div>${legendaCurva}${detalhe}
-  ${meta?`<div class="par">${som('Você',()=>ouvirMeta(meta,ia,ib,'voce'))}${som('A nota certa',()=>ouvirMeta(meta,ia,ib,'ref'))}</div>`:''}${msgApoio?`<div class="card sol"><p style="margin:0">${esc(msgApoio)}</p></div>`:''}
+  ${meta?`<div class="par">${som('Você',()=>ouvirMeta(meta,ia,ib,'voce'))}${som('A nota certa',()=>ouvirMeta(meta,ia,ib,'ref'))}</div>`:''}${msgApoio?`<div class="card sol"><p style="margin:0">${esc(msgApoio)}</p></div>`:''}${virouGuia?'<div class="card sol"><p style="margin:0">Esta gravação ficou tão boa que virou a sua guia para esta parte: nas próximas vezes com guia, quem canta junto é você.</p></div>':''}
   <div class="acoes"><button class="btn" data-go="ok">${o.ultimo?'Terminar':'Próximo'}</button></div>`);
  return{ok:av.ok,meta};}
 function sequenciaDias(){const j=J();if(!j)return 0;const s=new Set(j.sessoes);let d=hojeISO(),n=0;if(!s.has(d))d=somaDias(d,-1);while(s.has(d)){n++;d=somaDias(d,-1);}return n;}
@@ -1140,19 +1301,20 @@ async function fluxoTeste(){await tela(`${cab('Seu ponto de partida')}<h1>Um tes
   <div class="acoes"><button class="btn" data-go="sessao">Fazer a sessão de hoje</button><button class="link" data-go="depois">Fica para depois</button></div>`);
  if(r==='sessao')return fluxoSessao();}
 async function fluxoSessao(){if(!J())return fluxoTeste();const j=J();await prepararMic();const hoje=hojeISO();const nv=NIVEIS[j.nivel];
- const tec=Array.from({length:nv.qtd},()=>gerarItem(nv.skill));const revs=j.revisoes.filter(r=>r.prox<=hoje).sort((a,b)=>a.prox<b.prox?-1:1).slice(0,2);const mus=j.nivel<=3?gerarItem('frase'):null;
- const etapas=[{t:'aquecer'},{t:'ouvido'},...tec.map(it=>({t:'item',it})),...revs.map(rv=>({t:'rev',rv})),...(mus?[{t:'musica',it:mus}]:[])];const tot=etapas.length;
- await tela(`${cab('Sessão de hoje',`Nível ${j.nivel} · ${nv.nome}`)}<h1>Hoje, uns 10 minutos.</h1><div class="card"><p style="margin:0 0 6px"><b>1.</b> Aquecer a voz (1 min)</p><p style="margin:0 0 6px"><b>2.</b> Ouvido (5 rodadas)</p><p style="margin:0 0 6px"><b>3.</b> ${esc(nv.nome)} (${tec.length}x): ${esc(nv.meta)}</p>${revs.length?`<p style="margin:0 0 6px"><b>4.</b> Revisão: ${revs.length} exercício${revs.length>1?'s':''} que você já acertou, para ver se ficou</p>`:''}${mus?`<p style="margin:0"><b>${revs.length?5:4}.</b> Uma frase de música</p>`:''}</div>
+ const tec=Array.from({length:nv.qtd},()=>gerarItem(nv.skill));const revs=j.revisoes.filter(r=>r.prox<=hoje).sort((a,b)=>a.prox<b.prox?-1:1).slice(0,2);const mus=j.nivel<=3&&!S.p.meta?gerarItem('frase'):null;const metaIt=S.p.meta&&!S.p.meta.final&&diasEntre(hojeISO(),S.p.meta.data)>=0?itensDaMeta():[];const comErro=new Date().getDate()%2===0;
+ const etapas=[{t:'aquecer'},{t:'ouvido'},...(comErro?[{t:'erro'}]:[]),...tec.map(it=>({t:'item',it})),...metaIt.map(it=>({t:'item',it})),...revs.map(rv=>({t:'rev',rv})),...(mus?[{t:'musica',it:mus}]:[])];const tot=etapas.length;
+ await tela(`${cab('Sessão de hoje',`Nível ${j.nivel} · ${nv.nome}`)}<h1>Hoje, uns 10 minutos.</h1><div class="card"><p style="margin:0 0 6px"><b>1.</b> Aquecer a voz (1 min)</p><p style="margin:0 0 6px"><b>2.</b> Ouvido (5 rodadas)</p><p style="margin:0 0 6px"><b>3.</b> ${esc(nv.nome)} (${tec.length}x): ${esc(nv.meta)}</p>${comErro?'<p style="margin:0 0 6px"><b>+</b> Achar o erro (2 rodadas)</p>':''}${metaIt.length?`<p style="margin:0 0 6px"><b>+</b> Meta “${esc(musica(S.p.meta.musica).titulo)}”: ${esc(FASES_META[faseMeta(S.p.meta)].toLowerCase())} (${metaIt.length}x)</p>`:''}${revs.length?`<p style="margin:0 0 6px"><b>4.</b> Revisão: ${revs.length} exercício${revs.length>1?'s':''} que você já acertou, para ver se ficou</p>`:''}${mus?`<p style="margin:0"><b>${revs.length?5:4}.</b> Uma frase de música</p>`:''}</div>
   <p class="peq mut">Apoio no exercício do nível: ${esc(APOIOS[apoioDe(nv.skill)].toLowerCase())}. Ele muda sozinho: dois acertos seguidos tiram apoio; dois erros devolvem.</p><div class="acoes"><button class="btn grande" data-go="ok">Começar</button></div>`);
  let oks=0,feitos=0;
  for(let k=0;k<tot;k++){const e=etapas[k],barra=passosBar(k,tot),passo=`${k+1} de ${tot}`,ultimo=k===tot-1;
   if(e.t==='aquecer'){const b=centroVoz()-3;await tela(`${cab('Sessão de hoje',passo)}${barra}<h1>Aquecer a voz.</h1><p>Faça junto com a guia, duas vezes cada, baixinho e sem apertar. Aqui eu não meço nada: é só para a voz acordar.</p>
     ${som('▶ “Brrr” nos lábios (escadinha)',()=>Motor.tocar({notas:escada(b,'brrr'),bpm:96,contagem:0,oitava:0,tom:0}).dur)}<div style="height:10px"></div>${som('▶ Sirene no “ô”',()=>Motor.tocar({notas:[],batidas:6,bpm:60,contagem:0,sirene:[[0,b],[2.6,b+7],[5.2,b]],oitava:0}).dur)}
     <p class="peq mut" style="margin-top:10px">Se o “brrr” não sair, faça “mmmm”.</p><div class="acoes"><button class="btn" data-go="ok">Fiz</button></div>`);continue;}
+  if(e.t==='erro'){await jogoErro(2,'Sessão de hoje · achar o erro');continue;}
   if(e.t==='ouvido'){const ou=await jogoOuvido(5,Math.min(400,j.ouvido.limiar*2),'Sessão de hoje · ouvido');j.ouvido.limiar=ou.limiar;j.ouvido.hist.push({dia:hoje,limiar:ou.limiar});if(j.ouvido.hist.length>200)j.ouvido.hist.shift();salvar();continue;}
-  const it=e.t==='rev'?e.rv.item:e.it;const apoio=e.t==='rev'?Math.max(2,apoioDe(it.skill)):apoioDe(it.skill);
+  const it=e.t==='rev'?e.rv.item:e.it;const apoio=e.t==='rev'?Math.max(2,apoioDe(it.skill)):Math.max(apoioDe(it.skill),it.apoioMin||0);
   const r=await rodarItem(it,{apoio,revisao:e.t==='rev'?e.rv:null,passo,barra,ultimo,rot:'Sessão de hoje'});if(!r.pulou){feitos++;if(r.ok)oks++;}}
- if(!j.sessoes.includes(hoje))j.sessoes.push(hoje);registrarSessao();
+ if(!j.sessoes.includes(hoje))j.sessoes.push(hoje);registrarSessao();avisarSessaoFeita();
  const minA=Math.max(2,nv.apoioMin||0);const deHoje=j.hist.filter(h=>h.dia===hoje&&h.nivel===j.nivel&&h.skill===nv.skill&&h.apoio>=minA);const okHoje=deHoje.filter(h=>h.ok).length;
  let aprovadoHoje=false,subiu=false;if(okHoje>=nv.precisa&&okHoje/deHoje.length>=.75){j.dias[j.nivel]=j.dias[j.nivel]||[];if(!j.dias[j.nivel].includes(hoje))j.dias[j.nivel].push(hoje);aprovadoHoje=true;}
  if((j.dias[j.nivel]||[]).length>=2){if(j.nivel<6){j.nivel++;subiu=true;}else j.completa=true;}salvar();
@@ -1188,9 +1350,9 @@ function heroSVG(){const mu=MUSICAS[0];const bars=mu.notas.slice(0,5).map(n=>`<r
  <text x="26" y="160" font-size="15" font-family="Rubik,system-ui" font-weight="700" fill="#2A1600">Dei · xa o · sol · en · trar</text></svg>`;}
 const logo=`<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="6" fill="#FF7A0F"/><path d="M12 2v3M3.5 6.5l2 2M20.5 6.5l-2 2" stroke="#FF7A0F" stroke-width="2.2" stroke-linecap="round"/><path d="M2 20h20" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`;
 function abaHoje(){const pl=S.p.plano;return`<header class="topo"><div class="marca">${logo} Canta Comigo</div><span class="tag">protótipo</span></header>
- <section class="hero"><div class="heroFig">${heroSVG()}</div><h1>Aprenda a cantar com alguém te ouvindo.</h1><p class="mut">Não é aula gravada: você canta, eu ouço na hora, mostro onde saiu do tom e o que repetir amanhã.</p>${cardJornada()}<button class="btn2" data-fluxo="cantar">Cantar uma música agora</button><button class="link" data-aba="musicas">ou treine com uma música do YouTube</button></section>
+ <section class="hero"><div class="heroFig">${heroSVG()}</div><h1>Aprenda a cantar com alguém te ouvindo.</h1><p class="mut">Não é aula gravada: você canta, eu ouço na hora, mostro onde saiu do tom e o que repetir amanhã.</p>${cardJornada()}${J()?'<button class="btn2" data-fluxo="semtela" style="margin-bottom:10px">Treino sem tela (só áudio, 4 min)</button>':''}<button class="btn2" data-fluxo="cantar">Cantar uma música agora</button><button class="link" data-aba="musicas">ou treine com uma música do YouTube</button></section>
  ${pl?`<section class="card sol"><small class="mut">Continuar meu treino</small><h3>${esc(pl.texto)}</h3><button class="btn" data-fluxo="continuar">Continuar</button></section>`:''}
- ${cardDesafio()}
+ ${cardMeta()}${htmlLembrete()}${cardDesafio()}
  <h2>O que você quer treinar?</h2><div class="lista">${CATEGORIAS.map(c=>`<button class="item" data-fluxo="categoria" data-c="${c.id}"><b>“${esc(c.frase)}”</b><span class="mut">${esc(c.sub)}</span></button>`).join('')}</div>
  <h2>Sem microfone agora?</h2><p class="mut">Veja como a análise funciona com uma voz sintetizada de demonstração.</p><button class="btn2" data-fluxo="demo">Ver a demonstração da análise</button>
  <details class="card"><summary>Ideia para depois: videokê da festa</summary><p>Para o churrasco: escolher karaokês do YouTube, letra na TV pelo espelhamento, a caixa de som que vocês já têm, fila, nota automática e ranking individual ou por equipes (com o mesmo número de apresentações por equipe). Até quatro celulares entrariam na sala por QR Code.</p><p class="peq mut">Ficou para uma fase futura: para dar nota é preciso um mapa da melodia sincronizado com cada versão, e uma caixa Bluetooth comum não devolve ao celular a voz do microfone dela. Detalhes no documento do projeto.</p></details>
@@ -1205,8 +1367,8 @@ function abaMusicas(){const r=regiaoEstavel();return`<h1>Músicas</h1><h2 style=
  <div class="card sol"><b>Mudar o tom ou mudar o timbre?</b><p class="peq" style="margin:6px 0 0"><b>Tom</b> é a altura da música inteira: mais grave ou mais aguda, com as mesmas notas “empurradas” juntas. Aqui você muda com − e +. <b>Timbre</b> é a cor da sua voz: as mesmas notas cantadas com outro som (mais perto da fala, mais suave). Treine em “Quero experimentar outro som na minha voz”.</p></div>
  <p class="rodape">Para usar músicas conhecidas, o produto precisa de bases e melodias licenciadas. Neste protótipo, mudar o tom só funciona porque a base é gerada aqui.</p>`;}
 function barraRegiao(r){const lo=36,hi=84,X=m=>clamp((m-lo)/(hi-lo)*100,0,100);return`<div class="regiao"><b style="left:${X(r.lo)}%;width:${X(r.hi)-X(r.lo)}%"></b></div><div class="regiaoEsc"><span>mais grave</span><span>${nomeNota(r.lo)} a ${nomeNota(r.hi)}</span><span>mais agudo</span></div>`;}
-function abaEvolucao(){const tk=S.p.takes;const pl=S.p.plano;if(!tk.length)return`<h1>Evolução</h1>${htmlJornadaEvo()}<p class="mut">Ainda não há gravações. Cante um refrão e ele aparece aqui, frase por frase, para você comparar com os próximos dias.</p><button class="btn" data-fluxo="cantar">Cantar agora</button>${rodapeEvo()}`;
- let h=`<h1>Evolução</h1>${htmlJornadaEvo()}${pl?`<div class="card sol"><small class="mut">O que treino agora?</small><h3>${esc(pl.texto)}</h3><button class="btn" data-fluxo="continuar">Continuar</button></div>`:''}`;
+function abaEvolucao(){const tk=S.p.takes;const pl=S.p.plano;if(!tk.length)return`<h1>Evolução</h1>${htmlJornadaEvo()}${htmlFilme()}<p class="mut">Ainda não há gravações. Cante um refrão e ele aparece aqui, frase por frase, para você comparar com os próximos dias.</p><button class="btn" data-fluxo="cantar">Cantar agora</button>${rodapeEvo()}`;
+ let h=`<h1>Evolução</h1>${htmlJornadaEvo()}${htmlFilme()}${pl?`<div class="card sol"><small class="mut">O que treino agora?</small><h3>${esc(pl.texto)}</h3><button class="btn" data-fluxo="continuar">Continuar</button></div>`:''}`;
  [...MUSICAS,...(S.p.yt||[]).map(musicaYT)].forEach(mu=>{const ts=tk.filter(t=>t.musica===mu.id);if(!ts.length)return;h+=`<h2>${esc(mu.titulo)}</h2>`;
   mu.frases.forEach(([fa,fb],fi)=>{const linhas=ts.filter(t=>t.grupos.some(g=>g.fi===fi&&g.completo&&g.idx[0]===fa&&g.idx[g.idx.length-1]===fb)).map(t=>{const ns=t.notas.filter(n=>n.idx>=fa&&n.idx<=fb&&n.err!=null);return{t,c:ns.filter(n=>n.st==='certa').length,n:ns.length};}).filter(x=>x.n>0);if(!linhas.length)return;
    const pri=linhas[0],ult=linhas[linhas.length-1];const msg=linhas.length<2?'Uma gravação: cante de novo para comparar.':ult.c>pri.c?`Melhorou: de ${pri.c} para ${ult.c} de ${ult.n} notas na nota.`:ult.c===pri.c?`Igual à primeira: ${ult.c} de ${ult.n}.`:`Na última, ${ult.c} de ${ult.n} (a primeira teve ${pri.c}). Dia ruim acontece.`;
@@ -1214,7 +1376,7 @@ function abaEvolucao(){const tk=S.p.takes;const pl=S.p.plano;if(!tk.length)retur
    h+=`<div class="card"><b>${esc(nomeFrase(mu,fi))}</b><p class="peq ${linhas.length>1&&ult.c>pri.c?'st-certa':'mut'}" style="margin:4px 0 6px">${esc(msg)}</p>${mostrar.map(x=>`<div class="tk"><span class="q">${dataCurta(x.t.quando)} · ${({refrao:'refrão',frase:'frase com base',palavras:'com a palavra',tom:'teste de tom',ex:'exercício'})[x.t.tipo]||x.t.tipo}${x.t.desafio?' · desafio':''}</span><span class="num">${x.c}/${x.n}</span>${som('▶',()=>ouvirMeta(x.t,fa,fb,'voce'),'btn2 mini')}<button class="btn2 mini" data-act="apagarTake" data-id="${x.t.id}" aria-label="Apagar esta gravação">Apagar</button></div>`).join('')}</div>`;});});
  const r=regiaoEstavel();if(r)h+=`<h2>Onde a sua voz ficou firme</h2><div class="card">${barraRegiao(r)}<p class="peq mut" style="margin:6px 0 0">Estimativa, não classificação.</p></div>`;
  return h+rodapeEvo();}
-function rodapeEvo(){return`<h2>Ajustes</h2><div class="card"><p class="peq">${S.p.calib?`Tempo calibrado: ${num(S.p.calib.lat,2)} s de atraso (${dataCurta(S.p.calib.quando)}).`:'Tempo ainda não calibrado.'}</p><button class="btn2 mini" data-fluxo="calibrar">Calibrar o tempo</button>
+function rodapeEvo(){return`<h2>Ajustes</h2>${htmlLembrete()}<div class="card"><p class="peq" style="margin:0 0 6px">Som quando a voz chega na nota (nos exercícios sem a guia): ${S.p.somAcerto===false?'desligado':'ligado'}.</p><button class="btn2 mini" data-act="somAcerto">${S.p.somAcerto===false?'Ligar':'Desligar'}</button></div><div class="card"><p class="peq">${S.p.calib?`Tempo calibrado: ${num(S.p.calib.lat,2)} s de atraso (${dataCurta(S.p.calib.quando)}).`:'Tempo ainda não calibrado.'}</p><button class="btn2 mini" data-fluxo="calibrar">Calibrar o tempo</button>
  <p class="peq" style="margin-top:12px">Voz-guia: ${S.p.guiaOit===-1?'mais grave':S.p.guiaOit===0?'mais aguda':'ainda não escolhida'}.</p>${S.p.guiaOit!=null?`<button class="btn2 mini" data-act="confirmar" data-alvo="trocaGuia">Trocar</button><div class="conf" id="trocaGuia"><div class="chips"><button class="chip" data-act="guiaOit" data-v="-1">Mais grave</button><button class="chip" data-act="guiaOit" data-v="0">Mais aguda</button></div></div>`:''}</div>
  <div class="card"><b>Suas gravações</b><p class="peq mut">Ficam só neste aparelho (${S.p.takes.length} guardadas, até 60). Nada é enviado.</p><button class="btn2 mini" data-act="confirmar" data-alvo="cfApagar">Apagar todas as gravações</button><div class="conf" id="cfApagar"><p class="peq">Tem certeza? Não dá para desfazer.</p><button class="btn2 mini" data-act="apagarTudo">Sim, apagar as gravações</button> <button class="btn2 mini" data-act="zerar">Apagar tudo, inclusive o progresso</button></div></div>
  <p class="rodape">Sobre o protótipo: a análise é feita no aparelho (estimativa de altura e entrada). A escolha do treino usa regras escritas, não um modelo de IA. Hipótese para o produto: o grátis ensina e permite o desafio; trilhas personalizadas seriam uma assinatura acessível. Nada é cobrado aqui.</p>`;}
@@ -1226,8 +1388,9 @@ function wav(aud){const n=aud.pcm.length,b=new ArrayBuffer(44+n*2),v=new DataVie
  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
  const g=ganhoNormal(aud,0,n/aud.sr);for(let i=0;i<n;i++)v.setInt16(44+i*2,clamp(aud.pcm[i]*g,-1,1)*32767,true);return new Blob([b],{type:'audio/wav'});}
 
-window.CantaComigo={avaliarItem,cfgItem,gerarItem,alinharPorVoz,inicioDaMusica,extrairMelodia,musicaYT,idYoutube,Analise,Treinador,quadros,yin,MUSICAS,vozSintetica,analisar,Motor,processar,medirCalibracao,EXERCICIOS};
+window.CantaComigo={transpor,montarFilme,itensDaMeta,analisarMusica,jogoErro,avaliarItem,cfgItem,gerarItem,alinharPorVoz,inicioDaMusica,extrairMelodia,musicaYT,idYoutube,Analise,Treinador,quadros,yin,MUSICAS,vozSintetica,analisar,Motor,processar,medirCalibracao,EXERCICIOS};
 abrirAba('hoje');
+try{if(new URLSearchParams(location.search).get('abrir')==='sessao'){history.replaceState(null,'',location.pathname);setTimeout(()=>iniciarFluxo(J()?'jsessao':'jteste',{}),300);}}catch(e){}
 }
 </script>
 </body></html>

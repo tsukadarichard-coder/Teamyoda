@@ -54,6 +54,19 @@ Os cursos de canto na internet são vídeos gravados: ninguém ouve o aluno. Aqu
 
 Teste: teste de partida e sessão completa com voz simulada (sem erros; apoio passou de guia alta para sem guia em 4 acertos; dia não aprovado porque nenhum exercício foi sem guia, como manda a regra).
 
+## Oito ideias “fora da caixa” (29/11/2026, “Faça todas”)
+
+1. **Meta: a música do dia especial vira o plano** (`fluxoMeta`, `itensDaMeta`). A pessoa escolhe a música (do catálogo, do YouTube ou de uma gravação) e a data. O app acha os pontos difíceis dela (os maiores saltos, a nota mais aguda, a mais longa), avisa se passa da região da voz (e sugere o tom) e, todo dia, coloca na sessão exercícios dessa música, em 4 fases até a data: pontos difíceis separados → frases com esses pontos → refrão com guia → refrão sem guia e a **versão final** gravada.
+2. **Treino sem tela** (`fluxoSoAudio`): 8 rodadas, o celular fala a instrução (voz do próprio aparelho), toca a nota, ouve e responde com som (“plim” no acerto, “ficou um pouco abaixo”). O apoio muda sozinho, como na sessão.
+3. **Ouvir a afinação** (`somAfinacao` no palco): nos exercícios sem guia, um som limpo da nota “acende” no fone quando a voz chega a meio semitom dela. Liga/desliga em Evolução › Ajustes.
+4. **Achar o erro** (`jogoErro`): uma frase do catálogo com uma nota errada de propósito; a pessoa toca na palavra. Fica mais difícil a cada dois acertos. Em “Quero treinar o ouvido” e, nos dias pares, 2 rodadas na sessão.
+5. **A sua voz como guia** (`talvezGuardarGuia`): quando uma frase ou o refrão sai com ≥ 90% das notas certas, essa gravação vira a guia daquela parte. Aparece como “Guia: a minha melhor versão” no cantar e substitui a voz sintetizada nos exercícios com guia.
+6. **Mudar o tom de uma gravação** (`transpor`: reamostragem + WSOLA): − grave / + agudo (até 4 semitons) nas gravações em Músicas, e oferecido quando a pessoa diz que ficou puxado. Teste: 220 Hz → 247,0 / 196,0 / 277,2 Hz com a mesma duração. O som fica um pouco artificial (dito na tela).
+7. **Instalar e lembrete diário**: `manifest.webmanifest`, ícones, `sw.js` (só recebe o lembrete e abre a sessão; não guarda páginas). No iPhone, o app explica “Compartilhar › Adicionar à Tela de Início”; aberto pelo ícone, a pessoa escolhe a hora e liga o lembrete (Web Push, iOS 16.4+). Servidor no mesmo site do Netlify: `netlify/functions/lembrete.mjs` (assina, cancela, marca a sessão do dia como feita; só aceita endereços dos serviços oficiais de notificação) e `lembrete-envio.mjs` (de hora em hora; manda só na hora escolhida, uma vez por dia e só se a sessão não foi feita). Guarda só o endereço de entrega do aparelho, a hora e o fuso (Netlify Blobs, loja `lembretes`). Chaves VAPID nas variáveis do site (`VAPID_PUBLIC`, `VAPID_PRIVATE`). Regras testadas em `_lembrete-regras.mjs`; a entrega real ainda não foi testada num iPhone.
+8. **Meu antes e depois** (`montarFilme`, Evolução): um áudio com o “achar a nota” do dia 1, o primeiro refrão, o “achar a nota” de agora e o refrão mais recente, com um sininho entre eles; dá para ouvir e compartilhar (WAV).
+
+Publicar este site: a pasta de publicação é `publico/`, montada pelo `netlify.toml` desta pasta (não é o site do Team Yoda).
+
 ## Treinar com músicas do YouTube
 
 Em **Músicas › Do YouTube**: cole o link, escolha o trecho (4 a 30 s) e o app:
