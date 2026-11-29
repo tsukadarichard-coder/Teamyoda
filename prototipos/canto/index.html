@@ -161,7 +161,7 @@ const num=(x,c=1)=>x.toLocaleString('pt-BR',{minimumFractionDigits:c,maximumFrac
 const NOMES=['Dó','Dó#','Ré','Ré#','Mi','Fá','Fá#','Sol','Sol#','Lá','Lá#','Si'];
 const nomeNota=m=>{const r=Math.round(m);return NOMES[((r%12)+12)%12]+(Math.floor(r/12)-1);};
 const dataCurta=t=>new Date(t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
-const VERSAO='29/11 · v6';
+const VERSAO='29/11 · v7';
 const ehIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const dentroDeMoldura=(()=>{try{return window.top!==window.self;}catch(e){return true;}})();
 const SAIR={sair:true};
@@ -965,6 +965,12 @@ function telaTrechoHTML(sel,msg){const dur=FONTE.duracao();return`${cab(FONTE.ti
  ${som('▶ Ouvir o trecho escolhido',()=>S.ytSel.ini!=null&&S.ytSel.fim!=null?FONTE.trecho(S.ytSel.ini,S.ytSel.fim):0)}<div class="acoes"><button class="btn" data-go="pronto">Pronto, aprender a melodia</button></div>`;}
 async function fluxoYoutube(ds){const vid=idYoutube(ds.link);if(!vid){await tela(`${cab('YouTube')}<h1>Não reconheci esse link.</h1><p>Copie pelo botão Compartilhar do YouTube e cole em Músicas › Do YouTube.</p><div class="acoes"><button class="btn" data-go="sair">Voltar</button></div>`);return;}
  telaBruta(`${cab('YouTube')}<div class="carregando"><div><div class="giro"></div><p>Abrindo o vídeo…</p></div></div>`);await ytAbrir({yt:{videoId:vid}});S.ytSel={ini:null,fim:null};let msg='';
+ if(ehIOS){YT_.pausar();const r0=await tela(`${cab(YT_.titulo()||'YouTube','Ensinar a melodia')}<h1>Grave a tela tocando a música.</h1><p>No iPhone, eu aprendo a melodia por uma gravação da tela. Você faz isso uma vez por música; depois ela fica salva aqui.</p>
+  <div class="card"><p style="margin:0 0 8px"><b>1.</b> Toque em <b>Abrir no YouTube</b> e pare um pouco antes do trecho que você quer treinar (o refrão, por exemplo).</p><a class="btn2" href="https://youtu.be/${esc(vid)}" target="_blank" rel="noopener" style="text-decoration:none">Abrir no YouTube</a>
+  <p style="margin:12px 0 8px"><b>2.</b> Deslize do canto superior direito para baixo e toque em gravar (●). Dê play e deixe o trecho tocar, com o som ligado.</p><p style="margin:0"><b>3.</b> Pare a gravação na barra vermelha do topo e volte para este app.</p></div>
+  <div class="acoes">${botaoArquivo('arqMusica3','4. Escolher a gravação','btn')}<button class="link" data-go="player">Tenho outro aparelho para tocar o vídeo</button></div>
+  <details><summary>O botão de gravar não aparece</summary><p class="peq">Ajustes › Central de Controle › adicione “Gravação de Tela”.</p></details>`);
+  if(r0==='arquivo'){S.tituloArq=YT_.titulo();YT_.fechar();return fluxoArquivo();}}
  FONTE=fonteYT;const tick=setInterval(()=>{const el=document.getElementById('ytAgora');if(el&&FONTE)el.textContent=fmtT(FONTE.tempo());},250);
  try{trecho:while(true){const r=await tela(telaTrechoHTML(S.ytSel,msg));const{ini,fim}=S.ytSel;
    if(ini==null||fim==null){msg='Marque o início e o fim do trecho.';continue;}if(fim-ini<4){msg='O trecho precisa ter pelo menos 4 segundos.';continue;}if(fim-ini>30){msg='Escolha até 30 segundos. Um refrão costuma caber.';continue;}msg='';
@@ -1023,7 +1029,7 @@ async function fluxoArquivo(){const file=S.arquivo;S.arquivo=null;if(!file)retur
  carregando('Lendo o som da gravação…');await pausa(30);let aud;try{aud=await decodificar(file);}catch(e){await tela(`${cab('Gravação')}<h1>Não consegui ler o som desse arquivo.</h1><p>Tente outra gravação ou um arquivo de áudio (m4a, mp3, wav).</p><div class="acoes"><button class="btn" data-go="sair">Voltar</button></div>`);return;}
  const dur=aud.pcm.length/aud.sr;let mx=0;for(let i=0;i<aud.pcm.length;i+=40)mx=Math.max(mx,Math.abs(aud.pcm[i]));
  if(mx<.01){await tela(`${cab('Gravação')}<h1>Essa gravação está sem som.</h1><p>Na gravação de tela, o som precisa estar ligado e o iPhone fora do modo silencioso enquanto a música toca. Alguns apps não deixam gravar o som: se acontecer, toque a música no Safari.</p><div class="acoes"><button class="btn" data-go="sair">Voltar</button></div>`);return;}
- const titulo=(file.name||'').replace(/\.[^.]+$/,'').replace(/^(ScreenRecording|RPReplay|IMG)[_\- ].*$/i,'')||'Minha gravação';
+ const titulo=S.tituloArq||(file.name||'').replace(/\.[^.]+$/,'').replace(/^(ScreenRecording|RPReplay|IMG)[_\- ].*$/i,'')||'Minha gravação';S.tituloArq=null;
  FONTE=fonteArquivo(aud,titulo);S.ytSel=dur<=30?{ini:0,fim:+Math.max(0,dur-.1).toFixed(1)}:{ini:null,fim:null};let msg=dur<=30?'Marquei a gravação inteira. Ajuste se quiser.':'';
  const tick=setInterval(()=>{const el=document.getElementById('ytAgora');if(el&&FONTE)el.textContent=fmtT(FONTE.tempo());},250);
  try{trecho:while(true){await tela(telaTrechoHTML(S.ytSel,msg));const{ini,fim}=S.ytSel;FONTE.parar();
