@@ -52,6 +52,7 @@ Em **Músicas › Do YouTube**: cole o link, escolha o trecho (4 a 30 s) e o app
 - o app mostra o link do vídeo começando 3 s antes do trecho (`youtu.be/ID?t=…`), com botão de copiar;
 - a pessoa toca em “Começar a ouvir” e dá play no outro aparelho; o app acha sozinho o instante em que a música começou (`inicioDaMusica`) e alinha a melodia ao vídeo (teste com música sintética: notas a no máximo 0,02 s do tempo certo; reconhece “o vídeo já estava tocando” e “não ouvi nada”);
 - se o vídeo não começou exatamente no ponto do link (por exemplo, começou sozinho e foi pausado), na primeira vez que a pessoa canta com o fone o app procura em ±3 s onde a voz dela mais combina com a melodia e corrige o mapa (`alinharPorVoz`; teste: recuperou desvios de 1,2 s e −0,8 s com erro de 0,02 s e não mexeu quando o tempo já estava certo).
+- **iPhone (confirmado pelo Richard em 29/11/2026: o som saía no alto-falante, mas o app não ouvia):** o cancelamento de eco do iOS apaga do microfone o som do próprio aparelho e o Safari não deixa desligar. No iPhone o app só oferece “outro aparelho”.
 - O modo pelo alto-falante do próprio celular continua como segunda opção, e a tela de falha mostra o volume que o microfone ouviu.
 
 Limites honestos:

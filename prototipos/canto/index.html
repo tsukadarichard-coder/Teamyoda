@@ -159,6 +159,7 @@ const num=(x,c=1)=>x.toLocaleString('pt-BR',{minimumFractionDigits:c,maximumFrac
 const NOMES=['Dó','Dó#','Ré','Ré#','Mi','Fá','Fá#','Sol','Sol#','Lá','Lá#','Si'];
 const nomeNota=m=>{const r=Math.round(m);return NOMES[((r%12)+12)%12]+(Math.floor(r/12)-1);};
 const dataCurta=t=>new Date(t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+const ehIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const dentroDeMoldura=(()=>{try{return window.top!==window.self;}catch(e){return true;}})();
 const SAIR={sair:true};
 
@@ -963,8 +964,8 @@ async function fluxoYoutube(ds){const vid=idYoutube(ds.link);if(!vid){await tela
  try{trecho:while(true){const r=await tela(telaTrechoHTML(S.ytSel,msg));const{ini,fim}=S.ytSel;
    if(ini==null||fim==null){msg='Marque o início e o fim do trecho.';continue;}if(fim-ini<4){msg='O trecho precisa ter pelo menos 4 segundos.';continue;}if(fim-ini>30){msg='Escolha até 30 segundos. Um refrão costuma caber.';continue;}msg='';
    let modo=null;while(true){if(!modo){const r2=await tela(`${cab(YT_.titulo()||'YouTube','Aprender a melodia')}<h1>Agora eu vou aprender a melodia.</h1><p>Para isso eu preciso ouvir a voz do cantor pelo microfone.</p>
-     <div class="card sol"><b>O jeito mais garantido: tocar o vídeo em outro aparelho</b><p class="peq" style="margin:6px 0 0">Computador, TV, tablet ou outro celular, perto deste. Com o microfone ligado, muitos celulares abaixam o som do próprio vídeo e o filtro de eco apaga esse som antes de chegar no app.</p></div>
-     <div class="acoes"><button class="btn" data-go="outro">Vou tocar em outro aparelho</button><button class="btn2" data-go="local">Tentar pelo alto-falante deste celular</button><button class="link" data-go="trecho">Escolher outro trecho</button></div>`);if(r2==='trecho')continue trecho;modo=r2;}
+     <div class="card sol"><b>${ehIOS?'No iPhone, toque o vídeo em outro aparelho':'O jeito mais garantido: tocar o vídeo em outro aparelho'}</b><p class="peq" style="margin:6px 0 0">Computador, TV, tablet ou outro celular, perto deste. ${ehIOS?'Com o microfone ligado, o iPhone apaga do microfone o som que ele mesmo está tocando (é o cancelamento de eco do sistema, que o app não consegue desligar). O som sai no alto-falante, mas não chega até mim.':'Com o microfone ligado, muitos celulares abaixam o som do próprio vídeo e o filtro de eco apaga esse som antes de chegar no app.'}</p></div>
+     <div class="acoes"><button class="btn" data-go="outro">Vou tocar em outro aparelho</button>${ehIOS?'':'<button class="btn2" data-go="local">Tentar pelo alto-falante deste celular</button>'}<button class="link" data-go="trecho">Escolher outro trecho</button></div>`);if(r2==='trecho')continue trecho;modo=r2;}
     let res;
     if(modo==='outro'){const tIni=Math.max(0,Math.floor(ini)-3);const link=`https://youtu.be/${vid}?t=${tIni}`;S.linkOutro=link;
      const r5=await tela(`${cab(YT_.titulo()||'YouTube','Outro aparelho')}<h1>Toque o vídeo no outro aparelho.</h1>
@@ -975,7 +976,7 @@ async function fluxoYoutube(ds){const vid=idYoutube(ds.link);if(!vid){await tela
      if(r5==='voltar'){modo=null;continue;}await abrirMicSimples();YT_.pausar();res=await capturarOutro(S.ytSel,tIni);}
     else{await abrirMicSimples();res=await ytCapturar(S.ytSel);}
     if(!res.ok){const[t,d]=MOTIVOS_MAPA[res.motivo]||MOTIVOS_YT[res.motivo]||MOTIVOS_MAPA.poucaMelodia;const r3=await tela(`${cab('Aprender a melodia')}<h1>${esc(t)}</h1><p>${esc(d)}</p>${res.nivel!=null?`<p class="peq mut">Volume mais alto que eu ouvi: ${Math.round(res.nivel*1000)/10}% (abaixo de 1% é quase silêncio).</p>`:''}<p class="peq mut">Sem a melodia eu não tenho com o que comparar a sua voz, então não dou nota.</p>
-      <div class="acoes"><button class="btn" data-go="denovo">Tentar de novo</button>${modo!=='outro'?'<button class="btn2" data-go="outro">Tocar em outro aparelho</button>':'<button class="btn2" data-go="local">Tentar pelo alto-falante deste celular</button>'}<button class="link" data-go="trecho">Escolher outro trecho</button></div>`);if(r3==='trecho')continue trecho;if(r3==='outro'||r3==='local')modo=r3;continue;}
+      <div class="acoes"><button class="btn" data-go="denovo">Tentar de novo</button>${modo!=='outro'?'<button class="btn2" data-go="outro">Tocar em outro aparelho</button>':(ehIOS?'':'<button class="btn2" data-go="local">Tentar pelo alto-falante deste celular</button>')}<button class="link" data-go="trecho">Escolher outro trecho</button></div>`);if(r3==='trecho')continue trecho;if(r3==='outro'||r3==='local')modo=r3;continue;}
     const notasRel=res.notas.map(x=>({b:+(x.t-ini).toFixed(3),d:x.d,m:x.m}));const dur=fim-ini;
     const r4=await tela(`${cab(YT_.titulo()||'YouTube','Melodia aprendida')}<h1>Foi isso que eu ouvi.</h1><p>Captei a melodia em ${Math.round(res.cobertura*100)}% do trecho (${notasRel.length} notas). Ouça as duas: a minha versão é uma voz sintetizada cantando só as notas.</p><p class="peq mut">Se a minha versão não lembrar a melodia do cantor (por exemplo, se eu peguei um instrumento), toque em “Não parece”: eu só treino você numa melodia que você confirmou.</p><div class="fig">${mapaSVG(notasRel.map(x=>({t:x.b,d:x.d,m:x.m})),dur)}</div>
      <div class="par">${som('▶ O que eu entendi',()=>Motor.tocar({notas:notasRel.map(x=>({...x,s:''})),bpm:60,semPiso:true,contagem:0,guia:true,volGuia:.5,oitava:0,tom:0}).dur)}${som('▶ O original',()=>ytTrecho(ini,fim))}</div>
