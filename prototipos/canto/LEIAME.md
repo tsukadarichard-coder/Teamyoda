@@ -137,3 +137,13 @@ Trocar as regras por um modelo de IA no futuro: o modelo recebe as mesmas observ
 - Assinatura (hipótese: o grátis ensina e permite o desafio; trilhas personalizadas e aprofundamento seriam pagos). Nada de cobrança no protótipo.
 - Escolha pedagógica por modelo de IA usando as mesmas observações.
 - Videokê social para festas: ver `VIDEOKE.md`.
+
+
+## Estado em 29/11/2026 (pausa pedida pelo Richard)
+
+**No branch, ainda não publicado no Netlify** (o site no ar é a v9):
+- **v10, identidade visual:** logo oficial (com fundo transparente; símbolo nos ícones do app), tema grafite/marfim/laranja centralizado no `<style>`, Fredoka nos títulos e Rubik no texto, botões com estados (pressionado, foco, carregando, desabilitado), Hoje com o cartão laranja do treino do dia, “Meu repertório” e “Buscar no YouTube”, tela Treinos de voz, player com onda e progresso, painel “Melodia não captada”.
+- **v11, sessão de frase:** escolher a frase → aviso de comparação disponível → cantar → uma orientação (nota abaixo/acima, entrada fora do tempo ou fim curto; a palavra da letra só aparece quando a sincronia é confiável) → “Ouvir a nota / Cantar a nota / Voltar à frase” (a guia toca antes e para; não toca durante a sua vez) → comparação “Primeira tentativa / Nova tentativa / Ouvir referência” com margem de incerteza (“As duas tentativas ficaram próximas”) → salvar. Histórico por frase em `S.p.pratica` (música, início/fim, referência e versão, tom, velocidade, tentativas) e “Frases praticadas” em Evolução com retomada. Karaokê para vídeo sem melodia conferida (grava e deixa ouvir, sem nota). Fechar durante a gravação descarta. Suspende a avaliação quando o vídeo trava (sincronia) ou quando, sem fone, o microfone só ouviu o som do app. Avisa quando o aparelho não deixa salvar.
+- **Testes passados** (voz simulada): nota certa, nota abaixo, entrada atrasada, silêncio, mesmo erro duas vezes (“próximas”), música do catálogo, vídeo sem guia (karaokê), melodia não captada, microfone negado, retomada depois de reabrir, dados antigos, fechar durante reprodução e gravação; bateria antiga (análise, refrão inteiro, 11 exercícios, Jornada) sem erros. Larguras de 320 px, iPhone e computador sem controles abaixo de 44 px.
+- **Ao retomar:** rodar de novo o teste do percurso completo (o último foi interrompido pela pausa logo depois de uma correção nos botões da comparação), publicar no site `canta-comigo-prototipo` e testar num iPhone de verdade (microfone, gravação de tela, YouTube com o microfone ligado, lembrete).
+- O plano em Markdown enviado como link do ChatGPT não abriu (precisa de login); a v11 seguiu a especificação escrita na mensagem.
