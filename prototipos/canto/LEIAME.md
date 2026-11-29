@@ -40,6 +40,20 @@ Para testar os casos difíceis: cante muito baixo (o app diz que não ouviu), ca
 - **Evolução**: a mesma frase ao longo das tentativas, com play em cada uma e “o que melhorou”; região onde a voz ficou estável; apagar uma gravação ou todas.
 - **Desafio semanal**: gravação de início, dias de treino, gravação de fim, comparação. Compartilhar envia o arquivo WAV pelo menu do celular (WhatsApp, etc.), só quando a pessoa pede.
 
+## Jornada (29/11/2026, “como alguém pode aprender a cantar nesse app?”)
+
+Os cursos de canto na internet são vídeos gravados: ninguém ouve o aluno. Aqui o app ouve cada tentativa e decide o próximo passo. A Jornada é o caminho principal da tela Hoje (o “Cantar uma música agora” continua):
+
+- **Teste de partida (3 min):** ouvido (qual nota é mais aguda, sem cantar, com escada de dificuldade), região confortável (um “ô” do grave ao agudo) e achar a nota (ouvir e cantar sozinho, 3 vezes). Define o nível inicial (1 ou 2), o centro e a região da voz.
+- **6 níveis**, cada um com uma habilidade medida: 1 achar a nota, 2 notas vizinhas, 3 saltos, 4 frases curtas, 5 o refrão inteiro, 6 o refrão sem a guia e sem o ponto. **Passa de nível** quem tem 2 dias diferentes com o exercício do nível feito sem a guia (≥ 3 acertos e ≥ 75%; nos níveis de música, menos exercícios).
+- **Sessão diária (~10 min), montada pelo app:** aquecer (sem medida), ouvido (5 rodadas), exercícios do nível, revisões do dia e, nos níveis 1 a 3, uma frase de música.
+- **A guia sai aos poucos** (por habilidade): guia alta + ponto → guia baixinha + ponto → sem guia (ouve antes, canta sozinho) → sem guia e sem ponto. Dois acertos seguidos tiram apoio; dois erros devolvem.
+- **“Você acha que acertou?”** antes de cada resultado: compara a impressão da pessoa com a medida e mostra a porcentagem de “ouvido interno”.
+- **Revisão espaçada:** o que a pessoa acertou sem a guia volta em 3 dias; acertou de novo, o intervalo dobra (6, 12, 24…); errou, volta no dia seguinte.
+- **Evolução:** nível, ouvido (teste → agora), ouvido interno, acertos sem guia por dia e “achar a nota, dia 1 × agora” para ouvir.
+
+Teste: teste de partida e sessão completa com voz simulada (sem erros; apoio passou de guia alta para sem guia em 4 acertos; dia não aprovado porque nenhum exercício foi sem guia, como manda a regra).
+
 ## Treinar com músicas do YouTube
 
 Em **Músicas › Do YouTube**: cole o link, escolha o trecho (4 a 30 s) e o app:
