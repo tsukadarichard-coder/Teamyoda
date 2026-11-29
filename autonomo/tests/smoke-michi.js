@@ -1,0 +1,68 @@
+/* Michi by Alvor (mty/michi/index.html) no navegador: login com Firebase falso, servidor michi.js falso (guarda em memória
+   e responde a IA), check-in guardado na nuvem, leitura do Michi com pistas, recarregar e sair.
+   Rode: node autonomo/tests/smoke-michi.js (precisa do Playwright) */
+const http = require("http"), fs = require("fs"), path = require("path");
+const { chromium } = require("playwright");
+const RAIZ = path.join(__dirname, "../../mty");
+const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".webp": "image/webp", ".jpg": "image/jpeg", ".png": "image/png" };
+
+const FIREBASE_FALSO = `window.firebase = { apps: [], initializeApp(c) { this.apps.push(c); }, auth() { return window.__auth; } };
+window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.getItem("fakeuser"), getIdToken: async () => "tk" } : null, _cbs: [],
+  onAuthStateChanged(cb) { this._cbs.push(cb); setTimeout(() => cb(this._u), 0); },
+  async signInWithEmailAndPassword(e, s) { if (s !== "certa") throw new Error("senha"); this._u = { email: e, getIdToken: async () => "tk" }; localStorage.setItem("fakeuser", e); this._cbs.forEach((cb) => cb(this._u)); },
+  async signOut() { this._u = null; localStorage.removeItem("fakeuser"); }, async sendPasswordResetEmail() {} };`;
+
+(async () => {
+  const srv = http.createServer((req, res) => {
+    let p = decodeURIComponent(req.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
+    const f = path.join(RAIZ, p); if (!f.startsWith(RAIZ) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { "content-type": TIPOS[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(res);
+  }).listen(0);
+  const base = "http://localhost:" + srv.address().port;
+  const docs = {}, chamadas = { gravar: 0, ia: 0 }, log = [], erros = [];
+  const ok = (c, m) => log.push((c ? "OK   " : "FALHA ") + m);
+  const b = await chromium.launch(), ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+  await ctx.route("https://www.gstatic.com/firebasejs/**/firebase-app-compat.js", (r) => r.fulfill({ contentType: "text/javascript", body: FIREBASE_FALSO }));
+  await ctx.route("https://www.gstatic.com/firebasejs/**/firebase-auth-compat.js", (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
+  await ctx.route("**/.netlify/functions/michi", async (r) => {
+    const q = r.request(), h = q.headers();
+    if (h.authorization !== "Bearer tk") return r.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ erro: "Entre." }) });
+    if (q.method() === "GET") return r.fulfill({ contentType: "application/json", body: JSON.stringify({ docs, ia: true, gastoMes: 0, teto: 5 }) });
+    const c = JSON.parse(q.postData() || "{}");
+    if (c.acao === "gravar") { chamadas.gravar++; docs[c.id] = c.valor; return r.fulfill({ contentType: "application/json", body: "{\"ok\":true}" }); }
+    if (c.acao === "ia") { chamadas.ia++; const t = /reflexao/.test(c.prompt) ? "Aqui está: " + JSON.stringify({ reflexao: "Você contou que caminhou cedo. Para observar amanhã: a hora em que a energia sobe.", pistas: [{ tipo: "energia", texto: "caminhar cedo" }] }) : JSON.stringify({ pergunta: "Qual foi a cena mais leve de hoje?" }); return r.fulfill({ contentType: "application/json", body: JSON.stringify({ texto: t }) }); }
+    return r.fulfill({ status: 400, body: "{}" });
+  });
+  const p = await ctx.newPage(); p.on("pageerror", (e) => erros.push(e.message));
+  await p.goto(base + "/michi/"); await p.waitForTimeout(300);
+  ok(await p.isVisible("text=Entrar") && await p.isVisible("#email"), "sem login abre a tela de entrar");
+  ok(await p.evaluate(() => document.querySelector(".nav").hidden), "barra escondida antes do login");
+  await p.fill("#email", "tsukada.richard@gmail.com"); await p.fill("#senha", "errada"); await p.click("#btEntrar"); await p.waitForTimeout(200);
+  ok((await p.textContent("#estEntrar")).includes("Não deu para entrar"), "senha errada avisa");
+  await p.fill("#senha", "certa"); await p.click("#btEntrar"); await p.waitForTimeout(500);
+  ok(await p.isVisible("text=Como está sua energia hoje?"), "depois do login abre o Hoje");
+  await p.click(".circulos button:nth-child(4)"); await p.fill("#textoHoje", "Caminhei cedo e voltei com mais disposição.");
+  await p.click("#btnGuardar"); await p.waitForTimeout(800);
+  ok(await p.isVisible("text=Seu dia está guardado"), "check-in guardado");
+  const hoje = Object.keys(docs).find((k) => /^\d{4}-\d{2}-\d{2}$/.test(k));
+  ok(hoje && docs[hoje].energia === 4 && docs[hoje].texto.startsWith("Caminhei"), "o dia chegou ao servidor");
+  ok(docs.perfil && docs.perfil.inicio === hoje, "o início da jornada foi guardado no perfil");
+  ok(chamadas.ia >= 1 && await p.isVisible("text=Para observar amanhã"), "a IA leu o dia (resposta com texto antes do JSON)");
+  ok(docs[hoje].pistas && docs[hoje].pistas[0].texto === "caminhar cedo", "pista guardada no dia");
+  await p.reload(); await p.waitForTimeout(600);
+  ok(await p.isVisible("text=Seu dia está guardado"), "ao reabrir, o dia vem da nuvem");
+  await p.click(".nav a[data-tab=perfil]"); await p.waitForTimeout(200);
+  ok(await p.isVisible("text=Conectado como tsukada.richard@gmail.com"), "Perfil mostra a conta");
+  await p.click("[data-a=sair]"); await p.waitForTimeout(500);
+  ok(await p.isVisible("#email") && await p.evaluate(() => !localStorage.getItem("michi:v3")), "sair volta para entrar e apaga a cópia do aparelho");
+  /* conta sem acesso */
+  await ctx.unroute("**/.netlify/functions/michi");
+  await ctx.route("**/.netlify/functions/michi", (r) => r.fulfill({ status: 403, contentType: "application/json", body: JSON.stringify({ erro: "O Michi ainda é de uso pessoal. Esta conta não tem acesso." }) }));
+  await p.fill("#email", "outra@pessoa.com"); await p.fill("#senha", "certa"); await p.click("#btEntrar"); await p.waitForTimeout(500);
+  ok(await p.isVisible("text=Uso pessoal"), "outra conta vê o aviso de uso pessoal");
+  for (const w of [320, 390, 430]) { await p.setViewportSize({ width: w, height: 800 }); ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), w + "px sem rolagem lateral"); }
+  ok(!erros.length, "sem erros de script" + (erros.length ? ": " + erros.join(" | ") : ""));
+  await b.close(); srv.close();
+  console.log(log.join("\n"));
+  if (log.some((l) => l.startsWith("FALHA"))) process.exit(1);
+})().catch((e) => { console.error(e); process.exit(1); });

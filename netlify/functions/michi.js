@@ -1,0 +1,74 @@
+/* Michi by Alvor (teamyoda.com.br/michi), uso pessoal do Richard: guarda os registros e chama a IA. Regras em _michi.js.
+
+   Login: a mesma conta do Team Yoda (Firebase Auth do projeto), e só os e-mails de MICHI_DONOS (padrão: FINANCEIRO_DONOS).
+   GET                                   → { docs: { id: valor }, ia: bool, gastoMes, teto }
+   POST { acao: "gravar", id, valor }    → { ok }      (um documento: dia AAAA-MM-DD, perfil, caminhos, experimentos, revisoes, retornos)
+   POST { acao: "ia", prompt, nivel }    → { texto }   (a mesma IA da Central; teto mensal em MICHI_TETO_USD, padrão US$ 5) */
+const { admin, app } = require("./_firebase-admin");
+const M = require("./_michi");
+
+const resposta = (statusCode, corpo) => ({ statusCode, headers: { "content-type": "application/json", "cache-control": "no-store" }, body: JSON.stringify(corpo) });
+const raiz = (uid) => admin.firestore().collection("michi").doc(uid);
+
+async function quem(event) {
+  const cab = (event.headers && (event.headers.authorization || event.headers.Authorization)) || "";
+  const tk = cab.startsWith("Bearer ") ? cab.slice(7) : "";
+  if (!tk) throw new M.Erro(401, "Entre com a sua conta.");
+  let t; try { t = await admin.auth().verifyIdToken(tk); } catch (e) { throw new M.Erro(401, "Sua sessão expirou. Entre de novo."); }
+  if (!M.podeEntrar(t)) throw new M.Erro(403, "O Michi ainda é de uso pessoal. Esta conta não tem acesso.");
+  return t;
+}
+
+/* a IA de verdade: SDK oficial, o mesmo modelo da Central, com o modelo reserva do servidor em caso de recusa */
+async function iaClaude(prompt, nivel) {
+  const mod = require("@anthropic-ai/sdk"), Anthropic = mod.default || mod.Anthropic || mod;
+  const client = new Anthropic();
+  const r = await client.beta.messages.create({
+    model: M.MODELO, max_tokens: 8000, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
+    output_config: { effort: M.esforco(nivel) }, messages: [{ role: "user", content: prompt }],
+  });
+  if (r.stop_reason === "refusal") return { recusa: true, usage: r.usage };
+  return { texto: r.content.filter((b) => b.type === "text").map((b) => b.text).join("\n").trim(), usage: r.usage };
+}
+
+async function tratar(event, deps) {
+  const ia = deps.ia, agoraISO = deps.agoraISO || (() => new Date().toISOString());
+  const t = await quem(event), r = raiz(t.uid);
+  if (event.httpMethod === "GET") {
+    const [snap, meta] = await Promise.all([r.collection("docs").get(), r.get()]);
+    const docs = {}; snap.forEach((d) => { if (M.idValido(d.id)) docs[d.id] = d.data(); });
+    const gasto = (meta.exists && meta.data().gasto) || {};
+    return resposta(200, { docs, ia: !!ia, gastoMes: gasto[M.mesDe(agoraISO())] || 0, teto: M.teto() });
+  }
+  if (event.httpMethod !== "POST") return resposta(405, { erro: "Método não aceito." });
+  let b; try { b = JSON.parse(event.body || "{}"); } catch (e) { return resposta(400, { erro: "Pedido inválido." }); }
+  if (b.acao === "gravar") {
+    const valor = M.validarDoc(b.id, b.valor);
+    await r.collection("docs").doc(b.id).set(valor);
+    return resposta(200, { ok: true });
+  }
+  if (b.acao === "ia") {
+    const prompt = M.validarPrompt(b.prompt);
+    if (!ia) return resposta(503, { erro: "A IA não está configurada no servidor.", codigo: "sem_ia" });
+    const meta = await r.get(), gasto = (meta.exists && meta.data().gasto) || {}, mes = M.mesDe(agoraISO());
+    if (!M.dentroDoTeto(gasto, mes)) return resposta(429, { erro: "O teto de gasto com IA deste mês foi atingido.", codigo: "teto" });
+    const out = await ia(prompt, b.nivel);
+    const custo = M.custoUSD(out.usage);
+    await r.set({ gasto: M.somarGasto(gasto, mes, custo), atualizadoEm: agoraISO() }, { merge: true });
+    if (out.recusa) return resposta(422, { erro: "A IA não respondeu a este pedido.", codigo: "recusa" });
+    return resposta(200, { texto: out.texto || "" });
+  }
+  return resposta(400, { erro: "Ação desconhecida." });
+}
+
+exports.handler = async (event) => {
+  try {
+    app();
+    return await tratar(event, { ia: process.env.ANTHROPIC_API_KEY ? iaClaude : null });
+  } catch (e) {
+    if (e instanceof M.Erro) return resposta(e.status, { erro: e.message });
+    console.error("michi:", e);
+    return resposta(500, { erro: "Algo deu errado no servidor. Tente de novo." });
+  }
+};
+exports._tratar = tratar;
