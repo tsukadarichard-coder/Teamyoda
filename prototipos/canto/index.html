@@ -115,6 +115,7 @@ body.ytOn .palco{padding-top:calc(min(56.25vw,34vh,360px) + 8px)}
 .ytForm{display:flex;gap:8px}
 .ytForm input{flex:1;min-width:0;font:inherit;font-size:16px;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
 .ytForm .btn{width:auto;flex:none}
+.ytLink{font-size:17px;font-weight:500;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all;margin:6px 0}
 /* palco */
 body.emPalco{background:var(--palco)}
 .palco{position:fixed;inset:0;background:radial-gradient(120% 70% at 50% 0%,#3A1F4A 0%,#170F22 60%);color:#F7EEE3;display:flex;flex-direction:column;padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));z-index:20}
@@ -523,6 +524,7 @@ const ACOES={
  ytMarca:a=>{const q=a.dataset.q;S.ytSel[q]=+YT_.tempo().toFixed(1);const el=document.getElementById('yt-'+q);if(el)el.textContent=fmtT(S.ytSel[q]);},
  ytAjusta:a=>{const q=a.dataset.q;const base=S.ytSel[q]??YT_.tempo();S.ytSel[q]=Math.max(0,+(base+(+a.dataset.d)).toFixed(1));const el=document.getElementById('yt-'+q);if(el)el.textContent=fmtT(S.ytSel[q]);try{YT_.player.seekTo(S.ytSel[q],true);}catch(e){}},
  ytApagar:a=>{S.p.yt=(S.p.yt||[]).filter(y=>y.id!==a.dataset.id);salvar();abrirAba('musicas',true);},
+ copiarLink:async()=>{const m=document.getElementById('msgCopia');try{await navigator.clipboard.writeText(S.linkOutro);if(m)m.textContent='Copiado. Mande para o outro aparelho (WhatsApp, e-mail…).';}catch(e){if(m)m.textContent='Não deu para copiar: segure o dedo no link e copie.';}},
  reagir:a=>{const k=a.dataset.k;S.p.reacoes[k]=!S.p.reacoes[k];salvar();a.classList.toggle('on',!!S.p.reacoes[k]);},
  compartilhar:async a=>{const id=a.dataset.id,msg=document.getElementById('msgShare');const aud=await Audios.pegar(id);if(!aud){if(msg)msg.textContent='Esta gravação não está mais no aparelho.';return;}const blob=wav(aud);const file=new File([blob],'canta-comigo.wav',{type:'audio/wav'});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Minha tentativa',text:'Ouve como ficou meu refrão.'});if(msg)msg.textContent='';return;}}catch(e){if(e&&e.name==='AbortError')return;}
@@ -625,6 +627,7 @@ async function telaQualidade(q){const[m1,m2]=MOTIVOS[q.motivo]||MOTIVOS.insufici
 async function gravarAnalisar(cfg,tipo,info){while(true){let tk;try{tk=await palco(cfg);}catch(e){if(e&&(e.code==='mic-mudo'||e.code==='mic-perdido')){const r=await telaQualidade({motivo:e.code});if(r==='denovo'){Mic.aberto=false;await prepararMic(true);continue;}}throw e;}
  carregando('Ouvindo a sua gravação…');await pausa(40);let an;
  if(tk.interrompida&&tipo==='afinacao'){an=analisar(tk,tipo);if(!an.q.ok||an.medidas<2)an.q={ok:false,motivo:'interrompida'};}else if(tk.interrompida&&tipo!=='afinacao'&&tipo!=='folego'&&tk.modo!=='sopro'){processar(tk);an={q:{ok:false,motivo:'interrompida'}};}else an=analisar(tk,tipo);
+ if(tk.cfg.alinharYT&&!tk.interrompida){const a=alinharPorVoz(tk);if(a){tk.lat+=a.off;an=analisar(tk,tipo);tk.cfg.ajusteYT=a.off;}}
  if(!an.q.ok){await telaQualidade(an.q);continue;}
  const meta=(tipo==='afinacao'||tipo==='folego')&&info?await guardarTake(tk,an,info):null;return{tk,an,meta};}}
 
@@ -927,8 +930,27 @@ async function ytCapturar(sel){if(window.__capturaTeste)return window.__capturaT
  const offs=[];let ultTocando=c.currentTime,parou=false;await new Promise(res=>{const lp=()=>{const vt=YT_.tempo();if(YT_.tocando()){offs.push(c.currentTime-vt);ultTocando=c.currentTime;}else if(c.currentTime-ultTocando>1.5){parou=true;return res();}
   if(capT&&vt<sel.fim)capT.textContent=`Ouvindo a melodia… ${Math.max(0,Math.ceil(sel.fim-vt))} s`;if(vt>=sel.fim+.25)return res();requestAnimationFrame(lp);};requestAnimationFrame(lp);});
  YT_.pausar();const g=Mic.parar();if(parou)return{ok:false,motivo:'interrompida'};const o=mediana(offs);carregando('Separando a melodia da música…');await pausa(40);
- return extrairMelodia(g.pcm,g.sr,r=>g.recStart+r-o,sel.ini,sel.fim);}
-const MOTIVOS_MAPA={mudo:['Não ouvi o vídeo pelo microfone.','O som deve ter ido para o fone. Tire o fone (ou desligue o Bluetooth), aumente o volume e tente de novo.'],
+ const res=extrairMelodia(g.pcm,g.sr,r=>g.recStart+r-o,sel.ini,sel.fim);res.nivel=res.rmsMax;return res;}
+/* Outro aparelho: o vídeo começa parado no ponto do link (tIni); o começo da música na gravação marca o tempo 0 do alinhamento. */
+function inicioDaMusica(pcm,sr){const h=Math.round(sr*.02),r=[];for(let o=0;o+h<=pcm.length;o+=h){let s=0;for(let j=0;j<h;j++)s+=pcm[o+j]*pcm[o+j];r.push(Math.sqrt(s/h));}if(r.length<30)return{motivo:'mudo2',nivel:Math.max(0,...r)};
+ const nivel=Math.max(...r),ruido=pct(r.slice(0,15),.5)||0,lim=Math.max(.008,ruido*4);if(nivel<.01)return{motivo:'mudo2',nivel};if(ruido>.008)return{motivo:'jaTocando',nivel};
+ for(let i=1;i<r.length-25;i++){if(r[i]<lim)continue;let m=0;for(let j=i;j<i+25;j++)m+=r[j];m/=25;if(m<Math.max(.006,ruido*3))continue;if(i*.02<.3)return{motivo:'jaTocando',nivel};return{t:i*.02,nivel};}return{motivo:'mudo2',nivel};}
+async function capturarOutro(sel,tIni){if(window.__capturaTeste)return window.__capturaTeste(sel,tIni);const c=Motor.init();const maxS=Math.min(75,sel.fim-tIni+20);
+ telaBruta(`${cab('Ouvindo o outro aparelho')}<div class="carregando"><div><div class="giro"></div><h3 id="capT">Pode dar play no outro aparelho.</h3><div class="nivel" style="width:180px;height:10px;margin:12px auto;background:var(--line)"><i id="capN"></i></div><p class="mut" id="capS"></p><button class="btn" id="capOk" style="max-width:320px;margin:10px auto 0">O trecho acabou</button></div></div>`);
+ Mic.iniciar();await esperarAte(()=>Mic.recStart!=null,1800);const t0=c.currentTime;let ouviu=null;
+ await new Promise(res=>{let fim=false;const acabar=()=>{if(!fim){fim=true;res();}};const b=document.getElementById('capOk');if(b)b.onclick=acabar;
+  const lp=()=>{if(fim)return;const v=Mic.aoVivo(),el=document.getElementById('capN'),st=document.getElementById('capS'),ct=document.getElementById('capT');const dt=c.currentTime-t0;if(v&&el)el.style.width=Math.min(100,v.rms*600)+'%';
+   if(v&&v.rms>.02&&ouviu==null){ouviu=dt;if(ct)ct.textContent='Ouvindo a música…';}if(st)st.textContent=ouviu==null?'Esperando a música começar…':`Faltam uns ${Math.max(0,Math.ceil(sel.fim-tIni-(dt-ouviu)))} s do trecho.`;
+   if(dt>maxS||(ouviu!=null&&dt-ouviu>sel.fim-tIni+1.5))return acabar();requestAnimationFrame(lp);};requestAnimationFrame(lp);});
+ const g=Mic.parar();carregando('Separando a melodia da música…');await pausa(40);const ini=inicioDaMusica(g.pcm,g.sr);if(ini.motivo)return{ok:false,motivo:ini.motivo,nivel:ini.nivel};
+ const r=extrairMelodia(g.pcm,g.sr,x=>x-ini.t+tIni,sel.ini,sel.fim);r.nivel=ini.nivel;return r;}
+/* Ajuste fino do tempo pela voz: na 1ª vez cantando junto com o vídeo, procura (±3 s) onde a voz mais combina com a melodia aprendida. */
+function alinharPorVoz(tk){const voz=Analise.vozF(tk),ev=tk.toc.ev;const fs=tk.fr.filter(voz).map(f=>({t:f.t,m:hz2midi(f.f)}));if(fs.length<40)return null;
+ const score=off=>{let sc=0,j=0;for(const f of fs){const t=f.t-tk.base-off;while(j<ev.length-1&&ev[j].t+ev[j].d<t)j++;let e=null;for(let k=Math.max(0,j-1);k<=Math.min(ev.length-1,j+1);k++)if(t>=ev[k].t&&t<=ev[k].t+ev[k].d){e=ev[k];break;}if(!e)continue;let d=f.m-e.m;d-=12*Math.round(d/12);if(Math.abs(d)<=1)sc++;}return sc;};
+ const s0=score(0);let best=0,bs=s0;for(let off=-3;off<=3.001;off+=.02){const x=score(off);if(x>bs){bs=x;best=off;}}
+ if(Math.abs(best)<.12||bs-s0<Math.max(15,.15*s0))return null;return{off:+best.toFixed(2),antes:s0,depois:bs};}
+const MOTIVOS_MAPA={mudo:['Não ouvi o vídeo pelo microfone.','Neste celular o som do próprio vídeo não chega ao microfone (ou foi para o fone). O jeito garantido é tocar o vídeo em outro aparelho, perto deste celular.'],
+ mudo2:['Não ouvi o outro aparelho.','Aumente o volume, aproxime o alto-falante deste celular e confira se o vídeo tocou com som.'],jaTocando:['O vídeo já estava tocando quando comecei a ouvir.','Abra o link, deixe o vídeo parado, toque em “Começar a ouvir” e só então dê play. Eu preciso ouvir o instante em que a música começa.'],
  poucaMelodia:['Não consegui ouvir uma melodia clara.','Pode ser um karaokê sem a voz do cantor, muitos instrumentos por cima ou volume baixo. Tente a versão original, mais alto, com o alto-falante livre.'],
  naoTocou:['O vídeo não começou.','Toque no ▶ do vídeo quando eu pedir. Alguns celulares só deixam o vídeo tocar depois de um toque nele.'],interrompida:['O vídeo parou antes do fim do trecho.','Deixe o trecho tocar até o fim, sem pausar.']};
 function telaTrechoHTML(sel,msg){const dur=YT_.duracao();return`${cab(YT_.titulo()||'YouTube','Escolher o trecho')}<h1>Escolha o trecho para treinar.</h1><p class="mut">De 4 a 30 segundos. O refrão costuma ser o melhor começo.</p>${msg?`<div class="aviso">${esc(msg)}</div>`:''}
@@ -940,22 +962,34 @@ async function fluxoYoutube(ds){const vid=idYoutube(ds.link);if(!vid){await tela
  const tick=setInterval(()=>{const el=document.getElementById('ytAgora');if(el)el.textContent=fmtT(YT_.tempo());},250);
  try{trecho:while(true){const r=await tela(telaTrechoHTML(S.ytSel,msg));const{ini,fim}=S.ytSel;
    if(ini==null||fim==null){msg='Marque o início e o fim do trecho.';continue;}if(fim-ini<4){msg='O trecho precisa ter pelo menos 4 segundos.';continue;}if(fim-ini>30){msg='Escolha até 30 segundos. Um refrão costuma caber.';continue;}msg='';
-   while(true){const r2=await tela(`${cab(YT_.titulo()||'YouTube','Aprender a melodia')}<h1>Agora eu vou aprender a melodia.</h1><div class="card sol"><p style="margin:0 0 6px"><b>1.</b> Tire o fone (ou desligue o Bluetooth): o vídeo vai tocar pelo alto-falante.</p><p style="margin:0 0 6px"><b>2.</b> Volume alto, celular parado, nada tampando o alto-falante.</p><p style="margin:0"><b>3.</b> Fique em silêncio: eu ouço a voz do cantor pelo microfone.</p></div><p class="peq mut">Guardo só as notas da melodia, não o som do vídeo.</p><div class="acoes"><button class="btn" data-go="ok">Tocar e aprender</button><button class="link" data-go="trecho">Escolher outro trecho</button></div>`);
-    if(r2==='trecho')continue trecho;await abrirMicSimples();const res=await ytCapturar(S.ytSel);
-    if(!res.ok){const[t,d]=MOTIVOS_MAPA[res.motivo]||MOTIVOS_YT[res.motivo]||MOTIVOS_MAPA.poucaMelodia;const r3=await tela(`${cab('Aprender a melodia')}<h1>${esc(t)}</h1><p>${esc(d)}</p><p class="peq mut">Sem a melodia eu não tenho com o que comparar a sua voz, então não dou nota.</p><div class="acoes"><button class="btn" data-go="denovo">Tentar de novo</button><button class="btn2" data-go="trecho">Escolher outro trecho</button></div>`);if(r3==='trecho')continue trecho;continue;}
+   let modo=null;while(true){if(!modo){const r2=await tela(`${cab(YT_.titulo()||'YouTube','Aprender a melodia')}<h1>Agora eu vou aprender a melodia.</h1><p>Para isso eu preciso ouvir a voz do cantor pelo microfone.</p>
+     <div class="card sol"><b>O jeito mais garantido: tocar o vídeo em outro aparelho</b><p class="peq" style="margin:6px 0 0">Computador, TV, tablet ou outro celular, perto deste. Com o microfone ligado, muitos celulares abaixam o som do próprio vídeo e o filtro de eco apaga esse som antes de chegar no app.</p></div>
+     <div class="acoes"><button class="btn" data-go="outro">Vou tocar em outro aparelho</button><button class="btn2" data-go="local">Tentar pelo alto-falante deste celular</button><button class="link" data-go="trecho">Escolher outro trecho</button></div>`);if(r2==='trecho')continue trecho;modo=r2;}
+    let res;
+    if(modo==='outro'){const tIni=Math.max(0,Math.floor(ini)-3);const link=`https://youtu.be/${vid}?t=${tIni}`;S.linkOutro=link;
+     const r5=await tela(`${cab(YT_.titulo()||'YouTube','Outro aparelho')}<h1>Toque o vídeo no outro aparelho.</h1>
+      <div class="card"><p style="margin:0 0 6px"><b>1.</b> No outro aparelho, abra este link. Ele começa em ${fmtT(tIni)}, 3 segundos antes do trecho. Deixe o vídeo <b>parado</b>. Se ele começar a tocar sozinho, pause e volte para ${fmtT(tIni)}.</p><p class="ytLink">${esc(link)}</p><button class="btn2 mini" data-act="copiarLink">Copiar o link</button> <span class="peq mut" id="msgCopia"></span>
+      <p style="margin:12px 0 6px"><b>2.</b> Volume alto, alto-falante virado para este celular, a um ou dois palmos. Sem fone nos dois.</p><p style="margin:0"><b>3.</b> Toque em <b>Começar a ouvir</b> aqui e, logo depois, dê play lá. Silêncio na sala até o trecho acabar.</p></div>
+      <p class="peq mut">Eu descubro sozinho o instante em que a música começou, para alinhar a melodia com o vídeo daqui. Por isso o vídeo tem que começar do ponto do link. Se ficar um pouco fora, na primeira vez que você cantar com o fone eu ajusto o tempo pela sua voz.</p>
+      <div class="acoes"><button class="btn" data-go="ok">Começar a ouvir</button><button class="link" data-go="voltar">Voltar</button></div>`);
+     if(r5==='voltar'){modo=null;continue;}await abrirMicSimples();YT_.pausar();res=await capturarOutro(S.ytSel,tIni);}
+    else{await abrirMicSimples();res=await ytCapturar(S.ytSel);}
+    if(!res.ok){const[t,d]=MOTIVOS_MAPA[res.motivo]||MOTIVOS_YT[res.motivo]||MOTIVOS_MAPA.poucaMelodia;const r3=await tela(`${cab('Aprender a melodia')}<h1>${esc(t)}</h1><p>${esc(d)}</p>${res.nivel!=null?`<p class="peq mut">Volume mais alto que eu ouvi: ${Math.round(res.nivel*1000)/10}% (abaixo de 1% é quase silêncio).</p>`:''}<p class="peq mut">Sem a melodia eu não tenho com o que comparar a sua voz, então não dou nota.</p>
+      <div class="acoes"><button class="btn" data-go="denovo">Tentar de novo</button>${modo!=='outro'?'<button class="btn2" data-go="outro">Tocar em outro aparelho</button>':'<button class="btn2" data-go="local">Tentar pelo alto-falante deste celular</button>'}<button class="link" data-go="trecho">Escolher outro trecho</button></div>`);if(r3==='trecho')continue trecho;if(r3==='outro'||r3==='local')modo=r3;continue;}
     const notasRel=res.notas.map(x=>({b:+(x.t-ini).toFixed(3),d:x.d,m:x.m}));const dur=fim-ini;
     const r4=await tela(`${cab(YT_.titulo()||'YouTube','Melodia aprendida')}<h1>Foi isso que eu ouvi.</h1><p>Captei a melodia em ${Math.round(res.cobertura*100)}% do trecho (${notasRel.length} notas). Ouça as duas: a minha versão é uma voz sintetizada cantando só as notas.</p><p class="peq mut">Se a minha versão não lembrar a melodia do cantor (por exemplo, se eu peguei um instrumento), toque em “Não parece”: eu só treino você numa melodia que você confirmou.</p><div class="fig">${mapaSVG(notasRel.map(x=>({t:x.b,d:x.d,m:x.m})),dur)}</div>
      <div class="par">${som('▶ O que eu entendi',()=>Motor.tocar({notas:notasRel.map(x=>({...x,s:''})),bpm:60,semPiso:true,contagem:0,guia:true,volGuia:.5,oitava:0,tom:0}).dur)}${som('▶ O original',()=>ytTrecho(ini,fim))}</div>
      <div class="acoes"><button class="btn" data-go="ok">Parece com a música, vamos cantar</button><button class="btn2" data-go="denovo">Não parece: ouvir de novo</button><button class="link" data-go="trecho">Escolher outro trecho</button></div>`);
     if(r4==='denovo')continue;if(r4==='trecho')continue trecho;
-    const item={id:'yt-'+vid+'-'+Math.round(ini*10),videoId:vid,titulo:YT_.titulo()||'Música do YouTube',ini:+ini.toFixed(2),fim:+fim.toFixed(2),notas:notasRel,cobertura:res.cobertura,criado:Date.now()};
+    const item={id:'yt-'+vid+'-'+Math.round(ini*10),videoId:vid,titulo:YT_.titulo()||'Música do YouTube',ini:+ini.toFixed(2),fim:+fim.toFixed(2),notas:notasRel,cobertura:res.cobertura,criado:Date.now(),alinhar:modo==='outro'};
     S.p.yt=(S.p.yt||[]).filter(y=>y.id!==item.id);S.p.yt.unshift(item);if(S.p.yt.length>20)S.p.yt.length=20;salvar();clearInterval(tick);return ytCantar(musicaYT(item));}}}
  finally{clearInterval(tick);}}
-async function ytCantar(mu){await ytAbrir(mu);S.fone=null;await prepararMic();const comFone=S.fone!==false;const last=ultimaNota(mu);
+async function ytCantar(mu){mu=musica(mu.id);await ytAbrir(mu);S.fone=null;await prepararMic();const comFone=S.fone!==false;const last=ultimaNota(mu);
  await tela(`${cab(mu.titulo,'Cantar')}<h1>${comFone?'Cante junto com o vídeo.':'Ouça e depois cante sozinho.'}</h1><p>${comFone?'O vídeo começa 2 segundos antes do trecho. Cante junto com a voz original: o ponto rosa é você, as faixas são a melodia que eu aprendi.':'Sem fone o vídeo não pode tocar enquanto você canta (eu ouviria o vídeo no lugar da sua voz). Ouça o trecho e, depois da contagem, cante sozinho.'}</p>
   ${comFone?'':som('▶ Ouvir o trecho',()=>ytTrecho(mu.yt.ini-.2,mu.yt.fim))}<div class="acoes"><button class="btn grande" data-go="ok">Cantar</button></div>`);
- const cfg=comFone?{musica:mu,ini:0,fim:last,yt:true,titulo:mu.titulo}:cfgRepetir(mu,0,last,mu.titulo);
- const{tk,an,meta}=await gravarAnalisar(cfg,'afinacao',{tipo:'refrao',musica:mu.id,tom:0});registrarSessao();await resultadoRefrao(mu,0,tk,an,meta);}
+ const item=(S.p.yt||[]).find(y=>y.id===mu.id);const cfg=comFone?{musica:mu,ini:0,fim:last,yt:true,titulo:mu.titulo,alinharYT:!!(item&&item.alinhar)}:cfgRepetir(mu,0,last,mu.titulo);
+ const{tk,an,meta}=await gravarAnalisar(cfg,'afinacao',{tipo:'refrao',musica:mu.id,tom:0});
+ if(item&&comFone){if(tk.cfg.ajusteYT!=null){item.notas.forEach(x=>{x.b=+(x.b+tk.cfg.ajusteYT).toFixed(3);});item.ajusteTempo=tk.cfg.ajusteYT;mu=musicaYT(item);}item.alinhar=false;salvar();}registrarSessao();await resultadoRefrao(mu,0,tk,an,meta);}
 function htmlYT(){const l=S.p.yt||[];return`<div class="card"><p style="margin-top:0">Cole o link de uma música do YouTube. Você escolhe o trecho, eu aprendo a melodia ouvindo pelo microfone e depois treino você nela, junto com o vídeo.</p>
  <form id="ytForm" class="ytForm"><input id="ytLink" type="url" inputmode="url" placeholder="https://youtu.be/…" autocomplete="off" aria-label="Link do YouTube"><button class="btn" type="submit">Abrir</button></form>
  <p class="peq mut" style="margin-top:8px">Prefira a versão original, com a voz do cantor (no karaokê sem voz não há melodia para eu aprender). O vídeo toca no player do YouTube; o app não baixa o vídeo nem guarda o som, só as notas.</p><a class="peq" href="https://www.youtube.com/" target="_blank" rel="noopener">Abrir o YouTube para procurar uma música</a></div>
@@ -1008,7 +1042,7 @@ function wav(aud){const n=aud.pcm.length,b=new ArrayBuffer(44+n*2),v=new DataVie
  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
  const g=ganhoNormal(aud,0,n/aud.sr);for(let i=0;i<n;i++)v.setInt16(44+i*2,clamp(aud.pcm[i]*g,-1,1)*32767,true);return new Blob([b],{type:'audio/wav'});}
 
-window.CantaComigo={extrairMelodia,musicaYT,idYoutube,Analise,Treinador,quadros,yin,MUSICAS,vozSintetica,analisar,Motor,processar,medirCalibracao,EXERCICIOS};
+window.CantaComigo={alinharPorVoz,inicioDaMusica,extrairMelodia,musicaYT,idYoutube,Analise,Treinador,quadros,yin,MUSICAS,vozSintetica,analisar,Motor,processar,medirCalibracao,EXERCICIOS};
 abrirAba('hoje');
 }
 </script>

@@ -48,6 +48,12 @@ Em **Músicas › Do YouTube**: cole o link, escolha o trecho (4 a 30 s) e o app
 2. **Pede confirmação de ouvido**: “O que eu entendi” (voz sintetizada cantando as notas) ao lado de “O original”. Só treina numa melodia que a pessoa confirmou.
 3. **Treina igual às músicas próprias**: com fone, a pessoa canta junto com o vídeo (que começa 2 s antes do trecho), com o ponto da voz sobre as faixas da melodia aprendida; resultado, um foco, escada “ô” → **ouvir e repetir** (ouve a frase no vídeo e canta sozinho) → **junto com o vídeo**, comparação e Evolução. Sem fone, tudo vira “ouvir e repetir”, porque o microfone ouviria o vídeo no lugar da voz.
 
+**Atenção, teste real de 29/11/2026: no celular, o app não ouviu o vídeo tocando no próprio celular.** Com o microfone ligado, Android e iPhone entram em “modo ligação”: abaixam ou desviam o som do vídeo e o filtro de eco do sistema apaga esse som antes de chegar ao app (o app pede o microfone sem filtro, mas muitos aparelhos aplicam mesmo assim). Por isso o caminho principal agora é **tocar o vídeo em outro aparelho** (computador, TV, tablet, outro celular):
+- o app mostra o link do vídeo começando 3 s antes do trecho (`youtu.be/ID?t=…`), com botão de copiar;
+- a pessoa toca em “Começar a ouvir” e dá play no outro aparelho; o app acha sozinho o instante em que a música começou (`inicioDaMusica`) e alinha a melodia ao vídeo (teste com música sintética: notas a no máximo 0,02 s do tempo certo; reconhece “o vídeo já estava tocando” e “não ouvi nada”);
+- se o vídeo não começou exatamente no ponto do link (por exemplo, começou sozinho e foi pausado), na primeira vez que a pessoa canta com o fone o app procura em ±3 s onde a voz dela mais combina com a melodia e corrige o mapa (`alinharPorVoz`; teste: recuperou desvios de 1,2 s e −0,8 s com erro de 0,02 s e não mexeu quando o tempo já estava certo).
+- O modo pelo alto-falante do próprio celular continua como segunda opção, e a tela de falha mostra o volume que o microfone ouviu.
+
 Limites honestos:
 - Funciona bem quando a voz do cantor se destaca. Com instrumentos mais altos que a voz, a extração pode pegar outra linha; karaokê sem voz não tem melodia para aprender (às vezes o app pega um instrumento, por isso a confirmação de ouvido).
 - Não dá para mudar o tom de um vídeo. O app explica as saídas: cantar uma oitava abaixo/acima (ele entende) ou treinar com outra versão do YouTube.
