@@ -33,6 +33,8 @@
 .como3 li{display:flex;gap:.7rem;align-items:flex-start}
 .como3 span{flex:0 0 1.8rem;height:1.8rem;border-radius:50%;background:var(--verde);color:var(--sobreverde);display:grid;place-items:center;font-weight:700;font-size:.9rem;margin-top:.1rem}
 .para-que-box{margin-top:1.6rem;padding:1.1rem;border:1px solid var(--linha);border-radius:18px;background:var(--papel)}
+.intencao-manha{margin:1rem 0 0;padding:.8rem 1rem;border-left:3px solid var(--ouro);background:var(--papel);border-radius:0 12px 12px 0;font:italic 500 1.2rem/1.35 "Cormorant Garamond",serif}
+.intencao-manha .rotulo{display:block;font:600 .8rem/1.4 "Source Sans 3",sans-serif;font-style:normal}.intencao-manha .nota{display:block;font:400 .875rem/1.4 "Source Sans 3",sans-serif;font-style:normal;margin-top:.2rem}
 .faixa-jornada{display:flex;align-items:center;gap:.8rem;margin:1rem 0 .4rem;padding:.6rem .9rem;border:1px solid var(--linha);border-radius:18px;background:var(--papel);color:inherit;text-decoration:none}
 .faixa-jornada .seta{margin-left:auto;font-size:1.6rem;color:var(--suave)}
 .passo-dia{margin-top:1.4rem;padding:1.2rem;border-radius:20px;border:1.5px solid var(--ouro);background:var(--papel)}
@@ -747,6 +749,7 @@ function telaHoje() {
   if (ks.length || demo) h += faixaJornada(d);
   if (!demo && (!hoje || !hoje.energia)) {
     const r = garantirRascunho();
+    if (hoje && hoje.intencaoManha) h += '<p class="intencao-manha"><span class="rotulo">De manhã você quis</span>“' + esc(hoje.intencaoManha) + '” <span class="nota">Como foi? Pode contar na cena de hoje.</span></p>';
     h += '<h1 class="titulo-energia">Como está sua energia hoje?</h1>' + energiaHTML(r.energia) +
       '<label class="sr" for="textoHoje" id="rotHoje">' + esc(r.pergunta) + '</label><textarea id="textoHoje" class="campo" rows="1" data-campo="texto" placeholder="' + esc(r.pergunta) + '">' + esc(r.texto) + "</textarea>" +
       '<div class="mini"><button class="link" data-a="outra" type="button" id="btnOutra">Outra pergunta</button></div>' + blocoAmigo(r) + cuidadosHTML(r) +
@@ -980,7 +983,7 @@ async function desativarAvisos() {
   try { const reg = await navigator.serviceWorker.getRegistration("/"), sub = reg && (await reg.pushManager.getSubscription()); if (sub) { await api({ acao: "avisosCancelar", endpoint: sub.endpoint }).catch(() => {}); await sub.unsubscribe(); } } catch (e) {}
   avisoAtivo = false; render(true); const e2 = $("estAvisos"); if (e2) e2.textContent = "Lembretes desativados neste aparelho.";
 }
-function prefsAv() { const a = S.perfil.avisos || {}; return { checkin: a.checkin !== false, hora: /^([01]\d|2[0-3]):[0-5]\d$/.test(a.hora || "") ? a.hora : "20:30", revisao: a.revisao !== false, teste: a.teste !== false }; }
+function prefsAv() { const a = S.perfil.avisos || {}, H = /^([01]\d|2[0-3]):[0-5]\d$/; return { checkin: a.checkin !== false, hora: H.test(a.hora || "") ? a.hora : "20:30", revisao: a.revisao !== false, teste: a.teste !== false, manha: a.manha === true, horaManha: H.test(a.horaManha || "") ? a.horaManha : "07:00" }; }
 function avisosHTML() {
   let h = '<div class="secao" id="avisos"><h2>Lembretes no celular</h2>';
   if (demo || !usuario) return h + '<p class="nota" style="margin-top:.4rem">Entre com a sua conta para ligar os lembretes.</p></div>';
@@ -991,11 +994,50 @@ function avisosHTML() {
   return h + '<p style="margin:.4rem 0 0">Ativos neste aparelho.</p>' +
     '<p class="rotulo" style="margin-top:1rem" id="avC">Check-in do dia</p><div class="opcoes" role="radiogroup" aria-labelledby="avC">' + op("checkin", true, "Ligado") + op("checkin", false, "Desligado") + "</div>" +
     (p.checkin ? '<label for="avisoHora">Horário<small>Só chega se você ainda não registrou o dia.</small></label><select id="avisoHora" class="mes" style="font:600 1.0625rem \'Source Sans 3\',sans-serif;border:1px solid var(--linha);border-radius:12px;padding:.6rem 2.2rem .6rem .9rem;background-color:var(--campo)">' + horas.map((x) => '<option' + (x === p.hora ? " selected" : "") + ">" + x + "</option>").join("") + "</select>" : "") +
+    '<p class="rotulo" style="margin-top:1rem" id="avM">Bom dia do Michi</p><div class="opcoes" role="radiogroup" aria-labelledby="avM">' + op("manha", true, "Ligado") + op("manha", false, "Desligado") + "</div>" +
+    (p.manha ? '<label for="avisoManha">Horário em que você acorda<small>Uma frase do seu diário e um minuto de começo de dia.</small></label><select id="avisoManha" class="mes" style="font:600 1.0625rem \'Source Sans 3\',sans-serif;border:1px solid var(--linha);border-radius:12px;padding:.6rem 2.2rem .6rem .9rem;background-color:var(--campo)">' + horasManha().map((x) => '<option' + (x === p.horaManha ? " selected" : "") + ">" + x + "</option>").join("") + "</select>" : "") +
     '<p class="rotulo" style="margin-top:1rem" id="avR">Revisão da semana · domingo, 18h</p><div class="opcoes" role="radiogroup" aria-labelledby="avR">' + op("revisao", true, "Ligado") + op("revisao", false, "Desligado") + "</div>" +
     '<p class="rotulo" style="margin-top:1rem" id="avT">Teste da semana · 12h30</p><div class="opcoes" role="radiogroup" aria-labelledby="avT">' + op("teste", true, "Ligado") + op("teste", false, "Desligado") + "</div>" +
+    '<p style="margin:1rem 0 0"><a class="link" href="#manha">Ver a tela de manhã e ligar ao despertador do iPhone</a></p>' +
     '<div class="acoes" style="margin-top:1.2rem"><button class="btn leve" data-a="testeAviso" type="button">Enviar um lembrete de teste</button><button class="link" data-a="desativarAvisos" type="button">Desativar neste aparelho</button></div><p class="estado" id="estAvisos" role="status"></p></div>';
 }
 async function salvarPrefsAv(mud) { S.perfil.avisos = Object.assign(prefsAv(), mud); render(true); try { await gravar("perfil", S.perfil); const e = $("estAvisos"); if (e) e.textContent = "Guardado."; } catch (e) { const x = $("estAvisos"); if (x) x.textContent = "Não consegui guardar agora."; } }
+// ---------- manhã (30/11/2026): bom dia, um minuto de começo de dia e depois largar o celular ----------
+function horasManha() { const l = []; for (let m = 4 * 60 + 30; m <= 11 * 60; m += 15) l.push(String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0")); return l; }
+function itensManha(d) {
+  const out = [], vs = voltasFeitas(d), ult = vs[vs.length - 1], a = d.exp.ativo;
+  if (ult && ult.leva) out.push("Você guardou: “" + String(ult.leva).slice(0, 140) + "”");
+  if (a && a.woop && a.woop.passo) out.push("Passo do seu teste: " + String(a.woop.passo).slice(0, 140));
+  else if (a && a.texto) out.push("Seu teste da semana: " + String(a.texto).slice(0, 140));
+  if (d.perfil.foco) out.push("Foco desta volta: " + String(d.perfil.foco).slice(0, 120));
+  out.push("Antes de qualquer tela: um copo de água e três respirações.");
+  out.push("Comece o dia com intenção, não com pressa.");
+  return out;
+}
+function mensagemManha(d) { const l = itensManha(d), n = Math.floor((Date.parse(HOJE + "T12:00:00Z") - Date.parse(HOJE.slice(0, 4) + "-01-01T12:00:00Z")) / 864e5); return l[n % l.length]; }
+const URL_MANHA = "https://michi-alvor.netlify.app/#manha";
+function atalhoIphoneHTML() {
+  return '<details class="saiba"><summary>Abrir esta tela ao desligar o despertador (iPhone)</summary><div class="corpo"><ol style="padding-left:1.2rem;margin:.4rem 0">' +
+    "<li>Abra o app <b>Atalhos</b> e toque em <b>Automação</b>.</li><li>Toque em <b>Nova automação</b> e escolha <b>Alarme</b>.</li><li>Marque <b>For parado</b> e escolha o seu despertador (ou Qualquer alarme).</li><li>Marque <b>Executar imediatamente</b>.</li><li>Adicione a ação <b>Abrir URLs</b> e cole o endereço abaixo.</li></ol>" +
+    '<p class="msg" id="urlManha">' + URL_MANHA + '</p><button class="btn leve" data-a="copiarManha" type="button">Copiar o endereço</button><p class="estado" id="estManha2" role="status"></p>' +
+    '<p class="nota">No Android, isso depende da marca do celular. Use o “Bom dia do Michi” em Eu › Lembretes no celular.</p></div></details>';
+}
+function telaManha() {
+  const d = D(), dia = d.dias[HOJE] || {}, fr = mensagemManha(d);
+  let h = '<button class="voltar" data-a="voltar" data-p="hoje" type="button">← Hoje</button>' + bandaExemplo() +
+    '<p class="rotulo" style="margin-top:.8rem">' + esc(fmtLongo(HOJE).replace(/^./, (c) => c.toUpperCase())) + '</p><h1>Bom dia</h1><p class="para-que" style="margin-top:.6rem">' + esc(fr) + "</p>" +
+    '<ol class="como3" style="margin-top:1.2rem"><li><span>1</span><div><b>Três respirações</b><br><button class="link" data-a="respirar" type="button">Respirar agora, 30 segundos</button></div></li>' +
+    '<li><span>2</span><div><b>Uma intenção para hoje</b><br><label class="sr" for="intencaoDia">Qual a sua intenção para hoje?</label><textarea id="intencaoDia" class="curto" placeholder="Qual a sua intenção para hoje? Uma frase." style="margin-top:.4rem;width:100%"' + (demo ? " disabled" : "") + ">" + esc(dia.intencaoManha || "") + "</textarea></div></li>" +
+    "<li><span>3</span><div><b>Agora deixe o celular</b><br>Vá fazer o seu começo de dia: água, corpo, silêncio. O Michi fica aqui até a noite.</div></li></ol>" +
+    '<button class="btn cheio" data-a="salvarManha" type="button"' + (demo ? " disabled" : "") + ">Guardar e deixar o celular</button>" + '<p class="estado" id="estManha" role="status"></p>' +
+    '<div class="secao">' + atalhoIphoneHTML() + "</div>";
+  return h;
+}
+async function salvarManha() {
+  const t = ($("intencaoDia").value || "").trim().slice(0, 300), st = $("estManha");
+  if (t) { const dia = Object.assign({}, S.dias[HOJE] || {}, { intencaoManha: t }); try { S.dias[HOJE] = dia; await gravar(HOJE, dia); } catch (e) { st.textContent = "Não consegui guardar agora. Tente de novo."; return; } }
+  st.textContent = t ? "Guardado. À noite o Michi te pergunta como foi. Bom dia." : "Bom dia. À noite, conte uma cena do seu dia.";
+}
 function telaPerfil() {
   const p = prefs();
   const op = (campo, v, rot) => '<button type="button" role="radio" aria-checked="' + (p[campo] === v) + '" data-a="pref" data-c="' + campo + '" data-v="' + v + '">' + rot + "</button>";
@@ -1023,13 +1065,13 @@ function telaComo() { return '<button class="voltar" data-a="voltar" data-p="per
 // ---------- roteador ----------
 const ABAS = ["hoje", "caminhos", "diario", "perfil"];
 function ir(r) { origemInterna = true; location.hash = r; }
-function rota() { const h = location.hash.replace(/^#/, ""); return /^(hoje|caminhos|diario|perfil|checkin|teste|ajuda|espiral|volta|revisao|ajustes|como|relato-\d{4}-\d{2}-\d{2}|lista-\d+)$/.test(h) ? h : "hoje"; }
+function rota() { const h = location.hash.replace(/^#/, ""); return /^(hoje|caminhos|diario|perfil|checkin|teste|ajuda|espiral|volta|revisao|ajustes|como|manha|relato-\d{4}-\d{2}-\d{2}|lista-\d+)$/.test(h) ? h : "hoje"; }
 function render(manterScroll) {
   const r = rota();
   if (ABAS.includes(telaAtual) && telaAtual !== r) posicao[telaAtual] = window.scrollY;
   if (ABAS.includes(telaAtual) && !ABAS.includes(r)) telaAnterior = telaAtual;
-  const aba = ABAS.includes(r) ? r : r === "checkin" ? "hoje" : r === "teste" ? "caminhos" : r === "ajuda" ? "perfil" : r === "espiral" || r === "volta" ? "hoje" : r === "revisao" ? "diario" : r === "ajustes" || r === "como" ? "perfil" : telaAnterior || "diario";
-  const html = r === "hoje" ? telaHoje() : r === "caminhos" ? telaCaminhos() : r === "diario" ? telaDiario() : r === "perfil" ? telaPerfil() : r === "checkin" ? telaCheckin() : r === "teste" ? telaTeste() : r === "ajuda" ? telaAjuda() : r === "espiral" ? telaEspiral() : r === "volta" ? telaVolta() : r === "revisao" ? telaRevisao() : r === "ajustes" ? telaAjustes() : r === "como" ? telaComo() : r.startsWith("relato-") ? telaRelato(r.slice(7)) : telaLista(r.slice(6));
+  const aba = ABAS.includes(r) ? r : r === "checkin" ? "hoje" : r === "teste" ? "caminhos" : r === "ajuda" ? "perfil" : r === "espiral" || r === "volta" || r === "manha" ? "hoje" : r === "revisao" ? "diario" : r === "ajustes" || r === "como" ? "perfil" : telaAnterior || "diario";
+  const html = r === "hoje" ? telaHoje() : r === "caminhos" ? telaCaminhos() : r === "diario" ? telaDiario() : r === "perfil" ? telaPerfil() : r === "checkin" ? telaCheckin() : r === "teste" ? telaTeste() : r === "ajuda" ? telaAjuda() : r === "espiral" ? telaEspiral() : r === "volta" ? telaVolta() : r === "revisao" ? telaRevisao() : r === "ajustes" ? telaAjustes() : r === "como" ? telaComo() : r === "manha" ? telaManha() : r.startsWith("relato-") ? telaRelato(r.slice(7)) : telaLista(r.slice(6));
   const mudou = telaAtual !== r; telaAtual = r;
   $("tela").innerHTML = html;
   document.querySelectorAll(".campo").forEach(crescer);
@@ -1050,6 +1092,8 @@ document.addEventListener("click", async (ev) => {
   if (a === "relato") { ir("relato-" + b.dataset.k); return; }
   if (a === "guia") { abrirGuia(); return; }
   if (a === "ativarAvisos") { ativarAvisos(); return; }
+  if (a === "salvarManha") { salvarManha(); return; }
+  if (a === "copiarManha") { try { await navigator.clipboard.writeText(URL_MANHA); $("estManha2").textContent = "Endereço copiado."; } catch (e) { $("estManha2").textContent = "Selecione o endereço e copie."; } return; }
   if (a === "intencao") { S.perfil.intencao = { n: +b.dataset.n, desde: semanaDe(HOJE) }; render(true); try { await gravar("perfil", S.perfil); } catch (e) {} return; }
   if (a === "intencaoMudar") { if (demo) return; S.perfil.intencao = Object.assign({}, S.perfil.intencao, { mudar: true }); render(true); return; }
   if (a === "cartaVolta") { escreverCartaVolta(); return; }
@@ -1116,7 +1160,7 @@ document.addEventListener("click", async (ev) => {
 document.addEventListener("input", (ev) => { const c = ev.target.dataset && ev.target.dataset.campo; if (c && rascunho) { rascunho[c] = ev.target.value; guardarRascunho(); } });
 const crescer = (t) => { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; };
 document.addEventListener("input", (ev) => { if (ev.target.classList && ev.target.classList.contains("campo")) crescer(ev.target); });
-document.addEventListener("change", (ev) => { if (ev.target.id === "mes") { mesSel = ev.target.value; render(true); } if (ev.target.id === "avisoHora") salvarPrefsAv({ hora: ev.target.value }); });
+document.addEventListener("change", (ev) => { if (ev.target.id === "mes") { mesSel = ev.target.value; render(true); } if (ev.target.id === "avisoHora") salvarPrefsAv({ hora: ev.target.value }); if (ev.target.id === "avisoManha") salvarPrefsAv({ horaManha: ev.target.value }); });
 document.addEventListener("focusin", (ev) => { if (ev.target.matches("textarea,input[type=text]")) { document.body.classList.add("digitando"); setTimeout(() => { try { ev.target.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {} }, 300); } });
 document.addEventListener("focusout", () => setTimeout(() => { if (!document.activeElement || !document.activeElement.matches("textarea,input[type=text]")) document.body.classList.remove("digitando"); }, 150));
 
@@ -1230,7 +1274,7 @@ async function guardarDia() {
         const ex = contarPistas(S).slice(0, 25).map((p) => p.tipo + ": " + p.texto).join("; ");
         const t = S.exp.ativo ? "\nTeste em andamento: " + S.exp.ativo.texto + " | plano se-então: " + ((S.exp.ativo.woop || {}).plano || "") : "";
         const r = await sample.json(BASE + "\n\n" + sobreTxt() + "\nDias anteriores:\n" + (historico(14) || "(primeiro dia)") + "\nPistas já anotadas: " + (ex || "(nenhuma)") + t +
-          "\n\nHoje: energia " + d.energia + "/5\npergunta: " + d.pergunta + "\nescreveu: " + d.texto + (d.amigo ? "\no que diria a um amigo: " + d.amigo : "") +
+          "\n\nHoje: energia " + d.energia + "/5" + (d.intencaoManha ? "\nintenção que escreveu de manhã: " + d.intencaoManha : "") + "\npergunta: " + d.pergunta + "\nescreveu: " + d.texto + (d.amigo ? "\no que diria a um amigo: " + d.amigo : "") +
           "\n\nResponda só com JSON: {\"reflexao\":\"até 80 palavras, texto corrido: o que você percebe hoje, ligado a padrões de outros dias com fatos dos registros; se houver teste em andamento e o texto falar dele, comente o plano; termine com 'Para observar amanhã:' e uma coisa pequena\",\"pistas\":[{\"tipo\":\"energia|dreno|habilidade|valor\",\"texto\":\"2 a 5 palavras, minúsculas, descrevendo uma experiência reconhecível\"}]}. Até 3 pistas, só o que o texto mostra. Para o mesmo tema de uma pista já anotada, use exatamente o mesmo texto dela.");
         if (r) { d.reflexao = String(r.reflexao || "").slice(0, 1200); d.pistas = (Array.isArray(r.pistas) ? r.pistas : []).filter((p) => p && TIPOS[p.tipo] && p.texto).slice(0, 3).map((p) => ({ tipo: p.tipo, texto: String(p.texto).slice(0, 60) })); S.dias[HOJE] = d; await gravar(HOJE, d); }
       } catch (e) { if (e && e.code === "not_granted") sample = null; }

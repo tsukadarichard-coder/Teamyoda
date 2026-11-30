@@ -54,6 +54,14 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
   await p.click("#guiaVoltar"); ok(await p.isVisible("text=Depois, um próximo passo"), "Voltar volta um passo");
   await p.click("#guiaProx"); await p.click("#guiaProx"); await p.waitForTimeout(300);
   ok(!(await p.isVisible("#guia")) && docs.perfil && docs.perfil.guiaVisto, "Começar fecha e guarda que o guia foi visto");
+  await p.goto(base + "/#manha"); await p.waitForTimeout(400);
+  ok(await p.isVisible("text=Bom dia") && await p.isVisible("text=Agora deixe o celular") && await p.isVisible("text=Abrir esta tela ao desligar o despertador (iPhone)"), "tela de manhã com a frase, a intenção e o passo a passo do iPhone");
+  await p.fill("#intencaoDia", "Almoçar sem o celular."); await p.click("[data-a=salvarManha]"); await p.waitForTimeout(300);
+  const hojeM = Object.keys(docs).find((k) => /^\d{4}-\d{2}-\d{2}$/.test(k));
+  ok(hojeM && docs[hojeM].intencaoManha === "Almoçar sem o celular." && !docs[hojeM].energia && /À noite/.test(await p.textContent("#estManha")), "intenção da manhã guardada sem contar como registro");
+  ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "tela de manhã sem rolagem lateral");
+  await p.goto(base + "/#hoje"); await p.waitForTimeout(400);
+  ok(await p.isVisible("text=De manhã você quis") && await p.isVisible("text=Almoçar sem o celular."), "à noite o check-in lembra a intenção da manhã");
   ok(await p.isVisible("text=Como está sua energia hoje?"), "depois do login abre o Hoje");
   await p.click(".circulos button:nth-child(4)"); await p.fill("#textoHoje", "Caminhei cedo e voltei com mais disposição.");
   await p.click("#btnGuardar"); await p.waitForTimeout(800);
@@ -61,6 +69,7 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
   await p.waitForTimeout(400); ok(/Novo selo: /.test(await p.textContent("#toastSelo")), "o selo novo aparece num aviso");
   const hoje = Object.keys(docs).find((k) => /^\d{4}-\d{2}-\d{2}$/.test(k));
   ok(hoje && docs[hoje].energia === 4 && docs[hoje].texto.startsWith("Caminhei"), "o dia chegou ao servidor");
+  ok(docs[hoje].intencaoManha === "Almoçar sem o celular.", "o check-in mantém a intenção da manhã no mesmo dia");
   ok(docs.perfil && docs.perfil.inicio === hoje, "o início da jornada foi guardado no perfil");
   ok(chamadas.ia >= 1 && await p.isVisible("text=Para observar amanhã"), "a IA leu o dia (resposta com texto antes do JSON)");
   ok(docs[hoje].pistas && docs[hoje].pistas[0].texto === "caminhar cedo", "pista guardada no dia");

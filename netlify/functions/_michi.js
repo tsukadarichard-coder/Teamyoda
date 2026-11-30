@@ -83,7 +83,8 @@ function endpointValido(e) { try { const u = new URL(String(e || "")); return u.
 function inscricaoValida(i) { const k = (i && i.keys) || {}; return !!(i && endpointValido(i.endpoint) && /^[A-Za-z0-9_-]{80,100}$/.test(String(k.p256dh || "")) && /^[A-Za-z0-9_-]{16,30}$/.test(String(k.auth || ""))); }
 function prefsAvisos(perfil) {
   const a = (perfil && perfil.avisos) || {};
-  return { checkin: a.checkin !== false, hora: HORA.test(String(a.hora || "")) ? a.hora : "20:30", revisao: a.revisao !== false, teste: a.teste !== false };
+  return { checkin: a.checkin !== false, hora: HORA.test(String(a.hora || "")) ? a.hora : "20:30", revisao: a.revisao !== false, teste: a.teste !== false,
+    manha: a.manha === true, horaManha: HORA.test(String(a.horaManha || "")) ? a.horaManha : "07:00" };
 }
 function agoraSP(ms) {
   const p = {}; new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", weekday: "short", hourCycle: "h23" })
@@ -94,10 +95,26 @@ const minutos = (h) => +String(h).slice(0, 2) * 60 + +String(h).slice(3, 5);
 const naJanela = (agora, alvo, janela) => { const d = minutos(agora) - minutos(alvo); return d >= 0 && d < (janela || 30); };
 const diasEntre = (a, b) => Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 864e5);
 /* o que mandar agora para uma pessoa: [{ chave, aviso }] — cada chave sai uma vez só (enviados) */
+/* "Bom dia do Michi" (30/11/2026): uma frase curta tirada do que a pessoa vem escrevendo, em rodízio pelo dia; a mesma
+   lista está na tela de manhã do app (michi-site/index.html, itensManha). Termina sempre sem pressa e sem tela. */
+function itensManha(perfil, exp) {
+  const out = [], p = perfil || {}, vs = Array.isArray(p.voltas) ? p.voltas : [], ult = vs[vs.length - 1], a = exp && exp.ativo;
+  if (ult && ult.leva) out.push("Você guardou: “" + String(ult.leva).slice(0, 140) + "”");
+  if (a && a.woop && a.woop.passo) out.push("Passo do seu teste: " + String(a.woop.passo).slice(0, 140));
+  else if (a && a.texto) out.push("Seu teste da semana: " + String(a.texto).slice(0, 140));
+  if (p.foco) out.push("Foco desta volta: " + String(p.foco).slice(0, 120));
+  out.push("Antes de qualquer tela: um copo de água e três respirações.");
+  out.push("Comece o dia com intenção, não com pressa.");
+  return out;
+}
+const diaDoAno = (data) => Math.floor((Date.parse(data + "T12:00:00Z") - Date.parse(String(data).slice(0, 4) + "-01-01T12:00:00Z")) / 864e5);
+function mensagemManha(perfil, exp, data) { const l = itensManha(perfil, exp); return l[diaDoAno(data) % l.length]; }
 function avisosDevidos(ctx) {
   const { perfil, dias, exp, rev, agora } = ctx, enviados = ctx.enviados || {}, pr = prefsAvisos(perfil), out = [];
   const feitos = Object.keys(dias || {}).filter((k) => ID_DIA.test(k) && dias[k] && dias[k].energia);
   const add = (chave, aviso) => { if (!enviados[chave]) out.push({ chave, aviso: Object.assign({ titulo: "Michi" }, aviso) }); };
+  if (pr.manha && naJanela(agora.hora, pr.horaManha))
+    add("manha:" + agora.data, { titulo: "Bom dia", corpo: mensagemManha(perfil, exp, agora.data) + " Toque para um minuto de começo de dia.", url: "/#manha", tag: "michi-manha" });
   if (pr.checkin && naJanela(agora.hora, pr.hora) && !feitos.includes(agora.data))
     add("checkin:" + agora.data, { corpo: feitos.length ? "Como foi o seu dia? Dois minutos para guardar uma cena." : "Que tal começar o seu diário hoje? Dois minutos: a energia e uma cena do dia.", url: "/", tag: "michi-checkin" });
   const revs = (rev && Array.isArray(rev.lista) ? rev.lista : []), ult = revs.length ? revs[revs.length - 1].em : "";
@@ -115,4 +132,4 @@ function avisosDevidos(ctx) {
 /* guarda só as 60 chaves mais recentes */
 function marcarEnviados(enviados, chaves, iso) { const e = Object.assign({}, enviados || {}); chaves.forEach((c) => { e[c] = iso; }); const k = Object.keys(e).sort((x, y) => String(e[y]).localeCompare(String(e[x]))); k.slice(60).forEach((c) => delete e[c]); return e; }
 
-module.exports = { tetoGeral, abertoDe, ehDono, MAX_TESTADORES, normalizarEmail, adicionarTestador, removerTestador, HORA, endpointValido, inscricaoValida, prefsAvisos, agoraSP, naJanela, avisosDevidos, marcarEnviados, Erro, IDS_FIXOS, ID_DIA, MAX_PROMPT, MODELO: AG.MODELO, donos, podeEntrar, idValido, validarDoc, mesDe, teto, dentroDoTeto, somarGasto, custoUSD, esforco, validarPrompt };
+module.exports = { itensManha, mensagemManha, tetoGeral, abertoDe, ehDono, MAX_TESTADORES, normalizarEmail, adicionarTestador, removerTestador, HORA, endpointValido, inscricaoValida, prefsAvisos, agoraSP, naJanela, avisosDevidos, marcarEnviados, Erro, IDS_FIXOS, ID_DIA, MAX_PROMPT, MODELO: AG.MODELO, donos, podeEntrar, idValido, validarDoc, mesDe, teto, dentroDoTeto, somarGasto, custoUSD, esforco, validarPrompt };

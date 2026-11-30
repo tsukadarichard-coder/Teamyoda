@@ -86,7 +86,7 @@ const F = require(FN + "michi.js");
   /* ── lembretes no celular ── */
   const AG = (data, hora, dow) => ({ data, hora, dow });
   t(M.naJanela("20:30", "20:30") && M.naJanela("20:59", "20:30") && !M.naJanela("21:00", "20:30") && !M.naJanela("20:29", "20:30"), "janela de 30 minutos");
-  t(JSON.stringify(M.prefsAvisos({})) === JSON.stringify({ checkin: true, hora: "20:30", revisao: true, teste: true }) && M.prefsAvisos({ avisos: { hora: "25:00", checkin: false } }).hora === "20:30" && M.prefsAvisos({ avisos: { checkin: false } }).checkin === false, "preferências com padrão e hora validada");
+  t(JSON.stringify(M.prefsAvisos({})) === JSON.stringify({ checkin: true, hora: "20:30", revisao: true, teste: true, manha: false, horaManha: "07:00" }) && M.prefsAvisos({ avisos: { hora: "25:00", checkin: false } }).hora === "20:30" && M.prefsAvisos({ avisos: { checkin: false } }).checkin === false, "preferências com padrão e hora validada");
   t(M.agoraSP(Date.parse("2026-11-30T23:40:00Z")).hora === "20:40" && M.agoraSP(Date.parse("2026-11-30T23:40:00Z")).data === "2026-11-30", "hora de São Paulo");
   const dias3 = { "2026-11-27": { energia: 3 }, "2026-11-28": { energia: 4 }, "2026-11-29": { energia: 2 } };
   let dv = M.avisosDevidos({ perfil: {}, dias: dias3, agora: AG("2026-11-30", "20:31", 1) });
@@ -170,5 +170,16 @@ const F = require(FN + "michi.js");
   t(r.statusCode === 200 && Math.abs(banco["michiConfig/gasto"]["2026-11"] - 0.4) < 1e-9, "gasto da pessoa do teste soma no total");
   await F.handler(ev("tk-richard", "POST", { acao: "abertoSalvar", aberto: false }));
   r = await F.handler(ev("tk-outro", "GET")); t(r.statusCode === 403, "fechado de novo: só a lista entra");
+  /* Bom dia do Michi */
+  t(!M.prefsAvisos({}).manha && M.prefsAvisos({}).horaManha === "07:00", "bom dia começa desligado, às 7h");
+  const perfilM = { avisos: { manha: true, horaManha: "06:30", checkin: false, revisao: false, teste: false }, voltas: [{ n: 1, leva: "Ensinar me dá energia." }], foco: "Continuar descobrindo" };
+  const agM = (h) => ({ data: "2026-12-01", hora: h, dow: 2 });
+  let av = M.avisosDevidos({ perfil: perfilM, dias: {}, exp: { ativo: { texto: "Almoçar com calma", woop: { passo: "Bloquear 40 min na agenda" } } }, rev: {}, agora: agM("06:35") });
+  t(av.length === 1 && av[0].chave === "manha:2026-12-01" && av[0].aviso.url === "/#manha" && av[0].aviso.titulo === "Bom dia", "bom dia sai no horário escolhido e abre a tela de manhã");
+  t(!M.avisosDevidos({ perfil: perfilM, dias: {}, exp: {}, rev: {}, agora: agM("07:10") }).length, "fora da janela não sai");
+  t(!M.avisosDevidos({ perfil: perfilM, dias: {}, exp: {}, rev: {}, agora: agM("06:35"), enviados: { "manha:2026-12-01": "x" } }).length, "sai uma vez só por dia");
+  const its = M.itensManha(perfilM, { ativo: { texto: "Almoçar com calma", woop: { passo: "Bloquear 40 min" } } });
+  t(its[0].includes("Ensinar me dá energia") && its[1].includes("Bloquear 40 min") && its.some((x) => /água/.test(x)), "a frase vem do que a pessoa escreveu");
+  t(M.mensagemManha({}, {}, "2026-12-01") !== M.mensagemManha({}, {}, "2026-12-02"), "a frase muda de um dia para o outro");
   console.log("check-michi: " + ok + " verificações ok");
 })().catch((e) => { console.error(e); process.exit(1); });
