@@ -1328,7 +1328,7 @@ function telaEntrar(msg) {
   telaSimples('<div class="entrar">' + '<img src="michi-logo.png" alt="Michi by Alvor: ensō dourado com o kanji 道" width="560" height="560" style="display:block;width:min(15rem,70%);height:auto;margin:0 auto">' + '<p class="para-que">' + PARA_QUE + '</p>' + comoHTML() + '<p class="nota">' + PARA_QUEM + ' Em teste, de graça.</p><h1 style="margin-top:1.6rem" id="tEntrar">Entrar</h1><p class="nota" id="nEntrar">Entre ou crie a sua conta.</p>' +
     '<form id="fEntrar" novalidate><label for="email">E-mail</label><input type="text" id="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false"><label for="senha">Senha</label><input type="password" id="senha" autocomplete="current-password" style="width:100%;padding:.75rem .9rem;border:1px solid var(--linha);border-radius:12px;background:var(--campo);font-size:1.0625rem">' +
     '<div id="campoConf" hidden><label for="senha2">Repita a senha<small>Pelo menos 6 caracteres.</small></label><input type="password" id="senha2" autocomplete="new-password" style="width:100%;padding:.75rem .9rem;border:1px solid var(--linha);border-radius:12px;background:var(--campo);font-size:1.0625rem"></div>' +
-    '<button class="btn cheio" type="submit" id="btEntrar">Entrar</button></form><p style="margin:.8rem 0 0"><button class="link" type="button" id="btModo">Não tenho conta: criar minha conta</button></p><p style="margin:.6rem 0 0"><button class="link" type="button" id="btPrimeiro">Primeiro acesso: criar minha senha</button></p><button class="link" type="button" id="btEsqueci">Esqueci a senha</button><p class="estado" id="estEntrar" role="status">' + esc(msg || "") + "</p></div>");
+    '<button class="btn cheio" type="submit" id="btEntrar">Entrar</button></form><p style="margin:.8rem 0 0"><button class="link" type="button" id="btModo">Não tenho conta: criar minha conta</button></p><p style="margin:.6rem 0 0"><button class="link" type="button" id="btPrimeiro">Primeiro acesso: criar minha senha</button></p><button class="link" type="button" id="btEsqueci">Esqueci a senha</button><p style="margin:1rem 0 0"><a class="link" href="/conheca.html">Conheça o Michi</a></p><p class="estado" id="estEntrar" role="status">' + esc(msg || "") + "</p></div>");
   let criar = false;
   $("btModo").onclick = () => {
     criar = !criar; $("campoConf").hidden = !criar; $("tEntrar").textContent = criar ? "Criar minha conta" : "Entrar";
@@ -1336,6 +1336,7 @@ function telaEntrar(msg) {
     $("btEntrar").textContent = criar ? "Criar conta" : "Entrar"; $("btModo").textContent = criar ? "Já tenho conta: entrar" : "Não tenho conta: criar minha conta";
     $("senha").setAttribute("autocomplete", criar ? "new-password" : "current-password"); $("estEntrar").textContent = ""; $("email").focus();
   };
+  if (location.hash === "#criar") $("btModo").click();
   $("fEntrar").addEventListener("submit", async (ev) => {
     ev.preventDefault(); const em = $("email").value.trim(), se = $("senha").value; if (!em || !se) { $("estEntrar").textContent = "Preencha o e-mail e a senha."; return; }
     if (criar && se.length < 6) { $("estEntrar").textContent = "A senha precisa de pelo menos 6 caracteres."; $("senha").focus(); return; }
@@ -1385,6 +1386,7 @@ async function carregarNuvem() {
     Object.keys(j.docs || {}).forEach((id) => { const v = j.docs[id] || {}; if (/^\d{4}-\d{2}-\d{2}$/.test(id)) N.dias[id] = v; else if (id === "perfil") N.perfil = v; else if (id === "caminhos") N.caminhos = v; else if (id === "experimentos") N.exp = v; else if (id === "revisoes") N.rev = v; else if (id === "retornos") N.fb = v; });
     S = normalizar(N); local.gravar();
     col = { doc: (id) => ({ set: (valor) => api({ acao: "gravar", id, valor }) }) };
+    try { localStorage.setItem("michi:conta", "1"); } catch (e) {}
     sample = j.ia ? criarSample() : null; souDono = !!j.dono; if (souDono) cfgDono = { aberto: j.aberto !== false, gasto: j.gastoGeral || 0, teto: j.tetoGeral || 0 };
     if (!souDono && !j.consentiu) { telaAceite(); return; }
     nav.hidden = false; render();
@@ -1404,7 +1406,9 @@ if (window.firebase && typeof MTY_CONFIG !== "undefined") {
 }
 if (auth) {
   telaSimples('<p class="carregando">Abrindo o seu diário…</p>');
-  auth.onAuthStateChanged((u) => { usuario = u; if (u) carregarNuvem(); else { col = null; sample = null; telaEntrar(""); } });
+  /* quem chega sem conta neste aparelho e sem link de tela (#criar, #entrar…) vê primeiro a apresentação (conheca.html) */
+  const semConta = () => { try { return !localStorage.getItem("michi:conta") && !localStorage.getItem("michi:v3"); } catch (e) { return false; } };
+  auth.onAuthStateChanged((u) => { usuario = u; if (u) carregarNuvem(); else { col = null; sample = null; if (!location.hash && semConta()) { location.replace("/conheca.html"); return; } telaEntrar(""); } });
 } else {
   /* sem o Firebase (sem internet ao abrir, ou arquivo aberto fora do site): usa a cópia do aparelho */
   const l0 = local.ler(); if (l0 && l0.dias) S = normalizar(Object.assign(vazioS(), l0));

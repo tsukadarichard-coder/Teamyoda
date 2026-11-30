@@ -39,7 +39,14 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
     return r.fulfill({ status: 400, body: "{}" });
   });
   const p = await ctx.newPage(); p.on("pageerror", (e) => erros.push(e.message));
-  await p.goto(base + "/"); await p.waitForTimeout(300);
+  await p.goto(base + "/"); await p.waitForTimeout(600);
+  ok(/conheca/.test(p.url()) && await p.isVisible("text=Qual momento de hoje você gostaria de repetir amanhã?"), "quem chega sem conta vê a apresentação");
+  for (const w of [320, 390]) { await p.setViewportSize({ width: w, height: 700 }); ok(await p.evaluate(() => { const b = document.querySelector("[data-comecar]").getBoundingClientRect(); return document.documentElement.scrollWidth <= innerWidth && b.bottom <= innerHeight + 1 && b.height >= 44; }), w + "px: título e botão antes da primeira rolagem"); }
+  await p.setViewportSize({ width: 390, height: 844 });
+  ok(await p.isVisible("text=Exemplo de registro") && await p.isVisible("text=Como o Michi funciona") && (await p.locator("[data-comecar]").count()) === 2, "apresentação com exemplo, passos e dois botões");
+  await p.locator("[data-comecar]").first().click(); await p.waitForTimeout(500);
+  ok(await p.isVisible("#senha2") && (await p.textContent("#btEntrar")) === "Criar conta", "o botão abre a entrada em criar minha conta");
+  await p.click("#btModo");
   ok(await p.isVisible("text=Entrar") && await p.isVisible("#email"), "sem login abre a tela de entrar");
   ok(await p.evaluate(() => document.querySelector(".nav").hidden), "barra escondida antes do login");
   await p.fill("#email", "tsukada.richard@gmail.com"); await p.fill("#senha", "errada"); await p.click("#btEntrar"); await p.waitForTimeout(200);
