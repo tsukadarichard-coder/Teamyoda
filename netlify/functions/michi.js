@@ -8,20 +8,30 @@
    POST { acao: "avisosChave" }                       → { chave }     (chave pública VAPID)
    POST { acao: "avisosInscrever", inscricao }        → { ok }        (pushInscricoes, app "michi", uid)
    POST { acao: "avisosCancelar" | "avisosEstado", endpoint } → { ok } | { inscrito }
-   POST { acao: "avisosTeste" }                       → { enviados }  (manda um aviso agora para os aparelhos da pessoa) */
+   POST { acao: "avisosTeste" }                       → { enviados }  (manda um aviso agora para os aparelhos da pessoa)
+   Teste fechado (só o dono): lista em michiConfig/testadores; a conta Firebase nasce sem senha usável e a pessoa cria a senha
+   pelo e-mail de nova senha (a página manda pelo navegador).
+   POST { acao: "testadoresVer" }                     → { lista }
+   POST { acao: "testadorAdicionar", email, nome }    → { lista, criada }
+   POST { acao: "testadorRemover", email }            → { lista }     (os registros da pessoa ficam guardados)
+   POST { acao: "consentir" }                         → { ok }        (a pessoa do teste aceitou como o teste funciona; data no perfil)
+   POST { acao: "apagarTudo" }                        → { apagados }  (apaga todos os registros da própria conta) */
 const { admin, app } = require("./_firebase-admin");
 const M = require("./_michi");
 const P = require("./_push");
 
 const resposta = (statusCode, corpo) => ({ statusCode, headers: { "content-type": "application/json", "cache-control": "no-store" }, body: JSON.stringify(corpo) });
 const raiz = (uid) => admin.firestore().collection("michi").doc(uid);
+const refTestadores = () => admin.firestore().collection("michiConfig").doc("testadores");
+async function lerTestadores() { const d = await refTestadores().get(); return (d.exists && Array.isArray(d.data().lista)) ? d.data().lista : []; }
 
 async function quem(event) {
   const cab = (event.headers && (event.headers.authorization || event.headers.Authorization)) || "";
   const tk = cab.startsWith("Bearer ") ? cab.slice(7) : "";
   if (!tk) throw new M.Erro(401, "Entre com a sua conta.");
   let t; try { t = await admin.auth().verifyIdToken(tk); } catch (e) { throw new M.Erro(401, "Sua sessão expirou. Entre de novo."); }
-  if (!M.podeEntrar(t)) throw new M.Erro(403, "O Michi ainda é de uso pessoal. Esta conta não tem acesso.");
+  t.dono = M.ehDono(t);
+  if (!t.dono && !M.podeEntrar(t, await lerTestadores())) throw new M.Erro(403, "O Michi está em teste fechado e esta conta ainda não foi liberada. Peça o acesso a quem te convidou.");
   return t;
 }
 
@@ -44,7 +54,7 @@ async function tratar(event, deps) {
     const [snap, meta] = await Promise.all([r.collection("docs").get(), r.get()]);
     const docs = {}; snap.forEach((d) => { if (M.idValido(d.id)) docs[d.id] = d.data(); });
     const gasto = (meta.exists && meta.data().gasto) || {};
-    return resposta(200, { docs, ia: !!ia, gastoMes: gasto[M.mesDe(agoraISO())] || 0, teto: M.teto() });
+    return resposta(200, { docs, ia: !!ia, gastoMes: gasto[M.mesDe(agoraISO())] || 0, teto: M.teto(t.dono), dono: t.dono, consentiu: !!(meta.exists && meta.data().consentiuEm) });
   }
   if (event.httpMethod !== "POST") return resposta(405, { erro: "Método não aceito." });
   let b; try { b = JSON.parse(event.body || "{}"); } catch (e) { return resposta(400, { erro: "Pedido inválido." }); }
@@ -57,12 +67,35 @@ async function tratar(event, deps) {
     const prompt = M.validarPrompt(b.prompt);
     if (!ia) return resposta(503, { erro: "A IA não está configurada no servidor.", codigo: "sem_ia" });
     const meta = await r.get(), gasto = (meta.exists && meta.data().gasto) || {}, mes = M.mesDe(agoraISO());
-    if (!M.dentroDoTeto(gasto, mes)) return resposta(429, { erro: "O teto de gasto com IA deste mês foi atingido.", codigo: "teto" });
+    if (!M.dentroDoTeto(gasto, mes, t.dono)) return resposta(429, { erro: "O teto de gasto com IA deste mês foi atingido.", codigo: "teto" });
     const out = await ia(prompt, b.nivel);
     const custo = M.custoUSD(out.usage);
     await r.set({ gasto: M.somarGasto(gasto, mes, custo), atualizadoEm: agoraISO() }, { merge: true });
     if (out.recusa) return resposta(422, { erro: "A IA não respondeu a este pedido.", codigo: "recusa" });
     return resposta(200, { texto: out.texto || "" });
+  }
+  if (b.acao === "consentir") { await r.set({ consentiuEm: agoraISO(), email: t.email || "" }, { merge: true }); return resposta(200, { ok: true }); }
+  if (b.acao === "apagarTudo") {
+    const snap = await r.collection("docs").get(), ids = []; snap.forEach((d) => ids.push(d.id));
+    for (const id of ids) await r.collection("docs").doc(id).delete();
+    return resposta(200, { apagados: ids.length });
+  }
+  if (String(b.acao || "").startsWith("testador")) {
+    if (!t.dono) return resposta(403, { erro: "Só o dono do Michi libera pessoas para o teste." });
+    const ref = refTestadores(), lista = await lerTestadores();
+    if (b.acao === "testadoresVer") return resposta(200, { lista });
+    if (b.acao === "testadorAdicionar") {
+      const email = M.normalizarEmail(b.email), nova = M.adicionarTestador(lista, email, b.nome, agoraISO());
+      let criada = false, au = deps.auth || admin.auth();
+      try { await au.getUserByEmail(email); } catch (e) {
+        if (e && e.code !== "auth/user-not-found") throw e;
+        await au.createUser({ email, password: require("crypto").randomBytes(24).toString("base64url"), displayName: String(b.nome || "").trim().slice(0, 80) || undefined });
+        criada = true;
+      }
+      await ref.set({ lista: nova, atualizadoEm: agoraISO() }, { merge: true });
+      return resposta(200, { lista: nova, criada });
+    }
+    if (b.acao === "testadorRemover") { const nova = M.removerTestador(lista, b.email); await ref.set({ lista: nova, atualizadoEm: agoraISO() }, { merge: true }); return resposta(200, { lista: nova }); }
   }
   if (String(b.acao || "").startsWith("avisos")) {
     const col = admin.firestore().collection(P.COLECAO), agora = agoraISO();

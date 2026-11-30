@@ -20,7 +20,26 @@ function donos() {
 }
 /* como o Financeiro e a Central: vale o e-mail da conta (a conta do Richard já existe, então ninguém cria outra com o mesmo e-mail);
    não exige e-mail confirmado, porque contas de e-mail e senha do Team Yoda costumam ficar sem a confirmação (30/11/2026) */
-function podeEntrar(token) { return !!(token && token.email && donos().includes(String(token.email).toLowerCase())); }
+const emailDe = (token) => String((token && token.email) || "").trim().toLowerCase();
+function ehDono(token) { return !!emailDe(token) && donos().includes(emailDe(token)); }
+/* teste fechado (30/11/2026, "permissão para mais pessoas testarem"): além dos donos, os e-mails que o Richard libera em
+   michiConfig/testadores ({ lista: [{ email, nome, em }] }); tirar da lista corta a entrada e guarda os registros */
+function podeEntrar(token, testadores) {
+  const e = emailDe(token); if (!e) return false;
+  return ehDono(token) || (Array.isArray(testadores) ? testadores : []).some((t) => t && String(t.email).toLowerCase() === e);
+}
+const MAX_TESTADORES = 30;
+const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
+function normalizarEmail(e) { const s = String(e || "").trim().toLowerCase(); if (!EMAIL.test(s) || s.length > 254) throw new Erro(400, "Este e-mail parece incompleto."); return s; }
+function adicionarTestador(lista, email, nome, iso) {
+  const l = (Array.isArray(lista) ? lista : []).filter((t) => t && t.email), e = normalizarEmail(email), n = String(nome || "").trim().slice(0, 80);
+  const i = l.findIndex((t) => t.email === e);
+  if (i >= 0) { l[i] = Object.assign({}, l[i], n ? { nome: n } : {}); return l; }
+  if (donos().includes(e)) throw new Erro(400, "Este e-mail já é do dono do Michi.");
+  if (l.length >= MAX_TESTADORES) throw new Erro(400, "O teste fechado tem no máximo " + MAX_TESTADORES + " pessoas. Tire alguém antes.");
+  return l.concat([{ email: e, nome: n, em: iso }]);
+}
+function removerTestador(lista, email) { const e = String(email || "").trim().toLowerCase(); return (Array.isArray(lista) ? lista : []).filter((t) => t && t.email !== e); }
 
 function idValido(id) { return typeof id === "string" && (IDS_FIXOS.includes(id) || ID_DIA.test(id)); }
 function validarDoc(id, valor) {
@@ -32,8 +51,13 @@ function validarDoc(id, valor) {
 }
 
 const mesDe = (iso) => String(iso || new Date().toISOString()).slice(0, 7);
-function teto() { const n = Number(process.env.MICHI_TETO_USD); return Number.isFinite(n) && n >= 0 ? n : TETO_PADRAO_USD; }
-function dentroDoTeto(gasto, mes) { return ((gasto && gasto[mes]) || 0) < teto(); }
+const TETO_TESTE_PADRAO_USD = 2;
+/* o dono tem MICHI_TETO_USD (padrão US$ 5) por mês; cada pessoa do teste, MICHI_TETO_TESTE_USD (padrão US$ 2) */
+function teto(dono) {
+  const v = dono === false ? process.env.MICHI_TETO_TESTE_USD : process.env.MICHI_TETO_USD, n = Number(v);
+  return v !== undefined && v !== "" && Number.isFinite(n) && n >= 0 ? n : dono === false ? TETO_TESTE_PADRAO_USD : TETO_PADRAO_USD;
+}
+function dentroDoTeto(gasto, mes, dono) { return ((gasto && gasto[mes]) || 0) < teto(dono); }
 function somarGasto(gasto, mes, usd) { const g = Object.assign({}, gasto || {}); g[mes] = Math.round(((g[mes] || 0) + (usd || 0)) * 1e6) / 1e6; return g; }
 const custoUSD = (usage) => AG.custoUSD(usage);
 
@@ -85,4 +109,4 @@ function avisosDevidos(ctx) {
 /* guarda só as 60 chaves mais recentes */
 function marcarEnviados(enviados, chaves, iso) { const e = Object.assign({}, enviados || {}); chaves.forEach((c) => { e[c] = iso; }); const k = Object.keys(e).sort((x, y) => String(e[y]).localeCompare(String(e[x]))); k.slice(60).forEach((c) => delete e[c]); return e; }
 
-module.exports = { HORA, endpointValido, inscricaoValida, prefsAvisos, agoraSP, naJanela, avisosDevidos, marcarEnviados, Erro, IDS_FIXOS, ID_DIA, MAX_PROMPT, MODELO: AG.MODELO, donos, podeEntrar, idValido, validarDoc, mesDe, teto, dentroDoTeto, somarGasto, custoUSD, esforco, validarPrompt };
+module.exports = { ehDono, MAX_TESTADORES, normalizarEmail, adicionarTestador, removerTestador, HORA, endpointValido, inscricaoValida, prefsAvisos, agoraSP, naJanela, avisosDevidos, marcarEnviados, Erro, IDS_FIXOS, ID_DIA, MAX_PROMPT, MODELO: AG.MODELO, donos, podeEntrar, idValido, validarDoc, mesDe, teto, dentroDoTeto, somarGasto, custoUSD, esforco, validarPrompt };

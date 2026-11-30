@@ -12,7 +12,7 @@
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="/icone-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/icone-180.png">
-<!-- Michi by Alvor (michi-alvor.netlify.app): diário de 30 dias, uso pessoal do Richard por enquanto. Mesma conta do Team Yoda
+<!-- Michi by Alvor (michi-alvor.netlify.app): diário de 30 dias, em teste fechado (o Richard e quem ele libera no Perfil). Mesma conta do Team Yoda
      (Firebase Auth do projeto); registros e IA pela function michi.js do site do Team Yoda, que confere o e-mail. Este site só
      tem as páginas: o netlify.toml repassa /api/michi e /mty-nuvem.js para o Team Yoda, como a Central faz. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -763,7 +763,7 @@ function telaPerfil() {
   const op = (campo, v, rot) => '<button type="button" role="radio" aria-checked="' + (p[campo] === v) + '" data-a="pref" data-c="' + campo + '" data-v="' + v + '">' + rot + "</button>";
   return bandaExemplo() + "<h1>Perfil</h1>" +
     '<div class="secao" style="margin-top:1.2rem"><h2>Sobre mim</h2><label for="sobre">Momento de vida, o que você busca e o que precisa respeitar<small>Tempo, saúde, família. O Michi usa isso para entender você.</small></label><textarea id="sobre"' + (demo ? " disabled" : "") + ">" + esc(S.perfil.sobre || "") + '</textarea><button class="btn leve" style="margin-top:.7rem" data-a="sobre" type="button"' + (demo ? " disabled" : "") + '>Guardar</button><p class="estado" id="estSobre" role="status"></p></div>' +
-    avisosHTML() +
+    avisosHTML() + testadoresHTML() +
     '<div class="secao"><h2>Cuidar da cabeça</h2><p>Se a semana pesar, uma conversa com um médico ou psicólogo é o próximo passo. O Michi mostra onde procurar e o que dizer.</p><a class="btn sec" href="#ajuda">Conversar com um profissional</a></div>' +
     '<div class="secao"><h2>Preferências</h2><p class="rotulo" style="margin-top:1rem" id="pPerg">Pergunta do dia</p><div class="opcoes" role="radiogroup" aria-labelledby="pPerg">' + op("perguntas", "ia", "Escolhida pelo Michi") + op("perguntas", "fixas", "Perguntas fixas") + "</div>" +
     '<p class="rotulo" style="margin-top:1.2rem" id="pResp">Pausa para respirar</p><div class="opcoes" role="radiogroup" aria-labelledby="pResp">' + op("respiracao", "animada", "Com círculo animado") + op("respiracao", "texto", "Só texto") + "</div>" +
@@ -774,6 +774,7 @@ function telaPerfil() {
     CIENCIA.map(([c, nv, t, txt, fonte, url]) => '<details class="saiba"><summary>' + esc(t) + '</summary><div class="corpo"><span class="nivel ' + c + '">' + esc(nv) + "</span><p>" + esc(txt) + '</p><p class="nota">' + (url ? '<a href="' + esc(url) + '">' + esc(fonte) + "</a>" : esc(fonte)) + "</p></div></details>").join("") + "</div>" +
     '<div class="assinatura"><img src="alvor-logo.jpg" alt="Logo da Alvor by Tsukada: ensō em pincel com o kanji 旭 e o selo vermelho"><p><b>Michi é um app da Alvor by Tsukada.</b><br><span class="nota">Alvor: a primeira luz do dia. O Michi leva para a vida o Protocolo Zanshin, o Caderno de Presença e o Manual de Autocoaching.</span></p></div>' +
     (usuario ? '<p style="margin-top:1.6rem" class="nota">Conectado como ' + esc(usuario.email || "") + ' · <button class="link" data-a="sair" type="button">Sair da conta</button></p>' : "") +
+    (usuario && !demo ? '<p class="nota" style="margin-top:.4rem"><button class="link" data-a="apagarTudo" type="button">Apagar todos os meus registros</button></p><p class="estado" id="estApagar" role="status"></p>' : "") +
     '<p class="rodape">O Michi é uma ferramenta de reflexão e planejamento. Não faz diagnóstico e não substitui tratamento. Se a semana pesar demais, fale com quem cuida da sua saúde. Em crise, ligue 188 (CVV, 24 horas, gratuito). O que você escreve fica guardado só para você.</p>';
 }
 
@@ -806,6 +807,27 @@ document.addEventListener("click", async (ev) => {
   if (a === "relato") { ir("relato-" + b.dataset.k); return; }
   if (a === "guia") { abrirGuia(); return; }
   if (a === "ativarAvisos") { ativarAvisos(); return; }
+  if (a === "tAdicionar") {
+    const nome = $("tNome").value.trim(), email = $("tEmail").value.trim().toLowerCase(), st = $("estPessoas");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { st.textContent = "Escreva um e-mail completo."; $("tEmail").focus(); return; }
+    b.disabled = true; st.textContent = "Liberando…";
+    try {
+      const j = await api({ acao: "testadorAdicionar", email, nome }); testadores = j.lista;
+      let mandou = true; try { await auth.sendPasswordResetEmail(email); } catch (e) { mandou = false; }
+      convite = textoConvite(nome, email); render(true);
+      $("estPessoas").textContent = (j.criada ? "Conta criada e acesso liberado. " : "Acesso liberado (a pessoa já tinha conta). ") + (mandou ? "Chegou no e-mail dela um link para criar a senha." : "Não consegui mandar o e-mail da senha: ela toca em \"Primeiro acesso\" na entrada.");
+    } catch (e) { b.disabled = false; st.textContent = e.message || "Não deu para liberar agora."; }
+    return;
+  }
+  if (a === "tConvidar") { convite = textoConvite(b.dataset.n, b.dataset.e); render(true); const c = $("tConvite"); if (c) c.scrollIntoView({ block: "center" }); return; }
+  if (a === "tCopiar") { try { await navigator.clipboard.writeText(convite); $("estPessoas").textContent = "Mensagem copiada."; } catch (e) { $("estPessoas").textContent = "Selecione o texto e copie."; } return; }
+  if (a === "tRemover") { if (!confirm("Tirar " + b.dataset.e + " do teste? A pessoa não entra mais; os registros dela ficam guardados.")) return; try { testadores = (await api({ acao: "testadorRemover", email: b.dataset.e })).lista; convite = null; render(true); } catch (e) { $("estPessoas").textContent = "Não deu para tirar agora."; } return; }
+  if (a === "apagarTudo") {
+    if (!confirm("Apagar todos os seus registros do Michi? Isso não pode ser desfeito.") || !confirm("Tem certeza? Os dias, as pistas, os caminhos e o perfil somem para sempre.")) return;
+    $("estApagar").textContent = "Apagando…";
+    try { await api({ acao: "apagarTudo" }); localStorage.removeItem("michi:v3"); localStorage.removeItem("michi:guia"); await carregarNuvem(); } catch (e) { $("estApagar").textContent = "Não deu para apagar agora."; }
+    return;
+  }
   if (a === "desativarAvisos") { desativarAvisos(); return; }
   if (a === "avisoPref") { salvarPrefsAv({ [b.dataset.c]: b.dataset.v === "true" }); return; }
   if (a === "testeAviso") { const e = $("estAvisos"); e.textContent = "Enviando…"; try { const j = await api({ acao: "avisosTeste" }); e.textContent = j.enviados ? "Enviado. Deve chegar em alguns segundos." : "Nenhum aparelho recebeu. Desative e ative de novo."; } catch (x) { e.textContent = "Não deu para enviar agora."; } return; }
@@ -1023,7 +1045,7 @@ function normalizar(N) {
 }
 // ---------- nuvem do Team Yoda (login + function michi.js) ----------
 const API = "/api/michi";
-let auth = null, usuario = null;
+let auth = null, usuario = null, souDono = false;
 async function api(corpo) {
   const tk = await usuario.getIdToken();
   const r = await fetch(API, { method: corpo ? "POST" : "GET", headers: Object.assign({ authorization: "Bearer " + tk }, corpo ? { "content-type": "application/json" } : {}), body: corpo ? JSON.stringify(corpo) : undefined });
@@ -1046,7 +1068,7 @@ const nav = document.querySelector(".nav");
 function telaSimples(html) { nav.hidden = true; $("tela").innerHTML = html; }
 function motivoLogin(e) {
   const c = (e && e.code) || "";
-  if (/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c)) return "E-mail ou senha não conferem. Use o mesmo e-mail e senha do app do Team Yoda, ou toque em \"Esqueci a senha\".";
+  if (/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c)) return "E-mail ou senha não conferem. Se é a sua primeira vez, toque em \"Primeiro acesso\" para criar a senha.";
   if (/too-many-requests/.test(c)) return "Muitas tentativas seguidas. Espere alguns minutos ou toque em \"Esqueci a senha\".";
   if (/network/.test(c)) return "Sem conexão com a internet agora. Tente de novo.";
   if (/invalid-email/.test(c)) return "Este e-mail parece incompleto. Confira.";
@@ -1054,15 +1076,42 @@ function motivoLogin(e) {
   return "Não deu para entrar (" + (c || "erro desconhecido") + "). Mande um print deste aviso.";
 }
 function telaEntrar(msg) {
-  telaSimples('<div class="entrar">' + MARCA.replace('class="marca"', 'class="marca grande"') + '<img class="tinta montes" src="montanhas.webp" alt="" style="margin-top:1rem"><h1 style="margin-top:1rem">Entrar</h1><p class="nota">Use a mesma conta do Team Yoda.</p>' +
+  telaSimples('<div class="entrar">' + MARCA.replace('class="marca"', 'class="marca grande"') + '<img class="tinta montes" src="montanhas.webp" alt="" style="margin-top:1rem"><h1 style="margin-top:1rem">Entrar</h1><p class="nota">O Michi está em teste fechado. Entre com o e-mail que foi liberado para você.</p>' +
     '<form id="fEntrar" novalidate><label for="email">E-mail</label><input type="text" id="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false"><label for="senha">Senha</label><input type="password" id="senha" autocomplete="current-password" style="width:100%;padding:.75rem .9rem;border:1px solid var(--linha);border-radius:12px;background:var(--campo);font-size:1.0625rem">' +
-    '<button class="btn cheio" type="submit" id="btEntrar">Entrar</button></form><button class="link" type="button" id="btEsqueci">Esqueci a senha</button><p class="estado" id="estEntrar" role="status">' + esc(msg || "") + "</p></div>");
+    '<button class="btn cheio" type="submit" id="btEntrar">Entrar</button></form><p style="margin:.6rem 0 0"><button class="link" type="button" id="btPrimeiro">Primeiro acesso: criar minha senha</button></p><button class="link" type="button" id="btEsqueci">Esqueci a senha</button><p class="estado" id="estEntrar" role="status">' + esc(msg || "") + "</p></div>");
   $("fEntrar").addEventListener("submit", async (ev) => {
     ev.preventDefault(); const em = $("email").value.trim(), se = $("senha").value; if (!em || !se) { $("estEntrar").textContent = "Preencha o e-mail e a senha."; return; }
     $("btEntrar").disabled = true; $("estEntrar").textContent = "Entrando...";
     try { await auth.signInWithEmailAndPassword(em, se); } catch (e) { $("btEntrar").disabled = false; $("estEntrar").textContent = motivoLogin(e); }
   });
+  $("btPrimeiro").onclick = async () => { const em = $("email").value.trim(); if (!em) { $("estEntrar").textContent = "Escreva acima o e-mail que foi liberado para você e toque de novo."; $("email").focus(); return; } try { await auth.sendPasswordResetEmail(em); } catch (e) {} $("estEntrar").textContent = "Se este e-mail foi liberado, chega nele um link para criar a sua senha (olhe também o spam). Depois volte aqui e entre."; };
   $("btEsqueci").onclick = async () => { const em = $("email").value.trim(); if (!em) { $("estEntrar").textContent = "Escreva o seu e-mail acima e toque de novo."; $("email").focus(); return; } try { await auth.sendPasswordResetEmail(em); } catch (e) {} $("estEntrar").textContent = "Se houver uma conta com este e-mail, chega nele um link para criar uma nova senha."; };
+}
+function telaAceite() {
+  telaSimples('<div class="entrar">' + MARCA + '<h1 style="margin-top:1.4rem">Antes de começar</h1>' +
+    '<p>O Michi está em <b>teste fechado</b>: você é uma das poucas pessoas usando esta versão, e ela ainda pode mudar.</p>' +
+    '<ul style="padding-left:1.2rem;line-height:1.6"><li>O que você escreve fica guardado na sua conta e não aparece para mais ninguém no app.</li>' +
+    '<li>Para responder, o Michi manda os seus registros para uma inteligência artificial (Claude, da Anthropic), que não usa os textos para treinar os modelos.</li>' +
+    '<li>No Perfil você pode apagar todos os seus registros quando quiser.</li>' +
+    '<li>O Michi é uma ferramenta de reflexão. Não faz diagnóstico e não substitui tratamento. Em crise, ligue 188 (CVV, 24 horas, gratuito).</li></ul>' +
+    '<button class="btn cheio" type="button" id="btAceito">Entendi, quero começar</button> <button class="link" data-a="sair" type="button">Sair</button><p class="estado" id="estAceite" role="status"></p></div>');
+  $("btAceito").onclick = async () => { $("btAceito").disabled = true; try { await api({ acao: "consentir" }); carregarNuvem(); } catch (e) { $("btAceito").disabled = false; $("estAceite").textContent = "Não deu para guardar agora. Tente de novo."; } };
+}
+// ---------- pessoas no teste (só o dono) ----------
+let testadores = null, convite = null;
+async function carregarTestadores() { try { testadores = (await api({ acao: "testadoresVer" })).lista || []; } catch (e) { testadores = []; } if (rota() === "perfil") render(true); }
+function textoConvite(nome, email) { return "Oi" + (nome ? ", " + nome.split(" ")[0] : "") + "! Liberei o seu acesso ao Michi, um diário de 30 dias que estou testando. Abra michi-alvor.netlify.app, escreva o seu e-mail (" + email + "), toque em \"Primeiro acesso: criar minha senha\" e crie a senha pelo link que chega no e-mail (olhe também o spam). Depois é só entrar. Quero muito saber o que você achou."; }
+function testadoresHTML() {
+  if (!souDono || demo) return "";
+  if (testadores === null) { setTimeout(carregarTestadores, 0); testadores = undefined; }
+  const l = testadores || [];
+  return '<div class="secao" id="pessoas"><h2>Pessoas no teste</h2><p class="nota" style="margin:.3rem 0 .9rem">Só você vê esta parte. Quem você liberar entra com o próprio e-mail, e cada pessoa vê só os próprios registros. Até 30 pessoas.</p>' +
+    '<label for="tNome">Nome</label><input type="text" id="tNome" autocomplete="off"><label for="tEmail">E-mail</label><input type="text" id="tEmail" inputmode="email" autocapitalize="none" spellcheck="false" autocomplete="off">' +
+    '<button class="btn leve" style="margin-top:.8rem" data-a="tAdicionar" type="button">Liberar o acesso</button><p class="estado" id="estPessoas" role="status"></p>' +
+    (convite ? '<div class="secao" style="margin:.4rem 0 1rem;padding:1rem;background:var(--campo)"><p class="rotulo">Mensagem para mandar no WhatsApp</p><p id="tConvite" style="white-space:pre-wrap">' + esc(convite) + '</p><button class="btn leve" data-a="tCopiar" type="button">Copiar a mensagem</button></div>' : "") +
+    (testadores === undefined ? '<p class="nota">Carregando…</p>' : !l.length ? '<p class="nota">Ninguém liberado ainda.</p>' :
+      '<ul style="list-style:none;padding:0;margin:.6rem 0 0">' + l.map((x) => '<li style="display:flex;gap:.6rem;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:.55rem 0;border-top:1px solid var(--linha)"><span style="min-width:0;overflow-wrap:anywhere"><b>' + esc(x.nome || x.email) + "</b>" + (x.nome ? '<br><span class="nota">' + esc(x.email) + "</span>" : "") + '</span><span><button class="link" data-a="tConvidar" data-e="' + esc(x.email) + '" data-n="' + esc(x.nome || "") + '" type="button">Convite</button> · <button class="link" data-a="tRemover" data-e="' + esc(x.email) + '" type="button">Tirar</button></span></li>').join("") + "</ul>") +
+    "</div>";
 }
 async function carregarNuvem() {
   telaSimples('<p class="carregando">Abrindo o seu diário…</p>');
@@ -1072,12 +1121,13 @@ async function carregarNuvem() {
     Object.keys(j.docs || {}).forEach((id) => { const v = j.docs[id] || {}; if (/^\d{4}-\d{2}-\d{2}$/.test(id)) N.dias[id] = v; else if (id === "perfil") N.perfil = v; else if (id === "caminhos") N.caminhos = v; else if (id === "experimentos") N.exp = v; else if (id === "revisoes") N.rev = v; else if (id === "retornos") N.fb = v; });
     S = normalizar(N); local.gravar();
     col = { doc: (id) => ({ set: (valor) => api({ acao: "gravar", id, valor }) }) };
-    sample = j.ia ? criarSample() : null;
+    sample = j.ia ? criarSample() : null; souDono = !!j.dono;
+    if (!souDono && !j.consentiu) { telaAceite(); return; }
     nav.hidden = false; render();
     if (!feitos(S).length && !guiaJaVisto()) abrirGuia();
     verAvisos();
   } catch (e) {
-    if (e.status === 403) { telaSimples('<div class="entrar">' + MARCA + '<h1 style="margin-top:1.4rem">Uso pessoal</h1><p>' + esc(e.message) + '</p><button class="btn sec" data-a="sair" type="button">Sair e entrar com outra conta</button></div>'); return; }
+    if (e.status === 403) { telaSimples('<div class="entrar">' + MARCA + '<h1 style="margin-top:1.4rem">Teste fechado</h1><p>' + esc(e.message) + '</p><button class="btn sec" data-a="sair" type="button">Sair e entrar com outra conta</button></div>'); return; }
     if (e.status === 401) { telaEntrar("Sua sessão expirou. Entre de novo."); return; }
     if (e.status >= 500 || e.status === 404) { telaSimples('<div class="entrar">' + MARCA + '<h1 style="margin-top:1.4rem">O servidor não respondeu</h1><p>' + esc(e.message) + ' (código ' + e.status + ').</p><button class="btn sec" type="button" onclick="location.reload()">Tentar de novo</button> <button class="link" data-a="sair" type="button">Sair</button></div>'); return; }
     const l0 = local.ler(); if (l0 && l0.dias) S = normalizar(Object.assign(vazioS(), l0));

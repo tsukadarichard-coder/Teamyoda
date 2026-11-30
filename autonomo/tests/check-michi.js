@@ -25,7 +25,7 @@ const adminFalso = { apps: [1], app: () => ({}), auth: () => ({ verifyIdToken: a
 const carregar = Module._load;
 Module._load = function (req, parent, isMain) { if (req === "firebase-admin") return adminFalso; return carregar.apply(this, arguments); };
 
-delete process.env.MICHI_DONOS; delete process.env.FINANCEIRO_DONOS; delete process.env.MICHI_TETO_USD; delete process.env.ANTHROPIC_API_KEY;
+delete process.env.MICHI_DONOS; delete process.env.FINANCEIRO_DONOS; delete process.env.MICHI_TETO_USD; delete process.env.MICHI_TETO_TESTE_USD; delete process.env.ANTHROPIC_API_KEY;
 const M = require(FN + "_michi.js");
 const F = require(FN + "michi.js");
 
@@ -52,7 +52,7 @@ const F = require(FN + "michi.js");
   const corpo = (r) => JSON.parse(r.body);
   let r = await F.handler(ev(null, "GET")); t(r.statusCode === 401, "sem login: 401");
   r = await F.handler(ev("tk-ruim", "GET")); t(r.statusCode === 401, "token inválido: 401");
-  r = await F.handler(ev("tk-outro", "GET")); t(r.statusCode === 403 && /pessoal/.test(corpo(r).erro), "outra conta: 403");
+  r = await F.handler(ev("tk-outro", "GET")); t(r.statusCode === 403 && /teste fechado/.test(corpo(r).erro), "outra conta: 403");
   r = await F.handler(ev("tk-richard", "GET")); t(r.statusCode === 200 && Object.keys(corpo(r).docs).length === 0 && corpo(r).ia === false, "Richard abre o diário vazio, sem IA");
   r = await F.handler(ev("tk-richard", "POST", { acao: "gravar", id: "2026-11-29", valor: { energia: 4, texto: "Caminhei cedo." } })); t(r.statusCode === 200, "grava o dia");
   r = await F.handler(ev("tk-richard", "POST", { acao: "gravar", id: "perfil", valor: { sobre: "x", paz: { custo: "12000" } } })); t(r.statusCode === 200, "grava o perfil");
@@ -129,5 +129,27 @@ const F = require(FN + "michi.js");
   r = await F.handler(ev("tk-richard", "POST", { acao: "avisosCancelar", endpoint: insc.endpoint })); t(r.statusCode === 200 && !banco["pushInscricoes/" + idI], "desativar apaga a inscrição");
   rr = await AV._rodar({ db: adminFalso.firestore(), agoraMs: Date.parse("2026-12-02T00:10:00Z"), avisar: async (uid, aviso) => saidas.push({ uid, aviso }) });
   t(rr.pessoas === 0 && saidas.length === 1, "sem aparelho inscrito, nada sai");
+  /* teste fechado: o Richard libera e-mails */
+  t(M.podeEntrar({ email: "x@y.com" }, [{ email: "x@y.com" }]) && !M.podeEntrar({ email: "z@y.com" }, [{ email: "x@y.com" }]), "lista de teste libera só quem está nela");
+  t(M.teto(false) === 2 && M.teto(true) === 5, "teto da pessoa do teste US$ 2");
+  assert.throws(() => M.adicionarTestador([], "sem-arroba", "", "x"), /incompleto/); assert.throws(() => M.adicionarTestador([], "tsukada.richard@gmail.com", "", "x"), /dono/); ok += 2;
+  t(M.adicionarTestador([{ email: "a@b.com", nome: "A" }], "A@B.com ", "Ana", "x").length === 1, "e-mail repetido não duplica");
+  const cheia = Array.from({ length: 30 }, (_, i) => ({ email: "p" + i + "@x.com" })); assert.throws(() => M.adicionarTestador(cheia, "n@x.com", "", "x"), /máximo/); ok++;
+  const criados = []; const authFalso = { getUserByEmail: async (e) => { if (e === "ja@tem.com") return { uid: "ja" }; const x = new Error("n"); x.code = "auth/user-not-found"; throw x; }, createUser: async (u) => { criados.push(u); return { uid: "novo" }; } };
+  r = await F._tratar(ev("tk-outro", "POST", { acao: "testadorAdicionar", email: "outra@pessoa.com" }), { ia: null, auth: authFalso }).catch((e) => ({ statusCode: e.status }));
+  t(r.statusCode === 403 && !banco["michiConfig/testadores"], "quem não é dono não libera ninguém");
+  r = await F._tratar(ev("tk-richard", "POST", { acao: "testadorAdicionar", email: "Outra@Pessoa.com", nome: "Outra" }), { ia: null, auth: authFalso });
+  t(r.statusCode === 200 && corpo(r).criada && criados[0].email === "outra@pessoa.com" && criados[0].password.length > 20, "liberar cria a conta (sem senha conhecida)");
+  r = await F._tratar(ev("tk-richard", "POST", { acao: "testadorAdicionar", email: "ja@tem.com" }), { ia: null, auth: authFalso });
+  t(corpo(r).criada === false && criados.length === 1 && corpo(r).lista.length === 2, "conta que já existe não é recriada");
+  r = await F.handler(ev("tk-outro", "GET")); t(r.statusCode === 200 && corpo(r).dono === false && corpo(r).teto === 2 && corpo(r).consentiu === false, "a pessoa liberada entra (sem ser dona)");
+  r = await F.handler(ev("tk-outro", "POST", { acao: "testadoresVer" })); t(r.statusCode === 403, "a pessoa do teste não vê a lista");
+  r = await F.handler(ev("tk-outro", "POST", { acao: "consentir" })); t(r.statusCode === 200 && corpo(await F.handler(ev("tk-outro", "GET"))).consentiu, "aceite guardado");
+  await F.handler(ev("tk-outro", "POST", { acao: "gravar", id: "2026-11-30", valor: { energia: 3 } }));
+  t(banco["michi/u2/docs/2026-11-30"] && !banco["michi/u1/docs/2026-11-30"], "cada pessoa grava só no seu espaço");
+  r = await F.handler(ev("tk-richard", "GET")); t(!corpo(r).docs["2026-11-30"], "o Richard não vê os registros da pessoa pelo app");
+  r = await F.handler(ev("tk-outro", "POST", { acao: "apagarTudo" })); t(corpo(r).apagados === 1 && !banco["michi/u2/docs/2026-11-30"] && banco["michi/u1/docs/2026-11-29"], "apagar tudo apaga só os da própria conta");
+  r = await F.handler(ev("tk-richard", "POST", { acao: "testadorRemover", email: "outra@pessoa.com" })); t(corpo(r).lista.length === 1, "tirar da lista");
+  r = await F.handler(ev("tk-outro", "GET")); t(r.statusCode === 403, "quem saiu da lista não entra mais");
   console.log("check-michi: " + ok + " verificações ok");
 })().catch((e) => { console.error(e); process.exit(1); });

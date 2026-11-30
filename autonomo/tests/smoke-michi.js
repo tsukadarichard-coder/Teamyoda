@@ -19,7 +19,7 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
     res.writeHead(200, { "content-type": TIPOS[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(res);
   }).listen(0);
   const base = "http://localhost:" + srv.address().port;
-  const docs = {}, chamadas = { gravar: 0, ia: 0 }, log = [], erros = [];
+  const docs = {}, chamadas = { gravar: 0, ia: 0 }, log = [], erros = [], lista = [], estado = { dono: true, consentiu: false };
   const ok = (c, m) => log.push((c ? "OK   " : "FALHA ") + m);
   const b = await chromium.launch(), ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
   await ctx.route("https://www.gstatic.com/firebasejs/**/firebase-app-compat.js", (r) => r.fulfill({ contentType: "text/javascript", body: FIREBASE_FALSO }));
@@ -27,10 +27,13 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
   await ctx.route("**/api/michi", async (r) => {
     const q = r.request(), h = q.headers();
     if (h.authorization !== "Bearer tk") return r.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ erro: "Entre." }) });
-    if (q.method() === "GET") return r.fulfill({ contentType: "application/json", body: JSON.stringify({ docs, ia: true, gastoMes: 0, teto: 5 }) });
+    if (q.method() === "GET") return r.fulfill({ contentType: "application/json", body: JSON.stringify({ docs, ia: true, gastoMes: 0, teto: 5, dono: estado.dono, consentiu: estado.consentiu }) });
     const c = JSON.parse(q.postData() || "{}");
     if (c.acao === "gravar") { chamadas.gravar++; docs[c.id] = c.valor; return r.fulfill({ contentType: "application/json", body: "{\"ok\":true}" }); }
     if (c.acao === "ia") { chamadas.ia++; const t = /reflexao/.test(c.prompt) ? "Aqui está: " + JSON.stringify({ reflexao: "Você contou que caminhou cedo. Para observar amanhã: a hora em que a energia sobe.", pistas: [{ tipo: "energia", texto: "caminhar cedo" }] }) : JSON.stringify({ pergunta: "Qual foi a cena mais leve de hoje?" }); return r.fulfill({ contentType: "application/json", body: JSON.stringify({ texto: t }) }); }
+    if (c.acao === "testadoresVer") return r.fulfill({ contentType: "application/json", body: JSON.stringify({ lista }) });
+    if (c.acao === "testadorAdicionar") { lista.push({ email: c.email, nome: c.nome }); return r.fulfill({ contentType: "application/json", body: JSON.stringify({ lista, criada: true }) }); }
+    if (c.acao === "consentir") { estado.consentiu = true; return r.fulfill({ contentType: "application/json", body: "{\"ok\":true}" }); }
     if (c.acao === "avisosEstado") return r.fulfill({ contentType: "application/json", body: "{\"inscrito\":false}" });
     return r.fulfill({ status: 400, body: "{}" });
   });
@@ -61,18 +64,31 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
   await p.click(".nav a[data-tab=perfil]"); await p.waitForTimeout(200);
   ok(await p.isVisible("text=Conectado como tsukada.richard@gmail.com"), "Perfil mostra a conta");
   ok(!(await p.isVisible("#guia")), "ao reabrir com registros, o guia não volta sozinho");
+  ok(await p.isVisible("text=Pessoas no teste") && await p.isVisible("text=Ninguém liberado ainda"), "o dono vê Pessoas no teste");
+  await p.fill("#tNome", "Ana Souza"); await p.fill("#tEmail", "ana@exemplo.com"); await p.click("[data-a=tAdicionar]"); await p.waitForTimeout(300);
+  ok(lista[0] && lista[0].email === "ana@exemplo.com" && await p.isVisible("text=Copiar a mensagem") && /Oi, Ana!.*Primeiro acesso/.test(await p.textContent("#tConvite")), "liberar mostra a pessoa e a mensagem do convite");
+  ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Pessoas no teste sem rolagem lateral");
   ok(await p.isVisible("text=Lembretes no celular") && await p.isVisible("[data-a=ativarAvisos]"), "Perfil oferece ativar os lembretes");
   await p.click("[data-a=guia]"); ok(await p.isVisible("text=Bem-vindo ao Michi"), "Perfil reabre o passo a passo");
   await p.keyboard.press("Escape"); await p.waitForTimeout(150); ok(!(await p.isVisible("#guia")), "Esc fecha o passo a passo");
   for (const w of [320, 430]) { await p.setViewportSize({ width: w, height: 640 }); await p.click("[data-a=guia]"); for (let i = 0; i < 7; i++) { ok(await p.evaluate(() => { const g = document.getElementById("guia"); return document.documentElement.scrollWidth <= innerWidth && [...g.querySelectorAll("button")].every((b) => b.hidden || b.getBoundingClientRect().right <= innerWidth + 1); }), w + "px passo " + (i + 1) + " sem cortes"); if (i < 6) await p.click("#guiaProx"); } await p.keyboard.press("Escape"); }
   await p.setViewportSize({ width: 390, height: 844 });
+  /* pessoa do teste: aceite antes de começar e sem a parte do dono */
+  estado.dono = false; await p.reload(); await p.waitForTimeout(500);
+  ok(await p.isVisible("text=Antes de começar") && await p.evaluate(() => document.querySelector(".nav").hidden), "pessoa do teste vê o aceite primeiro");
+  await p.click("#btAceito"); await p.waitForTimeout(500);
+  ok(estado.consentiu && !(await p.isVisible("text=Antes de começar")), "aceite guardado e o app abre");
+  await p.click(".nav a[data-tab=perfil]"); await p.waitForTimeout(200);
+  ok(!(await p.isVisible("text=Pessoas no teste")) && await p.isVisible("text=Apagar todos os meus registros"), "pessoa do teste não vê a lista e pode apagar os registros");
   await p.click("[data-a=sair]"); await p.waitForTimeout(500);
   ok(await p.isVisible("#email") && await p.evaluate(() => !localStorage.getItem("michi:v3")), "sair volta para entrar e apaga a cópia do aparelho");
   /* conta sem acesso */
   await ctx.unroute("**/api/michi");
   await ctx.route("**/api/michi", (r) => r.fulfill({ status: 403, contentType: "application/json", body: JSON.stringify({ erro: "O Michi ainda é de uso pessoal. Esta conta não tem acesso." }) }));
   await p.fill("#email", "outra@pessoa.com"); await p.fill("#senha", "certa"); await p.click("#btEntrar"); await p.waitForTimeout(500);
-  ok(await p.isVisible("text=Uso pessoal"), "outra conta vê o aviso de uso pessoal");
+  ok(await p.isVisible("text=Teste fechado"), "conta não liberada vê o aviso de teste fechado");
+  await p.click("[data-a=sair]"); await p.waitForTimeout(400); await p.click("#btPrimeiro");
+  ok(/e-mail que foi liberado/.test(await p.textContent("#estEntrar")), "Primeiro acesso pede o e-mail");
   for (const w of [320, 390, 430]) { await p.setViewportSize({ width: w, height: 800 }); ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), w + "px sem rolagem lateral"); }
   ok(!erros.length, "sem erros de script" + (erros.length ? ": " + erros.join(" | ") : ""));
   await b.close(); srv.close();
