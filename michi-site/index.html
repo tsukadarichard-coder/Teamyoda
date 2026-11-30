@@ -9,13 +9,12 @@
 <meta name="theme-color" content="#101713" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Michi">
-<link rel="manifest" href="/michi/manifest.json">
-<link rel="icon" type="image/png" sizes="192x192" href="/michi/icone-192.png">
-<link rel="apple-touch-icon" sizes="180x180" href="/michi/icone-180.png">
-<script>/* teamyoda.com.br/michi sem a barra no fim: leva para /michi/ (as ilustrações usam caminho relativo) */
-if (location.pathname === "/michi") location.replace("/michi/" + location.search + location.hash);</script>
-<!-- Michi by Alvor (teamyoda.com.br/michi): diário de 30 dias, uso pessoal do Richard por enquanto. Mesma conta do Team Yoda
-     (Firebase Auth do projeto); registros e IA só pela function michi.js (que confere o e-mail). Sem link em outros apps. -->
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="/icone-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/icone-180.png">
+<!-- Michi by Alvor (michi-alvor.netlify.app): diário de 30 dias, uso pessoal do Richard por enquanto. Mesma conta do Team Yoda
+     (Firebase Auth do projeto); registros e IA pela function michi.js do site do Team Yoda, que confere o e-mail. Este site só
+     tem as páginas: o netlify.toml repassa /api/michi e /mty-nuvem.js para o Team Yoda, como a Central faz. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&family=Caveat:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -735,7 +734,7 @@ window.addEventListener("hashchange", () => render());
 document.addEventListener("click", async (ev) => {
   const b = ev.target.closest("[data-a]"); if (!b) return;
   const a = b.dataset.a, d = D();
-  if (a === "sair") { try { localStorage.removeItem("michi:v3"); localStorage.removeItem("michi:rascunho"); } catch (e) {} if (auth) await auth.signOut(); location.replace("/michi/"); return; }
+  if (a === "sair") { try { localStorage.removeItem("michi:v3"); localStorage.removeItem("michi:rascunho"); } catch (e) {} if (auth) await auth.signOut(); location.replace("/"); return; }
   if (a === "voltar") { if (origemInterna && history.length > 1) history.back(); else location.hash = b.dataset.p; return; }
   if (a === "exemplo") { demo = true; if (rota() !== "hoje") location.hash = "hoje"; else render(true); window.scrollTo(0, 0); return; }
   if (a === "comecar") { demo = false; if (rota() === "hoje") { render(true); window.scrollTo(0, 0); } else ir("hoje"); return; }
@@ -913,7 +912,7 @@ function normalizar(N) {
   return N;
 }
 // ---------- nuvem do Team Yoda (login + function michi.js) ----------
-const API = "/.netlify/functions/michi";
+const API = "/api/michi";
 let auth = null, usuario = null;
 async function api(corpo) {
   const tk = await usuario.getIdToken();

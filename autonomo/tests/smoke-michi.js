@@ -1,9 +1,9 @@
-/* Michi by Alvor (mty/michi/index.html) no navegador: login com Firebase falso, servidor michi.js falso (guarda em memória
+/* Michi by Alvor (michi-site/, publicado em michi-alvor.netlify.app) no navegador: login com Firebase falso, servidor michi.js falso (guarda em memória
    e responde a IA), check-in guardado na nuvem, leitura do Michi com pistas, recarregar e sair.
    Rode: node autonomo/tests/smoke-michi.js (precisa do Playwright) */
 const http = require("http"), fs = require("fs"), path = require("path");
 const { chromium } = require("playwright");
-const RAIZ = path.join(__dirname, "../../mty");
+const RAIZ = path.join(__dirname, "../../michi-site"), MTY = path.join(__dirname, "../../mty");
 const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".webp": "image/webp", ".jpg": "image/jpeg", ".png": "image/png" };
 
 const FIREBASE_FALSO = `window.firebase = { apps: [], initializeApp(c) { this.apps.push(c); }, auth() { return window.__auth; } };
@@ -15,7 +15,7 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
 (async () => {
   const srv = http.createServer((req, res) => {
     let p = decodeURIComponent(req.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
-    const f = path.join(RAIZ, p); if (!f.startsWith(RAIZ) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
+    const f = p === "/mty-nuvem.js" ? path.join(MTY, "mty-nuvem.js") : path.join(RAIZ, p); if (!(f.startsWith(RAIZ) || f.startsWith(MTY)) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
     res.writeHead(200, { "content-type": TIPOS[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(res);
   }).listen(0);
   const base = "http://localhost:" + srv.address().port;
@@ -24,7 +24,7 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
   const b = await chromium.launch(), ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
   await ctx.route("https://www.gstatic.com/firebasejs/**/firebase-app-compat.js", (r) => r.fulfill({ contentType: "text/javascript", body: FIREBASE_FALSO }));
   await ctx.route("https://www.gstatic.com/firebasejs/**/firebase-auth-compat.js", (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
-  await ctx.route("**/.netlify/functions/michi", async (r) => {
+  await ctx.route("**/api/michi", async (r) => {
     const q = r.request(), h = q.headers();
     if (h.authorization !== "Bearer tk") return r.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ erro: "Entre." }) });
     if (q.method() === "GET") return r.fulfill({ contentType: "application/json", body: JSON.stringify({ docs, ia: true, gastoMes: 0, teto: 5 }) });
@@ -34,7 +34,7 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
     return r.fulfill({ status: 400, body: "{}" });
   });
   const p = await ctx.newPage(); p.on("pageerror", (e) => erros.push(e.message));
-  await p.goto(base + "/michi/"); await p.waitForTimeout(300);
+  await p.goto(base + "/"); await p.waitForTimeout(300);
   ok(await p.isVisible("text=Entrar") && await p.isVisible("#email"), "sem login abre a tela de entrar");
   ok(await p.evaluate(() => document.querySelector(".nav").hidden), "barra escondida antes do login");
   await p.fill("#email", "tsukada.richard@gmail.com"); await p.fill("#senha", "errada"); await p.click("#btEntrar"); await p.waitForTimeout(200);
@@ -56,8 +56,8 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
   await p.click("[data-a=sair]"); await p.waitForTimeout(500);
   ok(await p.isVisible("#email") && await p.evaluate(() => !localStorage.getItem("michi:v3")), "sair volta para entrar e apaga a cópia do aparelho");
   /* conta sem acesso */
-  await ctx.unroute("**/.netlify/functions/michi");
-  await ctx.route("**/.netlify/functions/michi", (r) => r.fulfill({ status: 403, contentType: "application/json", body: JSON.stringify({ erro: "O Michi ainda é de uso pessoal. Esta conta não tem acesso." }) }));
+  await ctx.unroute("**/api/michi");
+  await ctx.route("**/api/michi", (r) => r.fulfill({ status: 403, contentType: "application/json", body: JSON.stringify({ erro: "O Michi ainda é de uso pessoal. Esta conta não tem acesso." }) }));
   await p.fill("#email", "outra@pessoa.com"); await p.fill("#senha", "certa"); await p.click("#btEntrar"); await p.waitForTimeout(500);
   ok(await p.isVisible("text=Uso pessoal"), "outra conta vê o aviso de uso pessoal");
   for (const w of [320, 390, 430]) { await p.setViewportSize({ width: w, height: 800 }); ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), w + "px sem rolagem lateral"); }
