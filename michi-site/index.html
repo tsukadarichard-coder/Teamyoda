@@ -342,7 +342,7 @@ const FASES = [
 const NOMES_E = ["", "vazia", "baixa", "ok", "boa", "cheia"];
 const TIPOS_MOV = [["caminhada", "Caminhada"], ["corrida", "Corrida ou bike"], ["forca", "Força"], ["yoga", "Yoga ou alongamento"], ["esporte", "Esporte"], ["outro", "Outro"]];
 const NOME_MOV = Object.fromEntries(TIPOS_MOV);
-const PULSO = [["sono", "Sono"], ["casal", "Relação a dois"], ["filhos", "Filhos e família"], ["dinheiro", "Dinheiro"], ["amigos", "Amigos e tempo livre"]];
+const PULSO = [["sono", "Sono"], ["casal", "Relação a dois"], ["filhos", "Filhos e família"], ["amigos", "Amigos e tempo livre"]];
 const brl = (v) => (Number(v) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 const TIPOS = { energia: "dá energia", dreno: "drena", habilidade: "habilidade", valor: "valor" };
 const CIENCIA = [
@@ -358,7 +358,7 @@ const CIENCIA = [
   ["forte", "Recomendação oficial", "Quanto mexer na semana", "O Diário mostra os seus minutos da semana perto da recomendação da Organização Mundial da Saúde para adultos: 150 a 300 minutos de atividade moderada (ou 75 a 150 de intensa) e exercícios de força em 2 ou mais dias. Qualquer quantidade já é melhor que nenhuma.", "Diretrizes da OMS, 2020", "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7719906/"],
   ["mod", "Evidência moderada", "Pausa e meditação", "Além das três respirações, o Michi oferece 5 minutos de atenção à respiração: contar de 1 a 10 e voltar sem julgamento quando a mente fugir. Em 47 ensaios com 3.515 pessoas, programas de meditação de atenção plena reduziram um pouco a ansiedade e a depressão em 8 semanas; para sono, atenção e humor positivo a evidência foi fraca.", "Goyal e colegas, JAMA Internal Medicine 2014 (ansiedade 0,38; depressão 0,30)", "https://pubmed.ncbi.nlm.nih.gov/24395196/"],
   ["mod", "Evidência consistente, soluções em estudo", "Homens e pedir ajuda", "Normas de \"ser forte\" e \"resolver sozinho\" afastam muitos homens de médicos e psicólogos. Por isso o Michi trata a primeira consulta como manutenção e como um teste pequeno, com a mensagem pronta. Ainda há poucos estudos sobre o que mais funciona para aproximar os homens da ajuda.", "Seidler e colegas, 2016; revisão sistemática de 2025", "https://pmc.ncbi.nlm.nih.gov/articles/PMC12117241/"],
-  ["hip", "Desenho próprio", "Pulso da casa e número da paz", "Cinco notas por semana (sono, relação a dois, filhos e família, dinheiro, amigos e tempo livre) e uma conta simples do mês mostram onde a casa pesa. São ferramentas de clareza, sem conselho financeiro e sem diagnóstico.", "Michi by Alvor", ""],
+  ["hip", "Desenho próprio", "Pulso da casa", "Quatro notas por semana (sono, relação a dois, filhos e família, amigos e tempo livre) mostram onde a casa pesa. É uma ferramenta de clareza, sem diagnóstico.", "Michi by Alvor", ""],
   ["hip", "Inspiração, não evidência", "Os quatro movimentos do Zanshin", "Kaizen: um teste e um passo de cada vez. Ichigo Ichie: cada dia é um check-in, só aquele dia. Mujō: nos dias pesados, este dia também passa. Mui Shizen: não forçar, o plano começa pelo menor passo. No centro, voltar ao presente quantas vezes for preciso. São metáforas que organizam o app; a base de cada ferramenta está nas seções acima.", "Protocolo Zanshin, Richard Tsukada", ""],
   ["hip", "Ainda é hipótese", "A jornada de 30 dias", "As fases Escutar, Descobrir, Imaginar e Testar são um desenho do Michi, inspirado em ciclos de treino, no Caderno de Presença da Alvor (uma frase por dia, revisão semanal) e no método de testar carreiras em pequena escala. Ainda não foram testadas como programa; por isso você acompanha os próprios dados e decide.", "Desenho próprio, em teste", ""]
 ];
@@ -398,7 +398,7 @@ function dadosExemplo() {
       { nome: "Organizar um método para outra pessoa", pistas: ["criar métodos"], experimento: "Montar um roteiro de uma página para alguém aprender algo." }
     ] },
     exp: { ativo: { caminho: "Ajudar alguém a tomar uma decisão", texto: c1, desde: diasAtras(1), woop: { desejo: "Fazer duas conversas desse tipo nesta semana", resultado: "Saber se isso me dá energia fora dos amigos próximos", obstaculo: "Vergonha de oferecer ajuda, achar que vou incomodar", plano: "Se eu travar na hora de mandar a mensagem, vou usar o texto pronto e enviar antes de pensar de novo.", passo: "Quinta, depois do almoço: mandar mensagem para um colega" }, rodadas: [] }, feitos: [], passos: [{ texto: "Mandei a mensagem para o colega", em: diasAtras(1) }, { texto: "Primeira conversa feita", em: diasAtras(0) }] },
-    rev: { lista: [{ em: diasAtras(6), boas: ["A conversa com a minha irmã", "Roteiro do colega pronto", "Dormi melhor"], aprendi: "Tenho mais energia quando a conversa é sobre a decisão da pessoa, não sobre tarefas.", pulso: { sono: 3, casal: 4, filhos: 4, dinheiro: 2, amigos: 2 } }] }
+    rev: { lista: [{ em: diasAtras(6), boas: ["A conversa com a minha irmã", "Roteiro do colega pronto", "Dormi melhor"], aprendi: "Tenho mais energia quando a conversa é sobre a decisão da pessoa, não sobre tarefas.", pulso: { sono: 3, casal: 4, filhos: 4, amigos: 2 } }] }
   };
 }
 const D = () => (demo ? dadosExemplo() : S);
@@ -639,7 +639,7 @@ function corpoHTML(d) {
 function pulsoHTML(d) {
   const l = d.rev.lista.filter((r) => r.pulso), u = l[l.length - 1], a = l[l.length - 2];
   let h = '<div class="secao"><div class="cab"><h2>Pulso da casa</h2>' + (u ? '<span class="nota">' + esc(fmt(u.em)) + "</span>" : "") + "</div>";
-  if (!u) return h + '<p class="nota">Na revisão da semana, você dá uma nota de 1 a 5 para sono, relação a dois, filhos e família, dinheiro, amigos e tempo livre. Aqui aparece onde a casa pesa.</p></div>';
+  if (!u) return h + '<p class="nota">Na revisão da semana, você dá uma nota de 1 a 5 para sono, relação a dois, filhos e família, amigos e tempo livre. Aqui aparece onde a casa pesa.</p></div>';
   h += '<div class="pulso">' + PULSO.map(([c, t]) => { const v = u.pulso[c]; if (!v) return ""; const ant = a && a.pulso[c]; const vr = ant ? (v > ant ? "subiu" : v < ant ? "desceu" : "igual") : ""; return '<div class="item"><span>' + t + '</span><span>' + pontos(v) + ' <span class="nota">' + v + " de 5</span>" + (vr ? '<span class="var">' + vr + " desde a semana anterior</span>" : "") + "</span></div>"; }).join("") + "</div>";
   return h + "</div>";
 }
@@ -678,28 +678,11 @@ function telaLista(nf) {
   return '<button class="voltar" data-a="voltar" data-p="diario" type="button">← Voltar</button>' + bandaExemplo() + '<h1 style="font-size:2rem;margin-top:.6rem">' + esc(f.titulo) + '</h1><p class="nota">' + esc(f.sub) + '</p><ul class="lista" style="margin-top:1rem">' + ks.map((k) => itemRegistro(d, k)).join("") + "</ul>";
 }
 
-function contaPaz(z) {
-  const custo = +z.custo || 0, renda = +z.renda || 0, reserva = +z.reserva || 0;
-  if (!custo) return '<p class="nota">Preencha pelo menos o custo da casa para ver a conta.</p>';
-  const saldo = renda - custo, cobre = reserva / custo;
-  let h = "<p><b>" + (saldo >= 0 ? "Sobram " + brl(saldo) + " por mês." : "Faltam " + brl(-saldo) + " por mês.") + "</b></p>";
-  if (reserva) h += "<p>Sua reserva cobre cerca de " + cobre.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " " + (cobre >= 0.95 && cobre < 1.05 ? "mês" : "meses") + " da casa sem nenhuma renda.</p>";
-  if (reserva && saldo < 0) { const m = reserva / -saldo; h += "<p>No ritmo de hoje, a reserva cobre a diferença por cerca de " + m.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " meses.</p>"; }
-  return h + '<p class="nota" style="margin-top:.5rem">Só a conta, sem conselho financeiro. Os números ficam só com você.</p>';
-}
-function pazHTML() {
-  const z = S.perfil.paz || {};
-  const campo = (id, rot, dica) => '<div><label for="paz-' + id + '">' + rot + "<small>" + dica + '</small></label><input type="text" inputmode="numeric" id="paz-' + id + '" data-paz="' + id + '" value="' + esc(z[id] || "") + '" placeholder="R$"' + (demo ? " disabled" : "") + "></div>";
-  return '<div class="secao"><h2>O número da paz</h2><p class="nota" style="margin:.3rem 0 0">Quanto a casa precisa por mês para você dormir tranquilo.</p><div class="paz">' +
-    campo("custo", "Custo da casa por mês", "Tudo o que sai: moradia, contas, escola, mercado.") + campo("renda", "Renda por mês hoje", "O que entra, em média.") + campo("reserva", "Reserva guardada", "O que dá para usar se faltar.") +
-    '</div><div class="resultado-paz" id="resPaz" aria-live="polite">' + contaPaz(z) + '</div><button class="btn leve" style="margin-top:.8rem" data-a="salvarPaz" type="button"' + (demo ? " disabled" : "") + '>Guardar</button><p class="estado" id="estPaz" role="status"></p></div>';
-}
 function telaPerfil() {
   const p = prefs();
   const op = (campo, v, rot) => '<button type="button" role="radio" aria-checked="' + (p[campo] === v) + '" data-a="pref" data-c="' + campo + '" data-v="' + v + '">' + rot + "</button>";
   return bandaExemplo() + "<h1>Perfil</h1>" +
-    '<div class="secao" style="margin-top:1.2rem"><h2>Sobre mim</h2><label for="sobre">Momento de vida, o que você busca e o que precisa respeitar<small>Tempo, dinheiro, saúde. O Michi usa isso para entender você.</small></label><textarea id="sobre"' + (demo ? " disabled" : "") + ">" + esc(S.perfil.sobre || "") + '</textarea><button class="btn leve" style="margin-top:.7rem" data-a="sobre" type="button"' + (demo ? " disabled" : "") + '>Guardar</button><p class="estado" id="estSobre" role="status"></p></div>' +
-    pazHTML() +
+    '<div class="secao" style="margin-top:1.2rem"><h2>Sobre mim</h2><label for="sobre">Momento de vida, o que você busca e o que precisa respeitar<small>Tempo, saúde, família. O Michi usa isso para entender você.</small></label><textarea id="sobre"' + (demo ? " disabled" : "") + ">" + esc(S.perfil.sobre || "") + '</textarea><button class="btn leve" style="margin-top:.7rem" data-a="sobre" type="button"' + (demo ? " disabled" : "") + '>Guardar</button><p class="estado" id="estSobre" role="status"></p></div>' +
     '<div class="secao"><h2>Cuidar da cabeça</h2><p>Se a semana pesar, uma conversa com um médico ou psicólogo é o próximo passo. O Michi mostra onde procurar e o que dizer.</p><a class="btn sec" href="#ajuda">Conversar com um profissional</a></div>' +
     '<div class="secao"><h2>Preferências</h2><p class="rotulo" style="margin-top:1rem" id="pPerg">Pergunta do dia</p><div class="opcoes" role="radiogroup" aria-labelledby="pPerg">' + op("perguntas", "ia", "Escolhida pelo Michi") + op("perguntas", "fixas", "Perguntas fixas") + "</div>" +
     '<p class="rotulo" style="margin-top:1.2rem" id="pResp">Pausa para respirar</p><div class="opcoes" role="radiogroup" aria-labelledby="pResp">' + op("respiracao", "animada", "Com círculo animado") + op("respiracao", "texto", "Só texto") + "</div>" +
@@ -764,7 +747,7 @@ document.addEventListener("click", async (ev) => {
   if (a === "adiarAjuda") { const x = new Date(); x.setDate(x.getDate() + 7); S.perfil.ajudaAte = chave(x); await gravar("perfil", S.perfil); render(true); return; }
   if (a === "copiarMsg") { const t = $("msgAjuda").textContent; try { await navigator.clipboard.writeText(t); $("estMsg").textContent = "Mensagem copiada."; } catch (e) { $("estMsg").textContent = "Não deu para copiar aqui. Selecione o texto acima e copie."; } return; }
   if (a === "testeAjuda") { modoTeste = { tipo: "novo", c: { nome: "Cuidar da cabeça", experimento: "Marcar uma primeira conversa com um médico ou psicólogo nesta semana." }, pre: { desejo: "Entender o que está acontecendo comigo", resultado: "Ter com quem conversar e um próximo passo claro", obstaculo: "Vergonha, achar que é frescura ou que vou resolver sozinho", plano: "Se eu travar, copio a mensagem pronta e envio na hora, antes de pensar de novo.", passo: "" } }; ir("teste"); return; }
-  if (a === "salvarPaz") { S.perfil.paz = {}; document.querySelectorAll("[data-paz]").forEach((x) => { S.perfil.paz[x.dataset.paz] = String(x.value).replace(/[^0-9]/g, ""); }); try { await gravar("perfil", S.perfil); $("estPaz").textContent = "Guardado."; } catch (e) { $("estPaz").textContent = "Não consegui guardar agora."; } return; }
+
   if (a === "sugerir") { sugerirPlano(); return; }
   if (a === "abrirRev") { abrirRevisao = true; render(true); return; }
   if (a === "revisao") { const boas = [1, 2, 3].map((i) => $("boa" + i).value.trim()); if (!boas.some(Boolean)) { $("boa1").focus(); return; } S.rev.lista.push(Object.assign({ em: HOJE, boas, aprendi: $("revAprendi").value.trim() }, Object.keys(pulsoTmp).length ? { pulso: Object.assign({}, pulsoTmp) } : {})); pulsoTmp = {}; S.rev.lista = S.rev.lista.slice(-60); abrirRevisao = false; await gravar("revisoes", S.rev); render(true); return; }
@@ -774,7 +757,6 @@ document.addEventListener("click", async (ev) => {
 document.addEventListener("input", (ev) => { const c = ev.target.dataset && ev.target.dataset.campo; if (c && rascunho) { rascunho[c] = ev.target.value; guardarRascunho(); } });
 const crescer = (t) => { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; };
 document.addEventListener("input", (ev) => { if (ev.target.classList && ev.target.classList.contains("campo")) crescer(ev.target); });
-document.addEventListener("input", (ev) => { if (ev.target.dataset && ev.target.dataset.paz) { const z = {}; document.querySelectorAll("[data-paz]").forEach((x) => { z[x.dataset.paz] = String(x.value).replace(/[^0-9]/g, ""); }); $("resPaz").innerHTML = contaPaz(z); } });
 document.addEventListener("change", (ev) => { if (ev.target.id === "mes") { mesSel = ev.target.value; render(true); } });
 document.addEventListener("focusin", (ev) => { if (ev.target.matches("textarea,input[type=text]")) { document.body.classList.add("digitando"); setTimeout(() => { try { ev.target.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {} }, 300); } });
 document.addEventListener("focusout", () => setTimeout(() => { if (!document.activeElement || !document.activeElement.matches("textarea,input[type=text]")) document.body.classList.remove("digitando"); }, 150));
@@ -820,7 +802,7 @@ document.addEventListener("keydown", (ev) => { if ($("respirar").hidden) return;
 // ---------- IA ----------
 const BASE = "Você é o Michi, um app de clareza em português do Brasil para quem ainda não sabe o que busca na vida e no trabalho. Método: 30 dias em 4 fases (Escutar, Descobrir, Imaginar, Testar) que terminam em caminhos possíveis, testados em pequena escala sem largar nada. Ferramentas: plano se-então, WOOP (desejo, resultado, obstáculo, plano), passos pequenos e revisão semanal. Linguagem simples e concreta, baseada em psicologia. Fale como uma câmera: descreva fatos dos registros e nunca rotule a pessoa (nada de 'você é', 'você sempre'). Separe observação de sentença: se a pessoa escrever uma sentença sobre si ('sou ruim nisso'), devolva a observação concreta. Nos dias pesados, use autocompaixão: fale com ela como ela falaria com um amigo, sem pena e sem elogio vazio. Um teste por vez, um ajuste de cada vez. Proibido: universo, vibração, frequência, manifestar, destino, energia cósmica, promessas de resultado. 'Energia' aqui é só disposição do dia. Sem diagnóstico, sem conselho médico ou financeiro; você não é terapeuta. Se o texto sugerir risco (se machucar, desesperança forte, crise), não analise: diga com cuidado que é importante falar hoje com quem acompanha a saúde da pessoa e lembre o CVV, telefone 188, 24 horas, e devolva pistas vazias.";
 const historico = (n) => feitos(S).filter((k) => k !== HOJE).slice(-n).map((k) => { const x = S.dias[k]; return k + " | energia " + x.energia + "/5" + (x.movimento && x.movimento.min ? " | mexeu o corpo " + x.movimento.min + " min" + (x.movimento.tipo ? " (" + x.movimento.tipo + ")" : "") : "") + (x.pausa && x.pausa.min ? " | pausa " + x.pausa.min + " min" : "") + "\n  pergunta: " + (x.pergunta || "") + "\n  escreveu: " + (x.texto || ""); }).join("\n");
-const sobreTxt = () => { const z = S.perfil.paz || {}, saldo = (+z.renda || 0) - (+z.custo || 0); return "Sobre a pessoa: " + (S.perfil.sobre || "(não informado)") + (z.custo ? "\nDinheiro: " + (saldo >= 0 ? "sobram " : "faltam ") + brl(Math.abs(saldo)) + " por mês" + (z.reserva ? "; a reserva cobre " + Math.round(z.reserva / z.custo) + " meses da casa" : "") + ". Respeite isso nos caminhos (nada que exija largar a renda)." : ""); };
+const sobreTxt = () => "Sobre a pessoa: " + (S.perfil.sobre || "(não informado)");
 async function novaPergunta() {
   const f = faseDe(diaJornada(S)), lista = FASES[f].perguntas, btn = $("btnOutra");
   const proxima = () => { const i = lista.indexOf(rascunho.pergunta); rascunho.pergunta = lista[(i + 1) % lista.length]; };
@@ -867,7 +849,7 @@ async function gerarCaminhos() {
     const tf = S.exp.feitos.map((x) => x.caminho + ": " + x.texto + " | sentiu " + x.nota + "/5 | aprendeu: " + (x.aprendizado || "")).join("\n") || "nenhum";
     const r = await sample.json(BASE + "\n\n" + sobreTxt() + "\nPistas (texto exato | tipo | nº de registros | quantos com energia 4 ou 5):\n" + ps.filter((p) => !rec.includes(p.texto)).map((p) => p.texto + " | " + p.tipo + " | " + p.dias.length + " | " + p.dias.filter((k) => S.dias[k].energia >= 4).length).join("\n") +
       "\nPistas que a pessoa NÃO reconhece (não use): " + (rec.join("; ") || "nenhuma") + "\nCaminhos que a pessoa não reconheceu (não repita): " + (cRec.join("; ") || "nenhum") + "\nTestes feitos:\n" + tf + "\nRevisões: " + S.rev.lista.slice(-4).map((x) => x.aprendi).filter(Boolean).join(" | ") +
-      "\n\nProponha até 3 caminhos possíveis e realistas, diferentes entre si. Cada caminho é uma experiência que a pessoa reconhece nos próprios relatos, ancorada nas pistas com mais registros e energia alta. Respeite o que ela disse sobre dinheiro, tempo e saúde. Só JSON: {\"caminhos\":[{\"titulo\":\"experiência reconhecível, até 7 palavras, começando por verbo no infinitivo\",\"pistas\":[\"textos EXATOS da lista de pistas que sustentam\"],\"experimento\":\"1 teste pequeno, concreto e ajustável para esta semana, sem largar nada\"}]}", { modelTier: "complex", cache: false });
+      "\n\nProponha até 3 caminhos possíveis e realistas, diferentes entre si. Cada caminho é uma experiência que a pessoa reconhece nos próprios relatos, ancorada nas pistas com mais registros e energia alta. Respeite o que ela contou sobre a própria vida (tempo, saúde, família) e não traga números nem metas de dinheiro. Só JSON: {\"caminhos\":[{\"titulo\":\"experiência reconhecível, até 7 palavras, começando por verbo no infinitivo\",\"pistas\":[\"textos EXATOS da lista de pistas que sustentam\"],\"experimento\":\"1 teste pequeno, concreto e ajustável para esta semana, sem largar nada\"}]}", { modelTier: "complex", cache: false });
     const nomes = new Set(ps.map((p) => p.texto));
     const lista = (r && Array.isArray(r.caminhos) ? r.caminhos : []).slice(0, 3).filter((c) => c && c.titulo).map((c) => ({ nome: String(c.titulo).slice(0, 80), pistas: (Array.isArray(c.pistas) ? c.pistas : []).map(String).filter((t) => nomes.has(t)).slice(0, 4), experimento: String(c.experimento || "").slice(0, 300) }));
     if (lista.length) { S.caminhos = { em: HOJE, lista }; await gravar("caminhos", S.caminhos); }
