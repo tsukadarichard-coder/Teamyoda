@@ -24,9 +24,11 @@ const emailDe = (token) => String((token && token.email) || "").trim().toLowerCa
 function ehDono(token) { return !!emailDe(token) && donos().includes(emailDe(token)); }
 /* teste fechado (30/11/2026, "permissão para mais pessoas testarem"): além dos donos, os e-mails que o Richard libera em
    michiConfig/testadores ({ lista: [{ email, nome, em }] }); tirar da lista corta a entrada e guarda os registros */
-function podeEntrar(token, testadores) {
+/* teste aberto (30/11/2026, "permitir que qq pessoa possa acessar p teste usando uma conta própria"): com `aberto`, qualquer
+   conta com e-mail entra (a pessoa cria a conta na entrada do Michi); o Richard fecha no Perfil e aí só a lista entra */
+function podeEntrar(token, testadores, aberto) {
   const e = emailDe(token); if (!e) return false;
-  return ehDono(token) || (Array.isArray(testadores) ? testadores : []).some((t) => t && String(t.email).toLowerCase() === e);
+  return ehDono(token) || !!aberto || (Array.isArray(testadores) ? testadores : []).some((t) => t && String(t.email).toLowerCase() === e);
 }
 const MAX_TESTADORES = 30;
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
@@ -52,6 +54,10 @@ function validarDoc(id, valor) {
 
 const mesDe = (iso) => String(iso || new Date().toISOString()).slice(0, 7);
 const TETO_TESTE_PADRAO_USD = 2;
+const TETO_GERAL_PADRAO_USD = 30;
+/* soma de todas as pessoas do teste no mês (o dono fica fora): MICHI_TETO_GERAL_USD, padrão US$ 30 */
+function tetoGeral() { const v = process.env.MICHI_TETO_GERAL_USD, n = Number(v); return v !== undefined && v !== "" && Number.isFinite(n) && n >= 0 ? n : TETO_GERAL_PADRAO_USD; }
+const abertoDe = (cfg) => !(cfg && cfg.aberto === false);
 /* o dono tem MICHI_TETO_USD (padrão US$ 5) por mês; cada pessoa do teste, MICHI_TETO_TESTE_USD (padrão US$ 2) */
 function teto(dono) {
   const v = dono === false ? process.env.MICHI_TETO_TESTE_USD : process.env.MICHI_TETO_USD, n = Number(v);
@@ -109,4 +115,4 @@ function avisosDevidos(ctx) {
 /* guarda só as 60 chaves mais recentes */
 function marcarEnviados(enviados, chaves, iso) { const e = Object.assign({}, enviados || {}); chaves.forEach((c) => { e[c] = iso; }); const k = Object.keys(e).sort((x, y) => String(e[y]).localeCompare(String(e[x]))); k.slice(60).forEach((c) => delete e[c]); return e; }
 
-module.exports = { ehDono, MAX_TESTADORES, normalizarEmail, adicionarTestador, removerTestador, HORA, endpointValido, inscricaoValida, prefsAvisos, agoraSP, naJanela, avisosDevidos, marcarEnviados, Erro, IDS_FIXOS, ID_DIA, MAX_PROMPT, MODELO: AG.MODELO, donos, podeEntrar, idValido, validarDoc, mesDe, teto, dentroDoTeto, somarGasto, custoUSD, esforco, validarPrompt };
+module.exports = { tetoGeral, abertoDe, ehDono, MAX_TESTADORES, normalizarEmail, adicionarTestador, removerTestador, HORA, endpointValido, inscricaoValida, prefsAvisos, agoraSP, naJanela, avisosDevidos, marcarEnviados, Erro, IDS_FIXOS, ID_DIA, MAX_PROMPT, MODELO: AG.MODELO, donos, podeEntrar, idValido, validarDoc, mesDe, teto, dentroDoTeto, somarGasto, custoUSD, esforco, validarPrompt };

@@ -14,7 +14,8 @@
    POST { acao: "testadoresVer" }                     → { lista }
    POST { acao: "testadorAdicionar", email, nome }    → { lista, criada }
    POST { acao: "testadorRemover", email }            → { lista }     (os registros da pessoa ficam guardados)
-   POST { acao: "consentir" }                         → { ok }        (a pessoa do teste aceitou como o teste funciona; data no perfil)
+   POST { acao: "consentir", maior: true }           → { ok }        (a pessoa do teste aceitou como o teste funciona e tem 18+)
+   POST { acao: "abertoSalvar", aberto }              → { aberto }    (só o dono: qualquer pessoa pode criar conta, ou só a lista)
    POST { acao: "apagarTudo" }                        → { apagados }  (apaga todos os registros da própria conta) */
 const { admin, app } = require("./_firebase-admin");
 const M = require("./_michi");
@@ -23,7 +24,9 @@ const P = require("./_push");
 const resposta = (statusCode, corpo) => ({ statusCode, headers: { "content-type": "application/json", "cache-control": "no-store" }, body: JSON.stringify(corpo) });
 const raiz = (uid) => admin.firestore().collection("michi").doc(uid);
 const refTestadores = () => admin.firestore().collection("michiConfig").doc("testadores");
-async function lerTestadores() { const d = await refTestadores().get(); return (d.exists && Array.isArray(d.data().lista)) ? d.data().lista : []; }
+const refGastoGeral = () => admin.firestore().collection("michiConfig").doc("gasto");
+async function lerConfig() { const d = await refTestadores().get(), v = d.exists ? d.data() : {}; return { lista: Array.isArray(v.lista) ? v.lista : [], aberto: M.abertoDe(v) }; }
+async function lerTestadores() { return (await lerConfig()).lista; }
 
 async function quem(event) {
   const cab = (event.headers && (event.headers.authorization || event.headers.Authorization)) || "";
@@ -31,7 +34,7 @@ async function quem(event) {
   if (!tk) throw new M.Erro(401, "Entre com a sua conta.");
   let t; try { t = await admin.auth().verifyIdToken(tk); } catch (e) { throw new M.Erro(401, "Sua sessão expirou. Entre de novo."); }
   t.dono = M.ehDono(t);
-  if (!t.dono && !M.podeEntrar(t, await lerTestadores())) throw new M.Erro(403, "O Michi está em teste fechado e esta conta ainda não foi liberada. Peça o acesso a quem te convidou.");
+  if (!t.dono) { const cfg = await lerConfig(); if (!M.podeEntrar(t, cfg.lista, cfg.aberto)) throw new M.Erro(403, "O teste do Michi está fechado para contas novas agora. Peça o acesso a quem te convidou."); }
   return t;
 }
 
@@ -54,7 +57,9 @@ async function tratar(event, deps) {
     const [snap, meta] = await Promise.all([r.collection("docs").get(), r.get()]);
     const docs = {}; snap.forEach((d) => { if (M.idValido(d.id)) docs[d.id] = d.data(); });
     const gasto = (meta.exists && meta.data().gasto) || {};
-    return resposta(200, { docs, ia: !!ia, gastoMes: gasto[M.mesDe(agoraISO())] || 0, teto: M.teto(t.dono), dono: t.dono, consentiu: !!(meta.exists && meta.data().consentiuEm) });
+    const extra = {};
+    if (t.dono) { const [cfg, g] = await Promise.all([lerConfig(), refGastoGeral().get()]); extra.aberto = cfg.aberto; extra.gastoGeral = (g.exists && g.data()[M.mesDe(agoraISO())]) || 0; extra.tetoGeral = M.tetoGeral(); }
+    return resposta(200, Object.assign({ docs, ia: !!ia, gastoMes: gasto[M.mesDe(agoraISO())] || 0, teto: M.teto(t.dono), dono: t.dono, consentiu: !!(meta.exists && meta.data().consentiuEm) }, extra));
   }
   if (event.httpMethod !== "POST") return resposta(405, { erro: "Método não aceito." });
   let b; try { b = JSON.parse(event.body || "{}"); } catch (e) { return resposta(400, { erro: "Pedido inválido." }); }
@@ -68,13 +73,21 @@ async function tratar(event, deps) {
     if (!ia) return resposta(503, { erro: "A IA não está configurada no servidor.", codigo: "sem_ia" });
     const meta = await r.get(), gasto = (meta.exists && meta.data().gasto) || {}, mes = M.mesDe(agoraISO());
     if (!M.dentroDoTeto(gasto, mes, t.dono)) return resposta(429, { erro: "O teto de gasto com IA deste mês foi atingido.", codigo: "teto" });
+    if (!t.dono) { const g = await refGastoGeral().get(); if (((g.exists && g.data()[mes]) || 0) >= M.tetoGeral()) return resposta(429, { erro: "A IA do teste chegou ao limite deste mês.", codigo: "teto" }); }
     const out = await ia(prompt, b.nivel);
     const custo = M.custoUSD(out.usage);
     await r.set({ gasto: M.somarGasto(gasto, mes, custo), atualizadoEm: agoraISO() }, { merge: true });
+    if (!t.dono) await refGastoGeral().set({ [mes]: admin.firestore.FieldValue ? admin.firestore.FieldValue.increment(custo) : custo }, { merge: true });
     if (out.recusa) return resposta(422, { erro: "A IA não respondeu a este pedido.", codigo: "recusa" });
     return resposta(200, { texto: out.texto || "" });
   }
-  if (b.acao === "consentir") { await r.set({ consentiuEm: agoraISO(), email: t.email || "" }, { merge: true }); return resposta(200, { ok: true }); }
+  if (b.acao === "abertoSalvar") {
+    if (!t.dono) return resposta(403, { erro: "Só o dono do Michi abre ou fecha o teste." });
+    await refTestadores().set({ aberto: b.aberto !== false, atualizadoEm: agoraISO() }, { merge: true });
+    return resposta(200, { aberto: b.aberto !== false });
+  }
+  if (b.acao === "consentir") {
+    if (!t.dono && b.maior !== true) return resposta(400, { erro: "O teste do Michi é para quem tem 18 anos ou mais." }); await r.set({ consentiuEm: agoraISO(), email: t.email || "" }, { merge: true }); return resposta(200, { ok: true }); }
   if (b.acao === "apagarTudo") {
     const snap = await r.collection("docs").get(), ids = []; snap.forEach((d) => ids.push(d.id));
     for (const id of ids) await r.collection("docs").doc(id).delete();

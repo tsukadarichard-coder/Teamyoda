@@ -10,6 +10,7 @@ const FIREBASE_FALSO = `window.firebase = { apps: [], initializeApp(c) { this.ap
 window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.getItem("fakeuser"), getIdToken: async () => "tk" } : null, _cbs: [],
   onAuthStateChanged(cb) { this._cbs.push(cb); setTimeout(() => cb(this._u), 0); },
   async signInWithEmailAndPassword(e, s) { if (s !== "certa") throw new Error("senha"); this._u = { email: e, getIdToken: async () => "tk" }; localStorage.setItem("fakeuser", e); this._cbs.forEach((cb) => cb(this._u)); },
+  async createUserWithEmailAndPassword(e, s) { if (e === "ja@existe.com") { const x = new Error("x"); x.code = "auth/email-already-in-use"; throw x; } window.__criada = e; this._u = { email: e, getIdToken: async () => "tk" }; localStorage.setItem("fakeuser", e); this._cbs.forEach((cb) => cb(this._u)); },
   async signOut() { this._u = null; localStorage.removeItem("fakeuser"); }, async sendPasswordResetEmail() {} };`;
 
 (async () => {
@@ -76,7 +77,9 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
   /* pessoa do teste: aceite antes de começar e sem a parte do dono */
   estado.dono = false; await p.reload(); await p.waitForTimeout(500);
   ok(await p.isVisible("text=Antes de começar") && await p.evaluate(() => document.querySelector(".nav").hidden), "pessoa do teste vê o aceite primeiro");
-  await p.click("#btAceito"); await p.waitForTimeout(500);
+  await p.click("#btAceito"); await p.waitForTimeout(200);
+  ok(!estado.consentiu && /18 anos/.test(await p.textContent("#estAceite")), "sem marcar os 18 anos, não segue");
+  await p.check("#cbMaior"); await p.click("#btAceito"); await p.waitForTimeout(500);
   ok(estado.consentiu && !(await p.isVisible("text=Antes de começar")), "aceite guardado e o app abre");
   await p.click(".nav a[data-tab=perfil]"); await p.waitForTimeout(200);
   ok(!(await p.isVisible("text=Pessoas no teste")) && await p.isVisible("text=Apagar todos os meus registros"), "pessoa do teste não vê a lista e pode apagar os registros");
@@ -89,6 +92,16 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
   ok(await p.isVisible("text=Teste fechado"), "conta não liberada vê o aviso de teste fechado");
   await p.click("[data-a=sair]"); await p.waitForTimeout(400); await p.click("#btPrimeiro");
   ok(/e-mail que foi liberado/.test(await p.textContent("#estEntrar")), "Primeiro acesso pede o e-mail");
+  /* criar a própria conta */
+  await p.click("#btModo"); ok(await p.isVisible("#senha2") && (await p.textContent("#btEntrar")) === "Criar conta", "criar conta mostra repetir a senha");
+  await p.fill("#email", "ja@existe.com"); await p.fill("#senha", "abc"); await p.fill("#senha2", "abc"); await p.click("#btEntrar");
+  ok(/6 caracteres/.test(await p.textContent("#estEntrar")), "senha curta avisa");
+  await p.fill("#senha", "segredo1"); await p.fill("#senha2", "segredo2"); await p.click("#btEntrar"); ok(/não são iguais/.test(await p.textContent("#estEntrar")), "senhas diferentes avisam");
+  await p.fill("#senha2", "segredo1"); await p.click("#btEntrar"); await p.waitForTimeout(200); ok(/Já existe uma conta/.test(await p.textContent("#estEntrar")), "e-mail que já tem conta avisa");
+  await ctx.unroute("**/api/michi");
+  await ctx.route("**/api/michi", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify({ docs: {}, ia: true, dono: false, consentiu: false }) }));
+  await p.fill("#email", "nova@pessoa.com"); await p.click("#btEntrar"); await p.waitForTimeout(600);
+  ok(await p.evaluate(() => window.__criada) === "nova@pessoa.com" && await p.isVisible("text=Antes de começar"), "conta criada vai para o aceite");
   for (const w of [320, 390, 430]) { await p.setViewportSize({ width: w, height: 800 }); ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), w + "px sem rolagem lateral"); }
   ok(!erros.length, "sem erros de script" + (erros.length ? ": " + erros.join(" | ") : ""));
   await b.close(); srv.close();
