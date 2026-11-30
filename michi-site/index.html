@@ -28,6 +28,13 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+.faixa-jornada{display:flex;align-items:center;gap:.8rem;margin:1rem 0 .4rem;padding:.6rem .9rem;border:1px solid var(--linha);border-radius:18px;background:var(--papel);color:inherit;text-decoration:none}
+.faixa-jornada .seta{margin-left:auto;font-size:1.6rem;color:var(--suave)}
+.passo-dia{margin-top:1.4rem;padding:1.2rem;border-radius:20px;border:1.5px solid var(--ouro);background:var(--papel)}
+.passo-dia h3{margin:0}.leitura-dia{margin-top:1rem}
+.frase-pe{margin:2.4rem 0 0;padding-top:1.2rem;border-top:1px solid var(--linha);font:italic 500 1.2rem/1.35 "Cormorant Garamond",serif;color:var(--suave)}
+.frase-pe span{display:block;font:500 .8rem/1.4 "Source Sans 3",sans-serif;font-style:normal;margin-top:.3rem}
+.links-eu{display:flex;flex-direction:column;align-items:flex-start;gap:.9rem;margin-top:1.2rem}
 .zanshin .zh{display:flex;gap:1rem;align-items:center}.zanshin .zm{flex:0 0 auto;line-height:0}
 .frase{font:italic 500 1.25rem/1.3 "Cormorant Garamond",serif;margin:.3rem 0 0;color:var(--tinta)}
 .intencao{margin-top:1.2rem;padding:1rem;border:1px solid var(--linha);border-radius:16px;background:var(--papel)}
@@ -143,8 +150,8 @@ label small,.ajuda{display:block;font-weight:400;color:var(--suave);font-size:.9
 .pista{padding:.9rem 0}
 .pista .t{font-weight:700;font-size:1.0625rem}
 .pista .q{display:flex;flex-wrap:wrap;gap:.25rem .9rem;align-items:center}
-.fb{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.6rem}
-.fb button{min-height:2.75rem;padding:.35rem .9rem;border-radius:999px;border:1px solid var(--linha);background:transparent;cursor:pointer;font-weight:600;font-size:.9375rem}
+.fb{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.5rem}
+.fb button{min-height:2.75rem;padding:.25rem .8rem;border-radius:999px;border:1px solid var(--linha);background:transparent;cursor:pointer;font-weight:500;font-size:.875rem;color:var(--suave)}
 .fb button[aria-pressed=true]{border-color:var(--verde);background:var(--verde2);color:var(--verde)}
 .recusada{opacity:.6}
 .caminho h3{font-size:1.45rem}
@@ -340,9 +347,9 @@ html{scroll-padding-bottom:calc(6.5rem + env(safe-area-inset-bottom,0px))}
   <nav class="nav" aria-label="Principal">
     <a class="marca" href="#hoje" aria-label="Michi by Alvor, início"><img src="michi-marca.png" alt="" width="192" height="192"><span><b>Michi</b><small>by Alvor</small></span></a>
     <a href="#hoje" data-tab="hoje"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="f" d="M6.5 17.5a5.5 5.5 0 0 1 11 0z"/><path d="M3 17.5h18M8.5 20.5h7M12 5v2.2M5.3 8.6l1.6 1.5M18.7 8.6l-1.6 1.5"/></svg></span><span class="nome">Hoje</span></a>
-    <a href="#caminhos" data-tab="caminhos"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="f" cx="6" cy="18.5" r="2.2"/><circle class="f" cx="12" cy="12" r="2.2"/><circle class="f" cx="18" cy="5.5" r="2.2"/><path d="M7.6 16.8l2.8-3M13.6 10.3l2.8-3"/></svg></span><span class="nome">Caminhos</span></a>
+    <a href="#caminhos" data-tab="caminhos"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="f" cx="6" cy="18.5" r="2.2"/><circle class="f" cx="12" cy="12" r="2.2"/><circle class="f" cx="18" cy="5.5" r="2.2"/><path d="M7.6 16.8l2.8-3M13.6 10.3l2.8-3"/></svg></span><span class="nome">Jornada</span></a>
     <a href="#diario" data-tab="diario"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="f" d="M5.5 4h11.5a1.5 1.5 0 0 1 1.5 1.5v13a1.5 1.5 0 0 1-1.5 1.5H5.5z"/><path d="M8.5 4v16M15 4v5.5l-1.6-1.2-1.6 1.2V4"/></svg></span><span class="nome">Diário</span></a>
-    <a href="#perfil" data-tab="perfil"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="f" cx="12" cy="8.2" r="3.7"/><path class="f" d="M4.6 20.2c1.1-3.5 4-5.6 7.4-5.6s6.3 2.1 7.4 5.6z"/></svg></span><span class="nome">Perfil</span></a>
+    <a href="#perfil" data-tab="perfil"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="f" cx="12" cy="8.2" r="3.7"/><path class="f" d="M4.6 20.2c1.1-3.5 4-5.6 7.4-5.6s6.3 2.1 7.4 5.6z"/></svg></span><span class="nome">Eu</span></a>
   </nav>
   <main id="tela" tabindex="-1"></main>
 </div>
@@ -683,7 +690,7 @@ function cuidadosHTML(r) {
   return h + "</div>";
 }
 function blocoAmigo(r) { return '<div id="blocoAmigo"' + (r.energia && r.energia <= 2 ? "" : " hidden") + '><label for="amigo">Dia pesado. O que você diria a um amigo que viveu este mesmo dia?<small>Opcional. Lembre: este dia também passa.</small></label><textarea id="amigo" class="curto" data-campo="amigo">' + esc(r.amigo) + "</textarea></div>"; }
-function cabecaHoje(d) { const n = diaJornada(d); return '<div class="cabeca">' + MARCA.replace('class="marca"', 'class="marca grande"') + '<span class="data">' + esc(fmtLongo(HOJE).replace(/^./, (c) => c.toUpperCase())) + '</span></div><img class="tinta montes" src="montanhas.webp" alt=""><span class="traco" aria-hidden="true"></span><p class="diaf">Volta ' + numVolta(d) + " · dia " + n + " de 30 · " + FASES[faseDe(n)].nome + "</p>" + (d.perfil.foco ? '<p class="nota" style="margin:.1rem 0 0">Foco desta volta: ' + esc(d.perfil.foco) + "</p>" : ""); }
+function cabecaHoje(d) { const n = diaJornada(d); return '<div class="cabeca">' + MARCA.replace('class="marca"', 'class="marca grande"') + '<span class="data">' + esc(fmtLongo(HOJE).replace(/^./, (c) => c.toUpperCase())) + '</span></div><img class="tinta montes" src="montanhas.webp" alt=""><span class="traco" aria-hidden="true"></span>(d.perfil.foco ? '<p class="nota" style="margin:.1rem 0 0">Foco desta volta: ' + esc(d.perfil.foco) + "</p>" : ""); }
 function sinalAjuda(d) {
   let pesados = 0, comReg = 0; for (let i = 0; i < 14; i++) { const x = d.dias[diasAtras(i)]; if (x && x.energia) { comReg++; if (x.energia <= 2) pesados++; } }
   const pl = d.rev.lista.filter((r) => r.pulso && r.pulso.sono).slice(-2);
@@ -695,33 +702,55 @@ function cartaoAjuda(d) {
   if (demo || !sg.ativo || (S.perfil.ajudaAte && S.perfil.ajudaAte >= HOJE)) return "";
   return '<div class="alerta-ajuda" role="note"><p class="rotulo" style="color:var(--barro)">Um sinal dos seus registros</p><h3>' + (sg.pesados >= 6 ? ext(sg.pesados).replace(/^./, (c) => c.toUpperCase()) + " dias pesados nos últimos 14." : "Duas semanas seguidas com o sono em baixa.") + '</h3><p style="margin:.4rem 0 0">Isso é motivo para uma conversa com um médico ou psicólogo. É manutenção, como a revisão do carro. Não é fraqueza.</p><div class="acoes" style="margin-top:.8rem"><a class="btn" href="#ajuda">Ver como começar</a><button class="link" data-a="adiarAjuda" type="button">Agora não</button></div></div>';
 }
+function faixaJornada(d) {
+  const n = diaJornada(d), g = Object.keys(selosGanhos(d)).length;
+  return '<a class="faixa-jornada" href="#espiral">' + mandalaSVG(contagemVolta(d), 54) + '<span><b>Volta ' + numVolta(d) + " · dia " + n + " de 30</b><br><span class=\"nota\">" + FASES[faseDe(n)].nome + " · " + g + " " + plural(g, "selo", "selos") + "</span></span><span class=\"seta\" aria-hidden=\"true\">›</span></a>";
+}
+/* um passo só, o mais útil agora (pedido de 30/11/2026: "a pessoa que testou achou complicado") */
+function proximoPasso(d) {
+  const ks = feitos(d), n = diaJornada(d), a = d.exp.ativo, ult = d.rev.lista[d.rev.lista.length - 1], dow = dt(HOJE).getDay();
+  const passo = (rot, tit, txt, botao) => ({ rot, tit, txt, botao });
+  if (n >= 30) return passo("Fim da volta " + numVolta(d), "Feche a volta e escolha o foco da próxima", "Você vê o que estes 30 dias mostraram. Nada se perde.", '<a class="btn" href="#volta">Fechar a volta</a>');
+  if (ks.length >= 3 && (dow === 0 || dow === 1) && (!ult || entre(ult.em, HOJE) >= 6)) return passo("Revisão da semana · 3 minutos", "Três coisas boas e o que você aprendeu", "Um olhar curto para a semana que passou.", '<a class="btn" href="#revisao">Fazer a revisão</a>');
+  if (a) {
+    const rod = (a.rodadas || []).filter((r) => r.em >= a.desde);
+    if (!rod.length && entre(a.desde, HOJE) >= 2) return passo("Seu teste", "Como foi o teste?", a.texto, '<a class="btn" href="#teste">Contar como foi</a>');
+    return passo("Seu teste desta semana", a.texto, a.woop && a.woop.passo ? "Próximo passo: " + a.woop.passo : "Um passo pequeno por vez.", '<a class="btn" href="#caminhos">Anotar um passo</a>');
+  }
+  const lista = (d.caminhos && d.caminhos.lista) || [];
+  if (lista.length) return passo("Seus caminhos", "Escolha um caminho para testar nesta semana", "Um teste pequeno, sem largar nada. Você decide o tamanho.", '<a class="btn" href="#caminhos">Ver os caminhos</a>');
+  if (ks.length >= 5 && sample) return passo("Seus caminhos", "Você já tem registros para ver caminhos possíveis", "O Michi junta as suas pistas em possibilidades para experimentar.", '<a class="btn" href="#caminhos">Ver os caminhos</a>');
+  const pi = contarPistas(d).find((p) => p.dias.length >= 2 && !d.fb.pistas[p.id]);
+  if (pi) return passo("Uma pista sobre você", pi.texto, "Apareceu em " + ext(pi.dias.length) + " dos seus registros. Faz sentido para você?", feedback("pistas", pi.id, ""));
+  if (!d.perfil.intencao || !d.perfil.intencao.n) return { html: intencaoHTML(d) };
+  return passo("Amanhã", ks.length < 5 ? "Mais uma cena amanhã" : "Por hoje é só", ks.length < 5 ? "Com " + ext(5) + " registros, aparecem os primeiros caminhos possíveis. Faltam " + ext(5 - ks.length) + "." : "Se quiser, uma pausa curta antes de seguir o dia.", '<button class="btn sec" data-a="respirar" type="button">Respirar 30 s</button>');
+}
+function cartaoPasso(d) {
+  if (demo) return "";
+  const p = proximoPasso(d);
+  if (p.html) return '<div class="passo-dia">' + p.html + "</div>";
+  return '<div class="passo-dia"><p class="rotulo">Seu próximo passo · ' + esc(p.rot) + "</p><h3>" + esc(p.tit) + '</h3><p style="margin:.3rem 0 .9rem">' + esc(p.txt) + "</p>" + p.botao + "</div>";
+}
 function telaHoje() {
-  const d = D(), ks = feitos(d), hoje = d.dias[HOJE];
+  const d = D(), ks = feitos(d), hoje = d.dias[HOJE], fr = fraseDoDia();
   let h = bandaExemplo() + cabecaHoje(d) + cartaoAjuda(d);
+  if (ks.length || demo) h += faixaJornada(d);
   if (!demo && (!hoje || !hoje.energia)) {
     const r = garantirRascunho();
     h += '<h1 class="titulo-energia">Como está sua energia hoje?</h1>' + energiaHTML(r.energia) +
       '<label class="sr" for="textoHoje" id="rotHoje">' + esc(r.pergunta) + '</label><textarea id="textoHoje" class="campo" rows="1" data-campo="texto" placeholder="' + esc(r.pergunta) + '">' + esc(r.texto) + "</textarea>" +
-      '<div class="mini"><button class="link" data-a="outra" type="button" id="btnOutra">Outra pergunta</button><a class="link" href="#checkin">Escrever com mais calma</a></div>' + blocoAmigo(r) + cuidadosHTML(r) +
+      '<div class="mini"><button class="link" data-a="outra" type="button" id="btnOutra">Outra pergunta</button></div>' + blocoAmigo(r) + cuidadosHTML(r) +
       '<button class="btn cheio" data-a="guardar" type="button" id="btnGuardar">Salvar meu registro</button><p class="estado" id="estCheck" role="status"></p>';
-    if (!ks.length) h += '<p class="nota">O Michi é um diário de 30 dias para perceber o que te dá energia e experimentar caminhos possíveis. Cerca de 2 minutos por dia, guardado só para você. <button class="link" data-a="exemplo" type="button">Explorar um exemplo</button></p>';
+    if (!ks.length) h += '<p class="nota">Dois minutos por dia: a sua energia e uma cena do dia. O resto o Michi te mostra aos poucos. <button class="link" data-a="exemplo" type="button">Ver um exemplo</button></p>';
   } else {
-    h += '<p class="rotulo" style="margin-top:1rem">Check-in de hoje · energia ' + hoje.energia + '</p><h1>Seu dia está guardado</h1>' +
-      '<div class="acoes" style="margin-top:1rem"><button class="btn sec" data-a="relato" data-k="' + HOJE + '" type="button">Reler</button>' + (demo ? "" : '<a class="btn leve" href="#checkin">Editar</a>') + "</div>" +
-      '<div class="pausas" style="margin-top:.8rem"><button class="link" data-a="respirar" type="button">Respirar 30 s</button><button class="link" data-a="respirar" data-modo="medita" type="button">Meditar 5 min</button>' + (hoje.movimento ? '<span class="nota" style="align-self:center">Mexeu o corpo: ' + hoje.movimento.min + " min" + (hoje.movimento.tipo ? " · " + esc(NOME_MOV[hoje.movimento.tipo] || "") : "") + "</span>" : "") + "</div>";
-    if (!demo && usuario && avisoVisto && !avisoAtivo && suportaPush()) h += '<p class="nota" style="margin-top:.8rem">Quer um lembrete por dia no celular? <button class="link" data-a="irAvisos" type="button">Ativar no Perfil</button></p>';
+    h += '<p class="rotulo" style="margin-top:1rem">Hoje · energia ' + hoje.energia + '</p><h1>Seu dia está guardado</h1>';
     if (lendo) h += '<p class="estado" role="status">O Michi está lendo o seu dia...</p>';
-    else if (hoje.reflexao) h += '<div class="secao"><p class="rotulo">O que o Michi percebeu</p><p class="leitura">' + esc(hoje.reflexao) + "</p></div>";
-    const ps = contarPistas(d).filter((p) => p.dias.length >= 2 && d.fb.pistas[p.id] !== "nao");
-    if (ks.length >= 3 && ps.length) {
-      const p = ps[0];
-      h += '<div class="secao"><p class="rotulo">Uma pista sobre você</p><h3>' + esc(p.texto) + '</h3><p class="nota" style="margin:.3rem 0 0">Apareceu em ' + ext(p.dias.length) + " dos seus relatos · " + TIPOS[p.tipo] + '</p><button class="link" data-a="pista" data-id="' + esc(p.id) + '" type="button">Ver ' + plural(p.dias.length, "o registro", "os " + ext(p.dias.length) + " registros") + "</button></div>";
-    } else if (ks.length < 3) h += '<p class="nota secao">Nos primeiros dias, o Michi só escuta. As pistas aparecem a partir do terceiro registro.</p>';
+    else if (hoje.reflexao) h += '<div class="leitura-dia"><p class="rotulo">O que o Michi percebeu</p><p class="leitura">' + esc(hoje.reflexao) + "</p></div>";
+    h += cartaoPasso(d);
+    h += '<div class="mini" style="margin-top:1rem"><button class="link" data-a="relato" data-k="' + HOJE + '" type="button">Reler o dia</button>' + (demo ? "" : '<a class="link" href="#checkin">Editar</a>') + '<button class="link" data-a="respirar" type="button">Respirar 30 s</button><button class="link" data-a="respirar" data-modo="medita" type="button">Meditar 5 min</button></div>';
+    if (!demo && usuario && avisoVisto && !avisoAtivo && suportaPush()) h += '<p class="nota" style="margin-top:1rem">Quer um lembrete por dia no celular? <button class="link" data-a="irAvisos" type="button">Ativar</button></p>';
   }
-  if (ks.length || demo) h += zanshinHoje(d);
-  const a = d.exp.ativo;
-  if (a) h += '<div class="secao"><p class="rotulo">Teste em andamento</p><h3>' + esc(a.texto) + "</h3>" + (a.woop && a.woop.passo ? '<p style="margin:.5rem 0 0"><b>Próximo passo:</b> ' + esc(a.woop.passo) + "</p>" : "") +
-    '<div class="acoes" style="margin-top:.8rem">' + (demo ? "" : '<a class="btn sec" href="#teste">Registrar como foi</a>') + '<a class="link" href="#caminhos">Ver o plano</a></div></div>';
+  h += '<p class="frase-pe">“' + esc(fr[1]) + '”<span>' + esc(fr[0]) + " · Protocolo Zanshin</span></p>";
   return h;
 }
 
@@ -742,7 +771,7 @@ function feedback(tipo, id, v) {
 function telaCaminhos() {
   const d = D(), n = diaJornada(d), f = faseDe(n), ks = feitos(d);
   const CURTO = ["Observe o que muda sua energia.", "Reconheça padrões e pistas sobre você.", "Amplie possibilidades e novos caminhos.", "Experimente, na prática, o que faz sentido."];
-  let h = bandaExemplo() + '<h1>Caminhos</h1><p class="sub">Sua jornada de 30 dias</p>' +
+  let h = bandaExemplo() + '<h1>Jornada</h1><p class="sub">Volta ' + numVolta(d) + ' · <a class="link" href="#espiral">ver a espiral e os selos</a></p>' +
     '<div class="trilha-fases"><img class="tinta caminho-img" src="caminho.webp" alt=""><ol class="fasesv" aria-label="Fases da jornada">' + FASES.map((x, i) => '<li class="' + (i === f ? "atual" : i < f ? "feita" : "") + '"' + (i === f ? ' aria-current="step"' : "") + '><span class="ponto" aria-hidden="true"></span><h3>' + x.nome + "</h3><p>" + CURTO[i] + "</p>" + (i === f ? '<p class="agora"><b>Você está aqui.</b> ' + esc(x.faz) + "</p>" : "") + "</li>").join("") + "</ol></div>" +
     (ks.length < 5 ? '<div class="marco"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-8M12 13c0-4 3-6.5 7-6.5 0 4-3 6.5-7 6.5zM12 15c0-3-2.5-5-6-5 0 3 2.5 5 6 5z"/></svg><div><h3>' + ks.length + ' de 5 registros</h3><p>No quinto registro, explore sua primeira possibilidade.</p></div></div>' : "");
   const ps = contarPistas(d).sort((a, b) => (d.fb.pistas[a.id] === "nao") - (d.fb.pistas[b.id] === "nao") || b.dias.length - a.dias.length).slice(0, 8);
@@ -759,7 +788,7 @@ function telaCaminhos() {
     h += '<article class="cartao caminho' + (v === "nao" ? " recusada" : "") + '"><h3>' + esc(c.nome) + '</h3><p class="obs">' + esc(o.texto) + "</p>" +
       (c.experimento ? '<p class="nota" style="margin:.2rem 0 .4rem">Para experimentar: ' + esc(c.experimento) + "</p>" : "") +
       '<div class="acoes">' + (o.ks.length ? '<button class="link" data-a="origem" data-i="' + i + '" type="button">Ver ' + plural(o.ks.length, "o registro", "os " + ext(o.ks.length) + " registros") + "</button>" : "") +
-      (ativo ? '<span class="tipo">Testando agora</span>' : !d.exp.ativo && !demo ? '<button class="btn sec" data-a="experimentar" data-i="' + i + '" type="button">Experimentar esse caminho</button>' : "") + "</div>" +
+      (ativo ? '<span class="tipo">Testando agora</span>' : !d.exp.ativo && !demo ? '<button class="btn sec" data-a="experimentar" data-i="' + i + '" type="button">Testar este caminho</button>' : "") + "</div>" +
       (demo ? "" : feedback("caminhos", c.nome, v)) + "</article>";
   });
   if (!demo && ks.length >= 5) h += sample ? '<button class="link" data-a="gerar" type="button" id="btnGerar">' + (lista.length ? "Atualizar as possibilidades com os dias novos" : "Mostrar possibilidades") + "</button>" : '<p class="nota">As possibilidades são montadas pela IA quando o Michi está aberto no Claude.</p>';
@@ -822,17 +851,24 @@ function telaDiario() {
     '<div><div class="v">' + (vals.length ? (vals.reduce((a, b) => a + b, 0) / vals.length).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) : "–") + '</div><div class="r">energia média, 14 dias</div></div>' +
     '<div><div class="v">' + ps.length + '</div><div class="r">' + plural(ps.length, "pista sobre você", "pistas sobre você") + "</div></div>" +
     '<div><div class="v">' + d.exp.passos.length + '</div><div class="r">' + plural(d.exp.passos.length, "passo dado", "passos dados") + "</div></div></div></div>";
-  h += corpoHTML(d) + pulsoHTML(d);
+  const ultR = d.rev.lista[d.rev.lista.length - 1];
+  h += '<div class="secao"><div class="cab"><h2>Revisão da semana</h2><span class="nota">' + (ultR ? "última em " + esc(fmt(ultR.em)) : "uma vez por semana") + '</span></div><p>Três coisas boas, como foi a casa e o que você aprendeu. Leva 3 minutos.</p><a class="btn sec" href="#revisao">Abrir a revisão</a>'
+  return h + "</div>";
+}
+function telaRevisao() {
+  const d = D(), ps = contarPistas(d);
+  let h = '<button class="voltar" data-a="voltar" data-p="diario" type="button">← Diário</button>' + bandaExemplo() + '<h1 style="margin-top:.6rem">Revisão da semana</h1><p class="sub">Kaizen: um olhar curto, uma vez por semana.</p>';
   const ult = d.rev.lista[d.rev.lista.length - 1], dias = ult ? entre(ult.em, HOJE) : 99;
   h += '<div class="secao"><div class="cab"><h2>Revisão da semana</h2><span class="nota">' + (ult ? (dias >= 7 ? "hora de revisar" : "próxima em " + ext(7 - dias) + " " + plural(7 - dias, "dia", "dias")) : "uma vez por semana") + "</span></div>";
   const grupos = [["O que me dá energia", ["energia"]], ["O que me drena", ["dreno"]], ["Habilidades e valores", ["habilidade", "valor"]]];
   h += grupos.map(([t, tipos]) => { const it = ps.filter((p) => tipos.includes(p.tipo)).slice(0, 5); return '<div class="grupo"><h3>' + t + "</h3>" + (it.length ? it.map((p) => '<button class="padrao" data-a="pista" data-id="' + esc(p.id) + '" type="button"><span>' + esc(p.texto) + "</span><span>" + ext(p.dias.length) + " " + plural(p.dias.length, "registro", "registros") + " →</span></button>").join("") : '<p class="nota" style="margin:.2rem 0">Ainda nada por aqui.</p>') + "</div>"; }).join("");
   if (ult) h += '<div class="cartao" style="margin-top:1.2rem"><p class="rotulo">Última revisão · ' + esc(fmt(ult.em)) + '</p><p style="margin:0"><b>Coisas boas:</b> ' + esc(ult.boas.filter(Boolean).join(" · ")) + "</p>" + (ult.aprendi ? '<p style="margin:.4rem 0 0"><b>Aprendi:</b> ' + esc(ult.aprendi) + "</p>" : "") + "</div>";
-  if (!demo && (dias >= 7 || abrirRevisao)) {
+  if (!demo) {
     h += '<div class="cartao" style="margin-top:1rem"><p class="rotulo">Três coisas boas da semana</p>' + [1, 2, 3].map((i) => '<label class="sr" for="boa' + i + '">Coisa boa ' + i + '</label><input type="text" id="boa' + i + '" placeholder="' + i + '." style="margin-bottom:.5rem">').join("") +
       '<p class="rotulo" style="margin-top:1.2rem">Pulso da casa nesta semana</p><p class="nota" style="margin:0 0 .4rem">De 1 (pesado) a 5 (em paz). Toque em “não se aplica” se não for o seu caso.</p>' + PULSO.map(([c, t]) => '<div style="margin-top:.6rem"><span class="rot-op" style="display:block" id="pl-' + c + '">' + t + '</span><div class="opcoes" role="radiogroup" aria-labelledby="pl-' + c + '">' + [1, 2, 3, 4, 5].map((n) => '<button type="button" role="radio" aria-checked="' + (pulsoTmp[c] === n) + '" data-a="pulso" data-c="' + c + '" data-v="' + n + '">' + n + "</button>").join("") + '<button type="button" role="radio" aria-checked="' + (pulsoTmp[c] === 0) + '" data-a="pulso" data-c="' + c + '" data-v="0">não se aplica</button></div></div>').join("") +
       '<label for="revAprendi">O que você aprendeu sobre você?</label><textarea id="revAprendi" class="curto"></textarea><button class="btn cheio" style="margin-top:.8rem" data-a="revisao" type="button">Guardar a revisão</button></div>';
-  } else if (!demo && ult) h += '<button class="link" data-a="abrirRev" type="button">Fazer uma revisão agora</button>';
+  }
+  h += corpoHTML(d) + pulsoHTML(d);
   h += "</div>";
   return h;
 }
@@ -953,34 +989,37 @@ async function salvarPrefsAv(mud) { S.perfil.avisos = Object.assign(prefsAv(), m
 function telaPerfil() {
   const p = prefs();
   const op = (campo, v, rot) => '<button type="button" role="radio" aria-checked="' + (p[campo] === v) + '" data-a="pref" data-c="' + campo + '" data-v="' + v + '">' + rot + "</button>";
-  return bandaExemplo() + "<h1>Perfil</h1>" +
+  return bandaExemplo() + "<h1>Eu</h1>" +
     '<div class="secao" style="margin-top:1.2rem"><h2>Sobre mim</h2><label for="sobre">Momento de vida, o que você busca e o que precisa respeitar<small>Tempo, saúde, família. O Michi usa isso para entender você.</small></label><textarea id="sobre"' + (demo ? " disabled" : "") + ">" + esc(S.perfil.sobre || "") + '</textarea><button class="btn leve" style="margin-top:.7rem" data-a="sobre" type="button"' + (demo ? " disabled" : "") + '>Guardar</button><p class="estado" id="estSobre" role="status"></p></div>' +
-    avisosHTML() + testadoresHTML() +
+    avisosHTML() +
     '<div class="secao"><h2>Cuidar da cabeça</h2><p>Se a semana pesar, uma conversa com um médico ou psicólogo é o próximo passo. O Michi mostra onde procurar e o que dizer.</p><a class="btn sec" href="#ajuda">Conversar com um profissional</a></div>' +
     '<div class="secao"><h2>Preferências</h2><p class="rotulo" style="margin-top:1rem" id="pPerg">Pergunta do dia</p><div class="opcoes" role="radiogroup" aria-labelledby="pPerg">' + op("perguntas", "ia", "Escolhida pelo Michi") + op("perguntas", "fixas", "Perguntas fixas") + "</div>" +
     '<p class="rotulo" style="margin-top:1.2rem" id="pResp">Pausa para respirar</p><div class="opcoes" role="radiogroup" aria-labelledby="pResp">' + op("respiracao", "animada", "Com círculo animado") + op("respiracao", "texto", "Só texto") + "</div>" +
-    '<p style="margin-top:1.2rem"><button class="link" data-a="guia" type="button">Ver o passo a passo do primeiro acesso</button></p>' +
+    '<div class="links-eu"><a class="link" href="#como">Como o Michi funciona</a><button class="link" data-a="guia" type="button">Ver o passo a passo de novo</button>' + (souDono && !demo ? '<a class="link" href="#ajustes">Ajustes do teste (pessoas e IA)</a>' : "") + "</div>" +
     '<p style="margin-top:0">' + (demo ? '<button class="btn sec" data-a="comecar" type="button">Sair do exemplo</button>' : '<button class="link" data-a="exemplo" type="button">Explorar um exemplo</button>') + "</p></div>" +
     '<div class="secao"><h2>Sua espiral</h2><p>Voltas de 30 dias que não terminam, as quatro peças do Protocolo Zanshin e os seus selos.</p><a class="btn sec" href="#espiral">Ver a espiral</a></div>' +
-    '<div class="secao"><h2>Como o Michi funciona</h2><p class="nota" style="margin:.3rem 0 1rem">Sem promessa de resultado: ferramentas estudadas pela psicologia, com os limites de cada uma, e você no comando.</p>' +
-    '<details class="saiba"><summary>As quatro fases da jornada</summary><div class="corpo">' + FASES.map((f) => "<p><b>" + f.nome + " (dias " + f.dias + "):</b> " + f.faz + "</p>").join("") + "</div></details>" +
-    CIENCIA.map(([c, nv, t, txt, fonte, url]) => '<details class="saiba"><summary>' + esc(t) + '</summary><div class="corpo"><span class="nivel ' + c + '">' + esc(nv) + "</span><p>" + esc(txt) + '</p><p class="nota">' + (url ? '<a href="' + esc(url) + '">' + esc(fonte) + "</a>" : esc(fonte)) + "</p></div></details>").join("") + "</div>" +
     '<div class="assinatura"><img src="alvor-logo.jpg" alt="Logo da Alvor by Tsukada: ensō branco em pincel com o kanji 旭, sobre verde"><p><b>Michi é um app da Alvor by Tsukada.</b><br><span class="nota">Alvor: a primeira luz do dia. O Michi leva para a vida o Protocolo Zanshin, o Caderno de Presença e o Manual de Autocoaching.</span></p></div>' +
     (usuario ? '<p style="margin-top:1.6rem" class="nota">Conectado como ' + esc(usuario.email || "") + ' · <button class="link" data-a="sair" type="button">Sair da conta</button></p>' : "") +
     (usuario && !demo ? '<p class="nota" style="margin-top:.4rem"><button class="link" data-a="apagarTudo" type="button">Apagar todos os meus registros</button></p><p class="estado" id="estApagar" role="status"></p>' : "") +
     '<p class="rodape">O Michi é uma ferramenta de reflexão e planejamento. Não faz diagnóstico e não substitui tratamento. Se a semana pesar demais, fale com quem cuida da sua saúde. Em crise, ligue 188 (CVV, 24 horas, gratuito). O que você escreve fica guardado só para você.</p>';
 }
 
+function telaAjustes() { return '<button class="voltar" data-a="voltar" data-p="perfil" type="button">← Eu</button><h1 style="margin-top:.6rem">Ajustes do teste</h1>' + (souDono ? testadoresHTML() : '<p class="nota">Só o dono do Michi vê esta parte.</p>'); }
+function telaComo() { return '<button class="voltar" data-a="voltar" data-p="perfil" type="button">← Eu</button>' +
+    '<h1 style="margin-top:.6rem">Como o Michi funciona</h1><div><p class="nota" style="margin:.3rem 0 1rem">Sem promessa de resultado: ferramentas estudadas pela psicologia, com os limites de cada uma, e você no comando.</p>' +
+    '<details class="saiba"><summary>As quatro fases da jornada</summary><div class="corpo">' + FASES.map((f) => "<p><b>" + f.nome + " (dias " + f.dias + "):</b> " + f.faz + "</p>").join("") + "</div></details>" +
+    CIENCIA.map(([c, nv, t, txt, fonte, url]) => '<details class="saiba"><summary>' + esc(t) + '</summary><div class="corpo"><span class="nivel ' + c + '">' + esc(nv) + "</span><p>" + esc(txt) + '</p><p class="nota">' + (url ? '<a href="' + esc(url) + '">' + esc(fonte) + "</a>" : esc(fonte)) + "</p></div></details>").join("") + "</div>" +
+    ""; }
 // ---------- roteador ----------
 const ABAS = ["hoje", "caminhos", "diario", "perfil"];
 function ir(r) { origemInterna = true; location.hash = r; }
-function rota() { const h = location.hash.replace(/^#/, ""); return /^(hoje|caminhos|diario|perfil|checkin|teste|ajuda|espiral|volta|relato-\d{4}-\d{2}-\d{2}|lista-\d+)$/.test(h) ? h : "hoje"; }
+function rota() { const h = location.hash.replace(/^#/, ""); return /^(hoje|caminhos|diario|perfil|checkin|teste|ajuda|espiral|volta|revisao|ajustes|como|relato-\d{4}-\d{2}-\d{2}|lista-\d+)$/.test(h) ? h : "hoje"; }
 function render(manterScroll) {
   const r = rota();
   if (ABAS.includes(telaAtual) && telaAtual !== r) posicao[telaAtual] = window.scrollY;
   if (ABAS.includes(telaAtual) && !ABAS.includes(r)) telaAnterior = telaAtual;
-  const aba = ABAS.includes(r) ? r : r === "checkin" ? "hoje" : r === "teste" ? "caminhos" : r === "ajuda" ? "perfil" : r === "espiral" || r === "volta" ? "hoje" : telaAnterior || "diario";
-  const html = r === "hoje" ? telaHoje() : r === "caminhos" ? telaCaminhos() : r === "diario" ? telaDiario() : r === "perfil" ? telaPerfil() : r === "checkin" ? telaCheckin() : r === "teste" ? telaTeste() : r === "ajuda" ? telaAjuda() : r === "espiral" ? telaEspiral() : r === "volta" ? telaVolta() : r.startsWith("relato-") ? telaRelato(r.slice(7)) : telaLista(r.slice(6));
+  const aba = ABAS.includes(r) ? r : r === "checkin" ? "hoje" : r === "teste" ? "caminhos" : r === "ajuda" ? "perfil" : r === "espiral" || r === "volta" ? "hoje" : r === "revisao" ? "diario" : r === "ajustes" || r === "como" ? "perfil" : telaAnterior || "diario";
+  const html = r === "hoje" ? telaHoje() : r === "caminhos" ? telaCaminhos() : r === "diario" ? telaDiario() : r === "perfil" ? telaPerfil() : r === "checkin" ? telaCheckin() : r === "teste" ? telaTeste() : r === "ajuda" ? telaAjuda() : r === "espiral" ? telaEspiral() : r === "volta" ? telaVolta() : r === "revisao" ? telaRevisao() : r === "ajustes" ? telaAjustes() : r === "como" ? telaComo() : r.startsWith("relato-") ? telaRelato(r.slice(7)) : telaLista(r.slice(6));
   const mudou = telaAtual !== r; telaAtual = r;
   $("tela").innerHTML = html;
   document.querySelectorAll(".campo").forEach(crescer);
@@ -1060,7 +1099,7 @@ document.addEventListener("click", async (ev) => {
 
   if (a === "sugerir") { sugerirPlano(); return; }
   if (a === "abrirRev") { abrirRevisao = true; render(true); return; }
-  if (a === "revisao") { const boas = [1, 2, 3].map((i) => $("boa" + i).value.trim()); if (!boas.some(Boolean)) { $("boa1").focus(); return; } S.rev.lista.push(Object.assign({ em: HOJE, boas, aprendi: $("revAprendi").value.trim() }, Object.keys(pulsoTmp).length ? { pulso: Object.assign({}, pulsoTmp) } : {})); pulsoTmp = {}; S.rev.lista = S.rev.lista.slice(-60); abrirRevisao = false; await gravar("revisoes", S.rev); render(true); return; }
+  if (a === "revisao") { const boas = [1, 2, 3].map((i) => $("boa" + i).value.trim()); if (!boas.some(Boolean)) { $("boa1").focus(); return; } S.rev.lista.push(Object.assign({ em: HOJE, boas, aprendi: $("revAprendi").value.trim() }, Object.keys(pulsoTmp).length ? { pulso: Object.assign({}, pulsoTmp) } : {})); pulsoTmp = {}; S.rev.lista = S.rev.lista.slice(-60); abrirRevisao = false; await gravar("revisoes", S.rev); location.hash = "hoje"; render(); return; }
   if (a === "sobre") { S.perfil.sobre = $("sobre").value.trim(); try { await gravar("perfil", S.perfil); $("estSobre").textContent = "Guardado."; } catch (e) { $("estSobre").textContent = "Não consegui guardar agora."; } return; }
   if (a === "pref") { if (demo) return; S.perfil.prefs = Object.assign(prefs(), { [b.dataset.c]: b.dataset.v }); await gravar("perfil", S.perfil); render(true); return; }
 });
@@ -1073,13 +1112,10 @@ document.addEventListener("focusout", () => setTimeout(() => { if (!document.act
 
 // ---------- passo a passo do primeiro acesso ----------
 const PASSOS_GUIA = [
-  { img: "montanhas.webp", tit: "Bem-vindo ao Michi", txt: "<p>Um diário de 30 dias para perceber o que te dá energia e experimentar, aos poucos, caminhos possíveis.</p><p>Cerca de 2 minutos por dia. O que você escreve fica guardado só para você.</p><p>Em seis passos curtos, você vê como funciona.</p>" },
-  { img: "", tit: "Todo dia, na aba Hoje", txt: '<div class="guia-mini" aria-hidden="true"><i>1</i><i>2</i><i>3</i><i class="on">4</i><i>5</i></div><ol><li>Toque no número da sua <b>energia</b>, de 1 (muito baixa) a 5 (muito alta).</li><li>Responda à <b>pergunta do dia</b> contando uma cena: onde você estava, com quem e o que aconteceu. Sem adjetivos sobre você, como uma câmera.</li><li>Toque em <b>Salvar meu registro</b>.</li></ol><p>Só isso já conta o dia.</p>' },
-  { img: "", tit: "Se quiser, um pouco mais", txt: "<p>Em <b>Hoje eu também…</b>, marque se mexeu o corpo ou fez uma pausa.</p><p><b>Respirar 30 s</b> e <b>Meditar 5 min</b> te guiam passo a passo, com uma instrução de cada vez.</p><p>Nos dias pesados (energia 1 ou 2), o Michi pergunta o que você diria a um amigo que viveu o mesmo dia. Tudo é opcional.</p>" },
-  { img: "", tit: "O Michi lê o seu dia", txt: "<p>Depois de salvar, aparece <b>O que o Michi percebeu</b>: um padrão dos seus registros e uma coisa pequena para observar amanhã.</p><p>Ele também anota <b>pistas</b> sobre você: o que te dá energia, o que drena, habilidades e valores. Cada pista mostra de quais relatos veio.</p>" },
-  { img: "caminho.webp", cobrir: true, tit: "Caminhos", txt: "<p>As pistas ficam na aba <b>Caminhos</b>. Em cada uma, diga <b>Faz sentido para mim</b> ou <b>Não me reconheço nisso</b>. O que você não reconhece sai do caminho.</p><p>A partir do <b>quinto registro</b>, aparecem até três possibilidades, ligadas aos seus relatos, cada uma com um teste pequeno para a semana.</p>" },
-  { img: "", tit: "Testar sem largar nada", txt: "<p>Em <b>Experimentar esse caminho</b>, você monta o plano: o teste, o obstáculo em você e o <b>se–então</b> (“se o obstáculo aparecer, eu vou…”).</p><p>Depois do teste, registre como se sentiu e escolha <b>repetir</b>, <b>ajustar</b> ou <b>encerrar</b>. Um teste por vez.</p>" },
-  { img: "pinheiro.webp", tit: "Diário e Perfil", txt: "<p>No <b>Diário</b> estão os seus relatos, a energia dos últimos 14 dias e a revisão da semana.</p><p>No <b>Perfil</b>, ligue os <b>lembretes no celular</b>, conte em que momento da vida você está e veja como o Michi funciona. Este passo a passo também fica lá.</p><p>O Michi não substitui tratamento. Se a semana pesar, <b>Perfil › Cuidar da cabeça</b> mostra onde procurar ajuda. Em crise, ligue 188 (CVV).</p>" }
+  { img: "montanhas.webp", tit: "Bem-vindo ao Michi", txt: "<p>Um diário para perceber o que te dá energia e experimentar, aos poucos, caminhos possíveis.</p><p><b>Dois minutos por dia.</b> O que você escreve fica guardado só para você.</p>" },
+  { img: "", tit: "Todo dia: energia e uma cena", txt: '<div class="guia-mini" aria-hidden="true"><i>1</i><i>2</i><i>3</i><i class="on">4</i><i>5</i></div><ol><li>Toque no número da sua <b>energia</b>, de 1 a 5.</li><li>Responda à pergunta com <b>uma cena</b> do dia: onde, com quem, o que aconteceu.</li><li>Toque em <b>Salvar meu registro</b>.</li></ol>' },
+  { img: "caminho.webp", cobrir: true, tit: "Depois, um próximo passo", txt: "<p>Depois de salvar, o Michi conta o que percebeu e mostra <b>um próximo passo</b>: uma pista para confirmar, um caminho para testar, a revisão de domingo. Um de cada vez.</p><p>Não precisa procurar nada nas outras abas.</p>" },
+  { img: "pinheiro.webp", tit: "Uma espiral sem fim", txt: "<p>A jornada anda em <b>voltas de 30 dias</b>. A mandala do Protocolo Zanshin ganha tinta com o que você faz, e você ganha <b>selos</b>.</p><p>Aqui nada se perde: dia sem registro não apaga nada, e <b>voltar</b> também conta.</p>" }
 ];
 let guiaI = 0;
 function mostrarPassoGuia() {
@@ -1313,7 +1349,7 @@ function telaAceite() {
 }
 // ---------- pessoas no teste (só o dono) ----------
 let testadores = null, convite = null, cfgDono = { aberto: true, gasto: 0, teto: 0 };
-async function carregarTestadores() { try { testadores = (await api({ acao: "testadoresVer" })).lista || []; } catch (e) { testadores = []; } if (rota() === "perfil") render(true); }
+async function carregarTestadores() { try { testadores = (await api({ acao: "testadoresVer" })).lista || []; } catch (e) { testadores = []; } if (rota() === "ajustes") render(true); }
 function textoConvite(nome, email) { return "Oi" + (nome ? ", " + nome.split(" ")[0] : "") + "! Liberei o seu acesso ao Michi, um diário de 30 dias que estou testando. Abra michi-alvor.netlify.app, escreva o seu e-mail (" + email + "), toque em \"Primeiro acesso: criar minha senha\" e crie a senha pelo link que chega no e-mail (olhe também o spam). Depois é só entrar. Quero muito saber o que você achou."; }
 function testadoresHTML() {
   if (!souDono || demo) return "";

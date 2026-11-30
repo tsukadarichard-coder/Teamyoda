@@ -45,10 +45,10 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
   await p.fill("#email", "tsukada.richard@gmail.com"); await p.fill("#senha", "errada"); await p.click("#btEntrar"); await p.waitForTimeout(200);
   ok((await p.textContent("#estEntrar")).length > 10, "senha errada avisa o motivo");
   await p.fill("#senha", "certa"); await p.click("#btEntrar"); await p.waitForTimeout(500);
-  ok(await p.isVisible("#guia") && await p.isVisible("text=Bem-vindo ao Michi") && await p.isVisible("text=Passo 1 de 7"), "primeiro acesso abre o passo a passo");
-  for (let i = 0; i < 6; i++) await p.click("#guiaProx");
-  ok(await p.isVisible("text=Diário e Perfil") && (await p.textContent("#guiaProx")) === "Começar" && !(await p.isVisible("#guiaPular")), "último passo termina em Começar");
-  await p.click("#guiaVoltar"); ok(await p.isVisible("text=Testar sem largar nada"), "Voltar volta um passo");
+  ok(await p.isVisible("#guia") && await p.isVisible("text=Bem-vindo ao Michi") && await p.isVisible("text=Passo 1 de 4"), "primeiro acesso abre o passo a passo");
+  for (let i = 0; i < 3; i++) await p.click("#guiaProx");
+  ok(await p.isVisible("text=Uma espiral sem fim") && (await p.textContent("#guiaProx")) === "Começar" && !(await p.isVisible("#guiaPular")), "último passo termina em Começar");
+  await p.click("#guiaVoltar"); ok(await p.isVisible("text=Depois, um próximo passo"), "Voltar volta um passo");
   await p.click("#guiaProx"); await p.click("#guiaProx"); await p.waitForTimeout(300);
   ok(!(await p.isVisible("#guia")) && docs.perfil && docs.perfil.guiaVisto, "Começar fecha e guarda que o guia foi visto");
   ok(await p.isVisible("text=Como está sua energia hoje?"), "depois do login abre o Hoje");
@@ -64,7 +64,7 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
   await p.reload(); await p.waitForTimeout(600);
   ok(await p.isVisible("text=Seu dia está guardado"), "ao reabrir, o dia vem da nuvem");
   ok(docs.perfil.selos && docs.perfil.selos.cena1, "primeiro check-in ganha o selo (guardado no perfil)");
-  ok(await p.isVisible("text=Volta 1 da sua espiral") && await p.isVisible("text=Protocolo Zanshin"), "Hoje mostra a volta, a mandala e uma frase do Zanshin");
+  ok(await p.isVisible(".faixa-jornada") && /Volta 1 · dia 1 de 30/.test(await p.textContent(".faixa-jornada")) && await p.isVisible("text=Protocolo Zanshin") && await p.isVisible(".passo-dia"), "Hoje mostra a volta, um próximo passo e a frase do Zanshin");
   await p.click("[data-a=intencao][data-n='3']"); await p.waitForTimeout(200);
   ok(docs.perfil.intencao && docs.perfil.intencao.n === 3 && await p.isVisible("text=1 de 3"), "intenção da semana guardada, sem cobrança");
   await p.goto(base + "/#espiral"); await p.waitForTimeout(400);
@@ -75,14 +75,17 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
   await p.click(".nav a[data-tab=perfil]"); await p.waitForTimeout(200);
   ok(await p.isVisible("text=Conectado como tsukada.richard@gmail.com"), "Perfil mostra a conta");
   ok(!(await p.isVisible("#guia")), "ao reabrir com registros, o guia não volta sozinho");
+  ok(!(await p.isVisible("text=Pessoas no teste")) && await p.isVisible("text=Ajustes do teste"), "Eu fica curto: as pessoas do teste ficam em Ajustes");
+  await p.click("text=Ajustes do teste"); await p.waitForTimeout(200);
   ok(await p.isVisible("text=Pessoas no teste") && await p.isVisible("text=Ninguém liberado ainda"), "o dono vê Pessoas no teste");
   await p.fill("#tNome", "Ana Souza"); await p.fill("#tEmail", "ana@exemplo.com"); await p.click("[data-a=tAdicionar]"); await p.waitForTimeout(300);
   ok(lista[0] && lista[0].email === "ana@exemplo.com" && await p.isVisible("text=Copiar a mensagem") && /Oi, Ana!.*Primeiro acesso/.test(await p.textContent("#tConvite")), "liberar mostra a pessoa e a mensagem do convite");
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Pessoas no teste sem rolagem lateral");
+  await p.click(".nav a[data-tab=perfil]"); await p.waitForTimeout(200);
   ok(await p.isVisible("text=Lembretes no celular") && await p.isVisible("[data-a=ativarAvisos]"), "Perfil oferece ativar os lembretes");
   await p.click("[data-a=guia]"); ok(await p.isVisible("text=Bem-vindo ao Michi"), "Perfil reabre o passo a passo");
   await p.keyboard.press("Escape"); await p.waitForTimeout(150); ok(!(await p.isVisible("#guia")), "Esc fecha o passo a passo");
-  for (const w of [320, 430]) { await p.setViewportSize({ width: w, height: 640 }); await p.click("[data-a=guia]"); for (let i = 0; i < 7; i++) { ok(await p.evaluate(() => { const g = document.getElementById("guia"); return document.documentElement.scrollWidth <= innerWidth && [...g.querySelectorAll("button")].every((b) => b.hidden || b.getBoundingClientRect().right <= innerWidth + 1); }), w + "px passo " + (i + 1) + " sem cortes"); if (i < 6) await p.click("#guiaProx"); } await p.keyboard.press("Escape"); }
+  for (const w of [320, 430]) { await p.setViewportSize({ width: w, height: 640 }); await p.click("[data-a=guia]"); for (let i = 0; i < 4; i++) { ok(await p.evaluate(() => { const g = document.getElementById("guia"); return document.documentElement.scrollWidth <= innerWidth && [...g.querySelectorAll("button")].every((b) => b.hidden || b.getBoundingClientRect().right <= innerWidth + 1); }), w + "px passo " + (i + 1) + " sem cortes"); if (i < 3) await p.click("#guiaProx"); } await p.keyboard.press("Escape"); }
   await p.setViewportSize({ width: 390, height: 844 });
   /* pessoa do teste: aceite antes de começar e sem a parte do dono */
   estado.dono = false; await p.reload(); await p.waitForTimeout(500);
