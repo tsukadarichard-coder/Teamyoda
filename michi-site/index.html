@@ -934,6 +934,15 @@ function criarSample() {
 }
 const nav = document.querySelector(".nav");
 function telaSimples(html) { nav.hidden = true; $("tela").innerHTML = html; }
+function motivoLogin(e) {
+  const c = (e && e.code) || "";
+  if (/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c)) return "E-mail ou senha não conferem. Use o mesmo e-mail e senha do app do Team Yoda, ou toque em \"Esqueci a senha\".";
+  if (/too-many-requests/.test(c)) return "Muitas tentativas seguidas. Espere alguns minutos ou toque em \"Esqueci a senha\".";
+  if (/network/.test(c)) return "Sem conexão com a internet agora. Tente de novo.";
+  if (/invalid-email/.test(c)) return "Este e-mail parece incompleto. Confira.";
+  if (/user-disabled/.test(c)) return "Esta conta está desativada.";
+  return "Não deu para entrar (" + (c || "erro desconhecido") + "). Mande um print deste aviso.";
+}
 function telaEntrar(msg) {
   telaSimples('<div class="entrar">' + MARCA.replace('class="marca"', 'class="marca grande"') + '<img class="tinta montes" src="montanhas.webp" alt="" style="margin-top:1rem"><h1 style="margin-top:1rem">Entrar</h1><p class="nota">Use a mesma conta do Team Yoda.</p>' +
     '<form id="fEntrar" novalidate><label for="email">E-mail</label><input type="text" id="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false"><label for="senha">Senha</label><input type="password" id="senha" autocomplete="current-password" style="width:100%;padding:.75rem .9rem;border:1px solid var(--linha);border-radius:12px;background:var(--campo);font-size:1.0625rem">' +
@@ -941,7 +950,7 @@ function telaEntrar(msg) {
   $("fEntrar").addEventListener("submit", async (ev) => {
     ev.preventDefault(); const em = $("email").value.trim(), se = $("senha").value; if (!em || !se) { $("estEntrar").textContent = "Preencha o e-mail e a senha."; return; }
     $("btEntrar").disabled = true; $("estEntrar").textContent = "Entrando...";
-    try { await auth.signInWithEmailAndPassword(em, se); } catch (e) { $("btEntrar").disabled = false; $("estEntrar").textContent = "Não deu para entrar. Confira o e-mail e a senha."; }
+    try { await auth.signInWithEmailAndPassword(em, se); } catch (e) { $("btEntrar").disabled = false; $("estEntrar").textContent = motivoLogin(e); }
   });
   $("btEsqueci").onclick = async () => { const em = $("email").value.trim(); if (!em) { $("estEntrar").textContent = "Escreva o seu e-mail acima e toque de novo."; $("email").focus(); return; } try { await auth.sendPasswordResetEmail(em); } catch (e) {} $("estEntrar").textContent = "Se houver uma conta com este e-mail, chega nele um link para criar uma nova senha."; };
 }
@@ -958,6 +967,7 @@ async function carregarNuvem() {
   } catch (e) {
     if (e.status === 403) { telaSimples('<div class="entrar">' + MARCA + '<h1 style="margin-top:1.4rem">Uso pessoal</h1><p>' + esc(e.message) + '</p><button class="btn sec" data-a="sair" type="button">Sair e entrar com outra conta</button></div>'); return; }
     if (e.status === 401) { telaEntrar("Sua sessão expirou. Entre de novo."); return; }
+    if (e.status >= 500 || e.status === 404) { telaSimples('<div class="entrar">' + MARCA + '<h1 style="margin-top:1.4rem">O servidor não respondeu</h1><p>' + esc(e.message) + ' (código ' + e.status + ').</p><button class="btn sec" type="button" onclick="location.reload()">Tentar de novo</button> <button class="link" data-a="sair" type="button">Sair</button></div>'); return; }
     const l0 = local.ler(); if (l0 && l0.dias) S = normalizar(Object.assign(vazioS(), l0));
     nav.hidden = false; render();
     const st = document.createElement("p"); st.className = "faixa"; st.setAttribute("role", "status"); st.textContent = "Sem conexão com o servidor agora: você está vendo a cópia guardada neste aparelho. O que escrever pode não ser guardado."; $("tela").prepend(st);

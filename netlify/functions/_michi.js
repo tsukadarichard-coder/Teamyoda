@@ -18,7 +18,9 @@ function donos() {
   return String(process.env.MICHI_DONOS || process.env.FINANCEIRO_DONOS || "tsukada.richard@gmail.com")
     .split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
 }
-function podeEntrar(token) { return !!(token && token.email && token.email_verified !== false && donos().includes(String(token.email).toLowerCase())); }
+/* como o Financeiro e a Central: vale o e-mail da conta (a conta do Richard já existe, então ninguém cria outra com o mesmo e-mail);
+   não exige e-mail confirmado, porque contas de e-mail e senha do Team Yoda costumam ficar sem a confirmação (30/11/2026) */
+function podeEntrar(token) { return !!(token && token.email && donos().includes(String(token.email).toLowerCase())); }
 
 function idValido(id) { return typeof id === "string" && (IDS_FIXOS.includes(id) || ID_DIA.test(id)); }
 function validarDoc(id, valor) {

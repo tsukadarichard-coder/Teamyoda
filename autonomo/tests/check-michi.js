@@ -33,7 +33,7 @@ const F = require(FN + "michi.js");
   /* regras puras */
   t(M.podeEntrar({ email: "Tsukada.Richard@gmail.com", email_verified: true }), "o Richard entra (padrão)");
   t(!M.podeEntrar({ email: "outra@pessoa.com" }), "outra conta não entra");
-  t(!M.podeEntrar({ email: "tsukada.richard@gmail.com", email_verified: false }), "e-mail não confirmado não entra");
+  t(M.podeEntrar({ email: "tsukada.richard@gmail.com", email_verified: false }), "e-mail sem confirmação entra (como no Financeiro)");
   process.env.MICHI_DONOS = "a@b.com, c@d.com"; t(M.podeEntrar({ email: "c@d.com" }) && !M.podeEntrar({ email: "tsukada.richard@gmail.com" }), "MICHI_DONOS manda na lista"); delete process.env.MICHI_DONOS;
   t(M.idValido("2026-11-29") && M.idValido("perfil") && M.idValido("retornos"), "ids aceitos");
   t(!M.idValido("2026-13-01") && !M.idValido("../x") && !M.idValido("orgs") && !M.idValido(""), "ids recusados");

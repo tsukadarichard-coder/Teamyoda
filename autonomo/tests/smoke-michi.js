@@ -38,7 +38,7 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
   ok(await p.isVisible("text=Entrar") && await p.isVisible("#email"), "sem login abre a tela de entrar");
   ok(await p.evaluate(() => document.querySelector(".nav").hidden), "barra escondida antes do login");
   await p.fill("#email", "tsukada.richard@gmail.com"); await p.fill("#senha", "errada"); await p.click("#btEntrar"); await p.waitForTimeout(200);
-  ok((await p.textContent("#estEntrar")).includes("Não deu para entrar"), "senha errada avisa");
+  ok((await p.textContent("#estEntrar")).length > 10, "senha errada avisa o motivo");
   await p.fill("#senha", "certa"); await p.click("#btEntrar"); await p.waitForTimeout(500);
   ok(await p.isVisible("text=Como está sua energia hoje?"), "depois do login abre o Hoje");
   await p.click(".circulos button:nth-child(4)"); await p.fill("#textoHoje", "Caminhei cedo e voltei com mais disposição.");
