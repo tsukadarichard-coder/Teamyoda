@@ -690,7 +690,7 @@ function cuidadosHTML(r) {
   return h + "</div>";
 }
 function blocoAmigo(r) { return '<div id="blocoAmigo"' + (r.energia && r.energia <= 2 ? "" : " hidden") + '><label for="amigo">Dia pesado. O que você diria a um amigo que viveu este mesmo dia?<small>Opcional. Lembre: este dia também passa.</small></label><textarea id="amigo" class="curto" data-campo="amigo">' + esc(r.amigo) + "</textarea></div>"; }
-function cabecaHoje(d) { const n = diaJornada(d); return '<div class="cabeca">' + MARCA.replace('class="marca"', 'class="marca grande"') + '<span class="data">' + esc(fmtLongo(HOJE).replace(/^./, (c) => c.toUpperCase())) + '</span></div><img class="tinta montes" src="montanhas.webp" alt=""><span class="traco" aria-hidden="true"></span>(d.perfil.foco ? '<p class="nota" style="margin:.1rem 0 0">Foco desta volta: ' + esc(d.perfil.foco) + "</p>" : ""); }
+function cabecaHoje(d) { const n = diaJornada(d); return '<div class="cabeca">' + MARCA.replace('class="marca"', 'class="marca grande"') + '<span class="data">' + esc(fmtLongo(HOJE).replace(/^./, (c) => c.toUpperCase())) + '</span></div><img class="tinta montes" src="montanhas.webp" alt=""><span class="traco" aria-hidden="true"></span>' + (d.perfil.foco ? '<p class="nota" style="margin:.1rem 0 0">Foco desta volta: ' + esc(d.perfil.foco) + "</p>" : ""); }
 function sinalAjuda(d) {
   let pesados = 0, comReg = 0; for (let i = 0; i < 14; i++) { const x = d.dias[diasAtras(i)]; if (x && x.energia) { comReg++; if (x.energia <= 2) pesados++; } }
   const pl = d.rev.lista.filter((r) => r.pulso && r.pulso.sono).slice(-2);
