@@ -41,12 +41,8 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
   const p = await ctx.newPage(); p.on("pageerror", (e) => erros.push(e.message));
   await p.goto(base + "/"); await p.waitForTimeout(600);
   ok(/conheca/.test(p.url()) && await p.isVisible("text=Qual momento de hoje você gostaria de repetir amanhã?"), "quem chega sem conta vê a apresentação");
-  for (const w of [320, 390]) { await p.setViewportSize({ width: w, height: 700 }); ok(await p.evaluate(() => { const b = document.querySelector("[data-comecar]").getBoundingClientRect(); return document.documentElement.scrollWidth <= innerWidth && b.bottom <= innerHeight + 1 && b.height >= 44; }), w + "px: título e botão antes da primeira rolagem"); }
-  await p.setViewportSize({ width: 390, height: 844 });
-  ok(await p.isVisible("text=Exemplo de registro") && await p.isVisible("text=Como o Michi funciona") && (await p.locator("[data-comecar]").count()) === 2, "apresentação com exemplo, passos e dois botões");
-  await p.locator("[data-comecar]").first().click(); await p.waitForTimeout(500);
-  ok(await p.isVisible("#senha2") && (await p.textContent("#btEntrar")) === "Criar conta", "o botão abre a entrada em criar minha conta");
-  await p.click("#btModo");
+  ok(await p.isVisible("text=Exemplo de registro") && await p.isVisible("text=Como o Michi funciona") && await p.isVisible("text=Já tem conta?"), "apresentação com exemplo, passos e entrar");
+  await p.goto(base + "/#entrar"); await p.waitForTimeout(500);
   ok(await p.isVisible("text=Entrar") && await p.isVisible("#email"), "sem login abre a tela de entrar");
   ok(await p.evaluate(() => document.querySelector(".nav").hidden), "barra escondida antes do login");
   await p.fill("#email", "tsukada.richard@gmail.com"); await p.fill("#senha", "errada"); await p.click("#btEntrar"); await p.waitForTimeout(200);
@@ -124,6 +120,48 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
   ok(await p.evaluate(() => window.__criada) === "nova@pessoa.com" && await p.isVisible("text=Antes de começar"), "conta criada vai para o aceite");
   for (const w of [320, 390, 430]) { await p.setViewportSize({ width: w, height: 800 }); ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), w + "px sem rolagem lateral"); }
   ok(!erros.length, "sem erros de script" + (erros.length ? ": " + erros.join(" | ") : ""));
+  /* primeiro registro começado na apresentação e salvo pelo app depois de criar a conta */
+  {
+    const c2 = await b.newContext({ viewport: { width: 390, height: 844 } }), docs2 = {}; let gravacoes = 0;
+    await c2.route("https://www.gstatic.com/firebasejs/**/firebase-app-compat.js", (r) => r.fulfill({ contentType: "text/javascript", body: FIREBASE_FALSO }));
+    await c2.route("https://www.gstatic.com/firebasejs/**/firebase-auth-compat.js", (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
+    await c2.route("**/api/michi", async (r) => {
+      const q = r.request(); if (q.method() === "GET") return r.fulfill({ contentType: "application/json", body: JSON.stringify({ docs: docs2, ia: false, dono: false, consentiu: !!docs2._c }) });
+      const c = JSON.parse(q.postData() || "{}");
+      if (c.acao === "gravar") { if (/^\d{4}-/.test(c.id)) gravacoes++; docs2[c.id] = c.valor; }
+      if (c.acao === "consentir") docs2._c = true;
+      return r.fulfill({ contentType: "application/json", body: c.acao === "avisosEstado" ? '{"inscrito":false}' : '{"ok":true}' });
+    });
+    const q = await c2.newPage(); q.on("pageerror", (e) => erros.push(e.message));
+    for (const [w, h] of [[320, 640], [360, 740], [390, 844]]) {
+      await q.setViewportSize({ width: w, height: h }); await q.goto(base + "/conheca.html"); await q.waitForTimeout(400);
+      ok(await q.evaluate(() => { const bs = [...document.querySelectorAll("#escala button")], ult = bs[4].getBoundingClientRect(); return document.documentElement.scrollWidth <= innerWidth && ult.bottom <= innerHeight && bs.every((b) => b.getBoundingClientRect().width >= 44); }), w + "x" + h + ": pergunta e as cinco opções antes de rolar");
+    }
+    await q.setViewportSize({ width: 390, height: 844 });
+    ok(await q.evaluate(() => [...document.querySelectorAll("#escala button")].every((b) => b.getAttribute("aria-checked") === "false")) && !(await q.isVisible("#texto")) && !(await q.isVisible("text=Michi by Alvor >> .. >> .topo")), "na primeira visita, nada marcado e o campo fechado");
+    await q.focus("#escala button >> nth=0"); await q.keyboard.press("ArrowRight"); await q.keyboard.press("ArrowRight");
+    ok(await q.getAttribute("#escala button >> nth=2", "aria-checked") === "true" && await q.isVisible("#texto") && await q.evaluate(() => document.activeElement.dataset.n === "3"), "teclado escolhe a energia e abre o campo");
+    await q.click("#escala button >> nth=3");
+    ok(await q.getAttribute("#escala button >> nth=3", "aria-checked") === "true" && await q.getAttribute("#escala button >> nth=2", "aria-checked") === "false", "toque troca a energia antes de salvar");
+    await q.fill("#texto", "Almocei com calma e voltei leve.");
+    await q.reload(); await q.waitForTimeout(400);
+    ok(await q.getAttribute("#escala button >> nth=3", "aria-checked") === "true" && (await q.inputValue("#texto")) === "Almocei com calma e voltei leve.", "o rascunho volta ao reabrir a página");
+    await q.click("#irRegistro"); await q.waitForTimeout(700);
+    ok(await q.evaluate(() => document.activeElement && document.activeElement.id === "texto"), "o botão do fim leva ao rascunho em andamento");
+    await q.click("#salvar"); await q.click("#salvar").catch(() => {}); await q.waitForTimeout(700);
+    ok(/#primeiro/.test(q.url()) && await q.isVisible("#senha2") && /primeiro registro/.test(await q.textContent("#nEntrar")), "salvar leva para criar a conta, com o aviso do registro guardado");
+    ok(gravacoes === 0, "nada é gravado antes da conta");
+    await q.fill("#email", "nova@pessoa.com"); await q.fill("#senha", "segredo1"); await q.fill("#senha2", "segredo1"); await q.click("#btEntrar"); await q.waitForTimeout(700);
+    ok(await q.isVisible("text=Antes de começar"), "conta nova passa pelo aceite");
+    await q.check("#cbMaior"); await q.click("#btAceito"); await q.waitForTimeout(1200);
+    const dia = Object.keys(docs2).find((k) => /^\d{4}-\d{2}-\d{2}$/.test(k));
+    ok(dia && docs2[dia].energia === 4 && docs2[dia].texto === "Almocei com calma e voltei leve." && gravacoes === 1, "o primeiro registro é salvo uma vez só, com a energia e a cena");
+    ok(await q.isVisible("text=Seu dia está guardado") && !(await q.isVisible("#guia")), "a confirmação aparece depois de salvar");
+    await q.reload(); await q.waitForTimeout(800);
+    ok(gravacoes === 1, "reabrir não grava de novo");
+    await c2.close();
+  }
+  for (const [w, h] of [[1280, 800]]) { const c3 = await b.newContext({ viewport: { width: w, height: h } }), d3 = await c3.newPage(); await d3.goto(base + "/conheca.html"); await d3.waitForTimeout(400); ok(await d3.evaluate(() => { const t = document.querySelector("#titulo").getBoundingClientRect(), e = document.querySelector("#registro").getBoundingClientRect(); return e.left > t.right && e.bottom <= innerHeight; }), "desktop: chamada e registro lado a lado"); await c3.close(); }
   await b.close(); srv.close();
   console.log(log.join("\n"));
   if (log.some((l) => l.startsWith("FALHA"))) process.exit(1);

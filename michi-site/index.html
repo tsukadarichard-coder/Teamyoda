@@ -1336,7 +1336,8 @@ function telaEntrar(msg) {
     $("btEntrar").textContent = criar ? "Criar conta" : "Entrar"; $("btModo").textContent = criar ? "Já tenho conta: entrar" : "Não tenho conta: criar minha conta";
     $("senha").setAttribute("autocomplete", criar ? "new-password" : "current-password"); $("estEntrar").textContent = ""; $("email").focus();
   };
-  if (location.hash === "#criar") $("btModo").click();
+  if (location.hash === "#criar" || location.hash === "#primeiro") $("btModo").click();
+  if (location.hash === "#primeiro" && primeiroPendente()) $("nEntrar").textContent = "Crie a sua conta (ou entre, se já tiver uma) para guardar o seu primeiro registro. A energia e a cena que você escreveu continuam guardadas neste aparelho.";
   $("fEntrar").addEventListener("submit", async (ev) => {
     ev.preventDefault(); const em = $("email").value.trim(), se = $("senha").value; if (!em || !se) { $("estEntrar").textContent = "Preencha o e-mail e a senha."; return; }
     if (criar && se.length < 6) { $("estEntrar").textContent = "A senha precisa de pelo menos 6 caracteres."; $("senha").focus(); return; }
@@ -1378,6 +1379,16 @@ function testadoresHTML() {
       '<ul style="list-style:none;padding:0;margin:.6rem 0 0">' + l.map((x) => '<li style="display:flex;gap:.6rem;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:.55rem 0;border-top:1px solid var(--linha)"><span style="min-width:0;overflow-wrap:anywhere"><b>' + esc(x.nome || x.email) + "</b>" + (x.nome ? '<br><span class="nota">' + esc(x.email) + "</span>" : "") + '</span><span><button class="link" data-a="tConvidar" data-e="' + esc(x.email) + '" data-n="' + esc(x.nome || "") + '" type="button">Convite</button> · <button class="link" data-a="tRemover" data-e="' + esc(x.email) + '" type="button">Tirar</button></span></li>').join("") + "</ul>") +
     "</div>";
 }
+/* primeiro registro começado na página de apresentação (conheca.html): a energia e a cena ficam no rascunho do Hoje
+   e a marca "michi:salvarPrimeiro" diz para salvar assim que a pessoa entrar. Salva uma vez só, pelo mesmo guardarDia. */
+function primeiroPendente() { try { const r = lerRascunho(); return localStorage.getItem("michi:salvarPrimeiro") === HOJE && !!(r && r.energia); } catch (e) { return false; } }
+function salvarPrimeiroPendente() {
+  try { localStorage.removeItem("michi:salvarPrimeiro"); } catch (e) {}
+  if (S.dias[HOJE] && S.dias[HOJE].energia) return; /* o dia já foi registrado: não duplica */
+  if (rota() !== "hoje") { location.hash = "hoje"; render(); }
+  rascunho = null; garantirRascunho(); render(true);
+  if ($("btnGuardar")) guardarDia();
+}
 async function carregarNuvem() {
   telaSimples('<p class="carregando">Abrindo o seu diário…</p>');
   try {
@@ -1390,7 +1401,8 @@ async function carregarNuvem() {
     sample = j.ia ? criarSample() : null; souDono = !!j.dono; if (souDono) cfgDono = { aberto: j.aberto !== false, gasto: j.gastoGeral || 0, teto: j.tetoGeral || 0 };
     if (!souDono && !j.consentiu) { telaAceite(); return; }
     nav.hidden = false; render();
-    if (!feitos(S).length && !guiaJaVisto()) abrirGuia();
+    if (primeiroPendente()) { salvarPrimeiroPendente(); }
+    else if (!feitos(S).length && !guiaJaVisto()) abrirGuia();
     verAvisos();
   } catch (e) {
     if (e.status === 403) { telaSimples('<div class="entrar">' + MARCA + '<h1 style="margin-top:1.4rem">Teste fechado agora</h1><p>' + esc(e.message) + '</p><button class="btn sec" data-a="sair" type="button">Sair e entrar com outra conta</button></div>'); return; }
