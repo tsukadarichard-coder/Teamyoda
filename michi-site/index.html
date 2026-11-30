@@ -178,6 +178,23 @@ details.saiba .corpo{padding:0 0 1rem}
 .respirar .instr{font:600 clamp(1.6rem,6.5vw,2.2rem)/1.2 "Cormorant Garamond",serif;max-width:20ch;margin:0}
 .respirar .cont{color:var(--suave);font-weight:600;margin:0}
 .respirar .acoes{justify-content:center}
+.guia{position:fixed;inset:0;z-index:60;background:var(--fundo);overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 1rem) max(20px,6vw) calc(env(safe-area-inset-bottom,0px) + 1.2rem)}
+.guia-in{max-width:30rem;min-height:100%;margin:0 auto;display:flex;flex-direction:column;gap:1rem}
+.guia-topo{display:flex;justify-content:space-between;align-items:center;gap:1rem}
+.guia-img{width:100%;height:clamp(7rem,30vw,10rem);object-fit:contain;margin-top:.5rem}
+.guia h2{font-size:clamp(1.9rem,7.5vw,2.4rem);line-height:1.12}
+.guia-txt{font-size:1.0625rem}
+.guia-txt p{margin:0 0 .8rem}
+.guia-txt ol{margin:0 0 .8rem;padding-left:1.3rem}
+.guia-txt li{margin-bottom:.45rem}
+.guia-mini{display:flex;gap:.4rem;margin:.2rem 0 .9rem}
+.guia-mini i{width:2.2rem;height:2.2rem;border-radius:50%;border:1.5px solid var(--verde);display:grid;place-items:center;font:600 1.1rem "Cormorant Garamond",serif;font-style:normal;color:var(--verde)}
+.guia-mini i.on{background:var(--verde);color:var(--sobreverde)}
+.guia-pontos{display:flex;gap:.4rem;justify-content:center;margin-top:auto;padding-top:.5rem}
+.guia-pontos i{width:.5rem;height:.5rem;border-radius:50%;background:var(--linha)}
+.guia-pontos i.on{background:var(--ouro);width:1.4rem;border-radius:.5rem}
+.guia-acoes{justify-content:space-between}
+.guia-acoes .btn{flex:1 1 8rem}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 /* ---------- papel e tinta (referência do Richard, 29/11) ---------- */
@@ -307,6 +324,17 @@ html{scroll-padding-bottom:calc(6.5rem + env(safe-area-inset-bottom,0px))}
     <a href="#perfil" data-tab="perfil"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="f" cx="12" cy="8.2" r="3.7"/><path class="f" d="M4.6 20.2c1.1-3.5 4-5.6 7.4-5.6s6.3 2.1 7.4 5.6z"/></svg></span><span class="nome">Perfil</span></a>
   </nav>
   <main id="tela" tabindex="-1"></main>
+</div>
+
+<div class="guia" id="guia" role="dialog" aria-modal="true" aria-labelledby="guiaTit" hidden>
+  <div class="guia-in">
+    <div class="guia-topo"><span class="nota" id="guiaPasso"></span><button class="link" id="guiaPular" type="button">Pular</button></div>
+    <img class="tinta guia-img" id="guiaImg" alt="">
+    <h2 id="guiaTit"></h2>
+    <div class="guia-txt" id="guiaTxt"></div>
+    <div class="guia-pontos" id="guiaPontos" aria-hidden="true"></div>
+    <div class="acoes guia-acoes"><button class="btn leve" id="guiaVoltar" type="button">Voltar</button><button class="btn" id="guiaProx" type="button">Próximo</button></div>
+  </div>
 </div>
 
 <div class="respirar" id="respirar" role="dialog" aria-modal="true" aria-labelledby="respInstr" hidden>
@@ -686,7 +714,8 @@ function telaPerfil() {
     '<div class="secao"><h2>Cuidar da cabeça</h2><p>Se a semana pesar, uma conversa com um médico ou psicólogo é o próximo passo. O Michi mostra onde procurar e o que dizer.</p><a class="btn sec" href="#ajuda">Conversar com um profissional</a></div>' +
     '<div class="secao"><h2>Preferências</h2><p class="rotulo" style="margin-top:1rem" id="pPerg">Pergunta do dia</p><div class="opcoes" role="radiogroup" aria-labelledby="pPerg">' + op("perguntas", "ia", "Escolhida pelo Michi") + op("perguntas", "fixas", "Perguntas fixas") + "</div>" +
     '<p class="rotulo" style="margin-top:1.2rem" id="pResp">Pausa para respirar</p><div class="opcoes" role="radiogroup" aria-labelledby="pResp">' + op("respiracao", "animada", "Com círculo animado") + op("respiracao", "texto", "Só texto") + "</div>" +
-    '<p style="margin-top:1.2rem">' + (demo ? '<button class="btn sec" data-a="comecar" type="button">Sair do exemplo</button>' : '<button class="link" data-a="exemplo" type="button">Explorar um exemplo</button>') + "</p></div>" +
+    '<p style="margin-top:1.2rem"><button class="link" data-a="guia" type="button">Ver o passo a passo do primeiro acesso</button></p>' +
+    '<p style="margin-top:0">' + (demo ? '<button class="btn sec" data-a="comecar" type="button">Sair do exemplo</button>' : '<button class="link" data-a="exemplo" type="button">Explorar um exemplo</button>') + "</p></div>" +
     '<div class="secao"><h2>Como o Michi funciona</h2><p class="nota" style="margin:.3rem 0 1rem">Sem promessa de resultado: ferramentas estudadas pela psicologia, com os limites de cada uma, e você no comando.</p>' +
     '<details class="saiba"><summary>As quatro fases da jornada</summary><div class="corpo">' + FASES.map((f) => "<p><b>" + f.nome + " (dias " + f.dias + "):</b> " + f.faz + "</p>").join("") + "</div></details>" +
     CIENCIA.map(([c, nv, t, txt, fonte, url]) => '<details class="saiba"><summary>' + esc(t) + '</summary><div class="corpo"><span class="nivel ' + c + '">' + esc(nv) + "</span><p>" + esc(txt) + '</p><p class="nota">' + (url ? '<a href="' + esc(url) + '">' + esc(fonte) + "</a>" : esc(fonte)) + "</p></div></details>").join("") + "</div>" +
@@ -722,6 +751,7 @@ document.addEventListener("click", async (ev) => {
   if (a === "exemplo") { demo = true; if (rota() !== "hoje") location.hash = "hoje"; else render(true); window.scrollTo(0, 0); return; }
   if (a === "comecar") { demo = false; if (rota() === "hoje") { render(true); window.scrollTo(0, 0); } else ir("hoje"); return; }
   if (a === "relato") { ir("relato-" + b.dataset.k); return; }
+  if (a === "guia") { abrirGuia(); return; }
   if (a === "pista") { const p = contarPistas(d).find((x) => x.id === b.dataset.id); if (p) abrirLista(p.texto, "Apareceu em " + ext(p.dias.length) + " " + plural(p.dias.length, "relato", "relatos") + " · " + TIPOS[p.tipo], p.dias.slice().reverse()); return; }
   if (a === "origem") { const c = d.caminhos.lista[+b.dataset.i], o = observacao(d, c); abrirLista(c.nome, o.texto, o.ks); return; }
   if (a === "fb") { if (demo) return; const t = b.dataset.t, id = b.dataset.id; S.fb[t][id] = S.fb[t][id] === b.dataset.v ? "" : b.dataset.v; await gravar("retornos", S.fb); render(true); return; }
@@ -760,6 +790,46 @@ document.addEventListener("input", (ev) => { if (ev.target.classList && ev.targe
 document.addEventListener("change", (ev) => { if (ev.target.id === "mes") { mesSel = ev.target.value; render(true); } });
 document.addEventListener("focusin", (ev) => { if (ev.target.matches("textarea,input[type=text]")) { document.body.classList.add("digitando"); setTimeout(() => { try { ev.target.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {} }, 300); } });
 document.addEventListener("focusout", () => setTimeout(() => { if (!document.activeElement || !document.activeElement.matches("textarea,input[type=text]")) document.body.classList.remove("digitando"); }, 150));
+
+// ---------- passo a passo do primeiro acesso ----------
+const PASSOS_GUIA = [
+  { img: "montanhas.webp", tit: "Bem-vindo ao Michi", txt: "<p>Um diário de 30 dias para perceber o que te dá energia e experimentar, aos poucos, caminhos possíveis.</p><p>Cerca de 2 minutos por dia. O que você escreve fica guardado só para você.</p><p>Em seis passos curtos, você vê como funciona.</p>" },
+  { img: "", tit: "Todo dia, na aba Hoje", txt: '<div class="guia-mini" aria-hidden="true"><i>1</i><i>2</i><i>3</i><i class="on">4</i><i>5</i></div><ol><li>Toque no número da sua <b>energia</b>, de 1 (muito baixa) a 5 (muito alta).</li><li>Responda à <b>pergunta do dia</b> contando uma cena: onde você estava, com quem e o que aconteceu. Sem adjetivos sobre você, como uma câmera.</li><li>Toque em <b>Salvar meu registro</b>.</li></ol><p>Só isso já conta o dia.</p>' },
+  { img: "", tit: "Se quiser, um pouco mais", txt: "<p>Em <b>Hoje eu também…</b>, marque se mexeu o corpo ou fez uma pausa.</p><p><b>Respirar 30 s</b> e <b>Meditar 5 min</b> te guiam passo a passo, com uma instrução de cada vez.</p><p>Nos dias pesados (energia 1 ou 2), o Michi pergunta o que você diria a um amigo que viveu o mesmo dia. Tudo é opcional.</p>" },
+  { img: "", tit: "O Michi lê o seu dia", txt: "<p>Depois de salvar, aparece <b>O que o Michi percebeu</b>: um padrão dos seus registros e uma coisa pequena para observar amanhã.</p><p>Ele também anota <b>pistas</b> sobre você: o que te dá energia, o que drena, habilidades e valores. Cada pista mostra de quais relatos veio.</p>" },
+  { img: "caminho.webp", cobrir: true, tit: "Caminhos", txt: "<p>As pistas ficam na aba <b>Caminhos</b>. Em cada uma, diga <b>Faz sentido para mim</b> ou <b>Não me reconheço nisso</b>. O que você não reconhece sai do caminho.</p><p>A partir do <b>quinto registro</b>, aparecem até três possibilidades, ligadas aos seus relatos, cada uma com um teste pequeno para a semana.</p>" },
+  { img: "", tit: "Testar sem largar nada", txt: "<p>Em <b>Experimentar esse caminho</b>, você monta o plano: o teste, o obstáculo em você e o <b>se–então</b> (“se o obstáculo aparecer, eu vou…”).</p><p>Depois do teste, registre como se sentiu e escolha <b>repetir</b>, <b>ajustar</b> ou <b>encerrar</b>. Um teste por vez.</p>" },
+  { img: "pinheiro.webp", tit: "Diário e Perfil", txt: "<p>No <b>Diário</b> estão os seus relatos, a energia dos últimos 14 dias e a revisão da semana.</p><p>No <b>Perfil</b>, conte em que momento da vida você está e veja como o Michi funciona. Este passo a passo também fica lá.</p><p>O Michi não substitui tratamento. Se a semana pesar, <b>Perfil › Cuidar da cabeça</b> mostra onde procurar ajuda. Em crise, ligue 188 (CVV).</p>" }
+];
+let guiaI = 0;
+function mostrarPassoGuia() {
+  const p = PASSOS_GUIA[guiaI], ult = guiaI === PASSOS_GUIA.length - 1;
+  $("guiaPasso").textContent = "Passo " + (guiaI + 1) + " de " + PASSOS_GUIA.length;
+  $("guiaImg").hidden = !p.img; if (p.img) $("guiaImg").src = p.img; $("guiaImg").style.objectFit = p.cobrir ? "cover" : ""; $("guiaImg").style.objectPosition = p.cobrir ? "50% 55%" : "";
+  $("guiaTit").textContent = p.tit; $("guiaTxt").innerHTML = p.txt;
+  $("guiaPontos").innerHTML = PASSOS_GUIA.map((x, i) => '<i class="' + (i === guiaI ? "on" : "") + '"></i>').join("");
+  $("guiaVoltar").style.visibility = guiaI ? "visible" : "hidden";
+  $("guiaProx").textContent = ult ? "Começar" : "Próximo";
+  $("guiaPular").hidden = ult;
+  $("guia").scrollTop = 0;
+}
+function abrirGuia() { guiaI = 0; $("guia").hidden = false; mostrarPassoGuia(); $("guiaProx").focus(); }
+async function fecharGuia() {
+  $("guia").hidden = true;
+  try { localStorage.setItem("michi:guia", "1"); } catch (e) {}
+  if (!demo && !S.perfil.guiaVisto) { S.perfil.guiaVisto = HOJE; try { await gravar("perfil", S.perfil); } catch (e) {} }
+  const alvo = document.querySelector(".circulos button") || $("tela"); if (alvo) alvo.focus({ preventScroll: true });
+}
+const guiaJaVisto = () => { if (S.perfil.guiaVisto) return true; try { return localStorage.getItem("michi:guia") === "1"; } catch (e) { return false; } };
+$("guiaProx").onclick = () => { if (guiaI < PASSOS_GUIA.length - 1) { guiaI++; mostrarPassoGuia(); $("guiaProx").focus(); } else fecharGuia(); };
+$("guiaVoltar").onclick = () => { if (guiaI > 0) { guiaI--; mostrarPassoGuia(); } };
+$("guiaPular").onclick = fecharGuia;
+document.addEventListener("keydown", (ev) => {
+  if ($("guia").hidden) return;
+  if (ev.key === "Escape") { fecharGuia(); return; }
+  if (ev.key === "ArrowRight") $("guiaProx").click(); else if (ev.key === "ArrowLeft") $("guiaVoltar").click();
+  if (ev.key === "Tab") { const f = [$("guiaPular"), $("guiaVoltar"), $("guiaProx")].filter((x) => !x.hidden && x.style.visibility !== "hidden"); const i = f.indexOf(document.activeElement); ev.preventDefault(); f[(i + (ev.shiftKey ? -1 : 1) + f.length) % f.length].focus(); }
+});
 
 // ---------- respiração guiada ----------
 let respTimer = null, respInicio = 0, respModo = "tres", respFim = false;
@@ -946,6 +1016,7 @@ async function carregarNuvem() {
     col = { doc: (id) => ({ set: (valor) => api({ acao: "gravar", id, valor }) }) };
     sample = j.ia ? criarSample() : null;
     nav.hidden = false; render();
+    if (!feitos(S).length && !guiaJaVisto()) abrirGuia();
   } catch (e) {
     if (e.status === 403) { telaSimples('<div class="entrar">' + MARCA + '<h1 style="margin-top:1.4rem">Uso pessoal</h1><p>' + esc(e.message) + '</p><button class="btn sec" data-a="sair" type="button">Sair e entrar com outra conta</button></div>'); return; }
     if (e.status === 401) { telaEntrar("Sua sessão expirou. Entre de novo."); return; }

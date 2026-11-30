@@ -40,6 +40,12 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
   await p.fill("#email", "tsukada.richard@gmail.com"); await p.fill("#senha", "errada"); await p.click("#btEntrar"); await p.waitForTimeout(200);
   ok((await p.textContent("#estEntrar")).length > 10, "senha errada avisa o motivo");
   await p.fill("#senha", "certa"); await p.click("#btEntrar"); await p.waitForTimeout(500);
+  ok(await p.isVisible("#guia") && await p.isVisible("text=Bem-vindo ao Michi") && await p.isVisible("text=Passo 1 de 7"), "primeiro acesso abre o passo a passo");
+  for (let i = 0; i < 6; i++) await p.click("#guiaProx");
+  ok(await p.isVisible("text=Diário e Perfil") && (await p.textContent("#guiaProx")) === "Começar" && !(await p.isVisible("#guiaPular")), "último passo termina em Começar");
+  await p.click("#guiaVoltar"); ok(await p.isVisible("text=Testar sem largar nada"), "Voltar volta um passo");
+  await p.click("#guiaProx"); await p.click("#guiaProx"); await p.waitForTimeout(300);
+  ok(!(await p.isVisible("#guia")) && docs.perfil && docs.perfil.guiaVisto, "Começar fecha e guarda que o guia foi visto");
   ok(await p.isVisible("text=Como está sua energia hoje?"), "depois do login abre o Hoje");
   await p.click(".circulos button:nth-child(4)"); await p.fill("#textoHoje", "Caminhei cedo e voltei com mais disposição.");
   await p.click("#btnGuardar"); await p.waitForTimeout(800);
@@ -53,6 +59,11 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
   ok(await p.isVisible("text=Seu dia está guardado"), "ao reabrir, o dia vem da nuvem");
   await p.click(".nav a[data-tab=perfil]"); await p.waitForTimeout(200);
   ok(await p.isVisible("text=Conectado como tsukada.richard@gmail.com"), "Perfil mostra a conta");
+  ok(!(await p.isVisible("#guia")), "ao reabrir com registros, o guia não volta sozinho");
+  await p.click("[data-a=guia]"); ok(await p.isVisible("text=Bem-vindo ao Michi"), "Perfil reabre o passo a passo");
+  await p.keyboard.press("Escape"); await p.waitForTimeout(150); ok(!(await p.isVisible("#guia")), "Esc fecha o passo a passo");
+  for (const w of [320, 430]) { await p.setViewportSize({ width: w, height: 640 }); await p.click("[data-a=guia]"); for (let i = 0; i < 7; i++) { ok(await p.evaluate(() => { const g = document.getElementById("guia"); return document.documentElement.scrollWidth <= innerWidth && [...g.querySelectorAll("button")].every((b) => b.hidden || b.getBoundingClientRect().right <= innerWidth + 1); }), w + "px passo " + (i + 1) + " sem cortes"); if (i < 6) await p.click("#guiaProx"); } await p.keyboard.press("Escape"); }
+  await p.setViewportSize({ width: 390, height: 844 });
   await p.click("[data-a=sair]"); await p.waitForTimeout(500);
   ok(await p.isVisible("#email") && await p.evaluate(() => !localStorage.getItem("michi:v3")), "sair volta para entrar e apaga a cópia do aparelho");
   /* conta sem acesso */
