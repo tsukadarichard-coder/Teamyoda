@@ -10,13 +10,14 @@ function doc(c, id) {
   return {
     id, get: async () => ({ exists: k in banco, id, data: () => banco[k] }),
     set: async (v, op) => { if (JSON.stringify(v).includes("undefined")) throw new Error("valor undefined"); banco[k] = op && op.merge ? Object.assign({}, banco[k] || {}, JSON.parse(JSON.stringify(v))) : JSON.parse(JSON.stringify(v)); },
-    collection: (x) => col(k + "/" + x),
+    collection: (x) => col(k + "/" + x), delete: async () => { delete banco[k]; },
   };
 }
-function col(c) {
+function col(c, filtros) {
+  filtros = filtros || [];
   return {
-    doc: (id) => doc(c, id),
-    get: async () => { const l = Object.keys(banco).filter((k) => k.startsWith(c + "/") && k.slice(c.length + 1).indexOf("/") < 0).map((k) => ({ id: k.slice(c.length + 1), data: () => banco[k] })); return { forEach: (fn) => l.forEach(fn), docs: l, size: l.length }; },
+    doc: (id) => doc(c, id), where: (campo, op, v) => col(c, filtros.concat([[campo, v]])),
+    get: async () => { const l = Object.keys(banco).filter((k) => k.startsWith(c + "/") && k.slice(c.length + 1).indexOf("/") < 0).map((k) => ({ id: k.slice(c.length + 1), data: () => banco[k] })).filter((d) => filtros.every(([f, v]) => d.data()[f] === v)); return { forEach: (fn) => l.forEach(fn), docs: l, size: l.length }; },
   };
 }
 const TOKENS = { "tk-richard": { uid: "u1", email: "tsukada.richard@gmail.com", email_verified: true }, "tk-outro": { uid: "u2", email: "outra@pessoa.com", email_verified: true } };
@@ -80,5 +81,53 @@ const F = require(FN + "michi.js");
   try { await F._tratar(ev("tk-outro", "POST", { acao: "ia", prompt: "x" }), { ia, agoraISO: agora }); } catch (e) { recusou = e.status === 403; }
   t(recusou && chamadas.length === n, "outra conta não usa a IA");
   r = await F.handler(ev("tk-richard", "DELETE")); t(r.statusCode === 405, "método errado");
+
+  /* ── lembretes no celular ── */
+  const AG = (data, hora, dow) => ({ data, hora, dow });
+  t(M.naJanela("20:30", "20:30") && M.naJanela("20:59", "20:30") && !M.naJanela("21:00", "20:30") && !M.naJanela("20:29", "20:30"), "janela de 30 minutos");
+  t(JSON.stringify(M.prefsAvisos({})) === JSON.stringify({ checkin: true, hora: "20:30", revisao: true, teste: true }) && M.prefsAvisos({ avisos: { hora: "25:00", checkin: false } }).hora === "20:30" && M.prefsAvisos({ avisos: { checkin: false } }).checkin === false, "preferências com padrão e hora validada");
+  t(M.agoraSP(Date.parse("2026-11-30T23:40:00Z")).hora === "20:40" && M.agoraSP(Date.parse("2026-11-30T23:40:00Z")).data === "2026-11-30", "hora de São Paulo");
+  const dias3 = { "2026-11-27": { energia: 3 }, "2026-11-28": { energia: 4 }, "2026-11-29": { energia: 2 } };
+  let dv = M.avisosDevidos({ perfil: {}, dias: dias3, agora: AG("2026-11-30", "20:31", 1) });
+  t(dv.length === 1 && dv[0].chave === "checkin:2026-11-30" && /Como foi/.test(dv[0].aviso.corpo), "check-in do dia no horário");
+  t(M.avisosDevidos({ perfil: {}, dias: Object.assign({ "2026-11-30": { energia: 4 } }, dias3), agora: AG("2026-11-30", "20:31", 1) }).length === 0, "dia já registrado: sem lembrete");
+  t(M.avisosDevidos({ perfil: {}, dias: dias3, agora: AG("2026-11-30", "20:31", 1), enviados: { "checkin:2026-11-30": "x" } }).length === 0, "não repete o mesmo aviso");
+  t(M.avisosDevidos({ perfil: { avisos: { checkin: false } }, dias: dias3, agora: AG("2026-11-30", "20:31", 1) }).length === 0, "check-in desligado");
+  t(M.avisosDevidos({ perfil: { avisos: { hora: "07:00" } }, dias: {}, agora: AG("2026-11-30", "07:10", 1) })[0].aviso.corpo.includes("começar"), "sem registros: convite para começar, na hora escolhida");
+  dv = M.avisosDevidos({ perfil: {}, dias: Object.assign({ "2026-11-29": { energia: 3 } }, dias3), rev: { lista: [{ em: "2026-11-22" }] }, agora: AG("2026-11-29", "18:05", 0) });
+  t(dv.some((x) => x.chave === "revisao:2026-11-29" && x.aviso.url === "/#diario"), "revisão no domingo às 18h");
+  t(!M.avisosDevidos({ perfil: {}, dias: dias3, rev: { lista: [{ em: "2026-11-27" }] }, agora: AG("2026-11-29", "18:05", 0) }).some((x) => /revisao/.test(x.chave)), "revisão recente: sem aviso");
+  t(!M.avisosDevidos({ perfil: {}, dias: { "2026-11-28": { energia: 3 } }, agora: AG("2026-11-29", "18:05", 0) }).some((x) => /revisao/.test(x.chave)), "menos de 3 registros: sem revisão");
+  const ex = { ativo: { texto: "Conversar com alguém", desde: "2026-11-28", woop: { passo: "Quinta, 12h, mandar mensagem" }, rodadas: [] } };
+  dv = M.avisosDevidos({ perfil: {}, dias: dias3, exp: ex, agora: AG("2026-11-30", "12:40", 1) });
+  t(dv.length === 1 && dv[0].chave === "teste-passo:2026-11-28" && dv[0].aviso.corpo.includes("Quinta, 12h"), "próximo passo do teste no 2º dia");
+  t(M.avisosDevidos({ perfil: {}, dias: dias3, exp: ex, agora: AG("2026-12-05", "12:40", 6) }).some((x) => x.chave === "teste-como:2026-11-28"), "como foi o teste a partir do 7º dia");
+  t(!M.avisosDevidos({ perfil: {}, dias: dias3, exp: { ativo: Object.assign({}, ex.ativo, { rodadas: [{ em: "2026-12-01", nota: 4 }] }) }, agora: AG("2026-12-05", "12:40", 6) }).some((x) => /teste-como/.test(x.chave)), "teste já registrado: sem cobrança");
+  t(M.avisosDevidos({ perfil: { avisos: { teste: false } }, dias: dias3, exp: ex, agora: AG("2026-11-30", "12:40", 1) }).length === 0, "teste desligado");
+  const env = M.marcarEnviados({}, Array.from({ length: 70 }, (_, i) => "k" + i), "2026-11-30T00:00:00Z"); t(Object.keys(env).length === 60, "guarda só 60 avisos enviados");
+  t(M.inscricaoValida({ endpoint: "https://fcm.googleapis.com/fcm/send/abc", keys: { p256dh: "B".repeat(87), auth: "a".repeat(22) } }) && !M.inscricaoValida({ endpoint: "https://evil.example.com/x", keys: { p256dh: "B".repeat(87), auth: "a".repeat(22) } }), "só serviços de push conhecidos");
+
+  /* ações de lembrete na function (push falso) */
+  const PUSH = require(FN + "_push.js"); const enviadosPush = [];
+  PUSH.chavePublica = async () => "CHAVE-PUBLICA"; PUSH.avisar = async (adm, filtro, aviso) => { enviadosPush.push({ filtro, aviso }); return { enviados: 1 }; };
+  const insc = { endpoint: "https://fcm.googleapis.com/fcm/send/xyz", keys: { p256dh: "B".repeat(87), auth: "a".repeat(22) } };
+  r = await F.handler(ev("tk-richard", "POST", { acao: "avisosChave" })); t(corpo(r).chave === "CHAVE-PUBLICA", "chave pública para o aparelho");
+  r = await F.handler(ev("tk-richard", "POST", { acao: "avisosInscrever", inscricao: insc })); t(r.statusCode === 200, "inscreve o aparelho");
+  const idI = PUSH.idDaInscricao(insc.endpoint); t(banco["pushInscricoes/" + idI].app === "michi" && banco["pushInscricoes/" + idI].uid === "u1", "inscrição gravada como app michi do Richard");
+  r = await F.handler(ev("tk-richard", "POST", { acao: "avisosInscrever", inscricao: { endpoint: "https://evil.example.com/x", keys: insc.keys } })); t(r.statusCode === 400, "endereço estranho recusado");
+  r = await F.handler(ev("tk-richard", "POST", { acao: "avisosEstado", endpoint: insc.endpoint })); t(corpo(r).inscrito === true, "estado: inscrito");
+  r = await F.handler(ev("tk-outro", "POST", { acao: "avisosInscrever", inscricao: insc })); t(r.statusCode === 403, "outra conta não se inscreve");
+  r = await F.handler(ev("tk-richard", "POST", { acao: "avisosTeste" })); t(corpo(r).enviados === 1 && enviadosPush[0].filtro.app === "michi" && enviadosPush[0].filtro.uid === "u1", "aviso de teste vai só para os aparelhos dele");
+
+  /* agendador */
+  const AV = require(FN + "michi-avisos.js"); const saidas = [];
+  banco["michi/u1/docs/2026-11-28"] = { energia: 3 }; banco["michi/u1/docs/perfil"] = { avisos: { hora: "21:00" } };
+  let rr = await AV._rodar({ db: adminFalso.firestore(), agoraMs: Date.parse("2026-12-01T00:10:00Z"), avisar: async (uid, aviso) => saidas.push({ uid, aviso }) });
+  t(rr.pessoas === 1 && saidas.length === 1 && saidas[0].uid === "u1" && saidas[0].aviso.tag === "michi-checkin", "agendador manda o check-in às 21h10 (21h escolhido)");
+  rr = await AV._rodar({ db: adminFalso.firestore(), agoraMs: Date.parse("2026-12-01T00:20:00Z"), avisar: async (uid, aviso) => saidas.push({ uid, aviso }) });
+  t(saidas.length === 1 && banco["michi/u1"].avisosEnviados["checkin:2026-11-30"], "na rodada seguinte não repete");
+  r = await F.handler(ev("tk-richard", "POST", { acao: "avisosCancelar", endpoint: insc.endpoint })); t(r.statusCode === 200 && !banco["pushInscricoes/" + idI], "desativar apaga a inscrição");
+  rr = await AV._rodar({ db: adminFalso.firestore(), agoraMs: Date.parse("2026-12-02T00:10:00Z"), avisar: async (uid, aviso) => saidas.push({ uid, aviso }) });
+  t(rr.pessoas === 0 && saidas.length === 1, "sem aparelho inscrito, nada sai");
   console.log("check-michi: " + ok + " verificações ok");
 })().catch((e) => { console.error(e); process.exit(1); });

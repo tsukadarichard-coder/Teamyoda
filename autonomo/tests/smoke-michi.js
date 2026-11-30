@@ -31,6 +31,7 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
     const c = JSON.parse(q.postData() || "{}");
     if (c.acao === "gravar") { chamadas.gravar++; docs[c.id] = c.valor; return r.fulfill({ contentType: "application/json", body: "{\"ok\":true}" }); }
     if (c.acao === "ia") { chamadas.ia++; const t = /reflexao/.test(c.prompt) ? "Aqui está: " + JSON.stringify({ reflexao: "Você contou que caminhou cedo. Para observar amanhã: a hora em que a energia sobe.", pistas: [{ tipo: "energia", texto: "caminhar cedo" }] }) : JSON.stringify({ pergunta: "Qual foi a cena mais leve de hoje?" }); return r.fulfill({ contentType: "application/json", body: JSON.stringify({ texto: t }) }); }
+    if (c.acao === "avisosEstado") return r.fulfill({ contentType: "application/json", body: "{\"inscrito\":false}" });
     return r.fulfill({ status: 400, body: "{}" });
   });
   const p = await ctx.newPage(); p.on("pageerror", (e) => erros.push(e.message));
@@ -60,6 +61,7 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
   await p.click(".nav a[data-tab=perfil]"); await p.waitForTimeout(200);
   ok(await p.isVisible("text=Conectado como tsukada.richard@gmail.com"), "Perfil mostra a conta");
   ok(!(await p.isVisible("#guia")), "ao reabrir com registros, o guia não volta sozinho");
+  ok(await p.isVisible("text=Lembretes no celular") && await p.isVisible("[data-a=ativarAvisos]"), "Perfil oferece ativar os lembretes");
   await p.click("[data-a=guia]"); ok(await p.isVisible("text=Bem-vindo ao Michi"), "Perfil reabre o passo a passo");
   await p.keyboard.press("Escape"); await p.waitForTimeout(150); ok(!(await p.isVisible("#guia")), "Esc fecha o passo a passo");
   for (const w of [320, 430]) { await p.setViewportSize({ width: w, height: 640 }); await p.click("[data-a=guia]"); for (let i = 0; i < 7; i++) { ok(await p.evaluate(() => { const g = document.getElementById("guia"); return document.documentElement.scrollWidth <= innerWidth && [...g.querySelectorAll("button")].every((b) => b.hidden || b.getBoundingClientRect().right <= innerWidth + 1); }), w + "px passo " + (i + 1) + " sem cortes"); if (i < 6) await p.click("#guiaProx"); } await p.keyboard.press("Escape"); }

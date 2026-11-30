@@ -3,9 +3,15 @@
    Login: a mesma conta do Team Yoda (Firebase Auth do projeto), e só os e-mails de MICHI_DONOS (padrão: FINANCEIRO_DONOS).
    GET                                   → { docs: { id: valor }, ia: bool, gastoMes, teto }
    POST { acao: "gravar", id, valor }    → { ok }      (um documento: dia AAAA-MM-DD, perfil, caminhos, experimentos, revisoes, retornos)
-   POST { acao: "ia", prompt, nivel }    → { texto }   (a mesma IA da Central; teto mensal em MICHI_TETO_USD, padrão US$ 5) */
+   POST { acao: "ia", prompt, nivel }    → { texto }   (a mesma IA da Central; teto mensal em MICHI_TETO_USD, padrão US$ 5)
+   Lembretes no celular (Web Push de _push.js; envio em michi-avisos.js; o que avisar fica em perfil.avisos):
+   POST { acao: "avisosChave" }                       → { chave }     (chave pública VAPID)
+   POST { acao: "avisosInscrever", inscricao }        → { ok }        (pushInscricoes, app "michi", uid)
+   POST { acao: "avisosCancelar" | "avisosEstado", endpoint } → { ok } | { inscrito }
+   POST { acao: "avisosTeste" }                       → { enviados }  (manda um aviso agora para os aparelhos da pessoa) */
 const { admin, app } = require("./_firebase-admin");
 const M = require("./_michi");
+const P = require("./_push");
 
 const resposta = (statusCode, corpo) => ({ statusCode, headers: { "content-type": "application/json", "cache-control": "no-store" }, body: JSON.stringify(corpo) });
 const raiz = (uid) => admin.firestore().collection("michi").doc(uid);
@@ -57,6 +63,27 @@ async function tratar(event, deps) {
     await r.set({ gasto: M.somarGasto(gasto, mes, custo), atualizadoEm: agoraISO() }, { merge: true });
     if (out.recusa) return resposta(422, { erro: "A IA não respondeu a este pedido.", codigo: "recusa" });
     return resposta(200, { texto: out.texto || "" });
+  }
+  if (String(b.acao || "").startsWith("avisos")) {
+    const col = admin.firestore().collection(P.COLECAO), agora = agoraISO();
+    if (b.acao === "avisosChave") return resposta(200, { chave: await P.chavePublica(admin) });
+    if (b.acao === "avisosInscrever") {
+      if (!M.inscricaoValida(b.inscricao)) return resposta(400, { erro: "Inscrição inválida." });
+      const ref = col.doc(P.idDaInscricao(b.inscricao.endpoint)), antes = await ref.get();
+      await ref.set({ app: "michi", uid: t.uid, url: "/", endpoint: b.inscricao.endpoint, keys: { p256dh: b.inscricao.keys.p256dh, auth: b.inscricao.keys.auth }, criadoEm: antes.exists ? antes.data().criadoEm || agora : agora, atualizadoEm: agora });
+      return resposta(200, { ok: true });
+    }
+    if (b.acao === "avisosCancelar" || b.acao === "avisosEstado") {
+      if (!M.endpointValido(b.endpoint)) return resposta(400, { erro: "Endereço inválido." });
+      const ref = col.doc(P.idDaInscricao(b.endpoint)), d = await ref.get(), meu = d.exists && d.data().app === "michi" && d.data().uid === t.uid;
+      if (b.acao === "avisosEstado") return resposta(200, { inscrito: meu });
+      if (meu) await ref.delete();
+      return resposta(200, { ok: true });
+    }
+    if (b.acao === "avisosTeste") {
+      const r = await P.avisar(admin, { app: "michi", uid: t.uid }, { titulo: "Michi", corpo: "Os lembretes estão funcionando neste aparelho.", url: "/", tag: "michi-teste" });
+      return resposta(200, { enviados: (r && r.enviados) || 0 });
+    }
   }
   return resposta(400, { erro: "Ação desconhecida." });
 }
