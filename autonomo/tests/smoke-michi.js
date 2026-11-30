@@ -55,6 +55,7 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
   await p.click(".circulos button:nth-child(4)"); await p.fill("#textoHoje", "Caminhei cedo e voltei com mais disposição.");
   await p.click("#btnGuardar"); await p.waitForTimeout(800);
   ok(await p.isVisible("text=Seu dia está guardado"), "check-in guardado");
+  await p.waitForTimeout(400); ok(/Novo selo: /.test(await p.textContent("#toastSelo")), "o selo novo aparece num aviso");
   const hoje = Object.keys(docs).find((k) => /^\d{4}-\d{2}-\d{2}$/.test(k));
   ok(hoje && docs[hoje].energia === 4 && docs[hoje].texto.startsWith("Caminhei"), "o dia chegou ao servidor");
   ok(docs.perfil && docs.perfil.inicio === hoje, "o início da jornada foi guardado no perfil");
@@ -62,6 +63,15 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
   ok(docs[hoje].pistas && docs[hoje].pistas[0].texto === "caminhar cedo", "pista guardada no dia");
   await p.reload(); await p.waitForTimeout(600);
   ok(await p.isVisible("text=Seu dia está guardado"), "ao reabrir, o dia vem da nuvem");
+  ok(docs.perfil.selos && docs.perfil.selos.cena1, "primeiro check-in ganha o selo (guardado no perfil)");
+  ok(await p.isVisible("text=Volta 1 da sua espiral") && await p.isVisible("text=Protocolo Zanshin"), "Hoje mostra a volta, a mandala e uma frase do Zanshin");
+  await p.click("[data-a=intencao][data-n='3']"); await p.waitForTimeout(200);
+  ok(docs.perfil.intencao && docs.perfil.intencao.n === 3 && await p.isVisible("text=1 de 3"), "intenção da semana guardada, sem cobrança");
+  await p.goto(base + "/#espiral"); await p.waitForTimeout(400);
+  ok(await p.isVisible("text=Sua espiral") && await p.isVisible("text=Selos") && await p.isVisible("text=O Protocolo Zanshin"), "tela da espiral com selos e o protocolo");
+  ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "espiral sem rolagem lateral");
+  await p.goto(base + "/#volta"); await p.waitForTimeout(300); ok(await p.isVisible("text=O fechamento abre no dia 30"), "fechamento só no dia 30");
+  await p.goto(base + "/#hoje"); await p.waitForTimeout(300);
   await p.click(".nav a[data-tab=perfil]"); await p.waitForTimeout(200);
   ok(await p.isVisible("text=Conectado como tsukada.richard@gmail.com"), "Perfil mostra a conta");
   ok(!(await p.isVisible("#guia")), "ao reabrir com registros, o guia não volta sozinho");
