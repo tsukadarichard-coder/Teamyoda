@@ -45,7 +45,7 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
   await p.fill("#email", "tsukada.richard@gmail.com"); await p.fill("#senha", "errada"); await p.click("#btEntrar"); await p.waitForTimeout(200);
   ok((await p.textContent("#estEntrar")).length > 10, "senha errada avisa o motivo");
   await p.fill("#senha", "certa"); await p.click("#btEntrar"); await p.waitForTimeout(500);
-  ok(await p.isVisible("#guia") && await p.isVisible("text=Bem-vindo ao Michi") && await p.isVisible("text=Passo 1 de 4"), "primeiro acesso abre o passo a passo");
+  ok(await p.isVisible("#guia") && await p.isVisible("text=Para que serve o Michi") && await p.isVisible("text=Passo 1 de 4"), "primeiro acesso abre o passo a passo");
   for (let i = 0; i < 3; i++) await p.click("#guiaProx");
   ok(await p.isVisible("text=Uma espiral sem fim") && (await p.textContent("#guiaProx")) === "Começar" && !(await p.isVisible("#guiaPular")), "último passo termina em Começar");
   await p.click("#guiaVoltar"); ok(await p.isVisible("text=Depois, um próximo passo"), "Voltar volta um passo");
@@ -83,7 +83,7 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Pessoas no teste sem rolagem lateral");
   await p.click(".nav a[data-tab=perfil]"); await p.waitForTimeout(200);
   ok(await p.isVisible("text=Lembretes no celular") && await p.isVisible("[data-a=ativarAvisos]"), "Perfil oferece ativar os lembretes");
-  await p.click("[data-a=guia]"); ok(await p.isVisible("text=Bem-vindo ao Michi"), "Perfil reabre o passo a passo");
+  await p.click("[data-a=guia]"); ok(await p.isVisible("text=Para que serve o Michi"), "Perfil reabre o passo a passo");
   await p.keyboard.press("Escape"); await p.waitForTimeout(150); ok(!(await p.isVisible("#guia")), "Esc fecha o passo a passo");
   for (const w of [320, 430]) { await p.setViewportSize({ width: w, height: 640 }); await p.click("[data-a=guia]"); for (let i = 0; i < 4; i++) { ok(await p.evaluate(() => { const g = document.getElementById("guia"); return document.documentElement.scrollWidth <= innerWidth && [...g.querySelectorAll("button")].every((b) => b.hidden || b.getBoundingClientRect().right <= innerWidth + 1); }), w + "px passo " + (i + 1) + " sem cortes"); if (i < 3) await p.click("#guiaProx"); } await p.keyboard.press("Escape"); }
   await p.setViewportSize({ width: 390, height: 844 });

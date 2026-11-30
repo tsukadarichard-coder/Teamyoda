@@ -28,6 +28,11 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+.para-que{font:500 1.35rem/1.35 "Cormorant Garamond",serif;color:var(--verde);margin:1.2rem 0 .8rem}
+.como3{list-style:none;padding:0;margin:.4rem 0 .8rem;display:grid;gap:.7rem}
+.como3 li{display:flex;gap:.7rem;align-items:flex-start}
+.como3 span{flex:0 0 1.8rem;height:1.8rem;border-radius:50%;background:var(--verde);color:var(--sobreverde);display:grid;place-items:center;font-weight:700;font-size:.9rem;margin-top:.1rem}
+.para-que-box{margin-top:1.6rem;padding:1.1rem;border:1px solid var(--linha);border-radius:18px;background:var(--papel)}
 .faixa-jornada{display:flex;align-items:center;gap:.8rem;margin:1rem 0 .4rem;padding:.6rem .9rem;border:1px solid var(--linha);border-radius:18px;background:var(--papel);color:inherit;text-decoration:none}
 .faixa-jornada .seta{margin-left:auto;font-size:1.6rem;color:var(--suave)}
 .passo-dia{margin-top:1.4rem;padding:1.2rem;border-radius:20px;border:1.5px solid var(--ouro);background:var(--papel)}
@@ -489,6 +494,11 @@ function semanaDe(k) { const d = dt(k), s = new Date(d); s.setDate(d.getDate() -
 // ---------- Protocolo Zanshin: a espiral sem fim (voltas de 30 dias), a mandala, os selos e a intenção da semana ----------
 /* "Zanshin não é um destino que se alcança. É uma prática que se renova... uma espiral que você percorre de novo e de novo."
    Nada se perde e nada pune: dia sem registro não apaga nada, voltar conta. A volta só fecha quando a pessoa quiser, a partir do dia 30. */
+/* para que serve o Michi, numa frase (pedido de 30/11/2026: "Precisa ficar claro para que serve o app") */
+const PARA_QUE = "O Michi ajuda você a descobrir o que te dá energia e a testar, aos poucos e sem largar nada, uma vida e um trabalho que façam mais sentido.";
+const COMO_3 = [["Todo dia, 2 minutos", "Você marca a sua energia e conta uma cena do dia."], ["O Michi encontra padrões", "O que te dá energia, o que te drena, no que você é bom."], ["Você testa caminhos pequenos", "Um teste por semana, sem largar nada, e vê como se sente."]];
+const PARA_QUEM = "Para quem sente que está no automático, cansado, ou em dúvida sobre o próximo passo na vida ou no trabalho.";
+const comoHTML = () => '<ol class="como3">' + COMO_3.map(([t, x], i) => "<li><span>" + (i + 1) + "</span><div><b>" + t + "</b><br>" + x + "</div></li>").join("") + "</ol>";
 const FRASES = [
   ["Zanshin", "A mente que permanece não é a mente que nunca se distrai. É a mente que aprendeu a voltar."],
   ["Kaizen", "Não tente tudo de uma vez. Escolha um único gesto e comece só por ele."],
@@ -741,7 +751,7 @@ function telaHoje() {
       '<label class="sr" for="textoHoje" id="rotHoje">' + esc(r.pergunta) + '</label><textarea id="textoHoje" class="campo" rows="1" data-campo="texto" placeholder="' + esc(r.pergunta) + '">' + esc(r.texto) + "</textarea>" +
       '<div class="mini"><button class="link" data-a="outra" type="button" id="btnOutra">Outra pergunta</button></div>' + blocoAmigo(r) + cuidadosHTML(r) +
       '<button class="btn cheio" data-a="guardar" type="button" id="btnGuardar">Salvar meu registro</button><p class="estado" id="estCheck" role="status"></p>';
-    if (!ks.length) h += '<p class="nota">Dois minutos por dia: a sua energia e uma cena do dia. O resto o Michi te mostra aos poucos. <button class="link" data-a="exemplo" type="button">Ver um exemplo</button></p>';
+    if (ks.length < 3) h += '<div class="para-que-box"><p class="rotulo">Para que serve</p><p style="margin:0 0 .6rem">' + PARA_QUE + "</p>" + comoHTML() + (ks.length ? "" : '<button class="link" data-a="exemplo" type="button">Ver um exemplo de como fica</button>') + "</div>";
   } else {
     h += '<p class="rotulo" style="margin-top:1rem">Hoje · energia ' + hoje.energia + '</p><h1>Seu dia está guardado</h1>';
     if (lendo) h += '<p class="estado" role="status">O Michi está lendo o seu dia...</p>';
@@ -1005,8 +1015,8 @@ function telaPerfil() {
 }
 
 function telaAjustes() { return '<button class="voltar" data-a="voltar" data-p="perfil" type="button">← Eu</button><h1 style="margin-top:.6rem">Ajustes do teste</h1>' + (souDono ? testadoresHTML() : '<p class="nota">Só o dono do Michi vê esta parte.</p>'); }
-function telaComo() { return '<button class="voltar" data-a="voltar" data-p="perfil" type="button">← Eu</button>' +
-    '<h1 style="margin-top:.6rem">Como o Michi funciona</h1><div><p class="nota" style="margin:.3rem 0 1rem">Sem promessa de resultado: ferramentas estudadas pela psicologia, com os limites de cada uma, e você no comando.</p>' +
+function telaComo() { return '<button class="voltar" data-a="voltar" data-p="perfil" type="button">← Eu</button>' + '<h1 style="margin-top:.6rem">Para que serve</h1><p class="para-que">' + PARA_QUE + "</p>" + comoHTML() + '<p class="nota">' + PARA_QUEM + "</p>" +
+    '<h2 style="margin-top:2.2rem">Como o Michi funciona</h2><div><p class="nota" style="margin:.3rem 0 1rem">Sem promessa de resultado: ferramentas estudadas pela psicologia, com os limites de cada uma, e você no comando.</p>' +
     '<details class="saiba"><summary>As quatro fases da jornada</summary><div class="corpo">' + FASES.map((f) => "<p><b>" + f.nome + " (dias " + f.dias + "):</b> " + f.faz + "</p>").join("") + "</div></details>" +
     CIENCIA.map(([c, nv, t, txt, fonte, url]) => '<details class="saiba"><summary>' + esc(t) + '</summary><div class="corpo"><span class="nivel ' + c + '">' + esc(nv) + "</span><p>" + esc(txt) + '</p><p class="nota">' + (url ? '<a href="' + esc(url) + '">' + esc(fonte) + "</a>" : esc(fonte)) + "</p></div></details>").join("") + "</div>" +
     ""; }
@@ -1112,7 +1122,7 @@ document.addEventListener("focusout", () => setTimeout(() => { if (!document.act
 
 // ---------- passo a passo do primeiro acesso ----------
 const PASSOS_GUIA = [
-  { img: "montanhas.webp", tit: "Bem-vindo ao Michi", txt: "<p>Um diário para perceber o que te dá energia e experimentar, aos poucos, caminhos possíveis.</p><p><b>Dois minutos por dia.</b> O que você escreve fica guardado só para você.</p>" },
+  { img: "montanhas.webp", tit: "Para que serve o Michi", txt: "<p>" + PARA_QUE + "</p>" + comoHTML() + "<p class=\"nota\">O que você escreve fica guardado só para você.</p>" },
   { img: "", tit: "Todo dia: energia e uma cena", txt: '<div class="guia-mini" aria-hidden="true"><i>1</i><i>2</i><i>3</i><i class="on">4</i><i>5</i></div><ol><li>Toque no número da sua <b>energia</b>, de 1 a 5.</li><li>Responda à pergunta com <b>uma cena</b> do dia: onde, com quem, o que aconteceu.</li><li>Toque em <b>Salvar meu registro</b>.</li></ol>' },
   { img: "caminho.webp", cobrir: true, tit: "Depois, um próximo passo", txt: "<p>Depois de salvar, o Michi conta o que percebeu e mostra <b>um próximo passo</b>: uma pista para confirmar, um caminho para testar, a revisão de domingo. Um de cada vez.</p><p>Não precisa procurar nada nas outras abas.</p>" },
   { img: "pinheiro.webp", tit: "Uma espiral sem fim", txt: "<p>A jornada anda em <b>voltas de 30 dias</b>. A mandala do Protocolo Zanshin ganha tinta com o que você faz, e você ganha <b>selos</b>.</p><p>Aqui nada se perde: dia sem registro não apaga nada, e <b>voltar</b> também conta.</p>" }
@@ -1315,14 +1325,14 @@ function motivoLogin(e) {
   return "Não deu para entrar (" + (c || "erro desconhecido") + "). Mande um print deste aviso.";
 }
 function telaEntrar(msg) {
-  telaSimples('<div class="entrar">' + '<img src="michi-logo.png" alt="Michi by Alvor: ensō dourado com o kanji 道" width="560" height="560" style="display:block;width:min(15rem,70%);height:auto;margin:0 auto">' + '<h1 style="margin-top:1.4rem" id="tEntrar">Entrar</h1><p class="nota" id="nEntrar">O Michi está em teste. Entre ou crie a sua conta, de graça.</p>' +
+  telaSimples('<div class="entrar">' + '<img src="michi-logo.png" alt="Michi by Alvor: ensō dourado com o kanji 道" width="560" height="560" style="display:block;width:min(15rem,70%);height:auto;margin:0 auto">' + '<p class="para-que">' + PARA_QUE + '</p>' + comoHTML() + '<p class="nota">' + PARA_QUEM + ' Em teste, de graça.</p><h1 style="margin-top:1.6rem" id="tEntrar">Entrar</h1><p class="nota" id="nEntrar">Entre ou crie a sua conta.</p>' +
     '<form id="fEntrar" novalidate><label for="email">E-mail</label><input type="text" id="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false"><label for="senha">Senha</label><input type="password" id="senha" autocomplete="current-password" style="width:100%;padding:.75rem .9rem;border:1px solid var(--linha);border-radius:12px;background:var(--campo);font-size:1.0625rem">' +
     '<div id="campoConf" hidden><label for="senha2">Repita a senha<small>Pelo menos 6 caracteres.</small></label><input type="password" id="senha2" autocomplete="new-password" style="width:100%;padding:.75rem .9rem;border:1px solid var(--linha);border-radius:12px;background:var(--campo);font-size:1.0625rem"></div>' +
     '<button class="btn cheio" type="submit" id="btEntrar">Entrar</button></form><p style="margin:.8rem 0 0"><button class="link" type="button" id="btModo">Não tenho conta: criar minha conta</button></p><p style="margin:.6rem 0 0"><button class="link" type="button" id="btPrimeiro">Primeiro acesso: criar minha senha</button></p><button class="link" type="button" id="btEsqueci">Esqueci a senha</button><p class="estado" id="estEntrar" role="status">' + esc(msg || "") + "</p></div>");
   let criar = false;
   $("btModo").onclick = () => {
     criar = !criar; $("campoConf").hidden = !criar; $("tEntrar").textContent = criar ? "Criar minha conta" : "Entrar";
-    $("nEntrar").textContent = criar ? "Use o seu e-mail e escolha uma senha. Com a conta, o que você escreve fica guardado só para você." : "O Michi está em teste. Entre ou crie a sua conta, de graça.";
+    $("nEntrar").textContent = criar ? "Use o seu e-mail e escolha uma senha. Com a conta, o que você escreve fica guardado só para você." : "Entre ou crie a sua conta.";
     $("btEntrar").textContent = criar ? "Criar conta" : "Entrar"; $("btModo").textContent = criar ? "Já tenho conta: entrar" : "Não tenho conta: criar minha conta";
     $("senha").setAttribute("autocomplete", criar ? "new-password" : "current-password"); $("estEntrar").textContent = ""; $("email").focus();
   };
