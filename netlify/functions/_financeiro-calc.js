@@ -28,7 +28,7 @@ function chaveProfessor(uid, nome) { return uid ? "u:" + uid : "n:" + (nome || "
 function aulasDoMes(alunos, turmas, mes, ocorrencias) {
   const { inicio, fim } = QA.periodoDoMes(mes);
   return QA.aulasDoPeriodo({ ocorrencias: ocorrencias || [], alunos: alunos || [], turmas: turmas || [], inicio, fim, hoje: "9999-12-31" })
-    .filter((a) => a.status === "realizada")
+    .filter((a) => a.status === "realizada" && !a.junto) /* reposição feita junto numa aula: o professor deu uma aula só (1/12/2026) */
     .map((a) => ({ tipo: a.origemTipo === "turma" ? "turma" : "individual", data: a.data, alunoId: a.origemTipo === "turma" ? null : a.origemId,
       turmaId: a.origemTipo === "turma" ? a.origemId : null, aulaTipo: a.tipo, quemUid: a.deu.uid || "", quemNome: a.deu.nome || "Professor não definido" }));
 }

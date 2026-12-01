@@ -87,7 +87,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(<Host />);`);
   await p.fill("[role=dialog] input[type=date]", amanha);
   await p.fill("[role=dialog] input[type=time] >> nth=0", "17:30");
   await p.click("text=Agendar reposição");
-  await p.waitForSelector("[role=dialog] >> text=Conflito de aluno", { timeout: 3000 }); // Ana já tem reposição às 17h: conflito de aluno
+  await p.waitForSelector("[role=dialog] >> text=/o jogador já tem a reposição de/", { timeout: 3000 }); // Ana já tem reposição às 17h: conflito de aluno (a mensagem diz qual aula, desde 1/12/2026)
   await p.fill("[role=dialog] input[type=time] >> nth=0", "19:00");
   await p.click("text=Agendar reposição");
   await p.waitForFunction(() => window.__oc.length === 2);

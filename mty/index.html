@@ -19708,13 +19708,42 @@ function conflitosDeOcorrencia(ocorrencias, candidata, turmas) {
     if (o.status === "cancelada") return;
     if (o.data !== candidata.data) return;
     if (!(o.horaInicio < candidata.horaFim && o.horaFim > candidata.horaInicio)) return;
-    if (candidata.quadraId && o.quadraId === candidata.quadraId) conflitos.push({ tipo: "quadra", ocorrencia: o });
+    /* reposição feita junto numa aula que já existe (1/12/2026): mesma quadra e mesmo professor dessa aula, sem conflito */
+    const junto = (candidata.juntoDe && o.id === candidata.juntoDe) || (o.juntoDe && (o.juntoDe === candidata.id || o.juntoDe === candidata.juntoDe));
+    if (!junto && candidata.quadraId && o.quadraId === candidata.quadraId) conflitos.push({ tipo: "quadra", ocorrencia: o });
     const profsO = [o.professorUid, o.professorAuxiliarUid, o.substitutoUid].filter(Boolean);
-    if (profsO.some((p) => profsCandidata.includes(p))) conflitos.push({ tipo: "professor", ocorrencia: o });
+    if (!junto && profsO.some((p) => profsCandidata.includes(p))) conflitos.push({ tipo: "professor", ocorrencia: o });
     const alunosO = alunosDaOcorrencia(o, turmas);
     if (alunosO.some((id) => alunosCandidata.has(id))) conflitos.push({ tipo: "aluno", ocorrencia: o });
   });
   return conflitos;
+}
+
+/* Conflito em palavras (1/12/2026, "fui tentar adicionar... uma aula hoje de reposição pela agenda, deu problema de conflito de
+   horário"): diz com qual aula bateu, em vez de só "conflito de professor". */
+function nomeDaOcorrencia(o, turmas, alunos) {
+  if (!o) return "outra aula";
+  if (o.origemTipo === "turma") { const t = (turmas || []).find((x) => x.id === o.origemId), n = t ? t.nome || "" : ""; return (o.tipo === "reposicao" ? "a reposição " + (/^turma\b/i.test(n) ? "da " : "da turma ") : /^turma\b/i.test(n) ? "a " : "a turma ") + n; }
+  if (o.origemTipo === "individual") { const a = (alunos || []).find((x) => x.id === o.origemId); return (o.tipo === "reposicao" ? "a reposição de " : "a aula de ") + (a ? a.nome : "um jogador"); }
+  return o.titulo || "outra aula";
+}
+function textoConflito(c, turmas, alunos, quadras) {
+  if (!c) return "";
+  const o = c.ocorrencia || {}, hora = (o.horaInicio || "") + (o.horaFim ? "–" + o.horaFim : "");
+  const q = o.quadraId ? ((quadras || []).find((x) => x.id === o.quadraId) || {}).nome : "";
+  const nome = nomeDaOcorrencia(o, turmas, alunos);
+  if (c.tipo === "aluno") return "Nesse horário (" + hora + ") o jogador já tem " + nome + ".";
+  if (c.tipo === "professor") return (o.professorNome || "O professor") + " já dá " + nome + " nesse horário (" + hora + (q ? ", " + q : "") + ").";
+  return (q || "A quadra") + " já tem " + nome + " nesse horário (" + hora + ").";
+}
+/* reposição individual que bate só com UMA aula (mesmo professor e/ou mesma quadra), sem conflito do próprio jogador:
+   dá para fazer a reposição junto nessa aula */
+function aulaParaReposicaoJunto(conflitos) {
+  if (!conflitos.length || conflitos.some((c) => c.tipo === "aluno")) return null;
+  const ids = new Set(conflitos.map((c) => c.ocorrencia && c.ocorrencia.id));
+  if (ids.size !== 1) return null;
+  const o = conflitos[0].ocorrencia;
+  return o && !o.juntoDe && o.status !== "cancelada" ? o : null;
 }
 
 /* Disponibilidade de UMA quadra num intervalo — fonte única, usada por
@@ -20808,7 +20837,7 @@ function TelaReposicoes({ alunos, setAlunos, turmas, setTurmas, quadras, reserva
       tipo: "reposicao", status: "agendada", repoeAulaId: credito.origemOcorrenciaId || null,
     });
     const conflitosProfessorOuAluno = conflitosDeOcorrencia(ocorrencias, candidata, turmas).filter((c) => c.tipo !== "quadra");
-    if (conflitosProfessorOuAluno.length) return { erro: "Esse horário já está ocupado (conflito de " + conflitosProfessorOuAluno[0].tipo + ") — escolha outro." };
+    if (conflitosProfessorOuAluno.length) return { erro: textoConflito(conflitosProfessorOuAluno[0], turmas, alunos, quadras) + " Escolha outro horário, ou marque pela Agenda (+ Agendar › Reposição) para fazer junto nessa aula." };
     if (candidata.quadraId) {
       const disponibilidade = disponibilidadeDaQuadra({ quadraId: candidata.quadraId, data, horaInicio, horaFim, ocorrencias, reservas, bloqueiosAula, turmas });
       if (!disponibilidade.livre) return { erro: disponibilidade.motivo + " Escolha outro horário." };
@@ -22141,6 +22170,8 @@ function ModalAgendar({ aberto, aoFechar, dataInicial, horaInicial, quadraIdInic
   const [repoe, setRepoe] = useState(null);
   /* mensalidade de N aulas do jogador (undefined = não mexer) */
   const [aulasPagasAg, setAulasPagasAg] = useState(undefined);
+  /* reposição que pode entrar junto numa aula que já existe no mesmo horário (1/12/2026) */
+  const [juntoCom, setJuntoCom] = useState(null);
 
   /* Clicar num dia/horário/quadra específico da Agenda (em vez do botão
      genérico "+ Agendar") precisa pré-preencher SÓ o contexto conhecido
@@ -22162,6 +22193,7 @@ function ModalAgendar({ aberto, aoFechar, dataInicial, horaInicial, quadraIdInic
       }
       setRepoe(repoeInicial || null);
       setAulasPagasAg(undefined);
+      setJuntoCom(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aberto, dataInicial, horaInicial, quadraIdInicial, tipoInicial, alvoInicial, repoeInicial]);
@@ -22201,8 +22233,9 @@ function ModalAgendar({ aberto, aoFechar, dataInicial, horaInicial, quadraIdInic
     if (entidade && novaHoraInicio) setHoraFim(horaMaisMinutos(novaHoraInicio, minutosDaDuracao(entidade.duracaoPadrao)));
   }
 
-  async function confirmar() {
+  async function confirmar(junto) {
     setErro("");
+    setJuntoCom(null);
     if (tipoAlvo === "individual" && !alunoId) return setErro("Escolha o jogador.");
     if (tipoAlvo === "turma" && !turmaId) return setErro("Escolha a turma.");
     if (tipo === "locacao" && (!nomeContato.trim() || !telefoneContato.trim())) return setErro("Preencha nome e telefone de contato.");
@@ -22234,7 +22267,7 @@ function ModalAgendar({ aberto, aoFechar, dataInicial, horaInicial, quadraIdInic
           professorUid: entidade.professorUid || "", professorAuxiliarUid: entidade.professorAuxiliarUid || "",
         });
         const conflitos = conflitosDeOcorrencia(ocorrencias, candidataValidacao, turmas);
-        if (conflitos.length) { setErro("Conflito de " + conflitos[0].tipo + " na primeira data desta recorrência — escolha outro horário."); return; }
+        if (conflitos.length) { setErro(textoConflito(conflitos[0], turmas, alunos, quadras) + " Isso vale na primeira data desta recorrência: escolha outro horário."); return; }
         if (quadraId) {
           const disp = disponibilidadeDaQuadra({ quadraId, data, horaInicio, horaFim, ocorrencias, reservas, bloqueiosAula, turmas });
           if (!disp.livre) { setErro(disp.motivo + " (validamos só a primeira data; semanas futuras podem precisar de checagem manual)"); return; }
@@ -22242,10 +22275,14 @@ function ModalAgendar({ aberto, aoFechar, dataInicial, horaInicial, quadraIdInic
         if (tipo === "turma") setTurmas(turmas.map((t) => (t.id === entidade.id ? { ...t, horarios: [...(t.horarios || []), novoHorario] } : t)));
         else setAlunos(alunos.map((a) => (a.id === entidade.id ? { ...a, horarios: [...(a.horarios || []), novoHorario], ...(aulasPagasAg || {}) } : a)));
       } else {
+        /* junto: a reposição entra na aula que já existe nesse horário (mesmo horário, quadra e professor dela) */
+        const anf = junto && junto.id ? junto : null;
         const candidata = novaOcorrencia({
-          origemTipo, origemId: entidade.id, recorrenciaChave: null, data, horaInicio, horaFim, quadraId: quadraId || "",
-          professorUid: entidade.professorUid || "", professorNome: entidade.professorNome || "",
-          professorAuxiliarUid: entidade.professorAuxiliarUid || "", professorAuxiliarNome: entidade.professorAuxiliarNome || "",
+          origemTipo, origemId: entidade.id, recorrenciaChave: null, data, horaInicio: anf ? anf.horaInicio : horaInicio, horaFim: anf ? anf.horaFim : horaFim,
+          quadraId: anf ? anf.quadraId || "" : quadraId || "",
+          professorUid: anf ? anf.professorUid || "" : entidade.professorUid || "", professorNome: anf ? anf.professorNome || "" : entidade.professorNome || "",
+          professorAuxiliarUid: anf ? anf.professorAuxiliarUid || "" : entidade.professorAuxiliarUid || "", professorAuxiliarNome: anf ? anf.professorAuxiliarNome || "" : entidade.professorAuxiliarNome || "",
+          ...(anf ? { juntoDe: anf.id } : {}),
           tipo: tipo === "reposicao" ? "reposicao" : "regular", status: "agendada", observacoes: observacao.trim(),
           ...(tipo === "reposicao" ? {
             motivoReposicao: observacao.trim() || (perdidaRepo ? "Reposição da aula de " + QLAulasMes.textoPerdida(perdidaRepo) : ""),
@@ -22253,9 +22290,14 @@ function ModalAgendar({ aberto, aoFechar, dataInicial, horaInicial, quadraIdInic
           } : {}),
         });
         const conflitos = conflitosDeOcorrencia(ocorrencias, candidata, turmas);
-        if (conflitos.length) { setErro("Conflito de " + conflitos[0].tipo + " nesse horário — escolha outro."); return; }
-        if (quadraId) {
-          const disp = disponibilidadeDaQuadra({ quadraId, data, horaInicio, horaFim, ocorrencias, reservas, bloqueiosAula, turmas });
+        if (conflitos.length) {
+          const aula = tipo === "reposicao" && origemTipo === "individual" ? aulaParaReposicaoJunto(conflitos) : null;
+          if (aula) setJuntoCom(aula);
+          setErro(textoConflito(conflitos[0], turmas, alunos, quadras) + (aula ? "" : " Escolha outro horário."));
+          return;
+        }
+        if (candidata.quadraId && !anf) {
+          const disp = disponibilidadeDaQuadra({ quadraId: candidata.quadraId, data, horaInicio: candidata.horaInicio, horaFim: candidata.horaFim, ocorrencias, reservas, bloqueiosAula, turmas });
           if (!disp.livre) { setErro(disp.motivo); return; }
         }
         setOcorrencias([...ocorrencias, candidata]);
@@ -22398,9 +22440,15 @@ function ModalAgendar({ aberto, aoFechar, dataInicial, horaInicial, quadraIdInic
                   placeholder={tipo === "reposicao" ? (perdidaRepo ? "Reposição da aula de " + QLAulasMes.textoPerdida(perdidaRepo) : "Ex.: aula extra antes do torneio") : undefined} />
               </Campo>
               {erro && <Aviso>{erro}</Aviso>}
+              {juntoCom && (
+                <div data-reposicao-junto style={{ background: C.cal, border: "1px solid " + C.linha, borderRadius: 12, padding: "12px 14px", marginTop: 8 }}>
+                  <p style={{ ...prosa, fontSize: 13.5 }}>Dá para fazer a reposição junto nessa aula: o jogador entra em {nomeDaOcorrencia(juntoCom, turmas, alunos)}, no mesmo horário ({juntoCom.horaInicio}–{juntoCom.horaFim}), quadra e professor. Para o professor ela conta como uma aula só.</p>
+                  <div className="mt-2"><Botao pequeno onClick={() => confirmar(juntoCom)} disabled={enviando}>Fazer a reposição junto nessa aula</Botao></div>
+                </div>
+              )}
               <div className="flex gap-2 mt-2">
                 {!tipoInicial && <Botao variante="vazio" onClick={() => setTipo(null)} disabled={enviando}>← Trocar tipo</Botao>}
-                <Botao onClick={confirmar} disabled={enviando}>{enviando ? "Agendando…" : tipo === "reposicao" ? "Agendar reposição" : "Agendar"}</Botao>
+                <Botao onClick={() => confirmar()} disabled={enviando}>{enviando ? "Agendando…" : tipo === "reposicao" ? "Agendar reposição" : "Agendar"}</Botao>
               </div>
             </div>
           )}
@@ -25852,7 +25900,7 @@ function TelaEquipes({ alunos, setAlunos, uidAtual, papelAtual, identidade, aoAb
   );
 }
 /* Novidades do Team Yoda (abre ao entrar; nova versão da lista volta a aparecer) */
-const NOVIDADES_TY_VERSAO = "ty-2026-11-paineis-novos";
+const NOVIDADES_TY_VERSAO = "ty-2026-12-reposicao-junto";
 /* Itens com `so: "financeiro"` só aparecem para o dono e para a parte administrativa. Enquanto o item novo do topo for um
    desses, quem não o vê continua na versão da equipe abaixo (a janela não reabre vazia para os professores). */
 const NOVIDADES_TY_VERSAO_EQUIPE = "ty-2026-11-ficha-rapida";
@@ -25861,7 +25909,8 @@ function novidadesTYPara(veFinanceiro) {
   return { itens, versao: itens.some((x) => x.novo) ? NOVIDADES_TY_VERSAO : NOVIDADES_TY_VERSAO_EQUIPE };
 }
 const NOVIDADES_TY = [
-  { novo: true, t: "Painéis novos: Hoje, gestão e aluno", d: "O Hoje abre com a saudação e quatro cartões: aulas de hoje, aulas dadas no mês (com o gráfico do mês), aulas sem registro e reposições a remarcar; em Toda a academia, os números são da academia. Na gestão (pela Central), o Início virou o painel do dia da academia: jogadores, aulas dadas no mês, a receber e presença, uma faixa de Atenção (aulas sem registro, mensalidades atrasadas, reposições, eventos sem pagamento), o gráfico de aulas dadas e previstas, o recebido do mês, a agenda de hoje e as aulas por professor; cada aviso abre a tela certa. O Meu plano do aluno ganhou o cabeçalho verde com a próxima aula e o anel do ciclo do plano. Tudo com os dados que já estão no app.", onde: "Hoje · Gestão › Início · Página do aluno", aba: "dashboard" },
+  { novo: true, t: "Reposição junto numa aula e conflito explicado", d: "Ao marcar uma aula ou reposição na Agenda num horário ocupado, o aviso agora diz com qual aula bateu: qual professor, qual turma ou jogador, o horário e a quadra. E quando a reposição de um jogador cai no horário em que o professor já dá outra aula (por exemplo, a turma de hoje), aparece o botão Fazer a reposição junto nessa aula: o jogador entra nela no mesmo horário, quadra e professor. A reposição conta para o jogador, e para o professor continua sendo uma aula só no relatório e no pagamento.", onde: "Agenda › + Agendar › Reposição", aba: "agenda" },
+  { t: "Painéis novos: Hoje, gestão e aluno", d: "O Hoje abre com a saudação e quatro cartões: aulas de hoje, aulas dadas no mês (com o gráfico do mês), aulas sem registro e reposições a remarcar; em Toda a academia, os números são da academia. Na gestão (pela Central), o Início virou o painel do dia da academia: jogadores, aulas dadas no mês, a receber e presença, uma faixa de Atenção (aulas sem registro, mensalidades atrasadas, reposições, eventos sem pagamento), o gráfico de aulas dadas e previstas, o recebido do mês, a agenda de hoje e as aulas por professor; cada aviso abre a tela certa. O Meu plano do aluno ganhou o cabeçalho verde com a próxima aula e o anel do ciclo do plano. Tudo com os dados que já estão no app.", onde: "Hoje · Gestão › Início · Página do aluno", aba: "dashboard" },
   { t: "Meu plano do aluno virou um painel", d: "A página do aluno (link do aluno e Área do aluno) agora abre num painel com abas: Início, com a próxima aula da Agenda (dia, hora, quadra e professor), as aulas feitas no mês, o crédito ou as aulas para repor, o ciclo do plano em % e o nível no método, mais a última conquista e as próximas aulas; Aulas, com as próximas aulas, a mensalidade e as últimas aulas com presença e falta; Plano; Evolução (relatórios, observações, análises e jogos, com um ponto vermelho quando sai relatório novo); e Falar. Nada saiu da página. A próxima aula do plano passou a usar o horário da Agenda (antes podia não bater) e as datas do plano aparecem como dia/mês.", onde: "Página do aluno (link e Área do aluno)", aba: "alunos" },
   { t: "Mensalidade de 3 aulas, com crédito", d: "Agora dá para marcar, por aluno, quantas aulas do mês a mensalidade cobre (por exemplo, 3). A aula da semana segue normal: num mês com 4 ou 5 aulas, as que passam de 3 ficam como crédito da academia com o aluno e cobrem as faltas dele sozinhas, de um mês para o outro; só vira reposição o que o crédito não cobre. Marque na ficha do jogador (Rotina de treino › Mensalidade cobre) ou no + Agendar, numa aula individual que se repete. A página do jogador mostra as aulas feitas, as para repor e o crédito da academia, mês a mês; o aluno vê o mesmo no Meu plano, e a Cobrança mostra a regra ao lado do nome. O valor da mensalidade não muda. A conta começa no marco zero de 1º de dezembro.", onde: "Jogadores › ficha › Rotina de treino e Agenda › + Agendar", aba: "alunos" },
   { t: "Agenda: horário tirado sai de verdade", d: "Quando o horário fixo sai da ficha do jogador ou da turma, as próximas aulas daquele horário saem da Agenda (antes ficavam lá e conflitavam com a turma). Em Apagar da agenda › Esta e as próximas, as aulas das semanas seguintes agora somem e não voltam: a Agenda passou a ser juntada entre os aparelhos, então um celular com a Agenda antiga aberta não traz de volta o que foi apagado em outro. Aulas já dadas, com presença marcada ou que já começaram ficam como estão. Encerrar uma série em Horários recorrentes também tira as próximas da Agenda, em vez de deixá-las como canceladas contando como reposição.", onde: "Agenda", aba: "agenda" },
@@ -26098,6 +26147,7 @@ function GraficoMes({ titulo, sub, series, rotulos, aria }) {
           ))}
         </div>
       </div>
+      {series.every((x) => x.valores.length < 2) && <p data-grafico-vazio style={{ ...prosa, fontSize: 12.5, color: C.grafite }}>O gráfico começa a partir do segundo dia do mês.</p>}
       <svg viewBox={"0 0 " + W + " " + (H + 16)} width="100%" role="img" aria-label={aria}>
         {[0, 0.5, 1].map((f) => (
           <g key={f}>
