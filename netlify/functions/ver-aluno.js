@@ -8,6 +8,7 @@
    nem aceita gravar nada. */
 const LA = require("./_lista-alunos"); // lista de jogadores em partes (26/11/2026)
 const QA = require("./_aulas-mes"); // mensalidade de N aulas: saldo do aluno (26/11/2026)
+const FC = require("./_financeiro-calc"); // mensalidade paga ou em aberto (1/12/2026): só "atrasado"
 const { admin, app } = require("./_firebase-admin");
 const { limpar: limparResumoJogo } = require("./_scout-publico");
 
@@ -255,7 +256,7 @@ async function responderGet(org, id, q, ctx) {
   /* análises de movimento, jogos com scout e o que mais o treinador registrou: tudo o que é do jogador vai no link */
   const extras = await conteudoDoAluno(org, id, aluno);
   /* próximas aulas (14 dias) e professores: Agenda + horários fixos + alto rendimento; sem os dados, o resto da página segue */
-  let proximasAulas = [], professores = [], saldoAulas = null, historicoAulas = null;
+  let proximasAulas = [], professores = [], saldoAulas = null, historicoAulas = null, mensalidade = null;
   try {
     const [docOc, docAr, docQ] = await Promise.all([lerDado(org, "mty:ocorrencias:v1"), lerDado(org, "mty:arTurmas:v1"), lerDado(org, "mty:quadras:v1")]);
     const ocorrencias = docOc ? lerJSON(docOc.value, []) : [], arTurmas = docAr ? lerJSON(docAr.value, []) : [], quadras = docQ ? lerJSON(docQ.value, []) : [];
@@ -266,6 +267,10 @@ async function responderGet(org, id, q, ctx) {
     historicoAulas = historicoAulasDoAluno({ org, aluno, turmasDoAluno, ocorrencias: Array.isArray(ocorrencias) ? ocorrencias : [], hoje: hojeSP });
   } catch (e) { proximasAulas = []; professores = professoresDoAluno(aluno, turmasDoAluno, []); }
   const planosEquipe = await planosEquipeDoAluno(org, id).catch(() => []);
+  try {
+    const cfg = await admin.firestore().collection("financeiro").doc(org).get();
+    mensalidade = mensalidadeDoAluno({ aluno, turmasDoAluno, config: cfg && cfg.exists ? (cfg.data().config || {}) : {}, hoje: FC.hojeBR() });
+  } catch (e) { mensalidade = null; }
 
   let feedbacksEnviados = [];
   try {
@@ -280,6 +285,7 @@ async function responderGet(org, id, q, ctx) {
     proximasAulas,
     saldoAulas,
     historicoAulas,
+    mensalidade,
     nivel: aluno.nivel || null,
     /* false só quando o nível veio de um atalho que pula o checklist de
        critérios observados em quadra (sugestão por IA aplicada direto —
@@ -465,6 +471,31 @@ function historicoAulasDoAluno({ org, aluno, turmasDoAluno, ocorrencias, hoje, d
   });
   lista.sort((x, y) => (y.data + y.horaInicio).localeCompare(x.data + x.horaInicio));
   return { mes, doMes, ultimas: lista.slice(0, 10) };
+}
+
+/* Mensalidade paga ou em aberto (1/12/2026, "Faça 1 e 2 tb": o aluno saber se a mensalidade está paga ou não): só deste aluno e do
+   mês atual, pela mesma tabela do Financeiro/Cobrança (preço da turma com o desconto dele, pacote individual, vencimento e o
+   "recebido" marcado pelo administrativo) e as pendências de antes ainda em aberto. Só leitura; nada aqui cobra. Sem preço
+   cadastrado para ele, nada (null). */
+function mensalidadeDoAluno({ aluno, turmasDoAluno, config, hoje }) {
+  const c = config || {}, mes = String(hoje || FC.hojeBR()).slice(0, 7), doMes = (c.meses || {})[mes] || {}, recebidos = doMes.recebidos || {};
+  const cob = (c.cobranca || {})[aluno.id] || {}, num = (v) => (isFinite(Number(v)) ? Number(v) : 0), r2 = (v) => Math.round(v * 100) / 100;
+  const itens = [];
+  (turmasDoAluno || []).forEach((t) => {
+    const preco = num(c.turmas && c.turmas[t.id] && c.turmas[t.id].preco); if (!preco) return;
+    const d = (c.descontos || {})[t.id + ":" + aluno.id], desc = !d ? 0 : d.tipo === "pct" ? preco * Math.min(100, num(d.valor)) / 100 : Math.min(preco, num(d.valor));
+    itens.push({ onde: String(t.nome || "Turma").slice(0, 80), valor: r2(preco - desc), pago: recebidos["m:" + t.id + ":" + aluno.id] === true });
+  });
+  const pac = num(c.pacotes && c.pacotes[aluno.id] && c.pacotes[aluno.id].preco);
+  if (pac) itens.push({ onde: "Aulas individuais", valor: r2(pac), pago: recebidos["p:" + aluno.id] === true });
+  const pend = (Array.isArray(c.pendencias) ? c.pendencias : []).filter((p) => p && !p.quitada && p.alunoId === aluno.id);
+  if (!itens.length && !pend.length) return null;
+  const venc = cob.venc ? Number(cob.venc) : null;
+  const abertos = itens.filter((x) => !x.pago && x.valor > 0);
+  return {
+    mes, venc, itens, pago: itens.length > 0 && !abertos.length, atrasada: !!abertos.length && FC.atrasado(venc, mes, hoje),
+    emAberto: r2(abertos.reduce((s, x) => s + x.valor, 0)), pendenteAntes: r2(pend.reduce((s, p) => s + num(p.valor), 0)),
+  };
 }
 
 function proximasAulasDoAluno({ aluno, turmasDoAluno, ocorrencias, arTurmas, quadras, hoje, dias }) {
@@ -654,4 +685,4 @@ function resposta(statusCode, corpo) {
 }
 
 /* usado pela Área do aluno (aluno-conta.js): mesmos dados e as mesmas ações do link, com a conta logada no lugar do token */
-module.exports.interno = { carregarContexto, responderGet, executarAcao, ErroPublico, CHAVE_ALUNOS, proximasAulasDoAluno, professoresDoAluno, saldoAulasDoAluno, historicoAulasDoAluno };
+module.exports.interno = { carregarContexto, responderGet, executarAcao, ErroPublico, CHAVE_ALUNOS, proximasAulasDoAluno, professoresDoAluno, saldoAulasDoAluno, historicoAulasDoAluno, mensalidadeDoAluno };
