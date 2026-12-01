@@ -9,6 +9,7 @@
 const LA = require("./_lista-alunos"); // lista de jogadores em partes (26/11/2026)
 const QA = require("./_aulas-mes"); // mensalidade de N aulas: saldo do aluno (26/11/2026)
 const FC = require("./_financeiro-calc"); // mensalidade paga ou em aberto (1/12/2026): só "atrasado"
+const QP = require("./_planos-aluno"); // plano do aluno por modalidade (1/12/2026)
 const { admin, app } = require("./_firebase-admin");
 const { limpar: limparResumoJogo } = require("./_scout-publico");
 
@@ -443,11 +444,16 @@ function somaHora(h, min) { const [a, b] = String(h || "00:00").split(":").map(N
    quantas aulas ele tem para repor, quantas aulas nós temos de crédito"): só para quem tem aluno.aulasPagasMes. Conta só as aulas
    deste aluno (QLAulasMes.saldoDeAulas, desde o marco zero da academia). Nada de nome de outro aluno sai daqui. */
 function saldoAulasDoAluno({ org, aluno, turmasDoAluno, ocorrencias, hoje }) {
-  if (!QA.aulasPagas(aluno)) return null;
+  if (!QA.contasDoAluno(aluno).length) return null;
   QA.definirMarco(QA.marcoVigente(org, hoje));
   const s = QA.saldoDeAulas({ ocorrencias, alunos: [aluno], turmas: turmasDoAluno || [], hoje, alunoId: aluno.id });
   if (!s) return null;
+  /* créditos por modalidade (1/12/2026): cada plano com aulas por mês tem a sua conta */
+  const porPlano = (s.porPlano || []).filter((c) => c.tipo !== "todas").map((c) => ({
+    planoId: c.planoId, tipo: c.tipo, rotulo: QP.rotuloPlano(c.tipo === "individual" ? { tipo: "individual" } : { tipo: "turma", turmaId: c.turmaId }, turmasDoAluno || []),
+    pagasMes: c.pagasMes, feitas: c.feitas, feitasNoMes: c.feitasNoMes, aFazerNoMes: c.aFazerNoMes, credito: c.credito, aRepor: c.aRepor }));
   return { pagasMes: s.pagasMes, desde: s.desde, feitas: s.feitas, feitasNoMes: s.feitasNoMes, aFazerNoMes: s.aFazerNoMes, credito: s.credito, aRepor: s.aRepor,
+    ...(porPlano.length ? { porPlano } : {}),
     meses: s.meses.map((m) => ({ mes: m.mes, rotulo: m.rotulo, feitas: m.feitas, reposicoes: m.reposicoes, faltas: m.faltas, canceladas: m.canceladas, saldo: m.saldo })) };
 }
 
@@ -480,14 +486,10 @@ function historicoAulasDoAluno({ org, aluno, turmasDoAluno, ocorrencias, hoje, d
 function mensalidadeDoAluno({ aluno, turmasDoAluno, config, hoje }) {
   const c = config || {}, mes = String(hoje || FC.hojeBR()).slice(0, 7), doMes = (c.meses || {})[mes] || {}, recebidos = doMes.recebidos || {};
   const cob = (c.cobranca || {})[aluno.id] || {}, num = (v) => (isFinite(Number(v)) ? Number(v) : 0), r2 = (v) => Math.round(v * 100) / 100;
-  const itens = [];
-  (turmasDoAluno || []).forEach((t) => {
-    const preco = num(c.turmas && c.turmas[t.id] && c.turmas[t.id].preco); if (!preco) return;
-    const d = (c.descontos || {})[t.id + ":" + aluno.id], desc = !d ? 0 : d.tipo === "pct" ? preco * Math.min(100, num(d.valor)) / 100 : Math.min(preco, num(d.valor));
-    itens.push({ onde: String(t.nome || "Turma").slice(0, 80), valor: r2(preco - desc), pago: recebidos["m:" + t.id + ":" + aluno.id] === true });
-  });
-  const pac = num(c.pacotes && c.pacotes[aluno.id] && c.pacotes[aluno.id].preco);
-  if (pac) itens.push({ onde: "Aulas individuais", valor: r2(pac), pago: recebidos["p:" + aluno.id] === true });
+  /* um item por plano do aluno (1/12/2026): individual, dupla, grupo; sem plano, o preço da turma e o pacote, como antes */
+  const planos = (QP.planosEfetivos(c, [aluno], turmasDoAluno || [])[aluno.id] || []).filter((p) => (!p.desde || p.desde <= mes) && p.valor > 0);
+  const itens = planos.map((p) => ({ planoId: p.id, tipo: p.tipo, modalidade: QP.modalidade(p, turmasDoAluno || []), onde: QP.rotuloPlano(p, turmasDoAluno || []).slice(0, 90),
+    valor: r2(p.valor), pago: recebidos[p.chave] === true, ...(p.aulasMes ? { aulasMes: p.aulasMes } : {}) }));
   const pend = (Array.isArray(c.pendencias) ? c.pendencias : []).filter((p) => p && !p.quitada && p.alunoId === aluno.id);
   if (!itens.length && !pend.length) return null;
   const venc = cob.venc ? Number(cob.venc) : null;

@@ -111,6 +111,22 @@ assert(!JSON.stringify(hist).includes("Nicolas"), "sem o nome do aluno nas aulas
   await p.waitForTimeout(21000);
   assert.strictEqual(await p.$eval('[aria-selected="true"]', (x) => x.getAttribute("data-aba")), "falar", "a sincronia de 20 s mantém a aba");
   assert.strictEqual(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, "sem rolagem lateral");
+
+  /* 6. Plano do aluno (1/12/2026): grupo e individual com valor, pago e os créditos de cada modalidade */
+  const al2 = { ...aluno, planosAulas: [{ id: "g1", tipo: "turma", turmaId: "t1", aulasMes: 4 }, { id: "ind", tipo: "individual", aulasMes: 2 }] };
+  dados["mty:alunos:v2"] = { value: JSON.stringify([al2]) };
+  const mesAt = iso(hoje).slice(0, 7);
+  dados["39-ranch"] = { config: { ...dados["39-ranch"].config, planos: { a1: [{ id: "g1", tipo: "turma", turmaId: "t1", valor: 380, aulasMes: 4 }, { id: "ind", tipo: "individual", valor: 450, aulasMes: 2 }] },
+    meses: { [mesAt]: { recebidos: { "pl:a1:ind": true } } } } };
+  await p.click('[data-aba="aulas"]');
+  await p.reload();
+  await p.waitForFunction(() => /Seus planos/.test((document.querySelector("[data-mensalidade]") || {}).innerText || ""), null, { timeout: 30000 });
+  const tp = await p.innerText("[data-mensalidade]");
+  assert(/Seus planos/.test(tp) && /Grupo · Turma Laranja/.test(tp) && /R\$ 380,00/.test(tp) && /Aulas individuais/.test(tp) && /R\$ 450,00\s*paga/.test(tp) && /Total do mês\s*R\$ 830,00/.test(tp), tp);
+  assert(/2 aulas por mês · \d+ aulas? feitas? no mês/.test(tp), "créditos do plano individual no cartão: " + tp);
+  const ts = await p.innerText("[data-saldo-aulas]");
+  assert.strictEqual(await p.$$eval("[data-saldo-plano]", (x) => x.length), 2, "uma conta por modalidade: " + ts);
+  assert(/Aulas individuais/.test(ts) && /Grupo · Turma Laranja/.test(ts), ts);
   assert.deepStrictEqual(erros, []);
   await b.close(); srv.close();
   console.log("check-painel-aluno: ok");

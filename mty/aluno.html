@@ -1081,6 +1081,17 @@ function todosHorarios(agenda) {
         '<div style="font-size:22px;font-weight:700' + (cor ? ';color:' + cor : '') + '">' + v + '</div></div>';
     };
     let html = '<div class="painel" data-saldo-aulas><h2>Minhas aulas</h2>';
+    if (s.porPlano && s.porPlano.length) {
+      /* créditos por modalidade: o crédito de um plano cobre as faltas daquele mesmo plano */
+      html += '<p class="desc" style="margin:0 0 10px">Cada plano cobre um número de aulas por mês. Nos meses com mais aulas, as que passam ficam como crédito e cobrem as faltas daquele mesmo plano.</p>';
+      html += s.porPlano.map(function (c) {
+        return '<div data-saldo-plano="' + escapar(c.tipo) + '" style="margin-bottom:10px"><div style="font-size:13.5px;font-weight:700;margin-bottom:4px">' + escapar(c.rotulo) +
+          ' <span style="font-weight:400;color:var(--cinza)">· ' + escapar(aula(c.pagasMes)) + ' por mês</span></div><div style="display:flex;flex-wrap:wrap;gap:8px">' +
+          caixa('Feitas neste mês', c.feitasNoMes) + caixa('Para repor', c.aRepor, c.aRepor ? '#B23B2E' : '') + caixa('Crédito', c.credito, c.credito ? '#2E7D32' : '') + '</div></div>';
+      }).join('');
+      html += '<p class="aviso-mini" style="font-size:12.5px;margin:4px 0 0">' + (s.aRepor ? 'Você tem ' + escapar(aula(s.aRepor)) + ' para repor. Combine o dia com o seu professor.' : 'Tudo em dia.') + '</p></div>';
+      return html;
+    }
     html += '<p class="desc" style="margin:0 0 10px">Sua mensalidade cobre ' + escapar(aula(s.pagasMes)) + ' por mês. Nos meses com mais aulas, as que passam ficam como crédito e cobrem as suas faltas.</p>';
     html += '<div style="display:flex;flex-wrap:wrap;gap:8px">' +
       caixa('Feitas neste mês', s.feitasNoMes) + caixa('Feitas desde ' + nomeMes(s.desde), s.feitas) +
@@ -1245,15 +1256,27 @@ function todosHorarios(agenda) {
   function painelMensalidade(d) {
     const m = d.mensalidade;
     if (!m) return '';
-    let html = '<div class="painel" data-mensalidade><h2>Mensalidade de ' + escapar(nomeDoMesAluno(m.mes)) + '</h2>';
+    let html = '<div class="painel" data-mensalidade><h2>' + (m.itens.length > 1 ? 'Seus planos · ' : 'Mensalidade de ') + escapar(nomeDoMesAluno(m.mes)) + '</h2>';
     if (m.itens.length) {
       const cor = m.pago ? '#2E7D32' : m.atrasada ? '#B23B2E' : '#8A5A00', fundo = m.pago ? '#E6F2DC' : m.atrasada ? '#FBE9DF' : '#FDF3DC';
       html += '<div style="display:inline-block;font-size:12.5px;font-weight:700;border-radius:999px;padding:4px 11px;margin:2px 0 8px;color:' + cor + ';background:' + fundo + '">' +
         (m.pago ? 'Paga' : m.atrasada ? 'Atrasada' : 'Em aberto') + (m.venc && !m.pago ? ' · vence dia ' + m.venc : '') + '</div>';
+      /* um cartão por plano (1/12/2026): individual, dupla, grupo, com valor, pago e os créditos daquela modalidade */
+      const contas = (d.saldoAulas && d.saldoAulas.porPlano) || [];
       html += m.itens.map(function (x) {
-        return '<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid rgba(0,0,0,.07);font-size:13.5px"><span>' + escapar(x.onde) + '</span>' +
-          '<span style="white-space:nowrap"><b>' + escapar(reaisAluno(x.valor)) + '</b> <span style="font-size:12px;font-weight:700;color:' + (x.pago ? '#2E7D32' : '#8A5A00') + '">' + (x.pago ? 'paga' : 'em aberto') + '</span></span></div>';
+        const c = contas.find(function (k) { return k.planoId && k.planoId === x.planoId; });
+        const aula = function (n) { return n + (n === 1 ? ' aula' : ' aulas'); };
+        const cred = c ? aula(c.pagasMes) + ' por mês · ' + aula(c.feitasNoMes) + ' feita' + (c.feitasNoMes === 1 ? '' : 's') + ' no mês · ' +
+          (c.credito ? aula(c.credito) + ' de crédito' : c.aRepor ? aula(c.aRepor) + ' para repor' : 'em dia') : '';
+        return '<div data-plano-item="' + escapar(x.modalidade || x.tipo || '') + '" style="padding:9px 0;border-top:1px solid rgba(0,0,0,.07)">' +
+          '<div style="display:flex;justify-content:space-between;gap:10px;font-size:13.5px"><span style="font-weight:700">' + escapar(x.onde) + '</span>' +
+          '<span style="white-space:nowrap"><b>' + escapar(reaisAluno(x.valor)) + '</b> <span style="font-size:12px;font-weight:700;color:' + (x.pago ? '#2E7D32' : '#8A5A00') + '">' + (x.pago ? 'paga' : 'em aberto') + '</span></span></div>' +
+          (cred ? '<div style="font-size:12.5px;color:var(--cinza);margin-top:2px">' + escapar(cred) + '</div>' : '') + '</div>';
       }).join('');
+      if (m.itens.length > 1) {
+        const total = m.itens.reduce(function (t, x) { return t + (Number(x.valor) || 0); }, 0);
+        html += '<div data-planos-total style="display:flex;justify-content:space-between;padding:8px 0 0;border-top:1px solid rgba(0,0,0,.12);font-size:14px"><span>Total do mês</span><b>' + escapar(reaisAluno(total)) + '</b></div>';
+      }
     }
     if (m.pendenteAntes) html += '<p class="desc" style="margin:8px 0 0">Em aberto de meses anteriores: <b>' + escapar(reaisAluno(m.pendenteAntes)) + '</b>.</p>';
     html += '<p class="aviso-mini" style="font-size:12.5px;margin:10px 0 0">' + (m.pago && !m.pendenteAntes ? 'Tudo certo com a mensalidade deste mês.' : 'Para pagar ou tirar dúvidas, fale com a administração da academia.') + ' O pagamento é marcado pela academia quando é confirmado.</p></div>';

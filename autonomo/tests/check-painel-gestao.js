@@ -159,7 +159,7 @@ const base = "http://localhost:" + srv.address().port;
     await p.waitForSelector("[data-gestao-inicio]", { timeout: 120000 }); await fechaNovidades(p); await p.waitForTimeout(600);
     const at = await p.locator("[data-atalho-gestao]").evaluateAll((l) => l.map((x) => x.getAttribute("data-atalho-gestao")));
     assert(TODAS.concat([propria]).every((v) => at.includes(v)), quem + " vê todas as telas: " + at.join(","));
-    assert(quem === "dono" ? !at.includes("cobranca") : !at.includes("financeiro"), quem + ": Financeiro só do Richard; Cobrança do administrativo");
+    assert(quem === "dono" ? at.includes("cobranca") && at.includes("financeiro") : !at.includes("financeiro"), quem + ": Financeiro só do Richard; Cobrança do administrativo e do Richard (1/12/2026, agrupada por aluno)");
     await p.goto(base + "/ty/gestao?aba=eventos"); await p.waitForSelector("[data-menu-lateral]", { timeout: 60000 }); await p.waitForTimeout(800);
     assert(!(await p.$("[data-gestao-inicio]")) && /Eventos/.test(await p.innerText("main")), quem + " abre Eventos");
     await p.goto(base + "/ty/gestao?aba=equipe"); await p.waitForSelector("[data-menu-lateral]", { timeout: 60000 }); await p.waitForTimeout(800);
