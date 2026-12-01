@@ -13,10 +13,14 @@
    professores, e só marca recebido/pago, vencimento e forma. Não vê entradas totais, despesas, imposto, resultado nem margem.
 
    GET  ?quem=1      → { papel: "dono" | "admin" | null }   (qualquer login; serve para o app mostrar o menu certo)
+   GET  ?mes=AAAA-MM&visao=cobranca[&org=] → dono e admin: a visão da Cobrança (o que cobrar, agrupável por aluno, com os planos)
    GET  ?mes=AAAA-MM → dono: { mes, academias: [{ org, nome, config, catalogo, mes: resumo, historico }], geral, historicoGeral, acesso }
                        admin: { mes, papel: "admin", academias: [{ org, nome, cobrar, pendencias, professores, totais }] }
    POST { org, config }                                → (dono) grava a tabela de preços/controle daquela academia
    POST { acao: "marcar", org, mes, recebidos, pagos, pendencias, cobranca } → (dono ou admin) só as marcações
+   POST { acao: "planoSalvar", org, alunoId, planos }  → (dono ou admin) o plano do aluno: uma linha por modalidade (individual,
+                                                          dupla, grupo) com valor e aulas que o mês cobre; a parte sem valores
+                                                          vai para a ficha (aluno.planosAulas), para o app contar os créditos
    POST { acao: "acesso", admins: [e-mails] }           → (dono) quem é da parte administrativa
    POST { acao: "importar", planilha, simular }         → (dono) migração da planilha (Let's Play/Airtable); simular só mostra o relatório */
 const LA = require("./_lista-alunos"); // lista de jogadores em partes (26/11/2026)
@@ -24,6 +28,7 @@ const QA_MARCO = require("./_aulas-mes"); // marco zero (26/11/2026)
 const { admin, app } = require("./_firebase-admin");
 const F = require("./_financeiro-calc");
 const IMP = require("./_financeiro-importar");
+const QP = require("./_planos-aluno"); // plano do aluno por modalidade (1/12/2026)
 
 const ACADEMIAS = [{ org: "team-yoda", nome: "Team Yoda" }, { org: "39-ranch", nome: "39 Ranch Tennis Club" }];
 const CHAVES = { alunos: "mty:alunos:v2", turmas: "mty:turmas:v1", ocorrencias: "mty:ocorrencias:v1", quadras: "mty:quadras:v1", reservas: "mty:reservas:v1", torneios: "mty:torneios:v1", eventos: "mty:eventos:v1" };
@@ -95,6 +100,23 @@ function catalogo(dados, resumo) {
 
 function totais(r) { return { mes: r.mes, entradas: r.entradas, saidas: r.saidas, resultado: r.resultado, margem: r.margem }; }
 
+/* créditos do plano daquela linha (só a conta do plano; com a regra antiga, a do aluno) */
+function planoDaLinha(sa, l) {
+  if (!sa) return null;
+  const pt = (sa.porPlano || []).find((x) => x.tipo === "todas" || (l.tipo === "individual" && x.tipo === "individual") || (l.tipo === "turma" && x.tipo === "turma" && x.turmaId === l.turmaId));
+  return pt ? { pagasMes: pt.pagasMes, feitasNoMes: pt.feitasNoMes, credito: pt.credito, aRepor: pt.aRepor, todas: pt.tipo === "todas" } : null;
+}
+/* para a tela do plano do aluno (dono e administrativo): cada aluno, as turmas dele e os planos para editar */
+function alunosParaPlanos(dados, config) {
+  const turmas = dados.turmas || [];
+  return (dados.alunos || []).filter((a) => a && a.id && !a.arquivado).map((a) => ({
+    id: a.id, nome: a.nome || "Sem nome", professorNome: a.professorNome || "",
+    turmas: turmas.filter((t) => (t.membros || []).includes(a.id)).map((t) => ({ id: t.id, nome: t.nome || "Turma", dupla: !!t.dupla })),
+    aulasPagasMes: Number(a.aulasPagasMes) || 0,
+    planos: QP.planosParaEditar(config, a, turmas), temPlano: !!((config.planos || {})[a.id] || []).length,
+  })).sort((x, y) => x.nome.localeCompare(y.nome));
+}
+
 /* o que a parte administrativa vê: cobrar e pagar professor, sem resultado, margem, despesas e imposto */
 function visaoAdmin(org, nome, dados, resumo, config) {
   const alunoPor = new Map(dados.alunos.map((a) => [a.id, a])), cob = config.cobranca || {};
@@ -103,9 +125,10 @@ function visaoAdmin(org, nome, dados, resumo, config) {
   const saldos = QA_MARCO.saldosDeAulas({ ocorrencias: dados.ocorrencias || [], alunos: dados.alunos, turmas: dados.turmas || [], hoje: QA_MARCO.hojeSP() });
   const linha = (l, onde) => {
     const a = alunoPor.get(l.alunoId) || {}, c = cob[l.alunoId] || {}, sa = saldos[l.alunoId];
-    return { chave: l.chave, alunoId: l.alunoId, nome: l.nome, onde, valor: l.valor, desconto: l.desconto || 0, recebido: !!l.recebido, venc: l.venc || null, forma: l.forma || "",
+    return { chave: l.chave, alunoId: l.alunoId, nome: l.nome, onde, rotulo: l.rotulo || onde, planoId: l.planoId || "", tipo: l.tipo || "", aulasMes: l.aulasMes || 0, valor: l.valor, desconto: l.desconto || 0, recebido: !!l.recebido, venc: l.venc || null, forma: l.forma || "",
       pagador: c.pagador || a.nomeResponsavel || "", contato: a.telefoneResponsavel || a.telefone || "", obs: c.obs || "",
-      aulas: sa ? { pagasMes: sa.pagasMes, credito: sa.credito, aRepor: sa.aRepor, texto: QA_MARCO.textoSaldo(sa) } : null };
+      aulas: sa ? { pagasMes: sa.pagasMes, credito: sa.credito, aRepor: sa.aRepor, texto: QA_MARCO.textoSaldo(sa, dados.turmas || []) } : null,
+      plano: planoDaLinha(sa, l) };
   };
   const cobrar = resumo.receitas.mensalidades.turmas.flatMap((t) => t.alunos.map((l) => linha(l, t.nome)))
     .concat(resumo.receitas.pacotes.alunos.map((l) => linha(l, "Pacote individual")))
@@ -113,7 +136,7 @@ function visaoAdmin(org, nome, dados, resumo, config) {
   const professores = resumo.despesas.professores.lista.filter((p) => p.valor > 0 || p.aulasIndividuais + p.aulasTurma > 0)
     .map((p) => ({ chave: p.chave, nome: p.nome, forma: p.forma, aulasIndividuais: p.aulasIndividuais, aulasTurma: p.aulasTurma, valor: p.valor, pago: p.pago, configurado: p.configurado }));
   const pend = resumo.pendencias.abertas.map((p) => { const a = alunoPor.get(p.alunoId) || {}; return Object.assign({}, p, { contato: a.telefoneResponsavel || a.telefone || "" }); });
-  return { org, nome, cobrar, pendencias: pend, professores,
+  return { org, nome, cobrar, pendencias: pend, professores, alunos: alunosParaPlanos(dados, config),
     totais: { aReceber: resumo.controle.aReceber, recebido: resumo.controle.recebido, emAberto: resumo.controle.emAberto.length, atrasados: resumo.controle.atrasados,
       valorAtrasado: resumo.controle.valorAtrasado, pendencias: resumo.pendencias.total,
       aPagarProfessores: resumo.despesas.professores.total, pagoProfessores: Math.round(professores.filter((p) => p.pago).reduce((s, p) => s + p.valor, 0) * 100) / 100 } };
@@ -121,7 +144,9 @@ function visaoAdmin(org, nome, dados, resumo, config) {
 
 async function handleGetAdmin(event) {
   const q = event.queryStringParameters || {}, mes = mesValido(q.mes) ? q.mes : mesAtual();
-  const academias = await Promise.all(ACADEMIAS.map(async (a) => {
+  /* ?org= limita a uma academia (a ficha do aluno pede só a dela) */
+  const lista = q.org ? ACADEMIAS.filter((a) => a.org === q.org) : ACADEMIAS;
+  const academias = await Promise.all(lista.map(async (a) => {
     const { dados, config } = await lerAcademia(a.org);
     return visaoAdmin(a.org, a.nome, dados, F.calcularMes(dados, config, mes), config);
   }));
@@ -137,7 +162,7 @@ async function handleGet(event) {
   const academias = await Promise.all(ACADEMIAS.map(async (a) => {
     const { dados, config } = await lerAcademia(a.org);
     const resumo = F.calcularMes(dados, config, mes);
-    return { org: a.org, nome: a.nome, config, catalogo: catalogo(dados, resumo), mes: resumo, historico: meses.map((m) => totais(m === mes ? resumo : F.calcularMes(dados, config, m))) };
+    return { org: a.org, nome: a.nome, config, catalogo: Object.assign(catalogo(dados, resumo), { alunosPlanos: alunosParaPlanos(dados, config) }), mes: resumo, historico: meses.map((m) => totais(m === mes ? resumo : F.calcularMes(dados, config, m))) };
   }));
   return resposta(200, {
     mes, academias, papel: "dono", acesso: { admins: await lerAcesso() },
@@ -178,6 +203,7 @@ function limpar(c) {
     turmas: mapa(c.turmas, (v) => (n(v && v.preco) ? { preco: n(v.preco) } : null)),
     descontos: mapa(c.descontos, (v) => (v && n(v.valor) ? { tipo: v.tipo === "valor" ? "valor" : "pct", valor: v.tipo === "valor" ? n(v.valor) : Math.min(100, n(v.valor)) } : null)),
     pacotes: mapa(c.pacotes, (v) => (n(v && v.preco) ? { preco: n(v.preco) } : null)),
+    planos: mapa(c.planos, (v) => { const l = QP.limparPlanos(v); return l.length ? l : null; }, 3000),
     torneios: mapa(c.torneios, (v) => (n(v && v.inscricao) ? { inscricao: n(v.inscricao) } : null)),
     eventos: mapa(c.eventos, (v) => (n(v && v.porPessoa) ? { porPessoa: n(v.porPessoa) } : null)),
     professores: mapa(c.professores, (v) => (v ? { forma: ["aula", "fixo", "pct"].indexOf(v.forma) >= 0 ? v.forma : "aula", individual: n(v.individual), turma: n(v.turma), fixo: n(v.fixo), pct: Math.min(100, n(v.pct)) } : null), 200, idProfessor),
@@ -227,6 +253,41 @@ async function handleMarcar(corpo, claims) {
   if (!mudou) return resposta(200, { ok: true, mudou: 0 });
   await gravarConfig(corpo.org, c, claims.email);
   return resposta(200, { ok: true, mudou });
+}
+
+/* plano do aluno (dono ou administrativo, decisão do Richard em 1/12/2026): só a lista daquele aluno muda. Quem tinha o preço
+   da turma/pacote marcado como recebido no mês continua recebido no plano que fica no lugar (mesma turma ou individual). A parte
+   sem valores (id, tipo, turma, aulas por mês, desde) vai para a ficha do aluno, para o app contar os créditos por modalidade. */
+async function handlePlanoSalvar(corpo, claims) {
+  if (!ACADEMIAS.some((a) => a.org === corpo.org)) throw new ErroPublico(400, "Academia desconhecida.");
+  const { dados, config } = await lerAcademia(corpo.org);
+  const aluno = dados.alunos.find((a) => a && a.id === corpo.alunoId);
+  if (!aluno) throw new ErroPublico(404, "Jogador não encontrado.");
+  const turmasOk = new Set((dados.turmas || []).map((t) => t.id));
+  if (!Array.isArray(corpo.planos)) throw new ErroPublico(400, "Planos inválidos.");
+  const planos = QP.limparPlanos(corpo.planos).filter((p) => p.tipo === "individual" || turmasOk.has(p.turmaId));
+  const c = JSON.parse(JSON.stringify(config || {}));
+  const antes = QP.planosEfetivos(c, [aluno], dados.turmas || [])[aluno.id] || [];
+  c.planos = c.planos || {};
+  if (planos.length) c.planos[aluno.id] = planos; else delete c.planos[aluno.id];
+  /* o recebido do mês segue o plano da mesma modalidade */
+  const depois = QP.planosEfetivos(c, [aluno], dados.turmas || [])[aluno.id] || [];
+  const mesmo = (x, y) => x.tipo === y.tipo && (x.tipo === "individual" || x.turmaId === y.turmaId);
+  Object.keys(c.meses || {}).forEach((m) => {
+    const rec = (c.meses[m] && c.meses[m].recebidos) || null; if (!rec) return;
+    antes.forEach((a) => { if (!rec[a.chave]) return; const d = depois.find((x) => mesmo(x, a)); if (d && d.chave !== a.chave) rec[d.chave] = true; });
+  });
+  await gravarConfig(corpo.org, c, claims.email);
+  const base = admin.firestore().collection("orgs").doc(corpo.org).collection("dados");
+  const semValores = QP.semValores(planos);
+  await LA.mudarAlunos(admin.firestore(), base, (lista) => {
+    const i = lista.findIndex((a) => a && a.id === aluno.id); if (i < 0) return null;
+    const atual = JSON.stringify(lista[i].planosAulas || []);
+    if (atual === JSON.stringify(semValores)) return null;
+    lista[i] = Object.assign({}, lista[i], { planosAulas: semValores });
+    return lista;
+  });
+  return resposta(200, { ok: true, planos, planosAulas: semValores });
 }
 
 async function handleAcesso(corpo, claims) {
@@ -288,7 +349,10 @@ async function handlePost(event, claims) {
   if (corpo.acao === "importar") return handleImportar(corpo, claims);
   if (!ACADEMIAS.some((a) => a.org === corpo.org)) throw new ErroPublico(400, "Academia desconhecida.");
   if (JSON.stringify(corpo.config || {}).length > 600000) throw new ErroPublico(413, "Configuração grande demais.");
-  const config = await gravarConfig(corpo.org, corpo.config, claims.email);
+  /* o plano do aluno só muda pelo planoSalvar: a tabela aberta numa tela antiga não apaga o que o administrativo gravou */
+  const guardado = await admin.firestore().collection("financeiro").doc(corpo.org).get();
+  const planos = guardado.exists ? ((guardado.data().config || {}).planos || {}) : {};
+  const config = await gravarConfig(corpo.org, Object.assign({}, corpo.config || {}, { planos }), claims.email);
   return resposta(200, { ok: true, config });
 }
 
@@ -303,12 +367,16 @@ exports.handler = async function (event) {
     if (papel === "admin") {
       if (event.httpMethod === "GET") return await handleGetAdmin(event);
       const corpo = lerCorpo(event);
-      if (corpo.acao !== "marcar") throw new ErroPublico(403, "A parte administrativa só marca recebido, pago, vencimento e forma de pagamento.");
+      if (corpo.acao === "planoSalvar") return await handlePlanoSalvar(corpo, claims);
+      if (corpo.acao !== "marcar") throw new ErroPublico(403, "A parte administrativa só marca recebido, pago, vencimento e forma de pagamento e edita o plano do aluno.");
       return await handleMarcar(corpo, claims);
     }
+    /* o dono também abre a Cobrança (agrupada por aluno, 1/12/2026): a mesma visão do administrativo */
+    if (event.httpMethod === "GET" && q.visao === "cobranca") return await handleGetAdmin(event);
     if (event.httpMethod === "GET") return await handleGet(event);
     const corpo = lerCorpo(event);
     if (corpo.acao === "marcar") return await handleMarcar(corpo, claims);
+    if (corpo.acao === "planoSalvar") return await handlePlanoSalvar(corpo, claims);
     return await handlePost(event, claims);
   } catch (e) {
     if (e instanceof ErroPublico) return resposta(e.status, { erro: e.message });
@@ -323,3 +391,5 @@ exports._papelDe = papelDe; // "dono" | "admin" | null (usado pela Central: Rich
 exports._visaoAdmin = visaoAdmin;
 exports._ErroPublico = ErroPublico;
 exports._lerAcademia = lerAcademia;
+exports._handlePlanoSalvar = handlePlanoSalvar;
+exports._alunosParaPlanos = alunosParaPlanos;

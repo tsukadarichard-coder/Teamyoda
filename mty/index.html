@@ -65,6 +65,7 @@ if (window.NA_CENTRAL && window.fetch) {
 <script src="plano-equipe.js"></script>
 <script src="equipe-rendimento.js"></script>
 <script src="aulas-mes.js"></script>
+<script src="planos-aluno.js"></script>
 <script src="situacoes-jogo.js"></script>
 <script src="tecnica-especifica.js"></script>
 <script src="alto-rendimento.js"></script>
@@ -5212,40 +5213,67 @@ function CampoAulasPagas({ valor, desde, aoMudar, compacto }) {
     </div>
   );
 }
-function CardSaldoAulas({ aluno, alunos, turmas, ocorrencias }) {
+/* Aulas e plano do aluno (1/12/2026): quais aulas ele faz (individual, dupla, grupo) e, em cada plano com "aulas que o mês
+   cobre", as feitas, o crédito e o que falta repor — créditos por modalidade. Sem valores: os valores ficam no Financeiro e só
+   o Richard e o administrativo veem (CardPlanoCobranca). Sem plano, a regra antiga da mensalidade de N aulas segue igual. */
+function rotuloPlanoApp(p, turmas) { return window.QLPlanos ? QLPlanos.rotuloPlano(p, turmas) : p.tipo === "individual" ? "Aulas individuais" : "Turma"; }
+function CardSaldoAulas({ aluno, alunos, turmas, ocorrencias, podeValores, orgAtual }) {
   const [aberto, setAberto] = useState(false);
-  const s = useMemo(() => (window.QLAulasMes && QLAulasMes.aulasPagas(aluno)
+  const s = useMemo(() => (window.QLAulasMes && QLAulasMes.contasDoAluno(aluno).length
     ? QLAulasMes.saldoDeAulas({ ocorrencias, alunos, turmas, hoje: dataISO(new Date()), alunoId: aluno.id }) : null),
     [aluno, alunos, turmas, ocorrencias]);
-  if (!s) return null;
-  const nome = (s.desde && QLAulasMes.nomeDoMes(s.desde)) || "";
+  const planos = Array.isArray(aluno.planosAulas) ? aluno.planosAulas : [];
+  if (!s && !planos.length && !podeValores) return null;
   const tile = (rotulo, v, cor) => (
-    <div style={{ flex: "1 1 120px", background: C.papel, border: "1px solid " + C.linha, borderRadius: 10, padding: "8px 10px" }}>
+    <div style={{ flex: "1 1 110px", background: C.papel, border: "1px solid " + C.linha, borderRadius: 10, padding: "8px 10px" }}>
       <div style={{ fontFamily: ARCH, fontSize: 11.5, color: C.grafite }}>{rotulo}</div>
       <div style={{ fontFamily: ARCH, fontSize: 20, fontWeight: 700, color: cor || C.tinta }}>{v}</div>
     </div>
   );
+  const contas = s ? (s.porPlano || [s]) : [];
+  const blocoConta = (c, titulo) => (
+    <div key={c.planoId || c.tipo} data-saldo-plano={c.tipo} className="mt-2">
+      {titulo && <div style={{ fontFamily: ARCH, fontSize: 13.5, fontWeight: 700 }}>{titulo} <span style={{ fontWeight: 400, color: C.grafite }}>· {c.pagasMes} {c.pagasMes === 1 ? "aula" : "aulas"} por mês</span></div>}
+      <div className="flex gap-2 mt-1" style={{ flexWrap: "wrap" }}>
+        {tile("Feitas neste mês", c.feitasNoMes)}
+        {tile("Feitas desde " + ((c.desde && QLAulasMes.nomeDoMes(c.desde)) || ""), c.feitas)}
+        {tile("Para repor", c.aRepor, c.aRepor ? "#B4532A" : null)}
+        {tile("Crédito da academia", c.credito, c.credito ? C.saibro : null)}
+      </div>
+    </div>
+  );
+  const comConta = new Set(contas.map((c) => c.planoId));
   return (
     <div className="mt-2 mb-3" data-saldo-aulas style={{ background: C.cal, borderLeft: "3px solid " + C.saibro, padding: "13px 15px" }}>
-      <Etiqueta cor={C.saibro}>{"Mensalidade de " + s.pagasMes + (s.pagasMes === 1 ? " aula" : " aulas") + " por mês"}</Etiqueta>
-      <div className="flex gap-2 mt-2" style={{ flexWrap: "wrap" }}>
-        {tile("Feitas neste mês", s.feitasNoMes)}
-        {tile("Feitas desde " + nome, s.feitas)}
-        {tile("Para repor", s.aRepor, s.aRepor ? "#B4532A" : null)}
-        {tile("Crédito da academia", s.credito, s.credito ? C.saibro : null)}
-      </div>
-      <p style={{ ...prosa, fontSize: 12.5, color: C.grafite, marginTop: 6 }}>
-        Aulas a mais (acima de {s.pagasMes} no mês) viram crédito da academia e cobrem as faltas sozinhas; só vira reposição o que o crédito não cobre.
-      </p>
-      <button type="button" onClick={() => setAberto(!aberto)} style={{ fontFamily: ARCH, fontSize: 12.5, fontWeight: 600, color: C.tinta, background: "none", border: "none", padding: "6px 0 0", cursor: "pointer", textDecoration: "underline" }}>
+      {planos.length > 0 ? (
+        <>
+          <Etiqueta cor={C.saibro}>Aulas que faz</Etiqueta>
+          <div data-planos-aulas className="flex flex-wrap gap-2 mt-2">
+            {planos.map((p) => <span key={p.id} style={{ fontFamily: ARCH, fontSize: 12.5, fontWeight: 700, background: C.papel, border: "1px solid " + C.linha, borderRadius: 999, padding: "3px 10px" }}>
+              {rotuloPlanoApp(p, turmas)}{p.aulasMes ? " · " + p.aulasMes + "/mês" : ""}</span>)}
+          </div>
+          {contas.filter((c) => c.tipo !== "todas").map((c) => blocoConta(c, rotuloPlanoApp(c.tipo === "individual" ? { tipo: "individual" } : { tipo: "turma", turmaId: c.turmaId }, turmas)))}
+          {planos.some((p) => !comConta.has(p.id)) && contas.length > 0 && <p style={{ ...prosa, fontSize: 12, color: C.grafite, marginTop: 6 }}>Sem número de aulas por mês: {planos.filter((p) => !comConta.has(p.id)).map((p) => rotuloPlanoApp(p, turmas)).join(", ")} (sem conta de crédito).</p>}
+        </>
+      ) : s ? (
+        <>
+          <Etiqueta cor={C.saibro}>{"Mensalidade de " + s.pagasMes + (s.pagasMes === 1 ? " aula" : " aulas") + " por mês"}</Etiqueta>
+          {blocoConta(s, "")}
+        </>
+      ) : null}
+      {s && <p style={{ ...prosa, fontSize: 12.5, color: C.grafite, marginTop: 6 }}>
+        Aulas a mais no mês viram crédito e cobrem as faltas daquela mesma modalidade; só vira reposição o que o crédito não cobre.
+      </p>}
+      {s && <button type="button" onClick={() => setAberto(!aberto)} style={{ fontFamily: ARCH, fontSize: 12.5, fontWeight: 600, color: C.tinta, background: "none", border: "none", padding: "6px 0 0", cursor: "pointer", textDecoration: "underline" }}>
         {aberto ? "Esconder mês a mês" : "Ver mês a mês"}
-      </button>
-      {aberto && (
-        <div className="mt-2" style={{ overflowX: "auto" }}>
+      </button>}
+      {s && aberto && contas.map((c) => (
+        <div key={"m" + (c.planoId || c.tipo)} className="mt-2" style={{ overflowX: "auto" }}>
+          {contas.length > 1 && <div style={{ fontFamily: ARCH, fontSize: 12.5, fontWeight: 700 }}>{rotuloPlanoApp(c.tipo === "individual" ? { tipo: "individual" } : { tipo: "turma", turmaId: c.turmaId }, turmas)}</div>}
           <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: ARCH, fontSize: 12.5 }}>
             <thead><tr style={{ color: C.grafite, textAlign: "left" }}><th>Mês</th><th>Feitas</th><th>Faltas</th><th>Cancel.</th><th>Sem reg.</th><th>A fazer</th><th>Saldo</th></tr></thead>
             <tbody>
-              {s.meses.map((m) => (
+              {c.meses.map((m) => (
                 <tr key={m.mes} style={{ borderTop: "1px solid " + C.linha }}>
                   <td>{m.rotulo}</td><td>{m.feitas + (m.reposicoes ? " (" + m.reposicoes + " repos.)" : "")}</td><td>{m.faltas}</td><td>{m.canceladas}</td><td>{m.semRegistro}</td><td>{m.aFazer}</td>
                   <td style={{ fontWeight: 700, color: m.saldo > 0 ? C.saibro : m.saldo < 0 ? "#B4532A" : C.tinta }}>{m.saldo > 0 ? "+" + m.saldo : m.saldo}</td>
@@ -5254,7 +5282,46 @@ function CardSaldoAulas({ aluno, alunos, turmas, ocorrencias }) {
             </tbody>
           </table>
         </div>
-      )}
+      ))}
+      {podeValores && <CardPlanoCobranca aluno={aluno} orgAtual={orgAtual} />}
+    </div>
+  );
+}
+/* para o Richard e o administrativo, na ficha: o valor de cada plano no mês, pago ou em aberto, e o editor do plano */
+function CardPlanoCobranca({ aluno, orgAtual }) {
+  const [d, setD] = useState(null);
+  const [erro, setErro] = useState("");
+  const [editar, setEditar] = useState(false);
+  const mes = mesISOAtual();
+  async function carregar() {
+    setErro("");
+    try { const r = await chamarFinanceiro("GET", mes + "&visao=cobranca&org=" + encodeURIComponent(orgAtual || "team-yoda")); setD((r.academias || [])[0] || null); }
+    catch (e) { setErro(String(e.message || e)); }
+  }
+  useEffect(() => { if (orgAtual === "team-yoda" || orgAtual === "39-ranch") carregar(); }, [aluno.id, orgAtual]);
+  if (!(orgAtual === "team-yoda" || orgAtual === "39-ranch")) return null;
+  const linhas = d ? d.cobrar.filter((l) => l.alunoId === aluno.id) : [];
+  const info = d ? (d.alunos || []).find((a) => a.id === aluno.id) : null;
+  const total = linhas.reduce((s2, l) => s2 + (Number(l.valor) || 0), 0);
+  return (
+    <div data-plano-cobranca style={{ borderTop: "1px solid " + C.linha, marginTop: 10, paddingTop: 10 }}>
+      <div className="flex items-center gap-2">
+        <span style={{ flex: 1, fontFamily: ARCH, fontSize: 13.5, fontWeight: 700 }}>Cobrança de {nomeMes(mes)} <span style={{ fontWeight: 400, color: C.grafite, fontSize: 12 }}>· só você e o administrativo veem</span></span>
+        {info && <Botao pequeno variante="vazio" onClick={() => setEditar(true)}>Editar plano</Botao>}
+      </div>
+      {!d && !erro && <p style={{ ...prosa, fontSize: 12.5, color: C.grafite }}>Carregando…</p>}
+      {erro && <p style={{ ...prosa, fontSize: 12.5, color: "#B23A2E" }}>{erro}</p>}
+      {d && linhas.map((l) => (
+        <div key={l.chave} className="flex items-center gap-2" style={{ fontFamily: ARCH, fontSize: 13.5, padding: "4px 0" }}>
+          <span style={{ flex: 1 }}>{l.rotulo}{l.plano && !l.plano.todas ? <span style={{ color: C.grafite, fontSize: 12 }}> · {textoPlanoCobranca(l)}</span> : null}</span>
+          <span style={{ fontWeight: 700 }}>{reais(l.valor)}</span>
+          <span style={{ fontSize: 12, fontWeight: 700, borderRadius: 999, padding: "2px 8px", background: l.recebido ? "#DDF3C6" : "#F8DCD8", color: l.recebido ? "#1F4D0F" : "#8A2419" }}>{l.recebido ? "Pago" : "Em aberto"}</span>
+        </div>
+      ))}
+      {d && linhas.length > 1 && <div style={{ fontFamily: ARCH, fontSize: 13.5, textAlign: "right" }}>Total do mês: <b>{reais(total)}</b></div>}
+      {d && !linhas.length && <p style={{ ...prosa, fontSize: 12.5, color: C.grafite }}>Nada a cobrar deste aluno no mês (sem plano e sem turma com preço).</p>}
+      {editar && info && <EditorPlanoAluno aluno={info} aoFechar={() => setEditar(false)} aoSalvar={async (planos) => {
+        await chamarFinanceiro("POST", mes, { acao: "planoSalvar", org: orgAtual, alunoId: aluno.id, planos }); await carregar(); }} />}
     </div>
   );
 }
@@ -6727,7 +6794,7 @@ function sinteseGolpesFicha(f) {
 }
 
 /* soParte (25/11/2026, aba Avaliação): abre só uma etapa da ficha, sem a régua das 5 etapas; Salvar grava e volta (aoSairFicha) */
-function TelaFicha({ aluno, salvar, papelAtual, uidAtual, etapaAlvo, aoConsumirEtapaAlvo, aoMudarEditando, quadras, aoMudarSujo, aoExporSalvarRascunho, aoSairFicha, soParte }) {
+function TelaFicha({ aluno, salvar, papelAtual, uidAtual, etapaAlvo, aoConsumirEtapaAlvo, aoMudarEditando, quadras, aoMudarSujo, aoExporSalvarRascunho, aoSairFicha, soParte, turmas }) {
   const podeEditar = podeEditarAluno(aluno, papelAtual, uidAtual);
   const [f, setF] = useState(aluno);
   /* Jogador sem nome ainda é ficha nova — abre direto pra edição. Uma
@@ -7157,9 +7224,15 @@ function TelaFicha({ aluno, salvar, papelAtual, uidAtual, etapaAlvo, aoConsumirE
             <Campo rotulo="Duração da aula" nota="Cada horário acima ocupa esse tempo inteiro na Agenda e na Grade de aulas.">
               <Seletor opcoes={DURACOES_TREINO} valor={f.duracaoPadrao || "1h30"} aoMudar={(v) => set("duracaoPadrao", v)} />
             </Campo>
+            {(f.planosAulas || []).length > 0 ? (
+              <Campo rotulo="Mensalidade cobre" nota="Este jogador tem plano por modalidade: as aulas que cada mês cobre ficam no plano (Cobrança › Plano do aluno).">
+                <p data-aulas-pagas-plano style={{ ...prosa, fontSize: 13.5, margin: 0 }}>{f.planosAulas.map((p) => rotuloPlanoApp(p, turmas || []) + (p.aulasMes ? " · " + p.aulasMes + " por mês" : " · todas as aulas")).join("; ")}</p>
+              </Campo>
+            ) : (
             <Campo rotulo="Mensalidade cobre" nota="Quantas aulas do mês a mensalidade paga. Vale para as aulas individuais e de turma deste jogador.">
               <CampoAulasPagas valor={f.aulasPagasMes} desde={f.aulasPagasDesde} aoMudar={(patch) => setF((x) => ({ ...x, ...patch }))} />
             </Campo>
+            )}
             <Campo rotulo="Dias de quadra por semana" nota={!f.diasQuadra ? "Não informado" : null}>
               <Seletor opcoes={[1, 2, 3, 4, 5, 6, 7].map((d) => ({ v: d, r: d + (d === 1 ? " dia" : " dias") }))} valor={f.diasQuadra} aoMudar={(v) => set("diasQuadra", v)} />
             </Campo>
@@ -8112,7 +8185,7 @@ function completudeFicha(a) {
   const sugestao = golpe ? "Hoje, observe: " + golpe + ". Marque as fases na aba Avaliação." : vazia ? "Complete " + vazia.t.toLowerCase() + " na aba Avaliação." : "";
   return { pct, partes, sugestao };
 }
-function AbaAvaliacao({ aluno, salvar, papelAtual, uidAtual, quadras }) {
+function AbaAvaliacao({ aluno, salvar, papelAtual, uidAtual, quadras, turmas }) {
   const [parte, setParte] = useState(null);
   const podeEditar = podeEditarAluno(aluno, papelAtual, uidAtual);
   const c = completudeFicha(aluno);
@@ -8121,7 +8194,7 @@ function AbaAvaliacao({ aluno, salvar, papelAtual, uidAtual, quadras }) {
       <div data-avaliacao-parte={parte.id}>
         <p style={{ fontFamily: ARCH, fontSize: 17, fontWeight: 700, marginBottom: 2 }}>{parte.t}</p>
         <p style={{ ...prosa, fontSize: 12.5, color: C.grafite, marginBottom: 10 }}>{parte.d}</p>
-        <TelaFicha key={aluno.id + parte.id} aluno={aluno} salvar={salvar} papelAtual={papelAtual} uidAtual={uidAtual} quadras={quadras}
+        <TelaFicha key={aluno.id + parte.id} aluno={aluno} salvar={salvar} papelAtual={papelAtual} uidAtual={uidAtual} quadras={quadras} turmas={turmas}
           etapaAlvo={parte.etapa} soParte aoSairFicha={() => setParte(null)} />
       </div>
     );
@@ -18663,6 +18736,7 @@ function EditarTurma({ turma, setTurmas, podeEditar, quadras }) {
   const [professorUid, setProfessorUid] = useState(turma.professorUid || "");
   const [auxiliarUid, setAuxiliarUid] = useState(turma.professorAuxiliarUid || "");
   const [horarios, setHorarios] = useState(turma.horarios || []);
+  const [dupla, setDupla] = useState(!!turma.dupla);
   const [professores, setProfessores] = useState([]);
   const [salvo, setSalvo] = useState(false);
   useEffect(() => { listaProfessores().then(setProfessores); }, []);
@@ -18673,6 +18747,7 @@ function EditarTurma({ turma, setTurmas, podeEditar, quadras }) {
     setProfessorUid(turma.professorUid || "");
     setAuxiliarUid(turma.professorAuxiliarUid || "");
     setHorarios(turma.horarios || []);
+    setDupla(!!turma.dupla);
     setSalvo(false);
     setAberto(true);
   }
@@ -18685,7 +18760,7 @@ function EditarTurma({ turma, setTurmas, podeEditar, quadras }) {
       ...t, nome: nome.trim(), duracaoPadrao: duracao,
       professorUid, professorNome: prof ? prof.nome : "",
       professorAuxiliarUid: auxiliarUid, professorAuxiliarNome: aux ? aux.nome : "",
-      horarios,
+      horarios, dupla: dupla || undefined,
     }));
     setSalvo(true);
     setAberto(false);
@@ -18706,6 +18781,10 @@ function EditarTurma({ turma, setTurmas, podeEditar, quadras }) {
           <Campo rotulo="Nome da turma">
             <input style={entrada} value={nome} onChange={(e) => setNome(e.target.value)} placeholder="ex: Terça 17h" />
           </Campo>
+          <label data-turma-dupla className="flex items-center gap-2 mb-3" style={{ fontFamily: ARCH, fontSize: 14 }}>
+            <input type="checkbox" checked={dupla} onChange={(e) => setDupla(e.target.checked)} />
+            <span>É uma dupla <span style={{ color: C.grafite, fontSize: 12.5 }}>· aula de 2 jogadores; na cobrança aparece como "Dupla"</span></span>
+          </label>
           <Campo rotulo="Duração padrão">
             <Seletor opcoes={DURACOES_TREINO} valor={duracao} aoMudar={setDuracao} />
           </Campo>
@@ -22426,7 +22505,7 @@ function ModalAgendar({ aberto, aoFechar, dataInicial, horaInicial, quadraIdInic
                     valor={repeticao} aoMudar={setRepeticao} />
                 </Campo>
               )}
-              {tipo === "individual" && repeticao === "semanal" && alunoId && (() => {
+              {tipo === "individual" && repeticao === "semanal" && alunoId && !((alunos.find((a) => a.id === alunoId) || {}).planosAulas || []).length && (() => {
                 const al = alunos.find((a) => a.id === alunoId) || {};
                 const atual = aulasPagasAg || { aulasPagasMes: al.aulasPagasMes, aulasPagasDesde: al.aulasPagasDesde };
                 return (
@@ -25900,7 +25979,7 @@ function TelaEquipes({ alunos, setAlunos, uidAtual, papelAtual, identidade, aoAb
   );
 }
 /* Novidades do Team Yoda (abre ao entrar; nova versão da lista volta a aparecer) */
-const NOVIDADES_TY_VERSAO = "ty-2026-12-mensalidade-aluno";
+const NOVIDADES_TY_VERSAO = "ty-2026-12-plano-aluno";
 /* Itens com `so: "financeiro"` só aparecem para o dono e para a parte administrativa. Enquanto o item novo do topo for um
    desses, quem não o vê continua na versão da equipe abaixo (a janela não reabre vazia para os professores). */
 const NOVIDADES_TY_VERSAO_EQUIPE = "ty-2026-11-ficha-rapida";
@@ -25909,7 +25988,8 @@ function novidadesTYPara(veFinanceiro) {
   return { itens, versao: itens.some((x) => x.novo) ? NOVIDADES_TY_VERSAO : NOVIDADES_TY_VERSAO_EQUIPE };
 }
 const NOVIDADES_TY = [
-  { novo: true, t: "O aluno vê se a mensalidade está paga", d: "Na página do aluno (link e Área do aluno) apareceu a mensalidade do mês: no Início, uma caixa com Paga, Em aberto ou Atrasada, e na aba Aulas o valor de cada turma ou pacote, o dia do vencimento e o que ficou em aberto de meses anteriores. Tudo vem da Cobrança: quando o administrativo marca o recebido, a página do aluno passa a mostrar Paga. No site, um aviso no topo da página de entrada conta a mudança de datas da Pré-temporada e da Clínica de Férias (o Cooper fecha nas segundas 7 e 14/12); o aviso sai sozinho depois de 18/12.", onde: "Página do aluno · site do Team Yoda", aba: "alunos" },
+  { novo: true, t: "Plano do aluno: individual, dupla e grupo", d: "Cada aluno pode ter um plano por modalidade: aulas individuais, dupla e grupo, cada uma com o valor do mês e quantas aulas o mês cobre. Os créditos agora são contados por modalidade: as aulas a mais no individual cobrem as faltas do individual, e as do grupo cobrem as do grupo. Na ficha do jogador, o cartão Aulas que faz mostra as modalidades e os créditos de cada uma (os professores não veem valores). Na Cobrança, cada aluno aparece numa linha só, com o total do mês e os planos dentro, para marcar cada um ou tudo pago de uma vez; o botão Plano do aluno abre o editor (o Richard e o administrativo, que também veem na ficha o valor e se está pago). Para a dupla, marque É uma dupla em Turmas › Editar turma. Quem ainda não tem plano continua cobrado pelo preço da turma e pelo pacote, como antes. Na página do aluno, Seus planos mostra o valor, se está pago e os créditos de cada modalidade.", onde: "Jogadores › ficha · Cobrança › Plano do aluno · Página do aluno", aba: "alunos" },
+  { t: "O aluno vê se a mensalidade está paga", d: "Na página do aluno (link e Área do aluno) apareceu a mensalidade do mês: no Início, uma caixa com Paga, Em aberto ou Atrasada, e na aba Aulas o valor de cada turma ou pacote, o dia do vencimento e o que ficou em aberto de meses anteriores. Tudo vem da Cobrança: quando o administrativo marca o recebido, a página do aluno passa a mostrar Paga. No site, um aviso no topo da página de entrada conta a mudança de datas da Pré-temporada e da Clínica de Férias (o Cooper fecha nas segundas 7 e 14/12); o aviso sai sozinho depois de 18/12.", onde: "Página do aluno · site do Team Yoda", aba: "alunos" },
   { t: "Reposição junto numa aula e conflito explicado", d: "Ao marcar uma aula ou reposição na Agenda num horário ocupado, o aviso agora diz com qual aula bateu: qual professor, qual turma ou jogador, o horário e a quadra. E quando a reposição de um jogador cai no horário em que o professor já dá outra aula (por exemplo, a turma de hoje), aparece o botão Fazer a reposição junto nessa aula: o jogador entra nela no mesmo horário, quadra e professor. A reposição conta para o jogador, e para o professor continua sendo uma aula só no relatório e no pagamento.", onde: "Agenda › + Agendar › Reposição", aba: "agenda" },
   { t: "Painéis novos: Hoje, gestão e aluno", d: "O Hoje abre com a saudação e quatro cartões: aulas de hoje, aulas dadas no mês (com o gráfico do mês), aulas sem registro e reposições a remarcar; em Toda a academia, os números são da academia. Na gestão (pela Central), o Início virou o painel do dia da academia: jogadores, aulas dadas no mês, a receber e presença, uma faixa de Atenção (aulas sem registro, mensalidades atrasadas, reposições, eventos sem pagamento), o gráfico de aulas dadas e previstas, o recebido do mês, a agenda de hoje e as aulas por professor; cada aviso abre a tela certa. O Meu plano do aluno ganhou o cabeçalho verde com a próxima aula e o anel do ciclo do plano. Tudo com os dados que já estão no app.", onde: "Hoje · Gestão › Início · Página do aluno", aba: "dashboard" },
   { t: "Meu plano do aluno virou um painel", d: "A página do aluno (link do aluno e Área do aluno) agora abre num painel com abas: Início, com a próxima aula da Agenda (dia, hora, quadra e professor), as aulas feitas no mês, o crédito ou as aulas para repor, o ciclo do plano em % e o nível no método, mais a última conquista e as próximas aulas; Aulas, com as próximas aulas, a mensalidade e as últimas aulas com presença e falta; Plano; Evolução (relatórios, observações, análises e jogos, com um ponto vermelho quando sai relatório novo); e Falar. Nada saiu da página. A próxima aula do plano passou a usar o horário da Agenda (antes podia não bater) e as datas do plano aparecem como dia/mês.", onde: "Página do aluno (link e Área do aluno)", aba: "alunos" },
@@ -27766,6 +27846,86 @@ function AcessosFin({ admins, aoSalvar }) {
 
 /* Tela Cobrança — a parte administrativa: o que cobrar no mês (vencimento, forma, contato), pendências antigas e o que pagar
    aos professores. Cada toque grava na hora (ação "marcar"); o servidor só aceita itens que existem no mês. */
+/* ── Plano do aluno (1/12/2026, pedido do Richard: "na aula individual é tanto, você tem tantos créditos, tá pago, não tá
+   pago... Nas suas aulas em grupo é tanto, nas suas aulas em dupla"). Cobrança agrupada por aluno, com cada plano dentro. ── */
+function gruposDeCobranca(cobrar) {
+  const m = new Map();
+  (cobrar || []).forEach((l) => {
+    const g = m.get(l.alunoId) || { alunoId: l.alunoId, nome: l.nome, pagador: l.pagador || "", contato: l.contato || "", obs: l.obs || "", linhas: [], total: 0 };
+    g.linhas.push(l); g.total = Math.round((g.total + (Number(l.valor) || 0)) * 100) / 100; m.set(l.alunoId, g);
+  });
+  const ordem = { individual: 0, turma: 1 };
+  return [...m.values()].map((g) => ({ ...g, linhas: g.linhas.sort((x, y) => ((ordem[x.tipo] || 0) - (ordem[y.tipo] || 0)) || String(x.rotulo).localeCompare(String(y.rotulo))) }))
+    .sort((a, b) => (a.linhas.every((l) => l.recebido) - b.linhas.every((l) => l.recebido)) || ((Math.min(...a.linhas.map((l) => l.venc || 99))) - Math.min(...b.linhas.map((l) => l.venc || 99))) || a.nome.localeCompare(b.nome));
+}
+function textoPlanoCobranca(l) {
+  const p = l.plano;
+  if (p && !p.todas) return p.pagasMes + (p.pagasMes === 1 ? " aula" : " aulas") + " por mês · " + p.feitasNoMes + " feita" + (p.feitasNoMes === 1 ? "" : "s") + " no mês · " +
+    (p.credito ? p.credito + " de crédito" : p.aRepor ? p.aRepor + " para repor" : "em dia");
+  return l.aulas ? l.aulas.texto : "";
+}
+function EditorPlanoAluno({ aluno, aoFechar, aoSalvar }) {
+  const novoId = () => "p" + Math.random().toString(36).slice(2, 8);
+  const [planos, setPlanos] = useState(() => (aluno.planos || []).map((p, i) => ({ ...p, valor: p.valor != null ? String(p.valor) : "", aulasMes: p.aulasMes ? String(p.aulasMes) :
+    (i === 0 && aluno.planos.length === 1 && aluno.aulasPagasMes ? String(aluno.aulasPagasMes) : ""), desde: p.desde || "", obs: p.obs || "" })));
+  const [salvando, setSalvando] = useState(false);
+  const [erro, setErro] = useState("");
+  const turmas = aluno.turmas || [];
+  const usadas = new Set(planos.map((p) => (p.tipo === "individual" ? "individual" : "t:" + p.turmaId)));
+  const opcoes = [{ v: "individual", r: "Aulas individuais" }].concat(turmas.map((t) => ({ v: "t:" + t.id, r: (t.dupla ? "Dupla · " : "Grupo · ") + t.nome })));
+  const mudar = (i, campo, v) => setPlanos((l) => l.map((p, j) => (j === i ? { ...p, [campo]: v } : p)));
+  const total = planos.reduce((s2, p) => s2 + (Number(String(p.valor).replace(",", ".")) || 0), 0);
+  async function salvar() {
+    setSalvando(true); setErro("");
+    try {
+      await aoSalvar(planos.map((p) => ({ id: p.id, tipo: p.tipo, ...(p.tipo === "turma" ? { turmaId: p.turmaId } : {}), valor: Number(String(p.valor).replace(",", ".")) || 0,
+        ...(Number(p.aulasMes) ? { aulasMes: Number(p.aulasMes) } : {}), ...(p.desde ? { desde: p.desde } : {}), ...(p.obs ? { obs: p.obs } : {}) })));
+      aoFechar();
+    } catch (e) { setErro("Não gravou: " + String(e.message || e)); }
+    setSalvando(false);
+  }
+  const caixa = { ...entrada, fontSize: 14, padding: "5px 7px" };
+  return (
+    <div data-editor-plano role="dialog" aria-modal="true" aria-label={"Plano de " + aluno.nome} style={{ position: "fixed", inset: 0, background: "rgba(14,31,23,.45)", zIndex: 60, display: "flex", alignItems: "flex-start", justifyContent: "center", overflowY: "auto", padding: "40px 12px" }}
+      onClick={(e) => { if (e.target === e.currentTarget) aoFechar(); }}>
+      <div style={{ ...CARTAO_BRANCO, width: "100%", maxWidth: 560 }}>
+        <h2 style={{ fontFamily: ARCH, fontSize: 19, fontWeight: 700, margin: "0 0 2px" }}>Plano de {aluno.nome}</h2>
+        <p style={{ ...prosa, fontSize: 12.5, color: C.grafite, margin: "0 0 12px" }}>Uma linha por aula que ele faz. O valor é o do mês. “Aulas que o mês cobre” liga a conta de créditos daquela modalidade (a mais vira crédito; o que faltar, aula para repor). Os professores veem as aulas e os créditos, nunca o valor.</p>
+        {planos.map((p, i) => (
+          <div key={p.id} data-plano-linha={p.id} style={{ border: "1px solid " + C.linha, borderRadius: 12, padding: "10px 12px", marginBottom: 8 }}>
+            <div className="flex flex-wrap items-center gap-2">
+              <select style={{ ...caixa, flex: "1 1 200px" }} value={p.tipo === "individual" ? "individual" : "t:" + p.turmaId}
+                onChange={(e) => { const v = e.target.value; setPlanos((l) => l.map((x, j) => (j !== i ? x : v === "individual" ? { ...x, tipo: "individual", turmaId: undefined } : { ...x, tipo: "turma", turmaId: v.slice(2) }))); }}>
+                {opcoes.filter((o) => o.v === (p.tipo === "individual" ? "individual" : "t:" + p.turmaId) || !usadas.has(o.v)).map((o) => <option key={o.v} value={o.v}>{o.r}</option>)}
+                {p.tipo === "turma" && !turmas.some((t) => t.id === p.turmaId) && <option value={"t:" + p.turmaId}>Turma que ele não está mais</option>}
+              </select>
+              <button onClick={() => setPlanos((l) => l.filter((_, j) => j !== i))} style={{ color: "#B23A2E", fontWeight: 700, background: "none", border: 0, cursor: "pointer", fontSize: 13 }}>Tirar</button>
+            </div>
+            <div className="flex flex-wrap items-end gap-2" style={{ marginTop: 8, fontSize: 12.5, color: C.grafite, fontFamily: ARCH }}>
+              <label>Valor do mês (R$)<br /><input data-plano-valor inputMode="decimal" style={{ ...caixa, width: 110 }} value={p.valor} onChange={(e) => mudar(i, "valor", e.target.value)} placeholder="0,00" /></label>
+              <label>Aulas que o mês cobre<br /><input data-plano-aulas type="number" min="1" max="31" style={{ ...caixa, width: 90 }} value={p.aulasMes} onChange={(e) => mudar(i, "aulasMes", e.target.value)} placeholder="todas" /></label>
+              <label>Desde<br /><input type="month" style={{ ...caixa, width: 150 }} value={p.desde} onChange={(e) => mudar(i, "desde", e.target.value)} /></label>
+            </div>
+            <input style={{ ...caixa, width: "100%", marginTop: 8, boxSizing: "border-box" }} value={p.obs} maxLength={160} onChange={(e) => mudar(i, "obs", e.target.value)} placeholder="Observação (opcional): ex. 2 vezes por semana" />
+          </div>
+        ))}
+        {planos.length === 0 && <p style={{ ...prosa, fontSize: 13, color: C.grafite }}>Sem plano: a cobrança usa o preço da turma (e o pacote individual), como antes.</p>}
+        <div className="flex flex-wrap gap-2" style={{ margin: "6px 0 12px" }}>
+          {opcoes.filter((o) => !usadas.has(o.v)).map((o) => (
+            <Botao key={o.v} pequeno variante="vazio" onClick={() => setPlanos((l) => l.concat([o.v === "individual" ? { id: novoId(), tipo: "individual", valor: "", aulasMes: "", desde: "", obs: "" } : { id: novoId(), tipo: "turma", turmaId: o.v.slice(2), valor: "", aulasMes: "", desde: "", obs: "" }]))}>+ {o.r}</Botao>
+          ))}
+        </div>
+        {turmas.length === 0 && <p style={{ ...prosa, fontSize: 12, color: C.grafite }}>Para cobrar dupla ou grupo, coloque o aluno na turma (em Turmas; a dupla é uma turma marcada “É uma dupla”).</p>}
+        <div className="flex flex-wrap items-center gap-2" style={{ borderTop: "1px solid " + C.linha, paddingTop: 10 }}>
+          <span style={{ flex: 1, fontFamily: ARCH, fontSize: 15 }}>Total do mês: <b data-plano-total>{reais(total)}</b></span>
+          <Botao pequeno variante="vazio" onClick={aoFechar}>Cancelar</Botao>
+          <Botao pequeno disabled={salvando} onClick={salvar}>{salvando ? "Salvando…" : "Salvar plano"}</Botao>
+        </div>
+        {erro && <Aviso>{erro}</Aviso>}
+      </div>
+    </div>
+  );
+}
 function TelaCobranca() {
   const [mes, setMes] = useState(() => (mesISOAtual() < FINANCEIRO_INICIO ? FINANCEIRO_INICIO : mesISOAtual()));
   const [dados, setDados] = useState(null);
@@ -27778,11 +27938,18 @@ function TelaCobranca() {
   async function carregar(m, quieto) {
     if (!quieto) setCarregando(true);
     setErro("");
-    try { setDados(await chamarFinanceiro("GET", m || mes)); }
+    try { setDados(await chamarFinanceiro("GET", (m || mes) + "&visao=cobranca")); }
     catch (e) { setErro(String(e.message || e)); }
     setCarregando(false);
   }
   useEffect(() => { carregar(mes); }, [mes]);
+  const [editando, setEditando] = useState(null); /* alunoId do plano aberto */
+  const [novoPlano, setNovoPlano] = useState("");
+  const [abertos, setAbertos] = useState({});
+  async function salvarPlano(alunoId, planos) {
+    await chamarFinanceiro("POST", mes, { acao: "planoSalvar", org, alunoId, planos });
+    await carregar(mes, true);
+  }
   async function marcar(chave, corpo) {
     setOcupado(chave); setErro("");
     try { await chamarFinanceiro("POST", mes, Object.assign({ acao: "marcar", org, mes }, corpo)); await carregar(mes, true); }
@@ -27794,10 +27961,12 @@ function TelaCobranca() {
     border: "1px solid " + (ativo ? "#0E1F17" : "#E0E6E3"), background: ativo ? "#0E1F17" : "#FFFFFF", color: ativo ? "#fff" : C.tinta });
   const h2 = { fontFamily: ARCH, fontSize: 16, fontWeight: 700, margin: "18px 0 8px" };
   const pequeno = { ...entrada, fontSize: 14, padding: "4px 6px" };
-  const linhas = A ? A.cobrar.filter((l) => (filtro === "todos" || (!l.recebido && (filtro === "abertos" || atrasadoFin(l.venc, mes))))
-    && (!busca || (l.nome + " " + l.pagador).toLowerCase().includes(busca.toLowerCase()))) : [];
+  /* uma linha por aluno com todos os planos dele (individual, dupla, grupo) e o total do mês (1/12/2026) */
+  const grupos = A ? gruposDeCobranca(A.cobrar).filter((g) => (filtro === "todos" || g.linhas.some((l) => !l.recebido && (filtro === "abertos" || atrasadoFin(l.venc, mes)))))
+    .filter((g) => !busca || (g.nome + " " + g.pagador).toLowerCase().includes(busca.toLowerCase())) : [];
+  const alunoEditando = A && editando ? (A.alunos || []).find((a) => a.id === editando) : null;
   function csv() {
-    const l = [["Aluno", "Onde", "Valor", "Vencimento", "Forma", "Quem paga", "Contato", "Recebido"]].concat(A.cobrar.map((x) => [x.nome, x.onde, x.valor, x.venc ? "dia " + x.venc : "", FORMAS_PAGAMENTO[x.forma] || "", x.pagador, x.contato, x.recebido ? "sim" : "não"]));
+    const l = [["Aluno", "Plano", "Valor", "Vencimento", "Forma", "Quem paga", "Contato", "Recebido"]].concat(A.cobrar.map((x) => [x.nome, x.rotulo || x.onde, x.valor, x.venc ? "dia " + x.venc : "", FORMAS_PAGAMENTO[x.forma] || "", x.pagador, x.contato, x.recebido ? "sim" : "não"]));
     const esc = (v) => '"' + String(v == null ? "" : typeof v === "number" ? v.toFixed(2).replace(".", ",") : v).replace(/"/g, '""') + '"';
     baixarCSV("cobranca-" + org + "-" + mes + ".csv", l.map((x) => x.map(esc).join(";")).join("\n"));
   }
@@ -27857,32 +28026,57 @@ function TelaCobranca() {
             {[{ v: "abertos", r: "Em aberto" }, { v: "atrasados", r: "Vencidos" }, { v: "todos", r: "Todos" }].map((t) => <button key={t.v} style={chipF(filtro === t.v)} onClick={() => setFiltro(t.v)}>{t.r}</button>)}
             <input style={{ ...entrada, width: 200, fontSize: 15 }} placeholder="Buscar aluno ou responsável" value={busca} onChange={(e) => setBusca(e.target.value)} />
           </div>
-          {linhas.map((l) => {
-            const atr = !l.recebido && atrasadoFin(l.venc, mes), wa = linkWhatsFin(l.contato);
+          {(A.alunos || []).length > 0 && (
+            <div data-plano-novo className="flex flex-wrap items-center gap-2 mb-3" style={{ ...prosa, fontSize: 13 }}>
+              <span style={{ color: C.grafite }}>Plano do aluno:</span>
+              <select style={{ ...pequeno, maxWidth: 240 }} value={novoPlano} onChange={(e) => setNovoPlano(e.target.value)}>
+                <option value="">escolha o aluno…</option>
+                {A.alunos.map((a) => <option key={a.id} value={a.id}>{a.nome}{a.temPlano ? "" : a.planos.length ? " · preço da turma" : " · sem plano"}</option>)}
+              </select>
+              <Botao pequeno variante="vazio" disabled={!novoPlano} onClick={() => { setEditando(novoPlano); setNovoPlano(""); }}>Abrir plano</Botao>
+            </div>
+          )}
+          {grupos.map((g) => {
+            const atr = g.linhas.some((l) => !l.recebido && atrasadoFin(l.venc, mes)), wa = linkWhatsFin(g.contato), l0 = g.linhas[0];
+            const tudo = g.linhas.every((l) => l.recebido), varios = g.linhas.length > 1, aberto = abertos[g.alunoId] || !varios;
+            const marcarTudo = (v) => marcar("g:" + g.alunoId, { recebidos: Object.fromEntries(g.linhas.map((l) => [l.chave, v])) });
             return (
-              <div key={l.chave} data-linha-cobranca={l.chave} style={{ borderBottom: "1px solid " + C.linha, padding: "7px 0", borderLeft: atr ? "3px solid #B23A2E" : "3px solid transparent", paddingLeft: 8 }}>
-                <label className="flex items-center gap-2" style={{ fontFamily: ARCH, fontSize: 14 }}>
-                  <input type="checkbox" checked={l.recebido} disabled={!!ocupado} onChange={(e) => marcar(l.chave, { recebidos: { [l.chave]: e.target.checked } })} />
-                  <span style={{ flex: 1 }}><b>{l.nome}</b> <span style={{ color: C.grafite }}>· {l.onde}{l.desconto ? " · desconto " + reais(l.desconto) : ""}</span>
-                    {l.aulas && <span data-cobranca-aulas style={{ display: "block", fontSize: 12, color: C.grafite }}>{l.aulas.texto}</span>}</span>
-                  <b>{reais(l.valor)}</b>
-                </label>
+              <div key={g.alunoId} data-cobranca-aluno={g.alunoId} style={{ borderBottom: "1px solid " + C.linha, padding: "8px 0", borderLeft: atr ? "3px solid #B23A2E" : "3px solid transparent", paddingLeft: 8 }}>
+                <div className="flex items-center gap-2" style={{ fontFamily: ARCH, fontSize: 14 }}>
+                  <input type="checkbox" aria-label={"Tudo pago de " + g.nome} checked={tudo} disabled={!!ocupado} onChange={(e) => marcarTudo(e.target.checked)} />
+                  <button style={{ flex: 1, textAlign: "left", cursor: varios ? "pointer" : "default", background: "none", border: 0, padding: 0, fontFamily: ARCH, fontSize: 14, color: C.tinta }}
+                    onClick={() => varios && setAbertos((x) => ({ ...x, [g.alunoId]: !x[g.alunoId] }))}>
+                    <b>{g.nome}</b> <span style={{ color: C.grafite }}>· {varios ? g.linhas.length + " planos" + (tudo ? "" : " · " + g.linhas.filter((l) => l.recebido).length + " pago" + (g.linhas.filter((l) => l.recebido).length === 1 ? "" : "s")) : l0.rotulo}</span>
+                    {varios && <span style={{ color: C.grafite, fontSize: 12 }}> {aberto ? "▲" : "▼"}</span>}
+                  </button>
+                  <b data-cobranca-total>{reais(g.total)}</b>
+                </div>
+                {aberto && g.linhas.map((l) => (
+                  <label key={l.chave} data-linha-cobranca={l.chave} className="flex items-center gap-2" style={{ fontFamily: ARCH, fontSize: 13.5, padding: "4px 0 2px 24px" }}>
+                    <input type="checkbox" checked={l.recebido} disabled={!!ocupado} onChange={(e) => marcar(l.chave, { recebidos: { [l.chave]: e.target.checked } })} />
+                    <span style={{ flex: 1 }}>{varios ? l.rotulo : "Pago"}{l.desconto ? <span style={{ color: C.grafite }}> · desconto {reais(l.desconto)}</span> : null}
+                      {(l.plano || l.aulas) && <span data-cobranca-aulas style={{ display: "block", fontSize: 12, color: C.grafite }}>{textoPlanoCobranca(l)}</span>}</span>
+                    {varios && <span>{reais(l.valor)}</span>}
+                  </label>
+                ))}
                 <div className="flex flex-wrap items-center gap-2" style={{ ...prosa, fontSize: 12.5, color: C.grafite, marginTop: 4, paddingLeft: 24 }}>
                   {atr && <span style={{ color: "#B23A2E", fontWeight: 700 }}>vencido</span>}
                   <span>vence dia</span>
-                  <input type="number" min="1" max="31" style={{ ...pequeno, width: 58 }} defaultValue={l.venc || ""} key={"v" + l.chave + (l.venc || "")} disabled={!!ocupado}
-                    onBlur={(e) => { const v = Number(e.target.value) || null; if (v !== (l.venc || null) && (v === null || (v >= 1 && v <= 31))) marcar(l.chave, { cobranca: { [l.alunoId]: { venc: v } } }); }} />
-                  <select style={{ ...pequeno, width: 120 }} value={l.forma || ""} disabled={!!ocupado} onChange={(e) => marcar(l.chave, { cobranca: { [l.alunoId]: { forma: e.target.value } } })}>
+                  <input type="number" min="1" max="31" style={{ ...pequeno, width: 58 }} defaultValue={l0.venc || ""} key={"v" + g.alunoId + (l0.venc || "")} disabled={!!ocupado}
+                    onBlur={(e) => { const v = Number(e.target.value) || null; if (v !== (l0.venc || null) && (v === null || (v >= 1 && v <= 31))) marcar(l0.chave, { cobranca: { [g.alunoId]: { venc: v } } }); }} />
+                  <select style={{ ...pequeno, width: 120 }} value={l0.forma || ""} disabled={!!ocupado} onChange={(e) => marcar(l0.chave, { cobranca: { [g.alunoId]: { forma: e.target.value } } })}>
                     <option value="">forma…</option>{Object.keys(FORMAS_PAGAMENTO).map((f) => <option key={f} value={f}>{FORMAS_PAGAMENTO[f]}</option>)}
                   </select>
-                  {l.pagador && <span>· {l.pagador}</span>}
-                  {wa ? <a href={wa} target="_blank" rel="noopener" style={{ color: C.quadra, fontWeight: 700 }}>WhatsApp {l.contato}</a> : l.contato ? <span>{l.contato}</span> : <span>sem telefone</span>}
-                  {l.obs && <span>· {l.obs}</span>}
+                  {g.pagador && <span>· {g.pagador}</span>}
+                  {wa ? <a href={wa} target="_blank" rel="noopener" style={{ color: C.quadra, fontWeight: 700 }}>WhatsApp {g.contato}</a> : g.contato ? <span>{g.contato}</span> : <span>sem telefone</span>}
+                  {g.obs && <span>· {g.obs}</span>}
+                  {(A.alunos || []).some((a) => a.id === g.alunoId) && <button data-abrir-plano={g.alunoId} onClick={() => setEditando(g.alunoId)} style={{ color: C.quadra, fontWeight: 700, background: "none", border: 0, cursor: "pointer", fontSize: 12.5 }}>Plano do aluno</button>}
                 </div>
               </div>
             );
           })}
-          {linhas.length === 0 && <p style={{ ...prosa, fontSize: 13, color: C.grafite }}>{A.cobrar.length ? "Nada nesta lista." + (filtro !== "todos" ? " Veja “Todos”." : "") : "Sem mensalidades nem pacotes com preço neste mês."}</p>}
+          {grupos.length === 0 && <p style={{ ...prosa, fontSize: 13, color: C.grafite }}>{A.cobrar.length ? "Nada nesta lista." + (filtro !== "todos" ? " Veja “Todos”." : "") : "Sem mensalidades nem pacotes com preço neste mês."}</p>}
+          {alunoEditando && <EditorPlanoAluno aluno={alunoEditando} aoFechar={() => setEditando(null)} aoSalvar={(planos) => salvarPlano(alunoEditando.id, planos)} />}
 
           {A.pendencias.length > 0 && (
             <div>
@@ -29588,7 +29782,7 @@ function App() {
   /* quem usa o painel de gestão: coordenação, o Richard (Financeiro) e o administrativo (Cobrança) */
   const podeGestao = PAINEL_GESTAO ? (gestaoPainel || (!gestaoSoCentral && ehCoordenador)) : (ehCoordenador || ehDonoFinanceiro() || papelFin === "admin");
   const itensGestao = [
-    ...(ehDonoFinanceiro() ? [{ v: "financeiro", r: "Financeiro" }] : papelFin === "admin" ? [{ v: "cobranca", r: "Cobrança" }] : []),
+    ...(ehDonoFinanceiro() ? [{ v: "financeiro", r: "Financeiro" }, { v: "cobranca", r: "Cobrança" }] : papelFin === "admin" ? [{ v: "cobranca", r: "Cobrança" }] : []),
     ...(mostraQuadras ? [{ v: "quadras", r: "Quadras" }, { v: "grade-aulas", r: "Horários recorrentes" }] : []),
     ...(mostraQuadras || mostraTorneiosEventos ? [{ v: "clientes", r: "Clientes" }] : []),
     ...(mostraTorneiosEventos ? [{ v: "torneios", r: "Torneios" }, { v: "eventos", r: "Eventos" }] : []),
@@ -30112,7 +30306,7 @@ function App() {
          aba === "atendimento" && (ehDonoFinanceiro() || gestaoPainel) && window.MTYAtendimento ? <TelaPadraoAtendimento alunos={alunos} turmas={turmas} ocorrencias={ocorrencias}
            irParaAluno={(id) => { setAba("alunos"); setAbertoId(id); setSubaba("registro"); }}
            irParaTurma={(id) => { setTurmaAbertaAlvo(id); setAba("turmas"); }} /> :
-         aba === "cobranca" && papelFin === "admin" ? <TelaCobranca /> :
+         aba === "cobranca" && (papelFin === "admin" || ehDonoFinanceiro()) ? <TelaCobranca /> :
          aba === "academia-digital" && mostraDigital ? <TelaAcademiaDigital /> :
          aba === "pendencias" && podePendencias ? <>{topoHoje}<TelaPendencias alunos={alunos} setAlunos={setAlunos} turmas={turmas} quadras={quadras} ocorrencias={ocorrencias} setOcorrencias={setOcorrencias} regrasReposicao={regrasReposicao}
            reservas={reservas} setReservas={setReservas} torneios={torneios} setTorneios={setTorneios} eventos={eventos} setEventos={setEventos}
@@ -30221,7 +30415,8 @@ function App() {
                       <CardTrilha aluno={aberto} aoVerCriterios={() => { setEtapaFichaAlvo(3); setSubaba("ficha"); }} />
                     </div>
                   )}
-                  <CardSaldoAulas aluno={aberto} alunos={alunos} turmas={turmas} ocorrencias={ocorrencias} />
+                  <CardSaldoAulas aluno={aberto} alunos={alunos} turmas={turmas} ocorrencias={ocorrencias} orgAtual={orgAtual}
+                    podeValores={(ehDonoFinanceiro() || papelFin === "admin") && (orgAtual === "team-yoda" || orgAtual === "39-ranch")} />
                   <CardPedidosReposicao aluno={aberto} aoMudar={(patch) => setAlunos((prev) => prev.map((a) => (a.id === aberto.id ? { ...a, ...patch } : a)))} />
                   <CardPedidosConteudo aluno={aberto} aoMudar={(patch) => setAlunos((prev) => prev.map((a) => (a.id === aberto.id ? { ...a, ...patch } : a)))} />
                   {subaba !== "sessao" && <CardAulaEmVigor aluno={aberto} aoClicar={() => setSubaba("sessao")} aoAbrirAulas={() => setSubaba("aulas")} />}
@@ -30325,10 +30520,10 @@ function App() {
               );
             })()}
             {subaba === "ficha" ? <TelaFicha aluno={aberto} salvar={salvar} papelAtual={papelAtual} uidAtual={uidAtual}
-                etapaAlvo={etapaFichaAlvo} aoConsumirEtapaAlvo={() => setEtapaFichaAlvo(null)} aoMudarEditando={setEditandoFicha} quadras={quadras}
+                etapaAlvo={etapaFichaAlvo} aoConsumirEtapaAlvo={() => setEtapaFichaAlvo(null)} aoMudarEditando={setEditandoFicha} quadras={quadras} turmas={turmas}
                 aoMudarSujo={setFichaSuja} aoExporSalvarRascunho={(fn) => { salvarRascunhoRef.current = fn; }}
                 aoSairFicha={() => setAbertoId(null)} /> :
-             subaba === "avaliacao" ? <AbaAvaliacao aluno={aberto} salvar={salvar} papelAtual={papelAtual} uidAtual={uidAtual} quadras={quadras} /> :
+             subaba === "avaliacao" ? <AbaAvaliacao aluno={aberto} salvar={salvar} papelAtual={papelAtual} uidAtual={uidAtual} quadras={quadras} turmas={turmas} /> :
              subaba === "plano" ? <TelaPlano aluno={aberto} alunos={alunos} setAlunos={setAlunos} setSubaba={setSubaba} aoAcessarFicha={() => { setSubaba("ficha"); setEtapaFichaAlvo(4); }} modo="resumo" papelAtual={papelAtual} uidAtual={uidAtual} identidade={identidade} exerciciosCustom={exerciciosCustom} setExerciciosCustom={setExerciciosCustom} ocorrencias={ocorrencias} /> :
              subaba === "aulas" ? <TelaPlano aluno={aberto} alunos={alunos} setAlunos={setAlunos} setSubaba={setSubaba} aoAcessarFicha={() => { setSubaba("ficha"); setEtapaFichaAlvo(4); }} modo="aulas" papelAtual={papelAtual} uidAtual={uidAtual} identidade={identidade} exerciciosCustom={exerciciosCustom} setExerciciosCustom={setExerciciosCustom} ocorrencias={ocorrencias}
                aoAbrirFicha={(id) => { setRegistroAbertoAlvo(id); setSubaba("registro"); }} /> :
