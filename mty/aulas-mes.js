@@ -181,6 +181,8 @@
           auxiliar: { uid: oc.professorAuxiliarUid || "", nome: oc.professorAuxiliarNome || "" },
           deu: { uid: deuUid, nome: deuNome || "Professor não definido" },
           substituicao: !!(oc.substitutoUid || oc.substitutoNome || regSub),
+          /* reposição feita junto numa aula que já existe (1/12/2026): conta para o aluno, não como outra aula do professor */
+          junto: !!oc.juntoDe,
           minutos: oc.status === "realizada" && oc.duracaoEfetivaMin ? oc.duracaoEfetivaMin : minutos(oc.horaInicio, oc.horaFim),
         });
       });
@@ -366,6 +368,7 @@
       return porProfMap.get(chave);
     }
     passadas.forEach((a) => {
+      if (a.junto) return;
       if (a.status === "realizada" || a.status === "falta") {
         const l = linhaProf(a.deu.uid, a.deu.nome);
         l.aulas.push(a);

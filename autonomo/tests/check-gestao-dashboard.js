@@ -107,8 +107,8 @@ const FIN = { mes, academias: [{ org: "team-yoda", nome: "Team Yoda", mes: { con
   assert(atencao.includes("atrasadas") && atencao.includes("ev" + "e1") && (diaHoje <= 2 || atencao.includes("sem-registro")), "faixa de atenção: " + atencao.join(","));
   assert(/Agenda de hoje/.test(t) && /Turma Laranja/.test(await p.innerText("[data-agenda-hoje-gestao]")), "agenda de hoje");
   assert(/69%/.test(await p.innerText("[data-anel-painel]")), "anel do recebido");
-  assert(/Prof\. João/.test(await p.innerText("[data-aulas-por-professor]")), "aulas por professor");
-  assert(await p.locator("[data-grafico-mes] svg path").count() >= 2, "gráfico do mês");
+  assert(realizadas ? /Prof\. João/.test(await p.innerText("[data-aulas-por-professor]")) : /Nenhuma aula registrada/.test(await p.innerText("[data-aulas-por-professor]")), "aulas por professor");
+  assert(diaHoje < 2 ? await p.locator("[data-grafico-vazio]").count() === 1 : await p.locator("[data-grafico-mes] svg path").count() >= 2, "gráfico do mês");
   assert.strictEqual(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, "sem rolagem lateral");
   if (capturas) { fs.mkdirSync(capturas, { recursive: true }); await p.screenshot({ path: path.join(capturas, "gestao-dashboard.png"), fullPage: true }); }
   /* clique leva à tela */
