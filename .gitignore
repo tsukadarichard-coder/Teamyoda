@@ -5,3 +5,4 @@ autonomo/tests/capturas-olhar/
 autonomo/tests/capturas-hub/
 # vídeos gerados (entregues à parte, não versionados)
 videos/
+.netlify

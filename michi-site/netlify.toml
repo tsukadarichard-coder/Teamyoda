@@ -1,0 +1,25 @@
+# Michi by Alvor (michi-alvor.netlify.app) — site só de páginas, sem functions próprias. Os registros e a IA passam pela
+# function michi.js do site do Team Yoda, que confere o login (mesma conta do Team Yoda) e só deixa entrar o Richard.
+# O navegador fala sempre com este endereço; o Netlify repassa o pedido, com o login, para o Team Yoda (como a Central faz).
+[build]
+  publish = "."
+
+[[redirects]]
+  from = "/api/michi"
+  to = "https://app.39tennis.com.br/.netlify/functions/michi"
+  status = 200
+  force = true
+
+# configuração do Firebase do Team Yoda (um lugar só: mty/mty-nuvem.js)
+[[redirects]]
+  from = "/mty-nuvem.js"
+  to = "https://app.39tennis.com.br/mty-nuvem.js"
+  status = 200
+  force = true
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Content-Type-Options = "nosniff"

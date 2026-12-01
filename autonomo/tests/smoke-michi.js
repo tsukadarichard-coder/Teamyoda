@@ -1,0 +1,177 @@
+/* Michi by Alvor (michi-site/, publicado em michi-alvor.netlify.app) no navegador: login com Firebase falso, servidor michi.js falso (guarda em memória
+   e responde a IA), check-in guardado na nuvem, leitura do Michi com pistas, recarregar e sair.
+   Rode: node autonomo/tests/smoke-michi.js (precisa do Playwright) */
+const http = require("http"), fs = require("fs"), path = require("path");
+const { chromium } = require("playwright");
+const RAIZ = path.join(__dirname, "../../michi-site"), MTY = path.join(__dirname, "../../mty");
+const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".webp": "image/webp", ".jpg": "image/jpeg", ".png": "image/png" };
+
+const FIREBASE_FALSO = `window.firebase = { apps: [], initializeApp(c) { this.apps.push(c); }, auth() { return window.__auth; } };
+window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.getItem("fakeuser"), getIdToken: async () => "tk" } : null, _cbs: [],
+  onAuthStateChanged(cb) { this._cbs.push(cb); setTimeout(() => cb(this._u), 0); },
+  async signInWithEmailAndPassword(e, s) { if (s !== "certa") throw new Error("senha"); this._u = { email: e, getIdToken: async () => "tk" }; localStorage.setItem("fakeuser", e); this._cbs.forEach((cb) => cb(this._u)); },
+  async createUserWithEmailAndPassword(e, s) { if (e === "ja@existe.com") { const x = new Error("x"); x.code = "auth/email-already-in-use"; throw x; } window.__criada = e; this._u = { email: e, getIdToken: async () => "tk" }; localStorage.setItem("fakeuser", e); this._cbs.forEach((cb) => cb(this._u)); },
+  async signOut() { this._u = null; localStorage.removeItem("fakeuser"); }, async sendPasswordResetEmail() {} };`;
+
+(async () => {
+  const srv = http.createServer((req, res) => {
+    let p = decodeURIComponent(req.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
+    const f = p === "/mty-nuvem.js" ? path.join(MTY, "mty-nuvem.js") : path.join(RAIZ, p); if (!(f.startsWith(RAIZ) || f.startsWith(MTY)) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { "content-type": TIPOS[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(res);
+  }).listen(0);
+  const base = "http://localhost:" + srv.address().port;
+  const docs = {}, chamadas = { gravar: 0, ia: 0 }, log = [], erros = [], lista = [], estado = { dono: true, consentiu: false };
+  const ok = (c, m) => log.push((c ? "OK   " : "FALHA ") + m);
+  const b = await chromium.launch(), ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+  await ctx.route("https://www.gstatic.com/firebasejs/**/firebase-app-compat.js", (r) => r.fulfill({ contentType: "text/javascript", body: FIREBASE_FALSO }));
+  await ctx.route("https://www.gstatic.com/firebasejs/**/firebase-auth-compat.js", (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
+  await ctx.route("**/api/michi", async (r) => {
+    const q = r.request(), h = q.headers();
+    if (h.authorization !== "Bearer tk") return r.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ erro: "Entre." }) });
+    if (q.method() === "GET") return r.fulfill({ contentType: "application/json", body: JSON.stringify({ docs, ia: true, gastoMes: 0, teto: 5, dono: estado.dono, consentiu: estado.consentiu }) });
+    const c = JSON.parse(q.postData() || "{}");
+    if (c.acao === "gravar") { chamadas.gravar++; docs[c.id] = c.valor; return r.fulfill({ contentType: "application/json", body: "{\"ok\":true}" }); }
+    if (c.acao === "ia") { chamadas.ia++; const t = /reflexao/.test(c.prompt) ? "Aqui está: " + JSON.stringify({ reflexao: "Você contou que caminhou cedo. Para observar amanhã: a hora em que a energia sobe.", pistas: [{ tipo: "energia", texto: "caminhar cedo" }] }) : JSON.stringify({ pergunta: "Qual foi a cena mais leve de hoje?" }); return r.fulfill({ contentType: "application/json", body: JSON.stringify({ texto: t }) }); }
+    if (c.acao === "testadoresVer") return r.fulfill({ contentType: "application/json", body: JSON.stringify({ lista }) });
+    if (c.acao === "testadorAdicionar") { lista.push({ email: c.email, nome: c.nome }); return r.fulfill({ contentType: "application/json", body: JSON.stringify({ lista, criada: true }) }); }
+    if (c.acao === "consentir") { estado.consentiu = true; return r.fulfill({ contentType: "application/json", body: "{\"ok\":true}" }); }
+    if (c.acao === "avisosEstado") return r.fulfill({ contentType: "application/json", body: "{\"inscrito\":false}" });
+    return r.fulfill({ status: 400, body: "{}" });
+  });
+  const p = await ctx.newPage(); p.on("pageerror", (e) => erros.push(e.message));
+  await p.goto(base + "/"); await p.waitForTimeout(600);
+  ok(/conheca/.test(p.url()) && await p.isVisible("text=Qual momento de hoje você gostaria de repetir amanhã?"), "quem chega sem conta vê a apresentação");
+  ok(await p.isVisible("text=Exemplo de registro") && await p.isVisible("text=Como o Michi funciona") && await p.isVisible("text=Já tem conta?"), "apresentação com exemplo, passos e entrar");
+  await p.goto(base + "/#entrar"); await p.waitForTimeout(500);
+  ok(await p.isVisible("text=Entrar") && await p.isVisible("#email"), "sem login abre a tela de entrar");
+  ok(await p.evaluate(() => document.querySelector(".nav").hidden), "barra escondida antes do login");
+  await p.fill("#email", "tsukada.richard@gmail.com"); await p.fill("#senha", "errada"); await p.click("#btEntrar"); await p.waitForTimeout(200);
+  ok((await p.textContent("#estEntrar")).length > 10, "senha errada avisa o motivo");
+  await p.fill("#senha", "certa"); await p.click("#btEntrar"); await p.waitForTimeout(500);
+  ok(await p.isVisible("#guia") && await p.isVisible("text=Para que serve o Michi") && await p.isVisible("text=Passo 1 de 4"), "primeiro acesso abre o passo a passo");
+  for (let i = 0; i < 3; i++) await p.click("#guiaProx");
+  ok(await p.isVisible("text=Uma espiral sem fim") && (await p.textContent("#guiaProx")) === "Começar" && !(await p.isVisible("#guiaPular")), "último passo termina em Começar");
+  await p.click("#guiaVoltar"); ok(await p.isVisible("text=Depois, um próximo passo"), "Voltar volta um passo");
+  await p.click("#guiaProx"); await p.click("#guiaProx"); await p.waitForTimeout(300);
+  ok(!(await p.isVisible("#guia")) && docs.perfil && docs.perfil.guiaVisto, "Começar fecha e guarda que o guia foi visto");
+  await p.goto(base + "/#manha"); await p.waitForTimeout(400);
+  ok(await p.isVisible("text=Bom dia") && await p.isVisible("text=Agora deixe o celular") && await p.isVisible("text=Abrir esta tela ao desligar o despertador (iPhone)"), "tela de manhã com a frase, a intenção e o passo a passo do iPhone");
+  await p.fill("#intencaoDia", "Almoçar sem o celular."); await p.click("[data-a=salvarManha]"); await p.waitForTimeout(300);
+  const hojeM = Object.keys(docs).find((k) => /^\d{4}-\d{2}-\d{2}$/.test(k));
+  ok(hojeM && docs[hojeM].intencaoManha === "Almoçar sem o celular." && !docs[hojeM].energia && /À noite/.test(await p.textContent("#estManha")), "intenção da manhã guardada sem contar como registro");
+  ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "tela de manhã sem rolagem lateral");
+  await p.goto(base + "/#hoje"); await p.waitForTimeout(400);
+  ok(await p.isVisible("text=De manhã você quis") && await p.isVisible("text=Almoçar sem o celular."), "à noite o check-in lembra a intenção da manhã");
+  ok(await p.isVisible("text=Como está sua energia hoje?"), "depois do login abre o Hoje");
+  await p.click(".circulos button:nth-child(4)"); await p.fill("#textoHoje", "Caminhei cedo e voltei com mais disposição.");
+  await p.click("#btnGuardar"); await p.waitForTimeout(800);
+  ok(await p.isVisible("text=Seu dia está guardado"), "check-in guardado");
+  await p.waitForTimeout(400); ok(/Novo selo: /.test(await p.textContent("#toastSelo")), "o selo novo aparece num aviso");
+  const hoje = Object.keys(docs).find((k) => /^\d{4}-\d{2}-\d{2}$/.test(k));
+  ok(hoje && docs[hoje].energia === 4 && docs[hoje].texto.startsWith("Caminhei"), "o dia chegou ao servidor");
+  ok(docs[hoje].intencaoManha === "Almoçar sem o celular.", "o check-in mantém a intenção da manhã no mesmo dia");
+  ok(docs.perfil && docs.perfil.inicio === hoje, "o início da jornada foi guardado no perfil");
+  ok(chamadas.ia >= 1 && await p.isVisible("text=Para observar amanhã"), "a IA leu o dia (resposta com texto antes do JSON)");
+  ok(docs[hoje].pistas && docs[hoje].pistas[0].texto === "caminhar cedo", "pista guardada no dia");
+  await p.reload(); await p.waitForTimeout(600);
+  ok(await p.isVisible("text=Seu dia está guardado"), "ao reabrir, o dia vem da nuvem");
+  ok(docs.perfil.selos && docs.perfil.selos.cena1, "primeiro check-in ganha o selo (guardado no perfil)");
+  ok(await p.isVisible(".faixa-jornada") && /Volta 1 · dia 1 de 30/.test(await p.textContent(".faixa-jornada")) && await p.isVisible("text=Protocolo Zanshin") && await p.isVisible(".passo-dia"), "Hoje mostra a volta, um próximo passo e a frase do Zanshin");
+  await p.click("[data-a=intencao][data-n='3']"); await p.waitForTimeout(200);
+  ok(docs.perfil.intencao && docs.perfil.intencao.n === 3 && await p.isVisible("text=1 de 3"), "intenção da semana guardada, sem cobrança");
+  await p.goto(base + "/#espiral"); await p.waitForTimeout(400);
+  ok(await p.isVisible("text=Sua espiral") && await p.isVisible("text=Selos") && await p.isVisible("text=O Protocolo Zanshin"), "tela da espiral com selos e o protocolo");
+  ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "espiral sem rolagem lateral");
+  await p.goto(base + "/#volta"); await p.waitForTimeout(300); ok(await p.isVisible("text=O fechamento abre no dia 30"), "fechamento só no dia 30");
+  await p.goto(base + "/#hoje"); await p.waitForTimeout(300);
+  await p.click(".nav a[data-tab=perfil]"); await p.waitForTimeout(200);
+  ok(await p.isVisible("text=Conectado como tsukada.richard@gmail.com"), "Perfil mostra a conta");
+  ok(!(await p.isVisible("#guia")), "ao reabrir com registros, o guia não volta sozinho");
+  ok(!(await p.isVisible("text=Pessoas no teste")) && await p.isVisible("text=Ajustes do teste"), "Eu fica curto: as pessoas do teste ficam em Ajustes");
+  await p.click("text=Ajustes do teste"); await p.waitForTimeout(200);
+  ok(await p.isVisible("text=Pessoas no teste") && await p.isVisible("text=Ninguém liberado ainda"), "o dono vê Pessoas no teste");
+  await p.fill("#tNome", "Ana Souza"); await p.fill("#tEmail", "ana@exemplo.com"); await p.click("[data-a=tAdicionar]"); await p.waitForTimeout(300);
+  ok(lista[0] && lista[0].email === "ana@exemplo.com" && await p.isVisible("text=Copiar a mensagem") && /Oi, Ana!.*Primeiro acesso/.test(await p.textContent("#tConvite")), "liberar mostra a pessoa e a mensagem do convite");
+  ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Pessoas no teste sem rolagem lateral");
+  await p.click(".nav a[data-tab=perfil]"); await p.waitForTimeout(200);
+  ok(await p.isVisible("text=Lembretes no celular") && await p.isVisible("[data-a=ativarAvisos]"), "Perfil oferece ativar os lembretes");
+  await p.click("[data-a=guia]"); ok(await p.isVisible("text=Para que serve o Michi"), "Perfil reabre o passo a passo");
+  await p.keyboard.press("Escape"); await p.waitForTimeout(150); ok(!(await p.isVisible("#guia")), "Esc fecha o passo a passo");
+  for (const w of [320, 430]) { await p.setViewportSize({ width: w, height: 640 }); await p.click("[data-a=guia]"); for (let i = 0; i < 4; i++) { ok(await p.evaluate(() => { const g = document.getElementById("guia"); return document.documentElement.scrollWidth <= innerWidth && [...g.querySelectorAll("button")].every((b) => b.hidden || b.getBoundingClientRect().right <= innerWidth + 1); }), w + "px passo " + (i + 1) + " sem cortes"); if (i < 3) await p.click("#guiaProx"); } await p.keyboard.press("Escape"); }
+  await p.setViewportSize({ width: 390, height: 844 });
+  /* pessoa do teste: aceite antes de começar e sem a parte do dono */
+  estado.dono = false; await p.reload(); await p.waitForTimeout(500);
+  ok(await p.isVisible("text=Antes de começar") && await p.evaluate(() => document.querySelector(".nav").hidden), "pessoa do teste vê o aceite primeiro");
+  await p.click("#btAceito"); await p.waitForTimeout(200);
+  ok(!estado.consentiu && /18 anos/.test(await p.textContent("#estAceite")), "sem marcar os 18 anos, não segue");
+  await p.check("#cbMaior"); await p.click("#btAceito"); await p.waitForTimeout(500);
+  ok(estado.consentiu && !(await p.isVisible("text=Antes de começar")), "aceite guardado e o app abre");
+  await p.click(".nav a[data-tab=perfil]"); await p.waitForTimeout(200);
+  ok(!(await p.isVisible("text=Pessoas no teste")) && await p.isVisible("text=Apagar todos os meus registros"), "pessoa do teste não vê a lista e pode apagar os registros");
+  await p.click("[data-a=sair]"); await p.waitForTimeout(500);
+  ok(await p.isVisible("#email") && await p.evaluate(() => !localStorage.getItem("michi:v3")), "sair volta para entrar e apaga a cópia do aparelho");
+  /* conta sem acesso */
+  await ctx.unroute("**/api/michi");
+  await ctx.route("**/api/michi", (r) => r.fulfill({ status: 403, contentType: "application/json", body: JSON.stringify({ erro: "O Michi ainda é de uso pessoal. Esta conta não tem acesso." }) }));
+  await p.fill("#email", "outra@pessoa.com"); await p.fill("#senha", "certa"); await p.click("#btEntrar"); await p.waitForTimeout(500);
+  ok(await p.isVisible("text=Teste fechado"), "conta não liberada vê o aviso de teste fechado");
+  await p.click("[data-a=sair]"); await p.waitForTimeout(400); await p.click("#btPrimeiro");
+  ok(/e-mail que foi liberado/.test(await p.textContent("#estEntrar")), "Primeiro acesso pede o e-mail");
+  /* criar a própria conta */
+  await p.click("#btModo"); ok(await p.isVisible("#senha2") && (await p.textContent("#btEntrar")) === "Criar conta", "criar conta mostra repetir a senha");
+  await p.fill("#email", "ja@existe.com"); await p.fill("#senha", "abc"); await p.fill("#senha2", "abc"); await p.click("#btEntrar");
+  ok(/6 caracteres/.test(await p.textContent("#estEntrar")), "senha curta avisa");
+  await p.fill("#senha", "segredo1"); await p.fill("#senha2", "segredo2"); await p.click("#btEntrar"); ok(/não são iguais/.test(await p.textContent("#estEntrar")), "senhas diferentes avisam");
+  await p.fill("#senha2", "segredo1"); await p.click("#btEntrar"); await p.waitForTimeout(200); ok(/Já existe uma conta/.test(await p.textContent("#estEntrar")), "e-mail que já tem conta avisa");
+  await ctx.unroute("**/api/michi");
+  await ctx.route("**/api/michi", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify({ docs: {}, ia: true, dono: false, consentiu: false }) }));
+  await p.fill("#email", "nova@pessoa.com"); await p.click("#btEntrar"); await p.waitForTimeout(600);
+  ok(await p.evaluate(() => window.__criada) === "nova@pessoa.com" && await p.isVisible("text=Antes de começar"), "conta criada vai para o aceite");
+  for (const w of [320, 390, 430]) { await p.setViewportSize({ width: w, height: 800 }); ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), w + "px sem rolagem lateral"); }
+  ok(!erros.length, "sem erros de script" + (erros.length ? ": " + erros.join(" | ") : ""));
+  /* primeiro registro começado na apresentação e salvo pelo app depois de criar a conta */
+  {
+    const c2 = await b.newContext({ viewport: { width: 390, height: 844 } }), docs2 = {}; let gravacoes = 0;
+    await c2.route("https://www.gstatic.com/firebasejs/**/firebase-app-compat.js", (r) => r.fulfill({ contentType: "text/javascript", body: FIREBASE_FALSO }));
+    await c2.route("https://www.gstatic.com/firebasejs/**/firebase-auth-compat.js", (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
+    await c2.route("**/api/michi", async (r) => {
+      const q = r.request(); if (q.method() === "GET") return r.fulfill({ contentType: "application/json", body: JSON.stringify({ docs: docs2, ia: false, dono: false, consentiu: !!docs2._c }) });
+      const c = JSON.parse(q.postData() || "{}");
+      if (c.acao === "gravar") { if (/^\d{4}-/.test(c.id)) gravacoes++; docs2[c.id] = c.valor; }
+      if (c.acao === "consentir") docs2._c = true;
+      return r.fulfill({ contentType: "application/json", body: c.acao === "avisosEstado" ? '{"inscrito":false}' : '{"ok":true}' });
+    });
+    const q = await c2.newPage(); q.on("pageerror", (e) => erros.push(e.message));
+    for (const [w, h] of [[320, 640], [360, 740], [390, 844]]) {
+      await q.setViewportSize({ width: w, height: h }); await q.goto(base + "/conheca.html"); await q.waitForTimeout(400);
+      ok(await q.evaluate(() => { const bs = [...document.querySelectorAll("#escala button")], ult = bs[4].getBoundingClientRect(); return document.documentElement.scrollWidth <= innerWidth && ult.bottom <= innerHeight && bs.every((b) => b.getBoundingClientRect().width >= 44); }), w + "x" + h + ": pergunta e as cinco opções antes de rolar");
+    }
+    await q.setViewportSize({ width: 390, height: 844 });
+    ok(await q.evaluate(() => [...document.querySelectorAll("#escala button")].every((b) => b.getAttribute("aria-checked") === "false")) && !(await q.isVisible("#texto")) && !(await q.isVisible("text=Michi by Alvor >> .. >> .topo")), "na primeira visita, nada marcado e o campo fechado");
+    await q.focus("#escala button >> nth=0"); await q.keyboard.press("ArrowRight"); await q.keyboard.press("ArrowRight");
+    ok(await q.getAttribute("#escala button >> nth=2", "aria-checked") === "true" && await q.isVisible("#texto") && await q.evaluate(() => document.activeElement.dataset.n === "3"), "teclado escolhe a energia e abre o campo");
+    await q.click("#escala button >> nth=3");
+    ok(await q.getAttribute("#escala button >> nth=3", "aria-checked") === "true" && await q.getAttribute("#escala button >> nth=2", "aria-checked") === "false", "toque troca a energia antes de salvar");
+    await q.fill("#texto", "Almocei com calma e voltei leve.");
+    await q.reload(); await q.waitForTimeout(400);
+    ok(await q.getAttribute("#escala button >> nth=3", "aria-checked") === "true" && (await q.inputValue("#texto")) === "Almocei com calma e voltei leve.", "o rascunho volta ao reabrir a página");
+    await q.click("#irRegistro"); await q.waitForTimeout(700);
+    ok(await q.evaluate(() => document.activeElement && document.activeElement.id === "texto"), "o botão do fim leva ao rascunho em andamento");
+    await q.click("#salvar"); await q.click("#salvar").catch(() => {}); await q.waitForTimeout(700);
+    ok(/#primeiro/.test(q.url()) && await q.isVisible("#senha2") && /primeiro registro/.test(await q.textContent("#nEntrar")), "salvar leva para criar a conta, com o aviso do registro guardado");
+    ok(gravacoes === 0, "nada é gravado antes da conta");
+    await q.fill("#email", "nova@pessoa.com"); await q.fill("#senha", "segredo1"); await q.fill("#senha2", "segredo1"); await q.click("#btEntrar"); await q.waitForTimeout(700);
+    ok(await q.isVisible("text=Antes de começar"), "conta nova passa pelo aceite");
+    await q.check("#cbMaior"); await q.click("#btAceito"); await q.waitForTimeout(1200);
+    const dia = Object.keys(docs2).find((k) => /^\d{4}-\d{2}-\d{2}$/.test(k));
+    ok(dia && docs2[dia].energia === 4 && docs2[dia].texto === "Almocei com calma e voltei leve." && gravacoes === 1, "o primeiro registro é salvo uma vez só, com a energia e a cena");
+    ok(await q.isVisible("text=Seu dia está guardado") && !(await q.isVisible("#guia")), "a confirmação aparece depois de salvar");
+    await q.reload(); await q.waitForTimeout(800);
+    ok(gravacoes === 1, "reabrir não grava de novo");
+    await c2.close();
+  }
+  for (const [w, h] of [[1280, 800]]) { const c3 = await b.newContext({ viewport: { width: w, height: h } }), d3 = await c3.newPage(); await d3.goto(base + "/conheca.html"); await d3.waitForTimeout(400); ok(await d3.evaluate(() => { const t = document.querySelector("#titulo").getBoundingClientRect(), e = document.querySelector("#registro").getBoundingClientRect(); return e.left > t.right && e.bottom <= innerHeight; }), "desktop: chamada e registro lado a lado"); await c3.close(); }
+  await b.close(); srv.close();
+  console.log(log.join("\n"));
+  if (log.some((l) => l.startsWith("FALHA"))) process.exit(1);
+})().catch((e) => { console.error(e); process.exit(1); });
