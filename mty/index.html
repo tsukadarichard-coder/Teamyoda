@@ -377,7 +377,29 @@ if (db && window.MTYSync) {
     if (r && SINC.listas.has(key)) { const l = lerLista(r.value); if (l) SINC.base[key] = l; }
     return r;
   };
-  storageFirestore.set = async (key, value, c) => {
+  /* 1/12/2026 (print do Richard: "the stored version ... does not match the required base version"): o mesmo aparelho mandava
+     várias gravações da mesma lista ao mesmo tempo (marcar a aula, tirar aula fixa, outro professor gravando) e as transações
+     brigavam entre si até o Firestore desistir. Agora cada lista grava uma vez de cada vez, só a versão mais nova espera na fila,
+     e um choque de versão é tentado de novo sozinho (a junção lê a nuvem outra vez, então nada se perde). */
+  const FILA_NUVEM = {};
+  const choqueDeVersao = (e) => /required base version|does not match|aborted|contention|failed[-_ ]precondition|too much contention/i.test(String((e && (e.code || "")) + " " + ((e && e.message) || e || "")));
+  storageFirestore.set = (key, value, c) => {
+    if (!SINC.listas.has(key)) return gravarJuntando(key, value, c);
+    const f = FILA_NUVEM[key] || (FILA_NUVEM[key] = { ativo: Promise.resolve(), espera: null });
+    if (f.espera) { f.espera.value = value; f.espera.c = c; return f.espera.promessa; }
+    const item = { value, c };
+    item.promessa = f.ativo.catch(() => null).then(() => { f.espera = null; const p = gravarJuntando(key, item.value, item.c); f.ativo = p; return p; });
+    f.espera = item;
+    return item.promessa;
+  };
+  async function gravarJuntando(key, value, c) {
+    for (let tentativa = 1; ; tentativa++) {
+      const r = await gravarJuntandoUmaVez(key, value, c, tentativa < 4);
+      if (r !== "choque") return r;
+      await new Promise((ok) => setTimeout(ok, 300 * tentativa + Math.random() * 400));
+    }
+  }
+  const gravarJuntandoUmaVez = async (key, value, c, podeRepetir) => {
     const local = SINC.listas.has(key) ? lerLista(value) : null;
     if (!local) return setOrig(key, value, c);
     const org = await organizacao();
@@ -403,7 +425,10 @@ if (db && window.MTYSync) {
       /* a nuvem tinha coisas de outros professores: a tela passa a mostrá-las */
       if (JSON.stringify(juntada) !== JSON.stringify(local) && SINC.aoMudar[key]) SINC.aoMudar[key]((atual) => depoisDaJuncao(key, window.MTYSync.mesclar(local, atual, juntada)));
       return { key, value: JSON.stringify(juntada), shared: true };
-    } catch (e) { console.error("Firestore set (junção):", e); anotarErroNuvem(key, value, e); return null; }
+    } catch (e) {
+      if (podeRepetir && choqueDeVersao(e)) return "choque";
+      console.error("Firestore set (junção):", e); anotarErroNuvem(key, value, e); return null;
+    }
   };
   /* ouve a nuvem: o que outro professor registrar aparece aqui sem sair e entrar */
   storageFirestore.observar = async (key) => {
@@ -25979,7 +26004,7 @@ function TelaEquipes({ alunos, setAlunos, uidAtual, papelAtual, identidade, aoAb
   );
 }
 /* Novidades do Team Yoda (abre ao entrar; nova versão da lista volta a aparecer) */
-const NOVIDADES_TY_VERSAO = "ty-2026-12-plano-aluno";
+const NOVIDADES_TY_VERSAO = "ty-2026-12-agenda-nuvem";
 /* Itens com `so: "financeiro"` só aparecem para o dono e para a parte administrativa. Enquanto o item novo do topo for um
    desses, quem não o vê continua na versão da equipe abaixo (a janela não reabre vazia para os professores). */
 const NOVIDADES_TY_VERSAO_EQUIPE = "ty-2026-11-ficha-rapida";
@@ -25988,7 +26013,8 @@ function novidadesTYPara(veFinanceiro) {
   return { itens, versao: itens.some((x) => x.novo) ? NOVIDADES_TY_VERSAO : NOVIDADES_TY_VERSAO_EQUIPE };
 }
 const NOVIDADES_TY = [
-  { novo: true, t: "Plano do aluno: individual, dupla e grupo", d: "Cada aluno pode ter um plano por modalidade: aulas individuais, dupla e grupo, cada uma com o valor do mês e quantas aulas o mês cobre. Os créditos agora são contados por modalidade: as aulas a mais no individual cobrem as faltas do individual, e as do grupo cobrem as do grupo. Na ficha do jogador, o cartão Aulas que faz mostra as modalidades e os créditos de cada uma (os professores não veem valores). Na Cobrança, cada aluno aparece numa linha só, com o total do mês e os planos dentro, para marcar cada um ou tudo pago de uma vez; o botão Plano do aluno abre o editor (o Richard e o administrativo, que também veem na ficha o valor e se está pago). Para a dupla, marque É uma dupla em Turmas › Editar turma. Quem ainda não tem plano continua cobrado pelo preço da turma e pelo pacote, como antes. Na página do aluno, Seus planos mostra o valor, se está pago e os créditos de cada modalidade.", onde: "Jogadores › ficha · Cobrança › Plano do aluno · Página do aluno", aba: "alunos" },
+  { novo: true, t: "Agenda salva mesmo com vários aparelhos", d: "Quando dois professores (ou o mesmo celular, ao marcar a aula e atualizar a Agenda) gravavam a Agenda ao mesmo tempo, a nuvem às vezes recusava e aparecia o aviso vermelho com a mensagem em inglês. Agora cada lista grava uma vez de cada vez e, se a nuvem recusar por isso, o app tenta de novo sozinho, juntando o que os outros fizeram; nada se perde. Se mesmo assim o aviso aparecer, ele diz Agenda e o botão Tentar de novo grava a Agenda.", onde: "Agenda · aviso no topo do app", aba: "agenda" },
+  { t: "Plano do aluno: individual, dupla e grupo", d: "Cada aluno pode ter um plano por modalidade: aulas individuais, dupla e grupo, cada uma com o valor do mês e quantas aulas o mês cobre. Os créditos agora são contados por modalidade: as aulas a mais no individual cobrem as faltas do individual, e as do grupo cobrem as do grupo. Na ficha do jogador, o cartão Aulas que faz mostra as modalidades e os créditos de cada uma (os professores não veem valores). Na Cobrança, cada aluno aparece numa linha só, com o total do mês e os planos dentro, para marcar cada um ou tudo pago de uma vez; o botão Plano do aluno abre o editor (o Richard e o administrativo, que também veem na ficha o valor e se está pago). Para a dupla, marque É uma dupla em Turmas › Editar turma. Quem ainda não tem plano continua cobrado pelo preço da turma e pelo pacote, como antes. Na página do aluno, Seus planos mostra o valor, se está pago e os créditos de cada modalidade.", onde: "Jogadores › ficha · Cobrança › Plano do aluno · Página do aluno", aba: "alunos" },
   { t: "O aluno vê se a mensalidade está paga", d: "Na página do aluno (link e Área do aluno) apareceu a mensalidade do mês: no Início, uma caixa com Paga, Em aberto ou Atrasada, e na aba Aulas o valor de cada turma ou pacote, o dia do vencimento e o que ficou em aberto de meses anteriores. Tudo vem da Cobrança: quando o administrativo marca o recebido, a página do aluno passa a mostrar Paga. No site, um aviso no topo da página de entrada conta a mudança de datas da Pré-temporada e da Clínica de Férias (o Cooper fecha nas segundas 7 e 14/12); o aviso sai sozinho depois de 18/12.", onde: "Página do aluno · site do Team Yoda", aba: "alunos" },
   { t: "Reposição junto numa aula e conflito explicado", d: "Ao marcar uma aula ou reposição na Agenda num horário ocupado, o aviso agora diz com qual aula bateu: qual professor, qual turma ou jogador, o horário e a quadra. E quando a reposição de um jogador cai no horário em que o professor já dá outra aula (por exemplo, a turma de hoje), aparece o botão Fazer a reposição junto nessa aula: o jogador entra nela no mesmo horário, quadra e professor. A reposição conta para o jogador, e para o professor continua sendo uma aula só no relatório e no pagamento.", onde: "Agenda › + Agendar › Reposição", aba: "agenda" },
   { t: "Painéis novos: Hoje, gestão e aluno", d: "O Hoje abre com a saudação e quatro cartões: aulas de hoje, aulas dadas no mês (com o gráfico do mês), aulas sem registro e reposições a remarcar; em Toda a academia, os números são da academia. Na gestão (pela Central), o Início virou o painel do dia da academia: jogadores, aulas dadas no mês, a receber e presença, uma faixa de Atenção (aulas sem registro, mensalidades atrasadas, reposições, eventos sem pagamento), o gráfico de aulas dadas e previstas, o recebido do mês, a agenda de hoje e as aulas por professor; cada aviso abre a tela certa. O Meu plano do aluno ganhou o cabeçalho verde com a próxima aula e o anel do ciclo do plano. Tudo com os dados que já estão no app.", onde: "Hoje · Gestão › Início · Página do aluno", aba: "dashboard" },
@@ -27247,7 +27273,7 @@ let MARCO_ZERO_APP = "";
 let MARCO_ORG_APP = ""; /* o marco zero da academia, mesmo antes do dia (mês padrão da mensalidade de N aulas) */
 function depoisDoMarco(d) { return !MARCO_ZERO_APP || String(d || "") >= MARCO_ZERO_APP; }
 /* aviso de gravação que não chegou à nuvem (26/11/2026) e de lista de jogadores perto do limite do documento (1 MiB) */
-const NOMES_LISTA = { "mty:alunos:v2": "jogadores", "mty:turmas:v1": "turmas", "mty:eventos:v1": "eventos" };
+const NOMES_LISTA = { "mty:alunos:v2": "jogadores", "mty:turmas:v1": "turmas", "mty:eventos:v1": "eventos", "mty:ocorrencias:v1": "Agenda" };
 function AvisoNuvem({ erro, bytesAlunos, veTamanho, tentar }) {
   const kb = (b) => Math.round(b / 1024).toLocaleString("pt-BR") + " KB";
   /* jogadores ficam em partes (limite de uma gravação, 9 MiB); as outras listas são um documento só (1 MiB) */
@@ -29564,9 +29590,9 @@ function App() {
   useEffect(() => { if (autenticado && !carregandoQuadras && prontoRef.current.quadras) grave("mty:quadras:v1", quadras, true); }, [quadras, carregandoQuadras, autenticado]);
   useEffect(() => { if (autenticado && !carregandoReservas && prontoRef.current.reservas) grave("mty:reservas:v1", reservas, true); }, [reservas, carregandoReservas, autenticado]);
   useEffect(() => { if (autenticado && !carregandoTorneios && prontoRef.current.torneios) grave("mty:torneios:v1", torneios, true); }, [torneios, carregandoTorneios, autenticado]);
-  useEffect(() => { if (autenticado && !carregandoEventos && prontoRef.current.eventos) grave("mty:eventos:v1", eventos, true); }, [eventos, carregandoEventos, autenticado]);
+  useEffect(() => { if (autenticado && !carregandoEventos && prontoRef.current.eventos) gravarLista("mty:eventos:v1", eventos, true); }, [eventos, carregandoEventos, autenticado]);
   useEffect(() => { if (autenticado && !carregandoBloqueiosAula && prontoRef.current.bloqueiosAula) grave("mty:bloqueiosAula:v1", bloqueiosAula, true); }, [bloqueiosAula, carregandoBloqueiosAula, autenticado]);
-  useEffect(() => { if (autenticado && !carregandoOcorrencias && prontoRef.current.ocorrencias) grave("mty:ocorrencias:v1", ocorrencias, true); }, [ocorrencias, carregandoOcorrencias, autenticado]);
+  useEffect(() => { if (autenticado && !carregandoOcorrencias && prontoRef.current.ocorrencias) gravarLista("mty:ocorrencias:v1", ocorrencias, true); }, [ocorrencias, carregandoOcorrencias, autenticado]);
   useEffect(() => { if (autenticado && !carregandoRegrasReposicao && prontoRef.current.regrasReposicao) grave("mty:regrasReposicao:v1", regrasReposicao, true); }, [regrasReposicao, carregandoRegrasReposicao, autenticado]);
   useEffect(() => { if (autenticado && !carregandoModelos && prontoRef.current.modelosMensagem) grave("mty:modelosMensagem:v1", modelosMensagem, true); }, [modelosMensagem, carregandoModelos, autenticado]);
   useEffect(() => { if (autenticado && !carregandoFormacao && prontoRef.current.formacao) grave("mty:formacao:v1", membrosFormacao, true); }, [membrosFormacao, carregandoFormacao, autenticado]);
@@ -30270,7 +30296,9 @@ function App() {
         paddingBottom: modoTela === "celular" ? "calc(84px + env(safe-area-inset-bottom))" : undefined }}>
         <AvisoEnderecoNovo orgAtual={orgAtual} />
         <AvisoNuvem erro={erroNuvem} bytesAlunos={bytesAlunos} veTamanho={ehDonoFinanceiro() || papelFin === "admin" || papelAtual === "coordenador"}
-          tentar={() => { if (erroNuvem && erroNuvem.chave === "mty:turmas:v1") gravarLista("mty:turmas:v1", turmas, true); else gravarLista("mty:alunos:v2", alunos); }} />
+          tentar={() => { const k = erroNuvem && erroNuvem.chave;
+            if (k === "mty:turmas:v1") gravarLista(k, turmas, true); else if (k === "mty:ocorrencias:v1") gravarLista(k, ocorrencias, true);
+            else if (k === "mty:eventos:v1") gravarLista(k, eventos, true); else gravarLista("mty:alunos:v2", alunos); }} />
         {carregando ? <p style={{ ...prosa, color: C.grafite }}>Carregando…</p> :
          PAINEL_GESTAO && !podeGestao ? (
            uidAtual && (!orgAtual || (!papelFinPronto && !ehDonoFinanceiro())) ? <p style={{ ...prosa, color: C.grafite }}>Carregando…</p> : (
