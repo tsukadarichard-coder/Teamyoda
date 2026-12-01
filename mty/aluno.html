@@ -588,7 +588,7 @@ function todosHorarios(agenda) {
     if (DA_AREA) html = painelMinhaArea() + html; /* quem veio da Área do aluno: o caminho de volta fica no topo */
     html += abasHtml(d);
     html += secao('inicio', cartaoResumo(d) + painelCicloAnel(d) + painelNovidadesAluno(d) + painelUltimaConquista(d) + painelProximasCurtas(d) + '<div id="ql-avisos-celular"></div>');
-    html += secao('aulas', painelMinhasAulas(d) + painelSaldoAulas(d) + painelHistoricoAulas(d), 'Nenhuma aula marcada ainda.');
+    html += secao('aulas', painelMensalidade(d) + painelMinhasAulas(d) + painelSaldoAulas(d) + painelHistoricoAulas(d), 'Nenhuma aula marcada ainda.');
     let plano = '';
     if (d.temPlano) {
       const repetindo = d.aulas.filter(function (a) { return a.status === 'falta' || a.status === 'cancelada'; }).length;
@@ -1180,6 +1180,9 @@ function todosHorarios(agenda) {
     else if (h) caixas.push(['aulas', 'Aulas feitas no mês', h.doMes.feitas]);
     if (s) caixas.push(s.aRepor ? ['aulas', 'Para repor', s.aRepor, 'var(--verm)'] : ['aulas', 'Crédito de aulas', s.credito, s.credito ? 'var(--verde)' : '']);
     else if (h && h.doMes.faltas) caixas.push(['aulas', 'Faltas no mês', h.doMes.faltas]);
+    /* mensalidade do mês (1/12/2026): paga, em aberto ou atrasada, pela Cobrança da academia */
+    const mm = d.mensalidade;
+    if (mm && mm.itens && mm.itens.length) caixas.push(['aulas', 'Mensalidade de ' + nomeDoMesAluno(mm.mes), mm.pago ? 'Paga' : mm.atrasada ? 'Atrasada' : 'Em aberto', mm.pago ? '#2E7D32' : mm.atrasada ? '#B23B2E' : '#8A5A00']);
     /* presença nas últimas aulas (60 dias): o ciclo do plano tem o anel logo abaixo */
     const pres = h ? h.ultimas.filter(function (x) { return x.presenca === 'presente'; }).length : 0, falt = h ? h.ultimas.filter(function (x) { return x.presenca === 'falta'; }).length : 0;
     if (pres + falt) caixas.push(['aulas', 'Presença', Math.round(100 * pres / (pres + falt)) + '%']);
@@ -1228,12 +1231,33 @@ function todosHorarios(agenda) {
   function painelNovidadesAluno(d) {
     const itens = [];
     if (relatorioNovo(d)) itens.push(['evolucao', 'Relatório novo do seu treinador.', 'Ver relatório', 'data-novo-relatorio']);
+    if (d.mensalidade && d.mensalidade.atrasada) itens.push(['aulas', 'A mensalidade de ' + nomeDoMesAluno(d.mensalidade.mes) + ' está atrasada.', 'Ver mensalidade']);
     if (d.saldoAulas && d.saldoAulas.aRepor) itens.push(['aulas', 'Você tem ' + d.saldoAulas.aRepor + (d.saldoAulas.aRepor === 1 ? ' aula' : ' aulas') + ' para repor.', 'Ver aulas']);
     if (!itens.length) return '';
     return '<div class="painel" data-novidades-aluno><h2>Para você</h2>' + itens.map(function (x) {
       return '<div ' + (x[3] || '') + ' style="display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid rgba(0,0,0,.07);padding:4px 0"><span style="font-size:13.5px">' + escapar(x[1]) + '</span>' +
         '<button type="button" class="link-aba" style="padding:0" data-ir-aba="' + x[0] + '">' + escapar(x[2]) + '</button></div>';
     }).join('') + '</div>';
+  }
+  function nomeDoMesAluno(m) { const n = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']; return n[Number(String(m || '').slice(5, 7)) - 1] || ''; }
+  function reaisAluno(v) { return 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  /* Mensalidade paga ou em aberto (1/12/2026): vem pronta do servidor (ver-aluno.js: mensalidadeDoAluno), só deste aluno */
+  function painelMensalidade(d) {
+    const m = d.mensalidade;
+    if (!m) return '';
+    let html = '<div class="painel" data-mensalidade><h2>Mensalidade de ' + escapar(nomeDoMesAluno(m.mes)) + '</h2>';
+    if (m.itens.length) {
+      const cor = m.pago ? '#2E7D32' : m.atrasada ? '#B23B2E' : '#8A5A00', fundo = m.pago ? '#E6F2DC' : m.atrasada ? '#FBE9DF' : '#FDF3DC';
+      html += '<div style="display:inline-block;font-size:12.5px;font-weight:700;border-radius:999px;padding:4px 11px;margin:2px 0 8px;color:' + cor + ';background:' + fundo + '">' +
+        (m.pago ? 'Paga' : m.atrasada ? 'Atrasada' : 'Em aberto') + (m.venc && !m.pago ? ' · vence dia ' + m.venc : '') + '</div>';
+      html += m.itens.map(function (x) {
+        return '<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid rgba(0,0,0,.07);font-size:13.5px"><span>' + escapar(x.onde) + '</span>' +
+          '<span style="white-space:nowrap"><b>' + escapar(reaisAluno(x.valor)) + '</b> <span style="font-size:12px;font-weight:700;color:' + (x.pago ? '#2E7D32' : '#8A5A00') + '">' + (x.pago ? 'paga' : 'em aberto') + '</span></span></div>';
+      }).join('');
+    }
+    if (m.pendenteAntes) html += '<p class="desc" style="margin:8px 0 0">Em aberto de meses anteriores: <b>' + escapar(reaisAluno(m.pendenteAntes)) + '</b>.</p>';
+    html += '<p class="aviso-mini" style="font-size:12.5px;margin:10px 0 0">' + (m.pago && !m.pendenteAntes ? 'Tudo certo com a mensalidade deste mês.' : 'Para pagar ou tirar dúvidas, fale com a administração da academia.') + ' O pagamento é marcado pela academia quando é confirmado.</p></div>';
+    return html;
   }
   function painelHistoricoAulas(d) {
     const h = d.historicoAulas;

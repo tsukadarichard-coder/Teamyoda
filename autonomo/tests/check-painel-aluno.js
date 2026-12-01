@@ -23,6 +23,8 @@ const dados = {
   "mty:alunos:v2": { value: JSON.stringify([aluno]) },
   "mty:turmas:v1": { value: JSON.stringify([{ id: "t1", nome: "Turma Laranja", membros: ["a1"], professorNome: "Prof. Lia", horarios: [{ dia: 5, hora: "15:00", quadraId: "q1" }] }]) },
   "mty:quadras:v1": { value: JSON.stringify([{ id: "q1", nome: "Quadra 1" }]) },
+  /* Financeiro da academia (financeiro/{org}): turma com preço e desconto do aluno, vencimento dia 10, nada recebido no mês */
+  "39-ranch": { config: { turmas: { t1: { preco: 400 } }, descontos: { "t1:a1": { tipo: "pct", valor: 10 } }, cobranca: { a1: { venc: 10 } }, meses: {} } },
   "mty:ocorrencias:v1": { value: JSON.stringify([
     { id: "o1", origemTipo: "individual", origemId: "a1", data: mais(-6), horaInicio: "17:00", horaFim: "18:00", tipo: "regular", status: "realizada", presencas: { a1: "presente" } },
     { id: "o0", origemTipo: "individual", origemId: "a1", data: mais(-13), horaInicio: "17:00", horaFim: "18:00", tipo: "regular", status: "realizada", presencas: { a1: "falta" } },
@@ -80,6 +82,10 @@ assert(!JSON.stringify(hist).includes("Nicolas"), "sem o nome do aluno nas aulas
   const t2 = await p.innerText("[data-historico-aulas]");
   assert(/\d+ aulas? feitas?/.test(t2) && /Faltou/.test(t2), t2);
   assert(await visivel("[data-saldo-aulas]"), "Minhas aulas (mensalidade de 3) na aba Aulas");
+  /* mensalidade do mês (1/12/2026): Turma Laranja R$ 360,00 em aberto, vence dia 10 */
+  const tm = await p.innerText("[data-mensalidade]");
+  assert(/Mensalidade de \w+/.test(tm) && /Turma Laranja/.test(tm) && /R\$ 360,00/.test(tm) && /(Em aberto|Atrasada) · vence dia 10/.test(tm), tm);
+  assert(/Mensalidade de \w+\s*\n\s*(Em aberto|Atrasada)/.test(resumo), "caixa da mensalidade no Início: " + resumo);
 
   /* 3. Plano: a próxima aula do plano usa a Agenda (bate com o Início) e as datas são dd/mm */
   await p.click('[data-aba="plano"]');

@@ -68,7 +68,7 @@ const srvPainel = http.createServer((q, r) => { const u = q.url.split("?")[0]; i
   await p.waitForSelector('#eventos:not([hidden]) [data-evento="ev1"]', { timeout: 20000 });
   assert.strictEqual(await p.locator("[data-evento]").count(), 1, "só o evento marcado para o site");
   /* no topo da página, antes da abertura (pedido de 19/11/2026) */
-  assert(await p.evaluate(() => { const e = document.getElementById("eventos"), a = document.getElementById("inicio"); return !!(e.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING) && e.getBoundingClientRect().top < 200; }), "eventos no topo, antes da abertura");
+  assert(await p.evaluate(() => { const e = document.getElementById("eventos"), a = document.getElementById("inicio"); return !!(e.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING) && (e.getBoundingClientRect().top < 200 || !!document.getElementById("avisoDatas")); }), /* até 18/12/2026 o aviso de datas fica acima */ "eventos no topo, antes da abertura");
   const t = await p.innerText("#eventos");
   assert(/Camp de Fim de Ano Team Yoda/.test(t) && /Crianças de 8 a 12 anos/.test(t) && /Cooper Tênis/.test(t) && /09:00 às 12:00/.test(t) && /13 a 18 de dezembro/.test(t), t);
   assert(!/R\$/.test(t), "o valor não fica no cartão: aparece no formulário de quem se inscreve");
