@@ -552,6 +552,7 @@ function TelaAdministrativo({ resp }) {
       <p style={{ ...prosa, fontSize: 13.5, color: C.grafite, marginBottom: 10 }}>A sua rotina, as viagens dos atletas, os rascunhos que a Central prepara para você e os avisos no celular.</p>
       <div style={{ display: "flex", gap: 8, overflowX: "auto", margin: "0 -16px 12px", padding: "2px 16px 4px" }}>
         {ABAS_ADM.map(([v, r]) => <button key={v} data-aba-adm={v} style={chip(aba === v)} onClick={() => setAba(v)}>{r}{v === "agentes" && novos ? " (" + novos + ")" : ""}{v === "tarefas" && novasTf ? " (" + novasTf + ")" : ""}</button>)}
+        <a href={GESTAO_TY + "?aba=cobranca"} data-cobranca-ty style={{ ...chip(false), textDecoration: "none", display: "inline-flex", alignItems: "center", whiteSpace: "nowrap" }}>Cobrança e planos dos alunos</a>
         <a href={GESTAO_TY} data-gestao-ty style={{ ...chip(false), textDecoration: "none", display: "inline-flex", alignItems: "center" }}>Gestão do Team Yoda</a>
       </div>
       {aba === "rotina-adm" && resp.rotinaAdm && <AbaRotinaAdm inicial={{ rotinaAdm: resp.rotinaAdm, viagens: resp.viagens, torneios: resp.torneios }} podeEditar />}
@@ -1128,6 +1129,8 @@ function TelaCentral() {
       <div data-abas style={{ display: "flex", gap: 8, overflowX: "auto", WebkitOverflowScrolling: "touch", scrollbarWidth: "none", margin: "0 -16px 12px", padding: "2px 16px 4px" }}>
         {[["hoje", "Hoje"], ["rotina", "Rotina"], ["agenda", "Agenda"], ["tarefas", "Tarefas"], ["implantacao", "Implantação"], ["agentes", "Agentes"], ["administrativo", "Administrativo"], ["tarefasAdm", "Tarefas do adm." + (resp && resp.tarefasAdm && resp.tarefasAdm.contagem.atrasadas ? " (" + resp.tarefasAdm.contagem.atrasadas + " atrasadas)" : "")], ["gravacoes", "Gravações"], ["negocios", "Negócios"], ["revisao", "Revisão semanal"], ["notas", "Notas e decisões"], ["avisos", "Avisos"]].map(([v, r]) => <button key={v} data-aba-central={v} style={{ ...chipA(aba === v), whiteSpace: "nowrap", flex: "none" }} onClick={() => setAba(v)}>{r}</button>)}
         {/* painel de gestão do Team Yoda (18/11/2026): saiu do app dos professores e abre daqui, em outra aba */}
+        {/* 2/12/2026 ("o cadastro de valor por aula de cada aluno... pela central não consigo fazer?"): direto na Cobrança › Plano do aluno */}
+        <a href={GESTAO_TY + "?aba=cobranca"} data-cobranca-ty style={{ ...chipA(false), whiteSpace: "nowrap", flex: "none", textDecoration: "none", display: "inline-flex", alignItems: "center" }}>Cobrança e planos dos alunos</a>
         <a href={GESTAO_TY} data-gestao-ty style={{ ...chipA(false), whiteSpace: "nowrap", flex: "none", textDecoration: "none", display: "inline-flex", alignItems: "center" }}>Gestão do Team Yoda</a>
       </div>
 
