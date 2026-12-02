@@ -111,7 +111,8 @@ function alunosParaPlanos(dados, config) {
   const turmas = dados.turmas || [];
   return (dados.alunos || []).filter((a) => a && a.id && !a.arquivado).map((a) => ({
     id: a.id, nome: a.nome || "Sem nome", professorNome: a.professorNome || "",
-    turmas: turmas.filter((t) => (t.membros || []).includes(a.id)).map((t) => ({ id: t.id, nome: t.nome || "Turma", dupla: !!t.dupla })),
+    turmas: turmas.filter((t) => (t.membros || []).includes(a.id)).map((t) => ({ id: t.id, nome: t.nome || "Turma", dupla: !!t.dupla, horarios: QP.diasDaSemana(t.horarios).map((dia) => ({ dia })) })),
+    horarios: QP.diasDaSemana(a.horarios).map((dia) => ({ dia })), /* só o dia da semana: o editor mostra quantas aulas o mês tem */
     aulasPagasMes: Number(a.aulasPagasMes) || 0,
     planos: QP.planosParaEditar(config, a, turmas), temPlano: !!((config.planos || {})[a.id] || []).length,
   })).sort((x, y) => x.nome.localeCompare(y.nome));
@@ -127,8 +128,12 @@ function visaoAdmin(org, nome, dados, resumo, config) {
     const a = alunoPor.get(l.alunoId) || {}, c = cob[l.alunoId] || {}, sa = saldos[l.alunoId];
     return { chave: l.chave, alunoId: l.alunoId, nome: l.nome, onde, rotulo: l.rotulo || onde, planoId: l.planoId || "", tipo: l.tipo || "", aulasMes: l.aulasMes || 0, valor: l.valor, desconto: l.desconto || 0, recebido: !!l.recebido, venc: l.venc || null, forma: l.forma || "",
       pagador: c.pagador || a.nomeResponsavel || "", contato: a.telefoneResponsavel || a.telefone || "", obs: c.obs || "",
-      aulas: sa ? { pagasMes: sa.pagasMes, credito: sa.credito, aRepor: sa.aRepor, texto: QA_MARCO.textoSaldo(sa, dados.turmas || []) } : null,
-      plano: planoDaLinha(sa, l) };
+      /* com plano por modalidade cada linha mostra só a conta dela (plano); o resumo geral fica para a regra antiga */
+      aulas: sa && sa.tipo !== "planos" ? { pagasMes: sa.pagasMes, credito: sa.credito, aRepor: sa.aRepor, texto: QA_MARCO.textoSaldo(sa, dados.turmas || []) } : null,
+      plano: planoDaLinha(sa, l),
+      /* quantas aulas o horário tem no mês (2/12/2026): "dezembro tem 4 sextas", e o que passa da mensalidade vira crédito */
+      aulasDoMes: QP.aulasDoMes(resumo.mes, QP.diasDoPlano({ tipo: l.tipo || "todas", turmaId: l.turmaId }, a, dados.turmas || []),
+        l.aulasMes || (sa && (sa.porPlano || []).some((x) => x.tipo === "todas") ? sa.pagasMes : 0)) };
   };
   const cobrar = resumo.receitas.mensalidades.turmas.flatMap((t) => t.alunos.map((l) => linha(l, t.nome)))
     .concat(resumo.receitas.pacotes.alunos.map((l) => linha(l, "Pacote individual")))

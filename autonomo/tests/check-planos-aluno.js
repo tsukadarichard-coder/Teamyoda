@@ -106,4 +106,18 @@ const antigo = { ...alunos[0], aulasPagasMes: 6, aulasPagasDesde: "2026-12" };
 const s3 = Q.saldoDeAulas({ alunos: [antigo, alunos[1]], turmas, ocorrencias: ocs, hoje: "2026-12-31", alunoId: "a1" });
 assert.deepStrictEqual([s3.tipo, s3.feitas, s3.credito], ["todas", 7, 1]);
 
+/* aulas do mês no horário do plano (2/12/2026) */
+let am = P.aulasDoMes("2026-12", [5], 3);
+assert.deepStrictEqual([am.total, am.texto, am.aMais, am.credito], [4, "dezembro tem 4 sextas (4, 11, 18 e 25)", 1, "mensalidade de 3 · se fizer todas, 1 vira crédito"]);
+am = P.aulasDoMes("2027-01", [5], 4);
+assert.deepStrictEqual([am.total, am.cinco, am.credito], [5, true, "mensalidade de 4 · se fizer todas, 1 vira crédito"]);
+assert.strictEqual(P.aulasDoMes("2027-02", [5], 4).credito, "mensalidade de 4 · o mês tem exatamente as 4");
+assert.strictEqual(P.aulasDoMes("2026-12", [2, 4]).texto, "dezembro tem 10 aulas: 5 terças e 5 quintas");
+assert.strictEqual(P.aulasDoMes("2026-12", []), null, "sem horário fixo, nada a contar");
+assert.deepStrictEqual(P.diasDoPlano({ tipo: "individual" }, { id: "a1", horarios: [{ dia: 3 }, { dia: 3 }, { dia: 9 }] }, turmas), [3]);
+assert.deepStrictEqual(P.diasDoPlano({ tipo: "turma", turmaId: "t1" }, alunos[0], turmas), [1]);
+assert.deepStrictEqual(P.diasDoPlano({ tipo: "todas" }, { ...alunos[0], horarios: [{ dia: 3 }] }, turmas), [1, 3, 5]);
+assert.deepStrictEqual(P.OPCOES_AULAS_MES, [3, 4]);
+assert.strictEqual(P.somarMes("2026-12", 1), "2027-01");
+
 console.log("check-planos-aluno: ok");

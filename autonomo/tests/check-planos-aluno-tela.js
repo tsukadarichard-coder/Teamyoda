@@ -10,11 +10,11 @@ const MES = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 7);
 
 const banco = {
   "orgs/team-yoda/dados/mty:alunos:v2": { value: JSON.stringify([
-    { id: "a1", nome: "Ana Souza", telefoneResponsavel: "(11) 98888-7777", registros: [] },
+    { id: "a1", nome: "Ana Souza", telefoneResponsavel: "(11) 98888-7777", registros: [], horarios: [{ dia: 5, hora: "17:00" }] },
     { id: "a2", nome: "Bia Lima", registros: [] },
   ]) },
   "orgs/team-yoda/dados/mty:turmas:v1": { value: JSON.stringify([
-    { id: "t1", nome: "Sub-12", membros: ["a1", "a2"], professorUid: "p1", professorNome: "Leo", horarios: [] },
+    { id: "t1", nome: "Sub-12", membros: ["a1", "a2"], professorUid: "p1", professorNome: "Leo", horarios: [{ dia: 1, hora: "18:00" }] },
     { id: "t2", nome: "Ana e Bia", dupla: true, membros: ["a1", "a2"], professorUid: "p1", professorNome: "Leo", horarios: [] },
   ]) },
   "financeiro/team-yoda": { config: { turmas: { t1: { preco: 400 }, t2: { preco: 300 } }, pacotes: { a1: { preco: 500 } }, cobranca: { a1: { venc: 28 } } } },
@@ -83,6 +83,8 @@ ReactDOM.createRoot(document.getElementById("root")).render(<div style={{padding
     t = await ana.innerText();
     assert(/Aulas individuais/.test(t) && /Dupla · Ana e Bia/.test(t) && /Grupo · Sub-12/.test(t), t);
     assert.strictEqual(await ana.locator("[data-linha-cobranca]").count(), 3);
+    assert(/tem [45] sextas/.test(await ana.locator('[data-linha-cobranca="p:a1"]').innerText()), "Cobrança: o individual mostra as sextas do mês");
+    assert(!/Individual/.test(await ana.locator('[data-linha-cobranca="m:t1:a1"]').innerText()), "a linha do grupo não mostra a conta do individual");
     if (capturas) { fs.mkdirSync(capturas, { recursive: true }); await p.waitForTimeout(300); await p.screenshot({ path: path.join(capturas, "cobranca-agrupada.png"), fullPage: true }); }
 
     /* editor: o pacote individual vira 450 com 3 aulas por mês */
@@ -91,7 +93,14 @@ ReactDOM.createRoot(document.getElementById("root")).render(<div style={{padding
     assert.strictEqual(await p.locator("[data-plano-linha]").count(), 3, "o plano começa com o que havia (turmas com preço e pacote)");
     const ind = p.locator('[data-plano-linha="ind"]');
     await ind.locator("[data-plano-valor]").fill("450");
-    await ind.locator("[data-plano-aulas]").fill("3");
+    /* 2/12/2026: botões Todas / 3 / 4 no lugar do número, e quantas aulas o horário tem no mês */
+    assert.deepStrictEqual(await ind.locator("[data-aulas-opcao]").evaluateAll((b) => b.map((x) => x.getAttribute("data-aulas-opcao"))), ["todas", "3", "4"]);
+    assert(/tem [45] sextas \(/.test(await ind.locator("[data-plano-mes]").innerText()), "o mês e o próximo com as sextas do horário");
+    assert(/tem [45] segundas/.test(await p.locator('[data-plano-linha="t-t1"] [data-plano-mes]').innerText()), "a turma pelos horários dela");
+    assert(/Sem horário fixo/.test(await p.locator('[data-plano-linha="t-t2"] [data-plano-mes]').innerText()), "a dupla sem horário avisa");
+    await ind.locator('[data-aulas-opcao="3"]').click();
+    assert.strictEqual(await ind.locator('[data-aulas-opcao="3"]').getAttribute("aria-checked"), "true");
+    assert(/mensalidade de 3 · (se fizer todas, [12] vira|o mês tem exatamente)/.test(await ind.locator("[data-plano-mes]").innerText()), "o que passa de 3 vira crédito");
     assert(/R\$\s*1\.150,00/.test(await p.locator("[data-plano-total]").innerText()), "total do editor");
     if (capturas) await p.screenshot({ path: path.join(capturas, "editor-plano.png"), fullPage: true });
     await p.click('button:text-is("Salvar plano")');
@@ -122,6 +131,8 @@ ReactDOM.createRoot(document.getElementById("root")).render(<div style={{padding
     let t = await p.locator("[data-planos-aulas]").innerText();
     assert(/Aulas individuais · 3\/mês/.test(t) && /Grupo · Sub-12/.test(t) && /Dupla · Ana e Bia/.test(t), t);
     assert.strictEqual(await p.locator('[data-saldo-plano="individual"]').count(), 1, "conta de crédito só do plano com aulas por mês");
+    assert(/tem [45] sextas \(.*mensalidade de 3/.test(await p.locator('[data-saldo-plano="individual"] [data-aulas-do-mes]').innerText()), "ficha: sextas do mês e a mensalidade");
+    assert(/tem [45] segundas/.test(await p.locator('[data-plano-sem-conta] [data-aulas-do-mes]').first().innerText()), "ficha: plano sem conta também mostra o mês");
     await p.waitForFunction(() => /Pago/.test((document.querySelector("[data-plano-cobranca]") || {}).innerText || ""), null, { timeout: 20000 });
     t = await p.locator("[data-plano-cobranca]").innerText();
     assert(/R\$\s*450,00/.test(t) && /Total do mês: R\$\s*1\.150,00/.test(t), t);
