@@ -50,6 +50,7 @@ const M = require("./_central-agentes-motor");
 const ADM = require("./_central-adm");
 const GR = require("./_central-gravacoes");
 const TF = require("./_central-tarefas");
+const QA = require("./_aulas-mes"); // marco zero da academia (2/12/2026: "na central ainda estava marcando as aulas antes de 1/12")
 
 const NEGOCIOS = ["team-yoda", "39-ranch", "quadralab", "alvor", "geral"];
 function resposta(statusCode, corpo) { return { statusCode, headers: { "content-type": "application/json", "cache-control": "no-store" }, body: JSON.stringify(corpo) }; }
@@ -61,28 +62,30 @@ async function numerosAcademia(org) {
   let ocorrencias = [];
   try { const s = await admin.firestore().collection("orgs").doc(org).collection("dados").doc("mty:ocorrencias:v1").get(); if (s.exists) ocorrencias = JSON.parse(s.data().value || "[]"); } catch (e) { ocorrencias = []; }
   const hoje = hojeBR(), mes = hoje.slice(0, 7), r = F.calcularMes(dados, config, mes);
+  /* aula sem fechar só conta do marco zero em diante (as de antes ficaram no sistema antigo) */
+  const marco = QA.marcoVigente(org, hoje), depoisDoMarco = (d) => !marco || String(d || "") >= marco;
   const pedidos = dados.alunos.reduce((n, a) => n + (a.pedidosReposicao || []).filter((p) => p.status === "pendente").length, 0);
   const reservasNovas = dados.reservas.filter((x) => x.origem === "cliente" && !x.vistoPeloStaff).length;
   return {
     mes, entradas: r.entradas, saidas: r.saidas, resultado: r.resultado, recebido: r.controle.recebido, aReceber: r.controle.aReceber,
     emAbertoMensalidades: r.controle.emAberto.length, jogadores: dados.alunos.length, turmas: dados.turmas.length,
     aulasHoje: (Array.isArray(ocorrencias) ? ocorrencias : []).filter((o) => o.data === hoje && o.status !== "cancelada").length,
-    aulasEmAberto: (Array.isArray(ocorrencias) ? ocorrencias : []).filter((o) => o.status === "agendada" && o.data < hoje).length,
+    aulasEmAberto: (Array.isArray(ocorrencias) ? ocorrencias : []).filter((o) => o.status === "agendada" && o.data < hoje && depoisDoMarco(o.data)).length,
     pedidosReposicao: pedidos, reservasNovas, semPreco: r.receitas.mensalidades.semPreco.length > 0,
-    dias: seriesDias(ocorrencias, dados.reservas, hoje),
+    dias: seriesDias(ocorrencias, dados.reservas, hoje, marco),
   };
 }
 /* aulas dia a dia (14 dias para trás e 7 para frente) para os gráficos da Central: dadas, canceladas, sem fechar
    (passaram e ficaram "agendada") e marcadas (de hoje em diante); reservas de quadra no mesmo período */
 function maisDiasISO(iso, n) { const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
-function seriesDias(ocorrencias, reservas, hoje) {
+function seriesDias(ocorrencias, reservas, hoje, marco) {
   const ocs = (Array.isArray(ocorrencias) ? ocorrencias : []).filter((o) => o && o.tipo !== "bloqueio");
   const res = Array.isArray(reservas) ? reservas : [];
   const l = [];
   for (let k = -13; k <= 7; k++) {
     const d = maisDiasISO(hoje, k), doDia = ocs.filter((o) => o.data === d);
     l.push({ data: d, dadas: doDia.filter((o) => o.status === "realizada").length, canceladas: doDia.filter((o) => o.status === "cancelada").length,
-      semFechar: d < hoje ? doDia.filter((o) => o.status === "agendada").length : 0, marcadas: d >= hoje ? doDia.filter((o) => o.status === "agendada").length : 0,
+      semFechar: d < hoje && (!marco || d >= marco) ? doDia.filter((o) => o.status === "agendada").length : 0, marcadas: d >= hoje ? doDia.filter((o) => o.status === "agendada").length : 0,
       reservas: res.filter((x) => x && x.data === d).length });
   }
   return l;
@@ -414,3 +417,4 @@ exports.handler = async function (event) {
   }
 };
 exports._limpar = limpar;
+exports._seriesDias = seriesDias;
