@@ -57,4 +57,9 @@ assert.notDeepStrictEqual(JSON.stringify(semMarco), JSON.stringify(comMarco), "o
 assert.strictEqual(F.calcularMes({ ...dados }, {}, "2026-11", "2026-12-05").toString(), semMarco.toString(), "sem marco volta ao normal (o marco não fica preso)");
 const imp = fs.readFileSync(path.join(__dirname, "../../netlify/functions/_financeiro-importar.js"), "utf8");
 assert(/opcoes\.inicio \|\| "2026-12"/.test(imp), "importação começa em dezembro (o que estava em aberto antes vira pendência)");
+/* 2/12/2026 ("ainda aparece no app aulas antes do dia 1/12"): toda lista de aula passada ainda "agendada" (sem registro) passa pelo marco */
+const app = fs.readFileSync(path.join(__dirname, "../../mty/index.html"), "utf8").split("\n");
+const semMarcoNoApp = app.filter((l) => /status === "agendada"/.test(l) && /\.data < (hoje|hojeISO|hojeOc)\b/.test(l) && !/depoisDoMarco/.test(l));
+assert.deepStrictEqual(semMarcoNoApp, [], "listas de aula passada sem o marco zero");
+assert(app.some((l) => /const pendentes = minhas\(/.test(l) && /depoisDoMarco/.test(l)), "Aulas de hoje › passadas sem registro começam no marco");
 console.log("check-marco-zero: ok");
