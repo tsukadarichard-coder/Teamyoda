@@ -5220,7 +5220,8 @@ function CampoAulasPagas({ valor, desde, aoMudar, compacto }) {
       <select style={entrada} value={n ? String(n) : ""} aria-label="Aulas pagas na mensalidade"
         onChange={(e) => { const v = Number(e.target.value) || 0; aoMudar(v ? { aulasPagasMes: v, aulasPagasDesde: desde || mesPadraoAulasPagas() } : { aulasPagasMes: null, aulasPagasDesde: null }); }}>
         <option value="">Todas as aulas do mês (como sempre foi)</option>
-        {[1, 2, 3, 4, 5, 6, 7, 8].map((k) => <option key={k} value={String(k)}>{k + (k === 1 ? " aula" : " aulas") + " por mês (as a mais viram crédito)"}</option>)}
+        {/* 2/12/2026: só 3 ou 4 (pedido do Richard, para não marcar errado); um valor antigo diferente continua aparecendo */}
+        {[3, 4].concat(n && [3, 4].indexOf(n) < 0 ? [n] : []).map((k) => <option key={k} value={String(k)}>{k + (k === 1 ? " aula" : " aulas") + " por mês (as a mais viram crédito)"}</option>)}
       </select>
       {n > 0 && (
         <div className="flex items-center gap-2 mt-2" style={{ flexWrap: "wrap" }}>
@@ -5256,9 +5257,14 @@ function CardSaldoAulas({ aluno, alunos, turmas, ocorrencias, podeValores, orgAt
     </div>
   );
   const contas = s ? (s.porPlano || [s]) : [];
+  /* quantas aulas o horário tem neste mês (2/12/2026): "dezembro tem 5 sextas · mensalidade de 4 · se fizer todas, 1 vira crédito" */
+  const doMes = (p, n) => (window.QLPlanos ? QLPlanos.aulasDoMes(mesISOAtual(), QLPlanos.diasDoPlano(p, aluno, turmas), n) : null);
+  const linhaMes = (r) => r && <div data-aulas-do-mes style={{ fontFamily: ARCH, fontSize: 12.5, color: C.tinta, marginTop: 2 }}>
+    <span>{primeiraMaiuscula(r.texto)}</span>{r.credito ? <span style={{ color: r.aMais > 0 ? "#2F6B1A" : C.grafite }}> · {r.credito}</span> : null}</div>;
   const blocoConta = (c, titulo) => (
     <div key={c.planoId || c.tipo} data-saldo-plano={c.tipo} className="mt-2">
       {titulo && <div style={{ fontFamily: ARCH, fontSize: 13.5, fontWeight: 700 }}>{titulo} <span style={{ fontWeight: 400, color: C.grafite }}>· {c.pagasMes} {c.pagasMes === 1 ? "aula" : "aulas"} por mês</span></div>}
+      {linhaMes(doMes({ tipo: c.tipo, turmaId: c.turmaId }, c.pagasMes))}
       <div className="flex gap-2 mt-1" style={{ flexWrap: "wrap" }}>
         {tile("Feitas neste mês", c.feitasNoMes)}
         {tile("Feitas desde " + ((c.desde && QLAulasMes.nomeDoMes(c.desde)) || ""), c.feitas)}
@@ -5278,7 +5284,12 @@ function CardSaldoAulas({ aluno, alunos, turmas, ocorrencias, podeValores, orgAt
               {rotuloPlanoApp(p, turmas)}{p.aulasMes ? " · " + p.aulasMes + "/mês" : ""}</span>)}
           </div>
           {contas.filter((c) => c.tipo !== "todas").map((c) => blocoConta(c, rotuloPlanoApp(c.tipo === "individual" ? { tipo: "individual" } : { tipo: "turma", turmaId: c.turmaId }, turmas)))}
-          {planos.some((p) => !comConta.has(p.id)) && contas.length > 0 && <p style={{ ...prosa, fontSize: 12, color: C.grafite, marginTop: 6 }}>Sem número de aulas por mês: {planos.filter((p) => !comConta.has(p.id)).map((p) => rotuloPlanoApp(p, turmas)).join(", ")} (sem conta de crédito).</p>}
+          {planos.filter((p) => !comConta.has(p.id)).map((p) => (
+            <div key={"s" + p.id} className="mt-2" data-plano-sem-conta>
+              <div style={{ fontFamily: ARCH, fontSize: 13.5, fontWeight: 700 }}>{rotuloPlanoApp(p, turmas)} <span style={{ fontWeight: 400, color: C.grafite }}>· todas as aulas do mês (sem conta de crédito)</span></div>
+              {linhaMes(doMes(p, 0))}
+            </div>
+          ))}
         </>
       ) : s ? (
         <>
@@ -5338,14 +5349,14 @@ function CardPlanoCobranca({ aluno, orgAtual }) {
       {erro && <p style={{ ...prosa, fontSize: 12.5, color: "#B23A2E" }}>{erro}</p>}
       {d && linhas.map((l) => (
         <div key={l.chave} className="flex items-center gap-2" style={{ fontFamily: ARCH, fontSize: 13.5, padding: "4px 0" }}>
-          <span style={{ flex: 1 }}>{l.rotulo}{l.plano && !l.plano.todas ? <span style={{ color: C.grafite, fontSize: 12 }}> · {textoPlanoCobranca(l)}</span> : null}</span>
+          <span style={{ flex: 1 }}>{l.rotulo}{(l.plano && !l.plano.todas) || l.aulasDoMes ? <span style={{ color: C.grafite, fontSize: 12 }}> · {textoPlanoCobranca(l)}</span> : null}</span>
           <span style={{ fontWeight: 700 }}>{reais(l.valor)}</span>
           <span style={{ fontSize: 12, fontWeight: 700, borderRadius: 999, padding: "2px 8px", background: l.recebido ? "#DDF3C6" : "#F8DCD8", color: l.recebido ? "#1F4D0F" : "#8A2419" }}>{l.recebido ? "Pago" : "Em aberto"}</span>
         </div>
       ))}
       {d && linhas.length > 1 && <div style={{ fontFamily: ARCH, fontSize: 13.5, textAlign: "right" }}>Total do mês: <b>{reais(total)}</b></div>}
       {d && !linhas.length && <p style={{ ...prosa, fontSize: 12.5, color: C.grafite }}>Nada a cobrar deste aluno no mês (sem plano e sem turma com preço).</p>}
-      {editar && info && <EditorPlanoAluno aluno={info} aoFechar={() => setEditar(false)} aoSalvar={async (planos) => {
+      {editar && info && <EditorPlanoAluno aluno={info} mes={mes} aoFechar={() => setEditar(false)} aoSalvar={async (planos) => {
         await chamarFinanceiro("POST", mes, { acao: "planoSalvar", org: orgAtual, alunoId: aluno.id, planos }); await carregar(); }} />}
     </div>
   );
@@ -26004,7 +26015,7 @@ function TelaEquipes({ alunos, setAlunos, uidAtual, papelAtual, identidade, aoAb
   );
 }
 /* Novidades do Team Yoda (abre ao entrar; nova versão da lista volta a aparecer) */
-const NOVIDADES_TY_VERSAO = "ty-2026-12-agenda-nuvem";
+const NOVIDADES_TY_VERSAO = "ty-2026-12-aulas-do-mes";
 /* Itens com `so: "financeiro"` só aparecem para o dono e para a parte administrativa. Enquanto o item novo do topo for um
    desses, quem não o vê continua na versão da equipe abaixo (a janela não reabre vazia para os professores). */
 const NOVIDADES_TY_VERSAO_EQUIPE = "ty-2026-11-ficha-rapida";
@@ -26013,7 +26024,8 @@ function novidadesTYPara(veFinanceiro) {
   return { itens, versao: itens.some((x) => x.novo) ? NOVIDADES_TY_VERSAO : NOVIDADES_TY_VERSAO_EQUIPE };
 }
 const NOVIDADES_TY = [
-  { novo: true, t: "Agenda salva mesmo com vários aparelhos", d: "Quando dois professores (ou o mesmo celular, ao marcar a aula e atualizar a Agenda) gravavam a Agenda ao mesmo tempo, a nuvem às vezes recusava e aparecia o aviso vermelho com a mensagem em inglês. Agora cada lista grava uma vez de cada vez e, se a nuvem recusar por isso, o app tenta de novo sozinho, juntando o que os outros fizeram; nada se perde. Se mesmo assim o aviso aparecer, ele diz Agenda e o botão Tentar de novo grava a Agenda.", onde: "Agenda · aviso no topo do app", aba: "agenda" },
+  { novo: true, t: "Mensalidade de 3 ou 4 aulas, com o mês contado", d: "No plano do aluno, a mensalidade agora é escolhida num toque: Todas as aulas do mês, 3 aulas ou 4 aulas (não dá mais para digitar um número errado). Embaixo aparece quantas aulas o horário tem no mês e no próximo, por exemplo: dezembro tem 4 sextas (4, 11, 18 e 25) · mensalidade de 3 · se fizer todas, 1 vira crédito. A mesma linha aparece na ficha do jogador para o professor, na Cobrança e na página do aluno. O campo antigo Mensalidade cobre, da ficha, também ficou só com 3 ou 4.", onde: "Cobrança › Plano do aluno · Jogadores › ficha · Página do aluno", aba: "alunos" },
+  { t: "Agenda salva mesmo com vários aparelhos", d: "Quando dois professores (ou o mesmo celular, ao marcar a aula e atualizar a Agenda) gravavam a Agenda ao mesmo tempo, a nuvem às vezes recusava e aparecia o aviso vermelho com a mensagem em inglês. Agora cada lista grava uma vez de cada vez e, se a nuvem recusar por isso, o app tenta de novo sozinho, juntando o que os outros fizeram; nada se perde. Se mesmo assim o aviso aparecer, ele diz Agenda e o botão Tentar de novo grava a Agenda.", onde: "Agenda · aviso no topo do app", aba: "agenda" },
   { t: "Plano do aluno: individual, dupla e grupo", d: "Cada aluno pode ter um plano por modalidade: aulas individuais, dupla e grupo, cada uma com o valor do mês e quantas aulas o mês cobre. Os créditos agora são contados por modalidade: as aulas a mais no individual cobrem as faltas do individual, e as do grupo cobrem as do grupo. Na ficha do jogador, o cartão Aulas que faz mostra as modalidades e os créditos de cada uma (os professores não veem valores). Na Cobrança, cada aluno aparece numa linha só, com o total do mês e os planos dentro, para marcar cada um ou tudo pago de uma vez; o botão Plano do aluno abre o editor (o Richard e o administrativo, que também veem na ficha o valor e se está pago). Para a dupla, marque É uma dupla em Turmas › Editar turma. Quem ainda não tem plano continua cobrado pelo preço da turma e pelo pacote, como antes. Na página do aluno, Seus planos mostra o valor, se está pago e os créditos de cada modalidade.", onde: "Jogadores › ficha · Cobrança › Plano do aluno · Página do aluno", aba: "alunos" },
   { t: "O aluno vê se a mensalidade está paga", d: "Na página do aluno (link e Área do aluno) apareceu a mensalidade do mês: no Início, uma caixa com Paga, Em aberto ou Atrasada, e na aba Aulas o valor de cada turma ou pacote, o dia do vencimento e o que ficou em aberto de meses anteriores. Tudo vem da Cobrança: quando o administrativo marca o recebido, a página do aluno passa a mostrar Paga. No site, um aviso no topo da página de entrada conta a mudança de datas da Pré-temporada e da Clínica de Férias (o Cooper fecha nas segundas 7 e 14/12); o aviso sai sozinho depois de 18/12.", onde: "Página do aluno · site do Team Yoda", aba: "alunos" },
   { t: "Reposição junto numa aula e conflito explicado", d: "Ao marcar uma aula ou reposição na Agenda num horário ocupado, o aviso agora diz com qual aula bateu: qual professor, qual turma ou jogador, o horário e a quadra. E quando a reposição de um jogador cai no horário em que o professor já dá outra aula (por exemplo, a turma de hoje), aparece o botão Fazer a reposição junto nessa aula: o jogador entra nela no mesmo horário, quadra e professor. A reposição conta para o jogador, e para o professor continua sendo uma aula só no relatório e no pagamento.", onde: "Agenda › + Agendar › Reposição", aba: "agenda" },
@@ -27885,12 +27897,19 @@ function gruposDeCobranca(cobrar) {
     .sort((a, b) => (a.linhas.every((l) => l.recebido) - b.linhas.every((l) => l.recebido)) || ((Math.min(...a.linhas.map((l) => l.venc || 99))) - Math.min(...b.linhas.map((l) => l.venc || 99))) || a.nome.localeCompare(b.nome));
 }
 function textoPlanoCobranca(l) {
+  const base = textoPlanoCobrancaSaldo(l), m = l.aulasDoMes;
+  return [m ? m.texto + (m.credito ? " · " + m.credito : "") : "", base].filter(Boolean).join(" · ");
+}
+function textoPlanoCobrancaSaldo(l) {
   const p = l.plano;
   if (p && !p.todas) return p.pagasMes + (p.pagasMes === 1 ? " aula" : " aulas") + " por mês · " + p.feitasNoMes + " feita" + (p.feitasNoMes === 1 ? "" : "s") + " no mês · " +
     (p.credito ? p.credito + " de crédito" : p.aRepor ? p.aRepor + " para repor" : "em dia");
   return l.aulas ? l.aulas.texto : "";
 }
-function EditorPlanoAluno({ aluno, aoFechar, aoSalvar }) {
+const primeiraMaiuscula = (t) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : "");
+const OPCOES_AULAS = (window.QLPlanos && QLPlanos.OPCOES_AULAS_MES) || [3, 4];
+function EditorPlanoAluno({ aluno, aoFechar, aoSalvar, mes }) {
+  const mesRef = mes || mesISOAtual();
   const novoId = () => "p" + Math.random().toString(36).slice(2, 8);
   const [planos, setPlanos] = useState(() => (aluno.planos || []).map((p, i) => ({ ...p, valor: p.valor != null ? String(p.valor) : "", aulasMes: p.aulasMes ? String(p.aulasMes) :
     (i === 0 && aluno.planos.length === 1 && aluno.aulasPagasMes ? String(aluno.aulasPagasMes) : ""), desde: p.desde || "", obs: p.obs || "" })));
@@ -27929,9 +27948,30 @@ function EditorPlanoAluno({ aluno, aoFechar, aoSalvar }) {
             </div>
             <div className="flex flex-wrap items-end gap-2" style={{ marginTop: 8, fontSize: 12.5, color: C.grafite, fontFamily: ARCH }}>
               <label>Valor do mês (R$)<br /><input data-plano-valor inputMode="decimal" style={{ ...caixa, width: 110 }} value={p.valor} onChange={(e) => mudar(i, "valor", e.target.value)} placeholder="0,00" /></label>
-              <label>Aulas que o mês cobre<br /><input data-plano-aulas type="number" min="1" max="31" style={{ ...caixa, width: 90 }} value={p.aulasMes} onChange={(e) => mudar(i, "aulasMes", e.target.value)} placeholder="todas" /></label>
               <label>Desde<br /><input type="month" style={{ ...caixa, width: 150 }} value={p.desde} onChange={(e) => mudar(i, "desde", e.target.value)} /></label>
             </div>
+            {/* 2/12/2026 (pedido do Richard: "mais simples eu clicar... mensalidade de 3 aulas, de 4 aulas... se eu marcar errado 2"):
+                botões no lugar do número, e quantas aulas o horário tem neste mês e no próximo */}
+            <div style={{ marginTop: 8, fontFamily: ARCH, fontSize: 12.5, color: C.grafite }}>A mensalidade cobre</div>
+            <div data-plano-aulas role="radiogroup" aria-label="A mensalidade cobre" className="flex flex-wrap gap-2" style={{ marginTop: 4 }}>
+              {[{ v: "", r: "Todas as aulas do mês" }].concat(OPCOES_AULAS.concat(p.aulasMes && OPCOES_AULAS.indexOf(Number(p.aulasMes)) < 0 ? [Number(p.aulasMes)] : [])
+                .map((n) => ({ v: String(n), r: n + (n === 1 ? " aula" : " aulas") + " por mês" }))).map((o) => {
+                const ativo = String(p.aulasMes || "") === o.v;
+                return <button key={o.v || "todas"} type="button" role="radio" aria-checked={ativo} data-aulas-opcao={o.v || "todas"} onClick={() => mudar(i, "aulasMes", o.v)}
+                  style={{ fontFamily: ARCH, fontSize: 13.5, fontWeight: 700, padding: "8px 12px", borderRadius: 999, cursor: "pointer", minHeight: 40,
+                    border: "1px solid " + (ativo ? "#0E1F17" : "#D5DDD9"), background: ativo ? "#0E1F17" : "#fff", color: ativo ? "#fff" : C.tinta }}>{o.r}</button>;
+              })}
+            </div>
+            {(() => {
+              const base = { tipo: p.tipo, turmaId: p.turmaId, aulasMes: Number(p.aulasMes) || 0 };
+              const meses = [mesRef, QLPlanos.somarMes(mesRef, 1)].map((m) => QLPlanos.aulasDoPlanoNoMes(base, aluno, turmas, m)).filter(Boolean);
+              if (!meses.length) return <p data-plano-mes style={{ ...prosa, fontSize: 12.5, color: C.grafite, margin: "6px 0 0" }}>Sem horário fixo cadastrado: não dá para contar as aulas do mês.</p>;
+              return (
+                <div data-plano-mes style={{ marginTop: 6, background: "#F3F6F4", borderRadius: 10, padding: "8px 10px", fontFamily: ARCH, fontSize: 12.5, lineHeight: 1.5 }}>
+                  {meses.map((r) => <div key={r.mes}><b>{primeiraMaiuscula(r.texto)}</b>{r.credito ? <span style={{ color: r.aMais > 0 ? "#2F6B1A" : C.grafite }}> · {r.credito}</span> : null}</div>)}
+                </div>
+              );
+            })()}
             <input style={{ ...caixa, width: "100%", marginTop: 8, boxSizing: "border-box" }} value={p.obs} maxLength={160} onChange={(e) => mudar(i, "obs", e.target.value)} placeholder="Observação (opcional): ex. 2 vezes por semana" />
           </div>
         ))}
@@ -28081,7 +28121,7 @@ function TelaCobranca() {
                   <label key={l.chave} data-linha-cobranca={l.chave} className="flex items-center gap-2" style={{ fontFamily: ARCH, fontSize: 13.5, padding: "4px 0 2px 24px" }}>
                     <input type="checkbox" checked={l.recebido} disabled={!!ocupado} onChange={(e) => marcar(l.chave, { recebidos: { [l.chave]: e.target.checked } })} />
                     <span style={{ flex: 1 }}>{varios ? l.rotulo : "Pago"}{l.desconto ? <span style={{ color: C.grafite }}> · desconto {reais(l.desconto)}</span> : null}
-                      {(l.plano || l.aulas) && <span data-cobranca-aulas style={{ display: "block", fontSize: 12, color: C.grafite }}>{textoPlanoCobranca(l)}</span>}</span>
+                      {(l.plano || l.aulas || l.aulasDoMes) && <span data-cobranca-aulas style={{ display: "block", fontSize: 12, color: C.grafite }}>{textoPlanoCobranca(l)}</span>}</span>
                     {varios && <span>{reais(l.valor)}</span>}
                   </label>
                 ))}
@@ -28102,7 +28142,7 @@ function TelaCobranca() {
             );
           })}
           {grupos.length === 0 && <p style={{ ...prosa, fontSize: 13, color: C.grafite }}>{A.cobrar.length ? "Nada nesta lista." + (filtro !== "todos" ? " Veja “Todos”." : "") : "Sem mensalidades nem pacotes com preço neste mês."}</p>}
-          {alunoEditando && <EditorPlanoAluno aluno={alunoEditando} aoFechar={() => setEditando(null)} aoSalvar={(planos) => salvarPlano(alunoEditando.id, planos)} />}
+          {alunoEditando && <EditorPlanoAluno aluno={alunoEditando} mes={mes} aoFechar={() => setEditando(null)} aoSalvar={(planos) => salvarPlano(alunoEditando.id, planos)} />}
 
           {A.pendencias.length > 0 && (
             <div>

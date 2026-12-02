@@ -451,9 +451,10 @@ function saldoAulasDoAluno({ org, aluno, turmasDoAluno, ocorrencias, hoje }) {
   /* créditos por modalidade (1/12/2026): cada plano com aulas por mês tem a sua conta */
   const porPlano = (s.porPlano || []).filter((c) => c.tipo !== "todas").map((c) => ({
     planoId: c.planoId, tipo: c.tipo, rotulo: QP.rotuloPlano(c.tipo === "individual" ? { tipo: "individual" } : { tipo: "turma", turmaId: c.turmaId }, turmasDoAluno || []),
-    pagasMes: c.pagasMes, feitas: c.feitas, feitasNoMes: c.feitasNoMes, aFazerNoMes: c.aFazerNoMes, credito: c.credito, aRepor: c.aRepor }));
+    pagasMes: c.pagasMes, feitas: c.feitas, feitasNoMes: c.feitasNoMes, aFazerNoMes: c.aFazerNoMes, credito: c.credito, aRepor: c.aRepor,
+    aulasDoMes: QP.aulasDoMes(String(hoje).slice(0, 7), QP.diasDoPlano({ tipo: c.tipo, turmaId: c.turmaId }, aluno, turmasDoAluno || []), c.pagasMes) }));
   return { pagasMes: s.pagasMes, desde: s.desde, feitas: s.feitas, feitasNoMes: s.feitasNoMes, aFazerNoMes: s.aFazerNoMes, credito: s.credito, aRepor: s.aRepor,
-    ...(porPlano.length ? { porPlano } : {}),
+    ...(porPlano.length ? { porPlano } : { aulasDoMes: QP.aulasDoMes(String(hoje).slice(0, 7), QP.diasDoPlano({ tipo: "todas" }, aluno, turmasDoAluno || []), s.pagasMes) }),
     meses: s.meses.map((m) => ({ mes: m.mes, rotulo: m.rotulo, feitas: m.feitas, reposicoes: m.reposicoes, faltas: m.faltas, canceladas: m.canceladas, saldo: m.saldo })) };
 }
 
@@ -489,7 +490,8 @@ function mensalidadeDoAluno({ aluno, turmasDoAluno, config, hoje }) {
   /* um item por plano do aluno (1/12/2026): individual, dupla, grupo; sem plano, o preço da turma e o pacote, como antes */
   const planos = (QP.planosEfetivos(c, [aluno], turmasDoAluno || [])[aluno.id] || []).filter((p) => (!p.desde || p.desde <= mes) && p.valor > 0);
   const itens = planos.map((p) => ({ planoId: p.id, tipo: p.tipo, modalidade: QP.modalidade(p, turmasDoAluno || []), onde: QP.rotuloPlano(p, turmasDoAluno || []).slice(0, 90),
-    valor: r2(p.valor), pago: recebidos[p.chave] === true, ...(p.aulasMes ? { aulasMes: p.aulasMes } : {}) }));
+    valor: r2(p.valor), pago: recebidos[p.chave] === true, ...(p.aulasMes ? { aulasMes: p.aulasMes } : {}),
+    aulasDoMes: QP.aulasDoMes(mes, QP.diasDoPlano(p, aluno, turmasDoAluno || []), p.aulasMes) }));
   const pend = (Array.isArray(c.pendencias) ? c.pendencias : []).filter((p) => p && !p.quitada && p.alunoId === aluno.id);
   if (!itens.length && !pend.length) return null;
   const venc = cob.venc ? Number(cob.venc) : null;

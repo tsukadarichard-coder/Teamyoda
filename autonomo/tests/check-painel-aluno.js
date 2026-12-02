@@ -124,6 +124,7 @@ assert(!JSON.stringify(hist).includes("Nicolas"), "sem o nome do aluno nas aulas
   const tp = await p.innerText("[data-mensalidade]");
   assert(/Seus planos/.test(tp) && /Grupo · Turma Laranja/.test(tp) && /R\$ 380,00/.test(tp) && /Aulas individuais/.test(tp) && /R\$ 450,00\s*paga/.test(tp) && /Total do mês\s*R\$ 830,00/.test(tp), tp);
   assert(/2 aulas por mês · \d+ aulas? feitas? no mês/.test(tp), "créditos do plano individual no cartão: " + tp);
+  assert(/tem [45] (domingos|segundas|terças|quartas|quintas|sextas|sábados) \(.*mensalidade de 2/.test(tp), "quantas aulas o horário tem no mês: " + tp);
   const ts = await p.innerText("[data-saldo-aulas]");
   assert.strictEqual(await p.$$eval("[data-saldo-plano]", (x) => x.length), 2, "uma conta por modalidade: " + ts);
   assert(/Aulas individuais/.test(ts) && /Grupo · Turma Laranja/.test(ts), ts);

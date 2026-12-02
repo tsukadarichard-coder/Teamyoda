@@ -87,7 +87,50 @@
       ...(p.desde ? { desde: p.desde } : {}), ...(p.obs ? { obs: p.obs } : {}) }));
   }
 
-  const api = { MAX_PLANOS, rotuloPlano, modalidade, tipoDaTurma, limparPlano, limparPlanos, semValores, planosEfetivos, planosParaEditar };
+  /* ── Aulas que o mês tem no horário do plano (2/12/2026, pedido do Richard: "aparecer se o mês tem 5 sexta-feiras ou não...
+     para não ter esse tipo de erro"). Conta os dias da semana dos horários fixos (o individual pelos horários do aluno, a turma
+     pelos dela) dentro do mês; não desconta feriado. Mensalidade de N: o que passa de N, se ele fizer todas, vira crédito. ── */
+  const DIAS_PLURAL = ["domingos", "segundas", "terças", "quartas", "quintas", "sextas", "sábados"];
+  const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+  const OPCOES_AULAS_MES = [3, 4]; /* o que o editor oferece além de "todas as aulas" */
+  function diasDaSemana(horarios) {
+    const v = new Set();
+    (horarios || []).forEach((h) => { const d = Number(h && h.dia); if (Number.isInteger(d) && d >= 0 && d <= 6) v.add(d); });
+    return [...v].sort((a, b) => a - b);
+  }
+  /* dias da semana do plano: individual = horários do aluno; turma/dupla = horários da turma; "todas" = os dois */
+  function diasDoPlano(p, aluno, turmas) {
+    if (!p) return [];
+    if (p.tipo === "individual") return diasDaSemana(aluno && aluno.horarios);
+    if (p.tipo === "turma") return diasDaSemana((turmaPorId(turmas, p.turmaId) || {}).horarios);
+    const todos = [].concat((aluno && aluno.horarios) || []);
+    (turmas || []).forEach((t) => { if (t && aluno && (t.membros || []).includes(aluno.id)) todos.push(...(t.horarios || [])); });
+    return diasDaSemana(todos);
+  }
+  function somarMesP(mes, n) { const [a, m] = mes.split("-").map(Number), d = new Date(Date.UTC(a, m - 1 + n, 1)); return d.toISOString().slice(0, 7); }
+  function juntarE(l) { return l.length <= 1 ? l.join("") : l.slice(0, -1).join(", ") + " e " + l[l.length - 1]; }
+  function aulasDoMes(mes, dias, aulasMes) {
+    if (!/^\d{4}-\d{2}$/.test(String(mes || "")) || !dias || !dias.length) return null;
+    const [a, m] = mes.split("-").map(Number), porDia = {};
+    for (let d = new Date(Date.UTC(a, m - 1, 1)); d.getUTCMonth() === m - 1; d.setUTCDate(d.getUTCDate() + 1)) {
+      const w = d.getUTCDay(); if (dias.indexOf(w) < 0) continue;
+      (porDia[w] = porDia[w] || []).push(d.getUTCDate());
+    }
+    const lista = dias.filter((w) => porDia[w]).map((w) => ({ dia: w, n: porDia[w].length, datas: porDia[w] }));
+    const total = lista.reduce((t, x) => t + x.n, 0), nomeMes = MESES[m - 1];
+    const texto = lista.length === 1
+      ? nomeMes + " tem " + total + " " + DIAS_PLURAL[lista[0].dia] + " (" + juntarE(lista[0].datas.map(String)) + ")"
+      : nomeMes + " tem " + total + " aulas: " + juntarE(lista.map((x) => x.n + " " + DIAS_PLURAL[x.dia]));
+    const n = Number(aulasMes) || 0, aMais = n ? total - n : 0;
+    const credito = !n ? "" : aMais > 0 ? "mensalidade de " + n + " · se fizer todas, " + aMais + (aMais === 1 ? " vira crédito" : " viram crédito")
+      : aMais < 0 ? "mensalidade de " + n + " · o horário tem só " + total + " no mês" : "mensalidade de " + n + " · o mês tem exatamente as " + n;
+    return { mes, nomeMes, total, porDia: lista, aulasMes: n, aMais, texto, credito, cinco: lista.some((x) => x.n === 5) };
+  }
+  /* o mês e o seguinte, para o editor e as telas ("dezembro tem 4 sextas · janeiro tem 5 sextas") */
+  function aulasDoPlanoNoMes(p, aluno, turmas, mes) { return aulasDoMes(mes, diasDoPlano(p, aluno, turmas), p && p.aulasMes); }
+
+  const api = { MAX_PLANOS, OPCOES_AULAS_MES, rotuloPlano, modalidade, tipoDaTurma, limparPlano, limparPlanos, semValores, planosEfetivos, planosParaEditar,
+    diasDaSemana, diasDoPlano, aulasDoMes, aulasDoPlanoNoMes, somarMes: somarMesP };
   if (typeof module === "object" && module.exports) module.exports = api;
   else raiz.QLPlanos = api;
 })(typeof window !== "undefined" ? window : this);
