@@ -22601,6 +22601,17 @@ function agruparBlocosConcorrentes(blocos) {
    do intervalo completo — nada de repetir o nome a cada meia hora nem
    de célula vazia fingindo disponibilidade dentro de uma aula em
    andamento (pedido da seção 5). */
+function LegendaSituacaoAgenda() {
+  return (
+    <div data-legenda-agenda className="flex flex-wrap gap-2" style={{ margin: "0 0 8px", fontFamily: ARCH, fontSize: 11.5 }}>
+      {["realizada", "falta", "pendente", "agendada", "cancelada"].map((k) => { const s = SITUACAO_AGENDA[k]; return (
+        <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 5, background: s.fundo, color: s.texto, border: "1px solid " + C.linha, borderRadius: 999, padding: "2px 9px", fontWeight: 700 }}>
+          {s.marca ? s.marca + " " : ""}{s.rotulo}
+        </span>
+      ); })}
+    </div>
+  );
+}
 function GradeColunas({ colunas, horasEixo, aoClicarSlotVazio, aoClicarBloco }) {
   const origemMin = minutosDeHora(horasEixo[0]);
   function posicao(horaInicio, horaFim) {
@@ -22634,18 +22645,22 @@ function GradeColunas({ colunas, horasEixo, aoClicarSlotVazio, aoClicarBloco }) 
               const { top, altura } = posicao(b.horaInicio, b.horaFim);
               const largura = 100 / b.colTotal;
               return (
-                <button key={b.id} onClick={(e) => { e.stopPropagation(); aoClicarBloco(b); }}
+                (() => { const sit = SITUACAO_AGENDA[b.situacao] || null; return (
+                <button key={b.id} onClick={(e) => { e.stopPropagation(); aoClicarBloco(b); }} data-situacao={b.situacao || ""}
+                  aria-label={b.horaInicio + "–" + b.horaFim + " " + b.titulo + (sit && b.situacao !== "agendada" ? " · " + sit.rotulo : "")}
                   style={{ position: "absolute", top, height: altura, left: (b.colIndex * largura) + "%", width: largura + "%",
-                    background: "#fff", border: "1px solid " + C.linha, borderLeft: "3px solid " + b.cor, borderRadius: 4,
-                    padding: "2px 5px", overflow: "hidden", textAlign: "left", cursor: "pointer", opacity: b.cancelada ? 0.55 : 1, zIndex: 2 }}>
+                    background: sit ? sit.fundo : "#fff", border: "1px solid " + C.linha, borderLeft: "3px solid " + b.cor, borderRadius: 4,
+                    padding: "2px 5px", overflow: "hidden", textAlign: "left", cursor: "pointer", opacity: b.cancelada ? 0.6 : 1, zIndex: 2 }}>
                   <div style={{ fontFamily: ARCH, fontSize: 10, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                    {b.horaInicio}–{b.horaFim}
+                    {sit && sit.marca ? <span style={{ color: sit.texto }}>{sit.marca} </span> : null}{b.horaInicio}–{b.horaFim}
+                    {sit && b.situacao !== "agendada" ? <span style={{ color: sit.texto, fontWeight: 700 }}> · {sit.rotulo.toLowerCase()}</span> : null}
                   </div>
-                  <div style={{ fontSize: 10, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                    {b.titulo}{b.cancelada ? " · cancelada" : ""}
+                  <div style={{ fontSize: 10, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", textDecoration: b.cancelada ? "line-through" : "none" }}>
+                    {b.titulo}
                   </div>
                   {b.linha2 && <div style={{ fontSize: 9, color: C.grafite, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{b.linha2}</div>}
                 </button>
+                ); })()
               );
             })}
           </div>
@@ -22682,6 +22697,7 @@ function blocosTurmasAR({ inicioISO, fimISO, turmasAR, sessoesAR, hojeISO }) {
           id: "ar:" + t.id + ":" + data + ":" + h.hora, kind: "ar", data, horaInicio: h.hora, horaFim: horaMaisMinutos(h.hora, t.duracaoMin || 120),
           categoria: "alto", cor: COR_CATEGORIA_TIPO.alto, titulo: t.nome, linha2: "Alto rendimento" + (t.professorNome ? " · " + t.professorNome : "") + rot,
           cancelada: false, quadraId: h.quadraId || "", semQuadra: false, professorUid: t.professorUid || "", turmaAR: t, sessaoAR: sessao, situacaoAR: situacao,
+          situacao: situacao === "realizada" ? "realizada" : situacao === "sem-sessao" && depoisDoMarco(data) ? "pendente" : "agendada",
         });
       });
     });
@@ -22706,12 +22722,33 @@ function useTurmasARAgenda() {
 }
 /* ocultarCliente (19/11/2026, gestão fora do acesso dos professores): a reserva de quadra aparece como "Quadra reservada", sem o
    nome nem o telefone de quem alugou */
+/* situação de cada aula na Agenda (3/12/2026, pedido do Richard: "aparecer com uma cor diferente... nas aulas que já foram realizadas,
+   marcadas... para ficar visualmente mais fácil"): a mesma conta do Relatório (QLAulasMes.statusDaAula: Agenda e caderno) */
+const SITUACAO_AGENDA = {
+  realizada: { rotulo: "Dada", marca: "✓", fundo: "#E6F2DC", texto: "#1F4D0F" },
+  falta: { rotulo: "Faltou", marca: "✗", fundo: "#FBE3DA", texto: "#8A2419" },
+  pendente: { rotulo: "Sem registro", marca: "!", fundo: "#FFF1CC", texto: "#7A4E00" },
+  agendada: { rotulo: "Marcada", marca: "", fundo: "#FFFFFF", texto: C.grafite },
+  cancelada: { rotulo: "Cancelada", marca: "–", fundo: "#EFEFEC", texto: "#5B5B57" },
+};
+function situacaoNaAgenda(o, reg, hojeISO) {
+  const st = window.QLAulasMes ? QLAulasMes.statusDaAula(o, reg, hojeISO) : (o.status || "agendada");
+  if (st === "realizada" || st === "falta" || st === "cancelada") return st;
+  /* antes do marco zero a aula sem registro não é pendência: fica como marcada */
+  if (st === "pendente") return depoisDoMarco(o.data) ? "pendente" : "agendada";
+  return "agendada";
+}
 function construirBlocosPeriodo({ inicioISO, fimISO, alunos, turmas, ocorrencias, reservas, bloqueiosAula, turmasAR, sessoesAR, hojeISO, ocultarCliente }) {
   const blocos = blocosTurmasAR({ inicioISO, fimISO, turmasAR, sessoesAR, hojeISO: hojeISO || dataISO(new Date()) });
+  const hojeSit = hojeISO || dataISO(new Date());
+  let idxReg = null;
+  try { idxReg = window.QLAulasMes ? QLAulasMes.indiceRegistros(alunos || [], turmas || []) : null; } catch (e) { idxReg = null; }
   (ocorrencias || []).forEach((o) => {
     if (o.data < inicioISO || o.data > fimISO) return;
     if (o.tipo === "locacao" || o.tipo === "bloqueio") return;
+    const reg = idxReg && o.status !== "cancelada" ? idxReg.get(QLAulasMes.chaveDaOcorrencia(o)) || null : null;
     blocos.push({
+      situacao: situacaoNaAgenda(o, reg, hojeSit),
       id: "oc:" + o.id, kind: "ocorrencia", data: o.data, horaInicio: o.horaInicio, horaFim: o.horaFim,
       categoria: categoriaOcorrencia(o.tipo), cor: corCategoriaOcorrencia(o.tipo),
       titulo: tituloOcorrencia(o, alunos || [], turmas || []) + (o.tipo === "reposicao" ? " (reposição)" : ""),
@@ -22960,7 +22997,10 @@ function TelaAgenda({ alunos, setAlunos, turmas, setTurmas, ocorrencias, setOcor
       {visualizacao === "quadra" && quadrasAtivas.length === 0 ? (
         <p style={{ ...prosa, color: C.grafite }}>Nenhuma quadra cadastrada ainda — cadastre em "Mais opções → Gerenciar quadras".</p>
       ) : (
+        <>
+        <LegendaSituacaoAgenda />
         <GradeColunas colunas={colunas} horasEixo={FAIXAS_MEIA_HORA.slice(0, -1)} aoClicarSlotVazio={aoClicarSlotVazio} aoClicarBloco={setDetalheAberto} />
+        </>
       )}
 
       <div className="flex gap-3 flex-wrap mt-3">
@@ -26016,7 +26056,7 @@ function TelaEquipes({ alunos, setAlunos, uidAtual, papelAtual, identidade, aoAb
   );
 }
 /* Novidades do Team Yoda (abre ao entrar; nova versão da lista volta a aparecer) */
-const NOVIDADES_TY_VERSAO = "ty-2026-12-marco-aulas-hoje";
+const NOVIDADES_TY_VERSAO = "ty-2026-12-agenda-situacao";
 /* Itens com `so: "financeiro"` só aparecem para o dono e para a parte administrativa. Enquanto o item novo do topo for um
    desses, quem não o vê continua na versão da equipe abaixo (a janela não reabre vazia para os professores). */
 const NOVIDADES_TY_VERSAO_EQUIPE = "ty-2026-11-ficha-rapida";
@@ -26025,7 +26065,8 @@ function novidadesTYPara(veFinanceiro) {
   return { itens, versao: itens.some((x) => x.novo) ? NOVIDADES_TY_VERSAO : NOVIDADES_TY_VERSAO_EQUIPE };
 }
 const NOVIDADES_TY = [
-  { novo: true, t: "Aulas de antes de 1/12 saíram das pendências", d: "Em Aulas de hoje, a lista das aulas passadas que ficaram sem registro ainda mostrava aulas de novembro. Agora ela começa em 1/12, o marco zero da academia, como já acontecia no Hoje, nas Pendências e nas Reposições. As aulas antigas continuam guardadas na Agenda e no histórico, só não aparecem mais como pendência.", onde: "Agenda › Aulas de hoje", aba: "agenda" },
+  { novo: true, t: "Agenda com a situação de cada aula", d: "Na Agenda, cada aula agora mostra em que pé está: verde com ✓ para aula dada (marcada na Agenda ou registrada no caderno), vermelho-claro com ✗ quando o aluno faltou, amarelo com ! para aula que já passou e ficou sem registro, branco para a que ainda vai acontecer e cinza riscado para a cancelada. A legenda fica em cima da grade, e vale nas visões Dia, Semana e Por quadra. A cor do lado esquerdo continua dizendo o tipo da aula.", onde: "Agenda", aba: "agenda" },
+  { t: "Aulas de antes de 1/12 saíram das pendências", d: "Em Aulas de hoje, a lista das aulas passadas que ficaram sem registro ainda mostrava aulas de novembro. Agora ela começa em 1/12, o marco zero da academia, como já acontecia no Hoje, nas Pendências e nas Reposições. As aulas antigas continuam guardadas na Agenda e no histórico, só não aparecem mais como pendência.", onde: "Agenda › Aulas de hoje", aba: "agenda" },
   { t: "Mensalidade de 3 ou 4 aulas, com o mês contado", d: "No plano do aluno, a mensalidade agora é escolhida num toque: Todas as aulas do mês, 3 aulas ou 4 aulas (não dá mais para digitar um número errado). Embaixo aparece quantas aulas o horário tem no mês e no próximo, por exemplo: dezembro tem 4 sextas (4, 11, 18 e 25) · mensalidade de 3 · se fizer todas, 1 vira crédito. A mesma linha aparece na ficha do jogador para o professor, na Cobrança e na página do aluno. O campo antigo Mensalidade cobre, da ficha, também ficou só com 3 ou 4.", onde: "Cobrança › Plano do aluno · Jogadores › ficha · Página do aluno", aba: "alunos" },
   { t: "Agenda salva mesmo com vários aparelhos", d: "Quando dois professores (ou o mesmo celular, ao marcar a aula e atualizar a Agenda) gravavam a Agenda ao mesmo tempo, a nuvem às vezes recusava e aparecia o aviso vermelho com a mensagem em inglês. Agora cada lista grava uma vez de cada vez e, se a nuvem recusar por isso, o app tenta de novo sozinho, juntando o que os outros fizeram; nada se perde. Se mesmo assim o aviso aparecer, ele diz Agenda e o botão Tentar de novo grava a Agenda.", onde: "Agenda · aviso no topo do app", aba: "agenda" },
   { t: "Plano do aluno: individual, dupla e grupo", d: "Cada aluno pode ter um plano por modalidade: aulas individuais, dupla e grupo, cada uma com o valor do mês e quantas aulas o mês cobre. Os créditos agora são contados por modalidade: as aulas a mais no individual cobrem as faltas do individual, e as do grupo cobrem as do grupo. Na ficha do jogador, o cartão Aulas que faz mostra as modalidades e os créditos de cada uma (os professores não veem valores). Na Cobrança, cada aluno aparece numa linha só, com o total do mês e os planos dentro, para marcar cada um ou tudo pago de uma vez; o botão Plano do aluno abre o editor (o Richard e o administrativo, que também veem na ficha o valor e se está pago). Para a dupla, marque É uma dupla em Turmas › Editar turma. Quem ainda não tem plano continua cobrado pelo preço da turma e pelo pacote, como antes. Na página do aluno, Seus planos mostra o valor, se está pago e os créditos de cada modalidade.", onde: "Jogadores › ficha · Cobrança › Plano do aluno · Página do aluno", aba: "alunos" },
