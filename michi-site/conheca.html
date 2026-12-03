@@ -183,6 +183,8 @@ footer a{font-weight:600}
   $("texto").value = r.texto || "";
   $("texto").addEventListener("input", function () { r.texto = $("texto").value; guardar(); });
   marcar(r.energia || 0, false);
+  /* conta a visita uma vez por aparelho (só o número; nada da pessoa) */
+  try { if (!localStorage.getItem("michi:visitou")) { localStorage.setItem("michi:visitou", "1"); fetch("/api/michi", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ acao: "visita" }), keepalive: true }).catch(function () {}); } } catch (e) {}
 
   var enviando = false;
   $("registro").addEventListener("submit", function (ev) {

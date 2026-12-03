@@ -35,6 +35,9 @@
 .para-que-box{margin-top:1.6rem;padding:1.1rem;border:1px solid var(--linha);border-radius:18px;background:var(--papel)}
 .intencao-manha{margin:1rem 0 0;padding:.8rem 1rem;border-left:3px solid var(--ouro);background:var(--papel);border-radius:0 12px 12px 0;font:italic 500 1.2rem/1.35 "Cormorant Garamond",serif}
 .intencao-manha .rotulo{display:block;font:600 .8rem/1.4 "Source Sans 3",sans-serif;font-style:normal}.intencao-manha .nota{display:block;font:400 .875rem/1.4 "Source Sans 3",sans-serif;font-style:normal;margin-top:.2rem}
+.semana-mini{display:block;font-size:.8rem;font-weight:600;color:var(--ourot);margin-top:.15rem}
+.funil{list-style:none;padding:0;margin:0}.funil li{display:grid;grid-template-columns:1fr 5rem 2.4rem;gap:.6rem;align-items:center;padding:.45rem 0;border-bottom:1px solid var(--linha);font-size:.95rem}
+.funil b{text-align:right}.barra-f{height:.5rem;border-radius:9px;background:var(--verde2);overflow:hidden}.barra-f i{display:block;height:100%;background:var(--ouro)}
 .praticas{display:grid;gap:.7rem;margin-top:1.2rem}
 .pratica{display:flex;gap:.9rem;align-items:center;width:100%;text-align:left;padding:1rem 1.1rem;border-radius:18px;border:1px solid var(--linha);background:var(--papel);color:inherit;text-decoration:none;font:inherit;cursor:pointer}
 .pratica:hover{border-color:var(--ouro)}.pratica .kj{flex:0 0 3rem;height:3rem;border-radius:14px;display:grid;place-items:center;background:var(--verde);color:var(--sobreverde);font:600 1.05rem/1 serif}
@@ -45,8 +48,12 @@
 .peca-z{margin-top:.8rem}.peca-z .cab{display:flex;justify-content:space-between;align-items:center;gap:.6rem}.peca-z .kj{font:600 1rem/1 serif;color:var(--ourot)}
 .faixa-jornada{display:flex;align-items:center;gap:.8rem;margin:1rem 0 .4rem;padding:.6rem .9rem;border:1px solid var(--linha);border-radius:18px;background:var(--papel);color:inherit;text-decoration:none}
 .faixa-jornada .seta{margin-left:auto;font-size:1.6rem;color:var(--suave)}
-.passo-dia{margin-top:1.4rem;padding:1.2rem;border-radius:20px;border:1.5px solid var(--ouro);background:var(--papel)}
-.passo-dia h3{margin:0}.leitura-dia{margin-top:1rem}
+.passo-dia{margin-top:1.4rem;padding:1.3rem 1.25rem;border-radius:22px;border:0;background:var(--verde);color:var(--sobreverde);box-shadow:0 12px 28px rgba(30,58,46,.18)}
+.passo-dia h3{margin:0;color:var(--sobreverde);font-size:1.6rem}.passo-dia .rotulo{color:var(--ouro)}
+.passo-dia .btn{background:var(--sobreverde);color:var(--verde);border-color:var(--sobreverde)}
+.passo-dia .fb button{color:var(--sobreverde);border-color:rgba(245,241,232,.45)}.passo-dia .fb button[aria-pressed=true]{background:rgba(245,241,232,.18);color:var(--sobreverde)}
+.passo-dia.claro{background:var(--papel);color:inherit;border:1.5px solid var(--ouro);box-shadow:none}.passo-dia.claro h3{color:var(--verde)}
+.passo-dia .estado,.passo-dia .nota{color:inherit;opacity:.85}.leitura-dia{margin-top:1rem}
 .frase-pe{margin:2.4rem 0 0;padding-top:1.2rem;border-top:1px solid var(--linha);font:italic 500 1.2rem/1.35 "Cormorant Garamond",serif;color:var(--suave)}
 .frase-pe span{display:block;font:500 .8rem/1.4 "Source Sans 3",sans-serif;font-style:normal;margin-top:.3rem}
 .links-eu{display:flex;flex-direction:column;align-items:flex-start;gap:.9rem;margin-top:1.2rem}
@@ -119,7 +126,7 @@ h3{font-size:1.3rem;line-height:1.25}
 .acoes{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem 1rem}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:3rem;padding:.55rem 1.4rem;border-radius:999px;border:1.5px solid var(--verde);background:var(--verde);color:var(--sobreverde);font-weight:700;font-size:1.0625rem;text-decoration:none;cursor:pointer;text-align:center;line-height:1.2}
 .btn.sec{background:transparent;color:var(--verde)}
-.btn.leve{background:transparent;color:var(--tinta);border-color:var(--linha);font-weight:600}
+.btn.leve{background:transparent;color:var(--verde)} /* 3/12/2026: secundário igual ao .sec (um estilo só de contorno) */
 .btn.cheio{width:100%}
 .btn:disabled{opacity:.5;cursor:default}
 .link{background:none;border:0;padding:.55rem 0;min-height:2.75rem;color:var(--verde);font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left}
@@ -619,7 +626,7 @@ function zanshinHoje(d) {
 function telaEspiral() {
   const d = D(), c = contagemVolta(d), g = selosGanhos(d), vs = voltasFeitas(d), ret = retornos(d).length;
   let h = '<button class="voltar" data-a="voltar" data-p="hoje" type="button">← Hoje</button>' + bandaExemplo() + '<h1 style="margin-top:.6rem">Sua espiral</h1><p class="sub">Protocolo Zanshin · volta ' + numVolta(d) + ", dia " + diaJornada(d) + " de 30</p>" +
-    '<div class="espiral-topo">' + mandalaSVG(c, 220) + "</div>" +
+    '<div class="espiral-topo">' + mandalaSVG(c, 220) + "</div>" + (demo ? "" : intencaoHTML(d)) +
     '<p class="nota" style="text-align:center;margin:.2rem 0 1.2rem">No centro, Zanshin: a mente que permanece. Em volta, as quatro peças. A tinta de cada uma cresce com o que você faz nesta volta, e recomeça clara na próxima.</p>' +
     '<ul class="pecas">' + PECAS.map((p) => '<li><span class="kj" lang="ja">' + p.kanji.slice(0, 2) + (p.kanji.length > 2 ? "<br>" + p.kanji.slice(2) : "") + '</span><div><b>' + p.nome + "</b> · " + p.sentido + '<br><span class="nota">' + p.enche + '</span></div><span class="ct">' + (c[p.id] || 0) + "</span></li>").join("") + "</ul>" +
     '<div class="cartao" style="margin-top:1rem"><p class="rotulo">Zanshin · o centro</p><p style="margin:0">' + (vs.length ? ext(vs.length).replace(/^./, (x) => x.toUpperCase()) + " " + plural(vs.length, "volta fechada", "voltas fechadas") : "Primeira volta em andamento") + " · " + (ret ? ext(ret) + " " + plural(ret, "retorno", "retornos") + " depois de uns dias fora" : "voltar depois de uns dias fora também conta aqui") + '.</p><p class="nota" style="margin:.4rem 0 0">Aqui não existe sequência perdida. A mente que permanece é a que aprendeu a voltar.</p></div>';
@@ -728,7 +735,7 @@ function cartaoAjuda(d) {
 }
 function faixaJornada(d) {
   const n = diaJornada(d), g = Object.keys(selosGanhos(d)).length;
-  return '<a class="faixa-jornada" href="#espiral">' + mandalaSVG(contagemVolta(d), 54) + '<span><b>Volta ' + numVolta(d) + " · dia " + n + " de 30</b><br><span class=\"nota\">" + FASES[faseDe(n)].nome + " · " + g + " " + plural(g, "selo", "selos") + "</span></span><span class=\"seta\" aria-hidden=\"true\">›</span></a>";
+  return '<a class="faixa-jornada" href="#espiral">' + mandalaSVG(contagemVolta(d), 64) + '<span><b>Volta ' + numVolta(d) + " · dia " + n + " de 30</b><br><span class=\"nota\">" + FASES[faseDe(n)].nome + " · " + g + " " + plural(g, "selo", "selos") + "</span>" + (d.perfil.intencao && d.perfil.intencao.n ? '<span class="semana-mini">Semana: ' + Math.min(diasDaSemana(d).length, d.perfil.intencao.n) + " de " + d.perfil.intencao.n + " dias</span>" : "") + "</span><span class=\"seta\" aria-hidden=\"true\">›</span></a>";
 }
 /* um passo só, o mais útil agora (pedido de 30/11/2026: "a pessoa que testou achou complicado") */
 function proximoPasso(d) {
@@ -736,7 +743,7 @@ function proximoPasso(d) {
   const passo = (rot, tit, txt, botao) => ({ rot, tit, txt, botao });
   if (n >= 30) return passo("Fim da volta " + numVolta(d), "Feche a volta e escolha o foco da próxima", "Você vê o que estes 30 dias mostraram. Nada se perde.", '<a class="btn" href="#volta">Fechar a volta</a>');
   if (ks.length >= 3 && (dow === 0 || dow === 1) && (!ult || entre(ult.em, HOJE) >= 6)) return passo("Revisão da semana · 3 minutos", "Três coisas boas e o que você aprendeu", "Um olhar curto para a semana que passou.", '<a class="btn" href="#revisao">Fazer a revisão</a>');
-  for (const id of ["zanshin", "respirar"]) { const e = estadoDesafio(d, id); if (e.ativo && !e.feitoHoje && !e.completo) return passo(DESAFIOS[id].nome + " · dia " + e.n + " de 7", DESAFIOS[id].dias[e.n - 1][0], DESAFIOS[id].dias[e.n - 1][1], '<a class="btn" href="#desafio-' + id + '">Fazer o dia ' + e.n + "</a>"); }
+  if (ks.length >= 3) for (const id of ["zanshin", "respirar"]) { const e = estadoDesafio(d, id); if (e.ativo && !e.feitoHoje && !e.completo) return passo(DESAFIOS[id].nome + " · dia " + e.n + " de 7", DESAFIOS[id].dias[e.n - 1][0], DESAFIOS[id].dias[e.n - 1][1], '<a class="btn" href="#desafio-' + id + '">Fazer o dia ' + e.n + "</a>"); }
   if (a) {
     const rod = (a.rodadas || []).filter((r) => r.em >= a.desde);
     if (!rod.length && entre(a.desde, HOJE) >= 2) return passo("Seu teste", "Como foi o teste?", a.texto, '<a class="btn" href="#teste">Contar como foi</a>');
@@ -747,19 +754,19 @@ function proximoPasso(d) {
   if (ks.length >= 5 && sample) return passo("Seus caminhos", "Você já tem registros para ver caminhos possíveis", "O Michi junta as suas pistas em possibilidades para experimentar.", '<a class="btn" href="#caminhos">Ver os caminhos</a>');
   const pi = contarPistas(d).find((p) => p.dias.length >= 2 && !d.fb.pistas[p.id]);
   if (pi) return passo("Uma pista sobre você", pi.texto, "Apareceu em " + ext(pi.dias.length) + " dos seus registros. Faz sentido para você?", feedback("pistas", pi.id, ""));
-  if (!d.perfil.intencao || !d.perfil.intencao.n) return { html: intencaoHTML(d) };
+  if (ks.length >= 3 && (!d.perfil.intencao || !d.perfil.intencao.n)) return { html: intencaoHTML(d) };
   return passo("Amanhã", ks.length < 5 ? "Mais uma cena amanhã" : "Por hoje é só", ks.length < 5 ? "Com " + ext(5) + " registros, aparecem os primeiros caminhos possíveis. Faltam " + ext(5 - ks.length) + "." : "Se quiser, uma pausa curta antes de seguir o dia.", '<button class="btn sec" data-a="respirar" type="button">Respirar 30 s</button>');
 }
 function cartaoPasso(d) {
   if (demo) return "";
   const p = proximoPasso(d);
-  if (p.html) return '<div class="passo-dia">' + p.html + "</div>";
+  if (p.html) return '<div class="passo-dia claro">' + p.html + "</div>";
   return '<div class="passo-dia"><p class="rotulo">Seu próximo passo · ' + esc(p.rot) + "</p><h3>" + esc(p.tit) + '</h3><p style="margin:.3rem 0 .9rem">' + esc(p.txt) + "</p>" + p.botao + "</div>";
 }
 function telaHoje() {
   const d = D(), ks = feitos(d), hoje = d.dias[HOJE], fr = fraseDoDia();
   let h = bandaExemplo() + cabecaHoje(d) + cartaoAjuda(d);
-  if (ks.length || demo) h += faixaJornada(d);
+  if (ks.length >= 3 || demo) h += faixaJornada(d);
   if (!demo && (!hoje || !hoje.energia)) {
     const r = garantirRascunho();
     if (hoje && hoje.intencaoManha) h += '<p class="intencao-manha"><span class="rotulo">De manhã você quis</span>“' + esc(hoje.intencaoManha) + '” <span class="nota">Como foi? Pode contar na cena de hoje.</span></p>';
@@ -767,7 +774,7 @@ function telaHoje() {
       '<label class="sr" for="textoHoje" id="rotHoje">' + esc(r.pergunta) + '</label><textarea id="textoHoje" class="campo" rows="1" data-campo="texto" placeholder="' + esc(r.pergunta) + '">' + esc(r.texto) + "</textarea>" +
       '<div class="mini"><button class="link" data-a="outra" type="button" id="btnOutra">Outra pergunta</button></div>' + blocoAmigo(r) + cuidadosHTML(r) +
       '<button class="btn cheio" data-a="guardar" type="button" id="btnGuardar">Salvar meu registro</button><p class="estado" id="estCheck" role="status"></p>';
-    if (ks.length < 3) h += '<div class="para-que-box"><p class="rotulo">Para que serve</p><p style="margin:0 0 .6rem">' + PARA_QUE + "</p>" + comoHTML() + (ks.length ? "" : '<button class="link" data-a="exemplo" type="button">Ver um exemplo de como fica</button>') + "</div>";
+    if (!ks.length) h += '<p class="nota" style="margin-top:1.2rem">' + PARA_QUE + ' <button class="link" data-a="exemplo" type="button">Ver um exemplo</button></p>';
   } else {
     h += '<p class="rotulo" style="margin-top:1rem">Hoje · energia ' + hoje.energia + '</p><h1>Seu dia está guardado</h1>';
     if (lendo) h += '<p class="estado" role="status">O Michi está lendo o seu dia...</p>';
@@ -821,7 +828,7 @@ function telaCaminhos() {
   h += '<p class="estado" id="estCam" role="status"></p></div>';
   h += '<div class="secao" id="plano"><div class="cab"><h2>Plano da semana</h2><span class="nota">um teste por vez</span></div>';
   const a = d.exp.ativo;
-  if (!a) h += '<p class="nota">Escolha uma possibilidade e toque em “Experimentar esse caminho”. O plano liga o desejo, o resultado esperado, o obstáculo e o “se–então” ao mesmo teste.</p>';
+  if (!a) h += '<p class="nota">Escolha um caminho acima e toque em “Testar este caminho”.</p>';
   else {
     const w = a.woop || {};
     h += '<div class="cartao plano"><p class="rotulo">Teste · desde ' + esc(fmt(a.desde)) + '</p><h3 style="margin-bottom:.8rem">' + esc(a.texto) + "</h3><dl>" +
@@ -1195,7 +1202,7 @@ function telaPerfil() {
     '<p class="rodape">O Michi é uma ferramenta de reflexão e planejamento. Não faz diagnóstico e não substitui tratamento. Se a semana pesar demais, fale com quem cuida da sua saúde. Em crise, ligue 188 (CVV, 24 horas, gratuito). O que você escreve fica guardado só para você.</p>';
 }
 
-function telaAjustes() { return '<button class="voltar" data-a="voltar" data-p="perfil" type="button">← Eu</button><h1 style="margin-top:.6rem">Ajustes do teste</h1>' + (souDono ? testadoresHTML() : '<p class="nota">Só o dono do Michi vê esta parte.</p>'); }
+function telaAjustes() { return '<button class="voltar" data-a="voltar" data-p="perfil" type="button">← Eu</button><h1 style="margin-top:.6rem">Ajustes do teste</h1>' + (souDono ? metricasHTML() + testadoresHTML() : '<p class="nota">Só o dono do Michi vê esta parte.</p>'); }
 function telaComo() { return '<button class="voltar" data-a="voltar" data-p="perfil" type="button">← Eu</button>' + '<h1 style="margin-top:.6rem">Para que serve</h1><p class="para-que">' + PARA_QUE + "</p>" + comoHTML() + '<p class="nota">' + PARA_QUEM + "</p>" +
     '<h2 style="margin-top:2.2rem">Como o Michi funciona</h2><div><p class="nota" style="margin:.3rem 0 1rem">Sem promessa de resultado: ferramentas estudadas pela psicologia, com os limites de cada uma, e você no comando.</p>' +
     '<details class="saiba"><summary>As quatro fases da jornada</summary><div class="corpo">' + FASES.map((f) => "<p><b>" + f.nome + " (dias " + f.dias + "):</b> " + f.faz + "</p>").join("") + "</div></details>" +
@@ -1563,6 +1570,12 @@ function telaAceite() {
 let testadores = null, convite = null, cfgDono = { aberto: true, gasto: 0, teto: 0 };
 async function carregarTestadores() { try { testadores = (await api({ acao: "testadoresVer" })).lista || []; } catch (e) { testadores = []; } if (rota() === "ajustes") render(true); }
 function textoConvite(nome, email) { return "Oi" + (nome ? ", " + nome.split(" ")[0] : "") + "! Liberei o seu acesso ao Michi, um diário de 30 dias que estou testando. Abra michi-alvor.netlify.app, escreva o seu e-mail (" + email + "), toque em \"Primeiro acesso: criar minha senha\" e crie a senha pelo link que chega no e-mail (olhe também o spam). Depois é só entrar. Quero muito saber o que você achou."; }
+const ROT_METRICAS = [["visita", "Abriram a apresentação"], ["contas", "Criaram a conta e aceitaram"], ["registros1", "Fizeram o 1º registro"], ["registros2", "Chegaram a 2 registros"], ["registros3", "Chegaram a 3 registros"], ["registros7", "Chegaram a 7 registros"], ["registros14", "Chegaram a 14 registros"], ["registros30", "Chegaram a 30 registros"]];
+function metricasHTML() {
+  const m = cfgDono.metricas || {}, max = Math.max(1, ...ROT_METRICAS.map(([k]) => m[k] || 0));
+  return '<div class="secao"><h2>Caminho de quem chega</h2><p class="nota" style="margin:.2rem 0 .8rem">Só números, sem nomes e sem nada do que as pessoas escrevem. Você não entra na conta. Desde 3/12/2026.</p><ul class="funil">' +
+    ROT_METRICAS.map(([k, r]) => '<li><span>' + r + '</span><span class="barra-f" aria-hidden="true"><i style="width:' + Math.round(((m[k] || 0) / max) * 100) + '%"></i></span><b>' + (m[k] || 0) + "</b></li>").join("") + "</ul></div>";
+}
 function testadoresHTML() {
   if (!souDono || demo) return "";
   if (testadores === null) { setTimeout(carregarTestadores, 0); testadores = undefined; }
@@ -1598,7 +1611,7 @@ async function carregarNuvem() {
     S = normalizar(N); local.gravar();
     col = { doc: (id) => ({ set: (valor) => api({ acao: "gravar", id, valor }) }) };
     try { localStorage.setItem("michi:conta", "1"); } catch (e) {}
-    sample = j.ia ? criarSample() : null; souDono = !!j.dono; if (souDono) cfgDono = { aberto: j.aberto !== false, gasto: j.gastoGeral || 0, teto: j.tetoGeral || 0 };
+    sample = j.ia ? criarSample() : null; souDono = !!j.dono; if (souDono) cfgDono = { aberto: j.aberto !== false, gasto: j.gastoGeral || 0, teto: j.tetoGeral || 0, metricas: j.metricas || {} };
     if (!souDono && !j.consentiu) { telaAceite(); return; }
     nav.hidden = false; render();
     if (primeiroPendente()) { salvarPrimeiroPendente(); }

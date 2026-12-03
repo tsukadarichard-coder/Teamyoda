@@ -76,9 +76,7 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
   await p.reload(); await p.waitForTimeout(600);
   ok(await p.isVisible("text=Seu dia está guardado"), "ao reabrir, o dia vem da nuvem");
   ok(docs.perfil.selos && docs.perfil.selos.cena1, "primeiro check-in ganha o selo (guardado no perfil)");
-  ok(await p.isVisible(".faixa-jornada") && /Volta 1 · dia 1 de 30/.test(await p.textContent(".faixa-jornada")) && await p.isVisible("text=Protocolo Zanshin") && await p.isVisible(".passo-dia"), "Hoje mostra a volta, um próximo passo e a frase do Zanshin");
-  await p.click("[data-a=intencao][data-n='3']"); await p.waitForTimeout(200);
-  ok(docs.perfil.intencao && docs.perfil.intencao.n === 3 && await p.isVisible("text=1 de 3"), "intenção da semana guardada, sem cobrança");
+  ok(!(await p.isVisible(".faixa-jornada")) && !(await p.isVisible("[data-a=intencao]")) && await p.isVisible("text=Protocolo Zanshin") && await p.isVisible(".passo-dia"), "no 1º dia: um próximo passo e a frase do Zanshin, sem mandala nem intenção (aos poucos)");
   await p.goto(base + "/#espiral"); await p.waitForTimeout(400);
   ok(await p.isVisible("text=Sua espiral") && await p.isVisible("text=Selos") && await p.isVisible("text=O Protocolo Zanshin"), "tela da espiral com selos e o protocolo");
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "espiral sem rolagem lateral");
@@ -196,7 +194,7 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
   /* práticas: respirar, desafios de 7 dias e o Protocolo Zanshin */
   {
     const c5 = await b.newContext({ viewport: { width: 390, height: 844 } }), k = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
-    const d5 = { perfil: { guiaVisto: true, inicio: k(3) } }; d5[k(1)] = { energia: 3, texto: "Ontem." };
+    const d5 = { perfil: { guiaVisto: true, inicio: k(3) } }; d5[k(1)] = { energia: 3, texto: "Ontem." }; d5[k(2)] = { energia: 4, texto: "Anteontem." };
     await c5.addInitScript(() => localStorage.setItem("fakeuser", "tsukada.richard@gmail.com"));
     await c5.route("https://www.gstatic.com/firebasejs/**/firebase-app-compat.js", (r) => r.fulfill({ contentType: "text/javascript", body: FIREBASE_FALSO }));
     await c5.route("https://www.gstatic.com/firebasejs/**/firebase-auth-compat.js", (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
@@ -227,7 +225,11 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
     ok(await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Zanshin sem rolagem lateral");
     await q.goto(base + "/#desafio-zanshin"); await q.clock.runFor(500); await q.click("[data-a=iniciarDesafio]"); await q.clock.runFor(500);
     d5[k(0)] = Object.assign({}, d5[k(0)] || {}, { energia: 4, texto: "Hoje." }); await q.goto(base + "/#hoje"); await q.reload(); await q.clock.runFor(1500);
-    ok(await q.isVisible("text=Desafio Zanshin · dia 1 de 7"), "depois do check-in, o Hoje mostra o dia do desafio como próximo passo");
+    ok(await q.isVisible("text=Desafio Zanshin · dia 1 de 7") && await q.isVisible(".faixa-jornada"), "do 3º registro: o Hoje mostra a jornada e o dia do desafio como próximo passo");
+    await q.goto(base + "/#espiral"); await q.clock.runFor(600); await q.click("[data-a=intencao][data-n='3']"); await q.clock.runFor(400);
+    ok(d5.perfil.intencao && d5.perfil.intencao.n === 3 && /\d de 3|cumprida/.test(await q.textContent(".intencao")), "intenção da semana escolhida na espiral, com o progresso");
+    await q.goto(base + "/#hoje"); await q.clock.runFor(600);
+    ok(/Semana: \d de 3 dias/.test(await q.textContent(".faixa-jornada")), "o cartão da jornada mostra a semana");
     await q.goto(base + "/#desafio-zanshin"); await q.clock.runFor(500);
     await q.fill("#notaDesafio", "Voltei quatro vezes."); await q.click("[data-a=fizDesafio]"); await q.clock.runFor(800);
     ok(d5.perfil.desafios.zanshin.dias[0].nota === "Voltei quatro vezes." && await q.isVisible("text=Voltei quatro vezes."), "Fiz hoje guarda o dia e a frase");
