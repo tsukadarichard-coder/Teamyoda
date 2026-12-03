@@ -5253,7 +5253,9 @@ function CardSaldoAulas({ aluno, alunos, turmas, ocorrencias, podeValores, orgAt
   const tile = (rotulo, v, cor) => (
     <div style={{ flex: "1 1 110px", background: C.papel, border: "1px solid " + C.linha, borderRadius: 10, padding: "8px 10px" }}>
       <div style={{ fontFamily: ARCH, fontSize: 11.5, color: C.grafite }}>{rotulo}</div>
-      <div style={{ fontFamily: ARCH, fontSize: 20, fontWeight: 700, color: cor || C.tinta }}>{v}</div>
+      <div style={{ fontFamily: ARCH, fontSize: 20, fontWeight: 700, color: cor || C.tinta }}>{typeof v === "number" ? QLAulasMes.numAulas(v) : v}</div>
+      {/* aulas e horas (3/12/2026): uma aula = 1 hora; a reposição a mais conta pelo tempo */}
+      {typeof v === "number" && v > 0 && <div data-horas style={{ fontFamily: ARCH, fontSize: 11, color: C.grafite }}>{QLAulasMes.horasDeAulas(v)}</div>}
     </div>
   );
   const contas = s ? (s.porPlano || [s]) : [];
@@ -20187,7 +20189,97 @@ function ChamadaRapida({ oc, alunos, turmas, aoAtualizar }) {
    realizada mesmo com alunos ausentes; uma aula cancelada por chuva não
    deve marcar todos como faltantes" — por isso cancelar não mexe em
    `presencas`, e confirmar presença não muda `status`). */
-function CartaoOcorrencia({ ocorrencia: oc, alunos, setAlunos, turmas, quadras, regras, conflitos, aberta, aoAbrir, aoAtualizar, aoAbrirAula, uidAtual, papelAtual }) {
+/* Reposição a mais numa aula (3/12/2026, pedido do Richard: "o professor adicionar de 30 min a 1 h de reposição em uma aula... das 5 às
+   6h30, então são 30 minutos a mais... não são recorrentes, são referentes a uma reposição... uma aula é equivalente a uma hora"):
+   na própria aula, +30 min, +45 min ou +1 h para um aluno. Vira uma reposição junto da aula (juntoDe, extensao, minutosReposicao),
+   logo depois dela na Agenda só naquele dia; conta pelo tempo (30 min = 0,5 aula) no saldo e na falta que ela repõe; o horário fixo
+   não muda. Como a reposição junto, não conta como outra aula do professor. */
+function ReposicaoAMais({ oc, alunos, turmas, ocorrencias, aoAdicionar, aoRemover }) {
+  const [aberto, setAberto] = useState(false);
+  const [alunoId, setAlunoId] = useState("");
+  const [min, setMin] = useState(30);
+  const [repoeId, setRepoeId] = useState(null);
+  const [confirmar, setConfirmar] = useState(false);
+  const membros = alunosDaOcorrencia(oc, turmas).map((id) => (alunos || []).find((a) => a.id === id)).filter(Boolean);
+  const hojeR = dataISO(new Date());
+  const feitas = (ocorrencias || []).filter((o) => o.juntoDe === oc.id && o.extensao && o.status !== "cancelada");
+  const alvo = alunoId || (membros.length === 1 ? membros[0].id : "");
+  const faltas = useMemo(() => {
+    if (!alvo || !window.QLAulasMes) return [];
+    try { return QLAulasMes.pendentesDeReposicao({ ocorrencias, alunos, turmas, hoje: hojeR, tipo: "individual", id: alvo }).filter((p) => p.aula && p.aula.id !== oc.id); } catch (e) { return []; }
+  }, [alvo, ocorrencias, alunos, turmas]);
+  const repoe = repoeId === null ? (faltas[0] ? faltas[0].id : "") : repoeId;
+  if (!membros.length || oc.status === "cancelada" || oc.extensao) return null;
+  function montar() {
+    const horaFim = horaMaisMinutos(oc.horaFim, min), passou = oc.data <= hojeR;
+    return novaOcorrencia({
+      tipo: "reposicao", origemTipo: "individual", origemId: alvo, data: oc.data, horaInicio: oc.horaFim, horaFim, quadraId: oc.quadraId || "",
+      professorUid: oc.substitutoUid || oc.professorUid || "", professorNome: oc.substitutoNome || oc.professorNome || "",
+      status: passou ? "realizada" : "agendada", presencas: passou ? { [alvo]: "presente" } : {},
+      juntoDe: oc.id, extensao: true, minutosReposicao: min, ...(repoe ? { repoeAulaId: repoe } : {}),
+    });
+  }
+  const nova = alvo ? montar() : null;
+  const conflitos = nova ? conflitosDeOcorrencia(ocorrencias || [], nova, turmas).filter((c) => c.ocorrencia.id !== oc.id) : [];
+  function lancar() {
+    if (!nova) return;
+    if (conflitos.length && !confirmar) { setConfirmar(true); return; }
+    aoAdicionar(nova); setAberto(false); setConfirmar(false); setRepoeId(null);
+  }
+  const nomeDe = (id) => ((alunos || []).find((a) => a.id === id) || {}).nome || "Aluno";
+  const chip = (ativo) => ({ fontFamily: ARCH, fontSize: 13, fontWeight: 700, padding: "8px 12px", borderRadius: 999, cursor: "pointer", minHeight: 40,
+    border: "1px solid " + (ativo ? "#0E1F17" : "#D5DDD9"), background: ativo ? "#0E1F17" : "#fff", color: ativo ? "#fff" : C.tinta });
+  return (
+    <div data-reposicao-a-mais className="mb-3" style={{ background: C.papel, border: "1px solid " + C.linha, borderRadius: 8, padding: "8px 10px" }}>
+      {feitas.map((r) => (
+        <div key={r.id} data-extensao={r.id} className="flex items-center gap-2 flex-wrap" style={{ ...prosa, fontSize: 12.5, marginBottom: 4 }}>
+          <span style={{ flex: 1 }}>✓ Reposição a mais: <b>{nomeDe(r.origemId)}</b> +{r.minutosReposicao} min ({r.horaInicio}–{r.horaFim}) · {QLAulasMes.textoAulas(QLAulasMes.valeAulasDe(r))}{r.repoeAulaId ? " · repõe a falta de " + QLAulasMes.dataBR(((ocorrencias || []).find((o) => o.id === r.repoeAulaId) || {}).data || "") : ""}</span>
+          {aoRemover && <button type="button" onClick={() => { if (confirm("Tirar esta reposição a mais?")) aoRemover(r.id); }} style={{ color: "#B23A2E", fontWeight: 700, background: "none", border: 0, cursor: "pointer", fontSize: 12.5 }}>Tirar</button>}
+        </div>
+      ))}
+      {!aberto ? (
+        <button type="button" data-abrir-reposicao-a-mais onClick={() => setAberto(true)} style={{ fontFamily: ARCH, fontSize: 13, fontWeight: 700, color: C.quadra, background: "none", border: 0, cursor: "pointer", padding: "4px 0" }}>
+          + Reposição a mais nesta aula (30 min a 1 h)
+        </button>
+      ) : (
+        <div>
+          <p style={{ ...prosa, fontSize: 12.5, color: C.grafite, margin: "2px 0 6px" }}>Tempo a mais só neste dia, como reposição. Uma aula = 1 hora: 30 min contam meia aula. O horário fixo não muda.</p>
+          {membros.length > 1 && (
+            <select aria-label="Aluno" style={{ ...entrada, fontSize: 14, marginBottom: 6 }} value={alunoId} onChange={(e) => { setAlunoId(e.target.value); setRepoeId(null); setConfirmar(false); }}>
+              <option value="">Qual aluno?</option>
+              {membros.map((a) => <option key={a.id} value={a.id}>{a.nome || "Sem nome"}</option>)}
+            </select>
+          )}
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Tempo a mais">
+            {(QLAulasMes.MINUTOS_REPOSICAO || [30, 45, 60]).map((m) => (
+              <button key={m} type="button" role="radio" aria-checked={min === m} data-minutos={m} style={chip(min === m)} onClick={() => { setMin(m); setConfirmar(false); }}>
+                +{m === 60 ? "1 h" : m + " min"}
+              </button>
+            ))}
+          </div>
+          {alvo && (
+            <select aria-label="Repõe qual falta" style={{ ...entrada, fontSize: 14, marginTop: 6 }} value={repoe} onChange={(e) => setRepoeId(e.target.value)}>
+              <option value="">Não repõe uma falta específica (vira crédito)</option>
+              {faltas.map((f) => <option key={f.id} value={f.id}>Repõe a falta de {QLAulasMes.dataBR(f.data)}{f.reposto ? " (já tem " + QLAulasMes.horasDeAulas(f.reposto) + " repostos)" : ""}</option>)}
+            </select>
+          )}
+          {nova && <p style={{ ...prosa, fontSize: 12.5, marginTop: 6 }}>{nomeDe(alvo)} · {nova.horaInicio}–{nova.horaFim} · conta {QLAulasMes.textoAulas(QLAulasMes.valeAulasDe(nova))}</p>}
+          {confirmar && conflitos.length > 0 && (
+            <div style={{ background: "#FBEFE6", border: "1px solid #C25A22", borderRadius: 8, padding: "6px 10px", marginTop: 6 }}>
+              {conflitos.map((c, i) => <p key={i} style={{ ...prosa, fontSize: 12, color: "#8A3B14" }}>⚠ {textoConflito(c, turmas, alunos, [])}</p>)}
+              <p style={{ ...prosa, fontSize: 12, color: "#8A3B14" }}>Toque de novo para lançar mesmo assim.</p>
+            </div>
+          )}
+          <div className="flex gap-2 mt-2">
+            <Botao pequeno disabled={!alvo} onClick={lancar}>{confirmar ? "Lançar mesmo assim" : "Lançar reposição"}</Botao>
+            <Botao pequeno variante="vazio" onClick={() => { setAberto(false); setConfirmar(false); }}>Cancelar</Botao>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+function CartaoOcorrencia({ ocorrencia: oc, alunos, setAlunos, turmas, quadras, regras, conflitos, aberta, aoAbrir, aoAtualizar, aoAbrirAula, uidAtual, papelAtual, ocorrencias, aoAdicionarOcorrencia, aoRemoverOcorrencia }) {
   const [professores, setProfessores] = useState([]);
   const [duracaoEfetiva, setDuracaoEfetiva] = useState(oc.duracaoEfetivaMin || "");
 
@@ -20294,6 +20386,7 @@ function CartaoOcorrencia({ ocorrencia: oc, alunos, setAlunos, turmas, quadras, 
 
       {aberta && (
         <div className="mt-3" style={{ borderTop: "1px solid " + C.linha, paddingTop: 12 }}>
+          {ehAula && aoAdicionarOcorrencia && ocorrencias && <ReposicaoAMais oc={oc} alunos={alunos} turmas={turmas} ocorrencias={ocorrencias} aoAdicionar={aoAdicionarOcorrencia} aoRemover={aoRemoverOcorrencia} />}
           {entidadeDoPlano && entidadeDoPlano.plano && (
             <div className="mb-3 flex items-center justify-between gap-2 flex-wrap" style={{ background: C.papel, border: "1px solid " + C.linha, borderRadius: 8, padding: "8px 10px" }}>
               <p style={{ ...prosa, fontSize: 12.5, color: C.grafite }}>
@@ -20736,7 +20829,8 @@ function TelaAulasHoje({ alunos, setAlunos, turmas, setTurmas, quadras, reservas
             <CartaoOcorrencia key={o.id} ocorrencia={o} alunos={alunos} setAlunos={setAlunos} turmas={turmas} quadras={quadras} regras={regrasReposicao}
               conflitos={conflitosDoCartao(o)}
               aberta={abertaId === o.id} aoAbrir={() => setAbertaId(abertaId === o.id ? null : o.id)}
-              aoAtualizar={(patch) => atualizar(o.id, patch)} aoAbrirAula={abrirAula} uidAtual={uidAtual} papelAtual={papelAtual} />
+              aoAtualizar={(patch) => atualizar(o.id, patch)} aoAbrirAula={abrirAula} uidAtual={uidAtual} papelAtual={papelAtual}
+              ocorrencias={ocorrencias} aoAdicionarOcorrencia={(n) => setOcorrencias([...ocorrencias, n])} aoRemoverOcorrencia={(id) => setOcorrencias(ocorrencias.filter((x) => x.id !== id))} />
           ))}
         </div>
       )}
@@ -20749,7 +20843,8 @@ function TelaAulasHoje({ alunos, setAlunos, turmas, setTurmas, quadras, reservas
               <CartaoOcorrencia key={o.id} ocorrencia={o} alunos={alunos} setAlunos={setAlunos} turmas={turmas} quadras={quadras} regras={regrasReposicao}
                 conflitos={conflitosDoCartao(o)}
                 aberta={abertaId === o.id} aoAbrir={() => setAbertaId(abertaId === o.id ? null : o.id)}
-                aoAtualizar={(patch) => atualizar(o.id, patch)} aoAbrirAula={abrirAula} uidAtual={uidAtual} papelAtual={papelAtual} />
+                aoAtualizar={(patch) => atualizar(o.id, patch)} aoAbrirAula={abrirAula} uidAtual={uidAtual} papelAtual={papelAtual}
+              ocorrencias={ocorrencias} aoAdicionarOcorrencia={(n) => setOcorrencias([...ocorrencias, n])} aoRemoverOcorrencia={(id) => setOcorrencias(ocorrencias.filter((x) => x.id !== id))} />
             ))}
           </div>
         </div>
@@ -22751,7 +22846,7 @@ function construirBlocosPeriodo({ inicioISO, fimISO, alunos, turmas, ocorrencias
       situacao: situacaoNaAgenda(o, reg, hojeSit),
       id: "oc:" + o.id, kind: "ocorrencia", data: o.data, horaInicio: o.horaInicio, horaFim: o.horaFim,
       categoria: categoriaOcorrencia(o.tipo), cor: corCategoriaOcorrencia(o.tipo),
-      titulo: tituloOcorrencia(o, alunos || [], turmas || []) + (o.tipo === "reposicao" ? " (reposição)" : ""),
+      titulo: tituloOcorrencia(o, alunos || [], turmas || []) + (o.tipo === "reposicao" ? (o.minutosReposicao ? " (reposição +" + o.minutosReposicao + " min)" : " (reposição)") : ""),
       linha2: (o.professorNome || "sem professor") + (o.quadraId ? "" : " · quadra pendente"),
       cancelada: o.status === "cancelada", quadraId: o.quadraId || "", semQuadra: !o.quadraId,
       professorUid: o.professorUid, professorAuxiliarUid: o.professorAuxiliarUid,
@@ -23027,7 +23122,8 @@ function TelaAgenda({ alunos, setAlunos, turmas, setTurmas, ocorrencias, setOcor
                 <>
                   <CartaoOcorrencia ocorrencia={ocorrenciaDoDetalhe} alunos={alunos} setAlunos={setAlunos} turmas={turmas} quadras={quadras} regras={regrasReposicao}
                     conflitos={conflitosDeOcorrencia(ocorrencias, ocorrenciaDoDetalhe, turmas)}
-                    aberta={true} aoAbrir={() => {}} aoAtualizar={(patch) => atualizarOcorrencia(ocorrenciaDoDetalhe.id, patch)} uidAtual={uidAtual} papelAtual={papelAtual} />
+                    aberta={true} aoAbrir={() => {}} aoAtualizar={(patch) => atualizarOcorrencia(ocorrenciaDoDetalhe.id, patch)} uidAtual={uidAtual} papelAtual={papelAtual}
+                    ocorrencias={ocorrencias} aoAdicionarOcorrencia={setOcorrencias ? (n) => setOcorrencias([...ocorrencias, n]) : null} aoRemoverOcorrencia={setOcorrencias ? (id) => setOcorrencias(ocorrencias.filter((x) => x.id !== id)) : null} />
                   {!ocorrenciaDoDetalhe.quadraId && ocorrenciaDoDetalhe.status !== "cancelada" && (
                     <div className="mt-3">
                       <LinhaPendenciaQuadra oc={ocorrenciaDoDetalhe} alunos={alunos} turmas={turmas} quadras={quadras} ocorrencias={ocorrencias} reservas={reservas} bloqueiosAula={bloqueiosAula}
@@ -26056,7 +26152,7 @@ function TelaEquipes({ alunos, setAlunos, uidAtual, papelAtual, identidade, aoAb
   );
 }
 /* Novidades do Team Yoda (abre ao entrar; nova versão da lista volta a aparecer) */
-const NOVIDADES_TY_VERSAO = "ty-2026-12-agenda-situacao";
+const NOVIDADES_TY_VERSAO = "ty-2026-12-reposicao-minutos";
 /* Itens com `so: "financeiro"` só aparecem para o dono e para a parte administrativa. Enquanto o item novo do topo for um
    desses, quem não o vê continua na versão da equipe abaixo (a janela não reabre vazia para os professores). */
 const NOVIDADES_TY_VERSAO_EQUIPE = "ty-2026-11-ficha-rapida";
@@ -26065,7 +26161,8 @@ function novidadesTYPara(veFinanceiro) {
   return { itens, versao: itens.some((x) => x.novo) ? NOVIDADES_TY_VERSAO : NOVIDADES_TY_VERSAO_EQUIPE };
 }
 const NOVIDADES_TY = [
-  { novo: true, t: "Agenda com a situação de cada aula", d: "Na Agenda, cada aula agora mostra em que pé está: verde com ✓ para aula dada (marcada na Agenda ou registrada no caderno), vermelho-claro com ✗ quando o aluno faltou, amarelo com ! para aula que já passou e ficou sem registro, branco para a que ainda vai acontecer e cinza riscado para a cancelada. A legenda fica em cima da grade, e vale nas visões Dia, Semana e Por quadra. A cor do lado esquerdo continua dizendo o tipo da aula.", onde: "Agenda", aba: "agenda" },
+  { novo: true, t: "Reposição a mais na aula: 30 min a 1 h", d: "Quando o aluno faz um tempo a mais numa aula para repor (por exemplo, terça das 17h às 18h30), abra a aula na Agenda ou em Aulas de hoje e toque em + Reposição a mais nesta aula: escolha +30 min, +45 min ou +1 h, o aluno (na turma) e a falta que ela repõe. O tempo a mais entra só naquele dia, como reposição, e o horário fixo não muda. Uma aula vale 1 hora: 30 min contam meia aula, e duas reposições de 30 min pagam uma falta. As aulas normais continuam valendo 1. O saldo agora aparece em aulas e horas (por exemplo, 1,5 aula (1h30) de crédito) na ficha, na Cobrança e na página do aluno. Como a reposição junto, o tempo a mais não conta como outra aula do professor.", onde: "Agenda › aula › + Reposição a mais", aba: "agenda" },
+  { t: "Agenda com a situação de cada aula", d: "Na Agenda, cada aula agora mostra em que pé está: verde com ✓ para aula dada (marcada na Agenda ou registrada no caderno), vermelho-claro com ✗ quando o aluno faltou, amarelo com ! para aula que já passou e ficou sem registro, branco para a que ainda vai acontecer e cinza riscado para a cancelada. A legenda fica em cima da grade, e vale nas visões Dia, Semana e Por quadra. A cor do lado esquerdo continua dizendo o tipo da aula.", onde: "Agenda", aba: "agenda" },
   { t: "Aulas de antes de 1/12 saíram das pendências", d: "Em Aulas de hoje, a lista das aulas passadas que ficaram sem registro ainda mostrava aulas de novembro. Agora ela começa em 1/12, o marco zero da academia, como já acontecia no Hoje, nas Pendências e nas Reposições. As aulas antigas continuam guardadas na Agenda e no histórico, só não aparecem mais como pendência.", onde: "Agenda › Aulas de hoje", aba: "agenda" },
   { t: "Mensalidade de 3 ou 4 aulas, com o mês contado", d: "No plano do aluno, a mensalidade agora é escolhida num toque: Todas as aulas do mês, 3 aulas ou 4 aulas (não dá mais para digitar um número errado). Embaixo aparece quantas aulas o horário tem no mês e no próximo, por exemplo: dezembro tem 4 sextas (4, 11, 18 e 25) · mensalidade de 3 · se fizer todas, 1 vira crédito. A mesma linha aparece na ficha do jogador para o professor, na Cobrança e na página do aluno. O campo antigo Mensalidade cobre, da ficha, também ficou só com 3 ou 4.", onde: "Cobrança › Plano do aluno · Jogadores › ficha · Página do aluno", aba: "alunos" },
   { t: "Agenda salva mesmo com vários aparelhos", d: "Quando dois professores (ou o mesmo celular, ao marcar a aula e atualizar a Agenda) gravavam a Agenda ao mesmo tempo, a nuvem às vezes recusava e aparecia o aviso vermelho com a mensagem em inglês. Agora cada lista grava uma vez de cada vez e, se a nuvem recusar por isso, o app tenta de novo sozinho, juntando o que os outros fizeram; nada se perde. Se mesmo assim o aviso aparecer, ele diz Agenda e o botão Tentar de novo grava a Agenda.", onde: "Agenda · aviso no topo do app", aba: "agenda" },
@@ -27945,8 +28042,8 @@ function textoPlanoCobranca(l) {
 }
 function textoPlanoCobrancaSaldo(l) {
   const p = l.plano;
-  if (p && !p.todas) return p.pagasMes + (p.pagasMes === 1 ? " aula" : " aulas") + " por mês · " + p.feitasNoMes + " feita" + (p.feitasNoMes === 1 ? "" : "s") + " no mês · " +
-    (p.credito ? p.credito + " de crédito" : p.aRepor ? p.aRepor + " para repor" : "em dia");
+  if (p && !p.todas) return p.pagasMes + (p.pagasMes === 1 ? " aula" : " aulas") + " por mês · " + QLAulasMes.numAulas(p.feitasNoMes) + (p.feitasNoMes === 1 ? " feita" : " feitas") + " no mês · " +
+    (p.credito ? QLAulasMes.textoAulas(p.credito) + " de crédito" : p.aRepor ? QLAulasMes.textoAulas(p.aRepor) + " para repor" : "em dia");
   return l.aulas ? l.aulas.texto : "";
 }
 const primeiraMaiuscula = (t) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : "");

@@ -151,6 +151,22 @@
     return { alunos: creditos + pedidos ? nova : lista, mudou: creditos + pedidos > 0, creditos, pedidos };
   }
 
+  const MINUTOS_REPOSICAO = [30, 45, 60];
+  function valeAulasDe(oc) {
+    const m = Number(oc && oc.minutosReposicao);
+    return oc && oc.tipo === "reposicao" && m > 0 ? Math.round((m / 60) * 100) / 100 : 1;
+  }
+  const r2 = (v) => Math.round(v * 100) / 100;
+  /* "1,5 aula (1h30)", "0,5 aula (30 min)", "2 aulas (2h)" */
+  function horasDeAulas(x) {
+    const min = Math.round(Math.abs(x) * 60), h = Math.floor(min / 60), m = min % 60;
+    return h && m ? h + "h" + String(m).padStart(2, "0") : h ? h + "h" : m + " min";
+  }
+  function numAulas(x) { return String(r2(x)).replace(".", ","); }
+  function textoAulas(x, semHoras) {
+    const v = r2(x);
+    return numAulas(v) + (Math.abs(v) <= 1 ? " aula" : " aulas") + (semHoras ? "" : " (" + horasDeAulas(v) + ")");
+  }
   function aulasDoPeriodo({ ocorrencias, alunos, turmas, inicio, fim, hoje, extras }) {
     if (marcoAtual && inicio < marcoAtual) inicio = marcoAtual; /* antes do marco zero nada conta */
     const idx = indiceRegistros(alunos, turmas);
@@ -183,6 +199,9 @@
           substituicao: !!(oc.substitutoUid || oc.substitutoNome || regSub),
           /* reposição feita junto numa aula que já existe (1/12/2026): conta para o aluno, não como outra aula do professor */
           junto: !!oc.juntoDe,
+          /* reposição a mais em minutos (3/12/2026, pedido do Richard: "30 minutos a mais... entrariam como reposição... uma aula é
+             equivalente a uma hora de treino"): só a reposição com `minutosReposicao` conta pelo tempo (30 min = 0,5 aula); o resto vale 1 */
+          valeAulas: valeAulasDe(oc), extensao: !!oc.extensao,
           minutos: oc.status === "realizada" && oc.duracaoEfetivaMin ? oc.duracaoEfetivaMin : minutos(oc.horaInicio, oc.horaFim),
         });
       });
@@ -201,7 +220,7 @@
       g.regs.forEach((x) => { presencas[x.alunoId] = x.r.presenca === "ausente" ? "falta" : "presente"; });
       aulas.push({
         id: "reg:" + g.chave, ocorrenciaId: null, virtual: false, ocorrencia: null, data: g.data, horaInicio: "", horaFim: "",
-        tipo: "regular", origemTipo: individual ? "individual" : "turma", origemId: individual ? g.alunoId : turma ? turma.id : null,
+        tipo: "regular", valeAulas: 1, origemTipo: individual ? "individual" : "turma", origemId: individual ? g.alunoId : turma ? turma.id : null,
         nome: individual ? (dono ? dono.nome || "Sem nome" : "Jogador removido") : g.turmaNome,
         status: individual && r0.presenca === "ausente" ? "falta" : "realizada", motivo: "", fonte: "caderno",
         registro: g, presencas, membros: g.regs.map((x) => x.alunoId), titular, auxiliar: { uid: "", nome: "" },
@@ -251,6 +270,11 @@
       const orig = ocPorId.get(o.repoeAulaId);
       if (orig && orig.origemTipo) return { tipo: orig.origemTipo, id: orig.origemId };
     }
+    /* reposição a mais numa aula, sem falta escolhida: conta para o plano da aula em que foi feita */
+    if (a.tipo === "reposicao" && o && o.extensao && o.juntoDe && ocPorId) {
+      const base = ocPorId.get(o.juntoDe);
+      if (base && base.origemTipo) return { tipo: base.origemTipo, id: base.origemId };
+    }
     return { tipo: a.origemTipo, id: a.origemId };
   }
   function aulaDaConta(a, conta, alunoId, ocPorId) {
@@ -280,7 +304,7 @@
           const l = porMes.get(a.data.slice(0, 7)); if (!l) return;
           chaves.add(a.origemTipo + ":" + a.origemId + "|" + a.data);
           const p = presencaNaAula(a, al.id);
-          if (p === "presente") { l.feitas++; if (a.tipo === "reposicao") l.reposicoes++; }
+          if (p === "presente") { l.feitas = r2(l.feitas + (a.valeAulas || 1)); if (a.tipo === "reposicao") l.reposicoes++; }
           else if (p === "falta") l.faltas++;
           else if (p === "cancelada") l.canceladas++;
           else if (p === "pendente") l.semRegistro++;
@@ -304,8 +328,8 @@
         const atual = porMes.get(mesHoje);
         let saldo = 0, feitas = 0;
         const lista = meses.map((m) => porMes.get(m)).map((l) => {
-          l.saldo = l.feitas >= n ? l.feitas - n : Math.min(0, l.feitas + l.semRegistro + l.aFazer - n);
-          saldo += l.saldo; feitas += l.feitas;
+          l.saldo = r2(l.feitas >= n ? l.feitas - n : Math.min(0, l.feitas + l.semRegistro + l.aFazer - n));
+          saldo = r2(saldo + l.saldo); feitas = r2(feitas + l.feitas);
           return l;
         });
         return {
@@ -319,22 +343,22 @@
       const meses = new Map();
       partes.forEach((pt) => pt.meses.forEach((l) => {
         const m = meses.get(l.mes) || { mes: l.mes, rotulo: l.rotulo, pagas: 0, feitas: 0, reposicoes: 0, faltas: 0, canceladas: 0, semRegistro: 0, aFazer: 0, saldo: 0 };
-        ["pagas", "feitas", "reposicoes", "faltas", "canceladas", "semRegistro", "aFazer", "saldo"].forEach((k) => { m[k] += l[k]; });
+        ["pagas", "feitas", "reposicoes", "faltas", "canceladas", "semRegistro", "aFazer", "saldo"].forEach((k) => { m[k] = r2(m[k] + l[k]); });
         meses.set(l.mes, m);
       }));
-      const soma = (k) => partes.reduce((s, pt) => s + pt[k], 0);
+      const soma = (k) => r2(partes.reduce((s, pt) => s + pt[k], 0));
       const credito = soma("credito"), aRepor = soma("aRepor");
       out[al.id] = {
         alunoId: al.id, tipo: "planos", pagasMes: soma("pagasMes"), desde: partes.map((pt) => pt.desde).sort()[0],
         meses: [...meses.values()].sort((x, y) => x.mes.localeCompare(y.mes)), feitas: soma("feitas"), feitasNoMes: soma("feitasNoMes"),
-        aFazerNoMes: soma("aFazerNoMes"), saldo: credito - aRepor, credito, aRepor, porPlano: partes,
+        aFazerNoMes: soma("aFazerNoMes"), saldo: r2(credito - aRepor), credito, aRepor, porPlano: partes,
       };
     });
     return out;
   }
   function saldoDeAulas(o) { return saldosDeAulas({ ...o, ids: [o.alunoId] })[o.alunoId] || null; }
   function textoUmSaldo(s) {
-    return (s.credito ? s.credito + (s.credito === 1 ? " aula" : " aulas") + " de crédito" : s.aRepor ? s.aRepor + (s.aRepor === 1 ? " aula" : " aulas") + " para repor" : "em dia");
+    return (s.credito ? textoAulas(s.credito) + " de crédito" : s.aRepor ? textoAulas(s.aRepor) + " para repor" : "em dia");
   }
   function textoSaldo(s, turmas) {
     if (!s) return "";
@@ -343,7 +367,7 @@
         " (" + pt.pagasMes + "/mês): " + textoUmSaldo(pt)).join(" · ");
     }
     return "Mensalidade de " + s.pagasMes + (s.pagasMes === 1 ? " aula" : " aulas") + " por mês · " +
-      (s.credito ? s.credito + (s.credito === 1 ? " aula" : " aulas") + " de crédito da academia" : s.aRepor ? s.aRepor + (s.aRepor === 1 ? " aula" : " aulas") + " para repor" : "em dia");
+      (s.credito ? textoAulas(s.credito) + " de crédito da academia" : s.aRepor ? textoAulas(s.aRepor) + " para repor" : "em dia");
   }
 
   function creditoVivo(c) { return c && c.status !== "cancelado" && c.status !== "vencido"; }
@@ -513,7 +537,10 @@
       const t = turmaDe(a);
       const credito = tipo === "turma" ? null : ((ent.creditosReposicao || []).find((c) => c.origemOcorrenciaId === a.id || (a.ocorrenciaId && c.origemOcorrenciaId === a.ocorrenciaId)) || null);
       const doTurma = (r) => r.origemTipo === "turma" && a.origemTipo === "turma" && r.origemId === a.origemId;
-      const cobertaRepo = repos.find((r) => r.repoeAulaId === a.id && (tipo === "turma" ? doTurma(r) : doTurma(r) || (r.origemTipo === "individual" && r.origemId === id))) || null;
+      const daFalta = repos.filter((r) => r.repoeAulaId === a.id && (tipo === "turma" ? doTurma(r) : doTurma(r) || (r.origemTipo === "individual" && r.origemId === id)));
+      /* reposição em minutos (3/12/2026): duas de 30 min pagam uma aula; até somar 1 aula, a falta fica com o que já foi reposto */
+      const repostoAulas = r2(daFalta.reduce((t, r) => t + valeAulasDe(r), 0));
+      const cobertaRepo = repostoAulas >= 1 ? daFalta[0] : null;
       const cobertaCredito = credito && (credito.status === "reservado" || credito.status === "utilizado") ? (ocorrencias || []).find((o) => o.id === credito.ocorrenciaReposicaoId) || { id: credito.ocorrenciaReposicaoId, data: "" } : null;
       const statusCred = credito ? (credito.status === "disponivel" && credito.validoAte && credito.validoAte < hoje ? "vencido" : credito.status) : null;
       const dispensada = (ent.repoDispensadas || []).includes(a.id) || (tipo !== "turma" && presenca === "cancelada" && t && (t.repoDispensadas || []).includes(a.id)) || statusCred === "vencido" || statusCred === "cancelado";
@@ -521,7 +548,7 @@
         id: a.id, aula: a, data: a.data, hora: a.horaInicio || "", nome: a.nome, presenca, origem: a.origemTipo === "turma" ? (presenca === "cancelada" ? "turma-cancelada" : "turma-falta") : "individual",
         rotulo: presenca === "falta" ? (a.origemTipo === "turma" ? "faltou na turma " + a.nome : "faltou") : (a.origemTipo === "turma" && tipo !== "turma" ? "aula da turma " + a.nome + " cancelada" : "cancelada"),
         motivo: a.motivo || "", credito: credito ? { id: credito.id, status: statusCred } : null,
-        coberta: cobertaRepo || cobertaCredito, dispensada: !!dispensada,
+        coberta: cobertaRepo || cobertaCredito, dispensada: !!dispensada, ...(repostoAulas > 0 && repostoAulas < 1 ? { reposto: repostoAulas } : {}),
       });
     });
     lista.sort((x, y) => (x.data + x.hora).localeCompare(y.data + y.hora));
@@ -670,6 +697,7 @@
     presencaNaAula, aulasDoPeriodo, fechamento, csvAlunos, csvProfessores, csvAulas, htmlAluno, htmlGeral, dataBR, diaSemanaCurto,
     MARCOS_ZERO, marcoDe, marcoVigente, hojeSP, definirMarco, marco, aplicarMarcoZero,
     aulasPagas, inicioDasAulasPagas, contasDoAluno, aulaDaConta, saldosDeAulas, saldoDeAulas, textoSaldo,
+    MINUTOS_REPOSICAO, valeAulasDe, horasDeAulas, numAulas, textoAulas,
     JANELA_DIAS, SITUACAO_REPO, periodo, navegarPeriodo, somaDias, pendentesDeReposicao, todasPendentes, contagemPendentes, textoPerdida, textoRepoe, reposicoesDoPeriodo,
   };
   if (typeof module === "object" && module.exports) module.exports = api;
