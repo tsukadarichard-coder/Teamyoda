@@ -138,8 +138,9 @@ function visaoAdmin(org, nome, dados, resumo, config) {
   const cobrar = resumo.receitas.mensalidades.turmas.flatMap((t) => t.alunos.map((l) => linha(l, t.nome)))
     .concat(resumo.receitas.pacotes.alunos.map((l) => linha(l, "Pacote individual")))
     .sort((a, b) => (a.recebido - b.recebido) || ((a.venc || 99) - (b.venc || 99)) || a.nome.localeCompare(b.nome));
-  const professores = resumo.despesas.professores.lista.filter((p) => p.valor > 0 || p.aulasIndividuais + p.aulasTurma > 0)
-    .map((p) => ({ chave: p.chave, nome: p.nome, forma: p.forma, aulasIndividuais: p.aulasIndividuais, aulasTurma: p.aulasTurma, valor: p.valor, pago: p.pago, configurado: p.configurado }));
+  const professores = resumo.despesas.professores.lista.filter((p) => p.valor > 0 || p.aulasIndividuais + p.aulasTurma > 0 || p.horasAuxiliar > 0)
+    .map((p) => ({ chave: p.chave, nome: p.nome, forma: p.forma, aulasIndividuais: p.aulasIndividuais, aulasTurma: p.aulasTurma, horasIndividuais: p.horasIndividuais, horasTurma: p.horasTurma,
+      horasAuxiliar: p.horasAuxiliar, horasExtra: p.horasExtra, valor: p.valor, pago: p.pago, configurado: p.configurado }));
   const pend = resumo.pendencias.abertas.map((p) => { const a = alunoPor.get(p.alunoId) || {}; return Object.assign({}, p, { contato: a.telefoneResponsavel || a.telefone || "" }); });
   return { org, nome, cobrar, pendencias: pend, professores, alunos: alunosParaPlanos(dados, config),
     totais: { aReceber: resumo.controle.aReceber, recebido: resumo.controle.recebido, emAberto: resumo.controle.emAberto.length, atrasados: resumo.controle.atrasados,
@@ -211,7 +212,8 @@ function limpar(c) {
     planos: mapa(c.planos, (v) => { const l = QP.limparPlanos(v); return l.length ? l : null; }, 3000),
     torneios: mapa(c.torneios, (v) => (n(v && v.inscricao) ? { inscricao: n(v.inscricao) } : null)),
     eventos: mapa(c.eventos, (v) => (n(v && v.porPessoa) ? { porPessoa: n(v.porPessoa) } : null)),
-    professores: mapa(c.professores, (v) => (v ? { forma: ["aula", "fixo", "pct"].indexOf(v.forma) >= 0 ? v.forma : "aula", individual: n(v.individual), turma: n(v.turma), fixo: n(v.fixo), pct: Math.min(100, n(v.pct)) } : null), 200, idProfessor),
+    professores: mapa(c.professores, (v) => (v ? { forma: ["aula", "hora", "fixo", "fixoExtra", "pct"].indexOf(v.forma) >= 0 ? v.forma : "aula", individual: n(v.individual), turma: n(v.turma),
+      horaIndividual: n(v.horaIndividual), horaTurma: n(v.horaTurma), fixo: n(v.fixo), fixoHoras: Math.min(744, n(v.fixoHoras)), pct: Math.min(100, n(v.pct)), auxiliarHora: n(v.auxiliarHora) } : null), 200, idProfessor),
     cobranca: mapa(c.cobranca, limparCobranca, 3000),
     pendencias: (Array.isArray(c.pendencias) ? c.pendencias : []).slice(0, 3000).map(limparPendencia).filter(Boolean),
     despesas: (Array.isArray(c.despesas) ? c.despesas : []).slice(0, 100).map((d) => ({ id: id(d && d.id) || "d" + Math.random().toString(36).slice(2, 9), nome: txt(d && d.nome, 80), categoria: ["aluguel", "manutencao", "materiais", "outros"].indexOf(d && d.categoria) >= 0 ? d.categoria : "outros", valor: n(d && d.valor) })),

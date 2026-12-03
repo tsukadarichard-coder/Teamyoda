@@ -10,7 +10,9 @@
                   (quando existe, vale no lugar do preço da turma/desconto/pacote daquele aluno; _planos-aluno.js)
      torneios:    { [torneioId]: { inscricao } }
      eventos:     { [eventoId]: { porPessoa } }
-     professores: { [chave]: { forma: "aula" | "fixo" | "pct", individual, turma, fixo, pct } }
+     professores: { [chave]: { forma: "aula" | "hora" | "fixo" | "fixoExtra" | "pct", individual, turma, horaIndividual, horaTurma, fixo, fixoHoras, pct, auxiliarHora } }
+                  hora: horas dadas × R$/h (individual e turma); fixoExtra: o fixo cobre `fixoHoras` no mês e o que passar vai por R$/h
+                  (as aulas do mês em ordem); auxiliarHora: R$/h das aulas em que ele foi auxiliar, em qualquer forma (3/12/2026)
      despesas:    [{ id, nome, categoria: "aluguel" | "manutencao" | "materiais" | "outros", valor }]
      impostoPct, inicio: "AAAA-MM",
      meses: { "AAAA-MM": { recebidos: { chave: true }, pagos: { chave: true }, valores: { despesaId: n }, manuais: [{ id, tipo, descricao, valor }] } }
@@ -31,9 +33,13 @@ function chaveProfessor(uid, nome) { return uid ? "u:" + uid : "n:" + (nome || "
 function aulasDoMes(alunos, turmas, mes, ocorrencias) {
   const { inicio, fim } = QA.periodoDoMes(mes);
   return QA.aulasDoPeriodo({ ocorrencias: ocorrencias || [], alunos: alunos || [], turmas: turmas || [], inicio, fim, hoje: "9999-12-31" })
-    .filter((a) => a.status === "realizada" && !a.junto) /* reposição feita junto numa aula: o professor deu uma aula só (1/12/2026) */
-    .map((a) => ({ tipo: a.origemTipo === "turma" ? "turma" : "individual", data: a.data, alunoId: a.origemTipo === "turma" ? null : a.origemId,
-      turmaId: a.origemTipo === "turma" ? a.origemId : null, aulaTipo: a.tipo, quemUid: a.deu.uid || "", quemNome: a.deu.nome || "Professor não definido" }));
+    /* reposição feita junto numa aula: o professor deu uma aula só (1/12/2026); a reposição a mais em minutos (extensão, 3/12/2026)
+       é tempo a mais de verdade: entra só nas horas (forma por hora), nunca como outra aula */
+    .filter((a) => a.status === "realizada" && (!a.junto || a.extensao))
+    .map((a) => ({ tipo: a.origemTipo === "turma" ? "turma" : "individual", data: a.data, hora: a.horaInicio || "", alunoId: a.origemTipo === "turma" ? null : a.origemId,
+      turmaId: a.origemTipo === "turma" ? a.origemId : null, aulaTipo: a.tipo, quemUid: a.deu.uid || "", quemNome: a.deu.nome || "Professor não definido",
+      minutos: Math.max(0, Number(a.minutos) || 0), extensao: !!(a.junto && a.extensao),
+      auxUid: a.auxiliar && a.auxiliar.uid && a.auxiliar.uid !== a.deu.uid ? a.auxiliar.uid : "", auxNome: (a.auxiliar && a.auxiliar.nome) || "" }));
 }
 
 /* preço da quadra numa hora (primeira faixa que cobre, igual ao app) */
@@ -91,7 +97,7 @@ function calcularMes(dados, config, mes, hoje) {
     if (p.tipo !== "individual" || !vale(p) || !(p.valor > 0)) return;
     pacotes.alunos.push({ chave: p.chave, alunoId: a.id, nome: a.nome || "Sem nome", professorUid: a.professorUid || "", valor: p.valor,
       planoId: p.id, tipo: "individual", rotulo: QP.rotuloPlano(p, turmas), ...(p.aulasMes ? { aulasMes: p.aulasMes } : {}),
-      aulasNoMes: aulas.filter((x) => x.tipo === "individual" && x.alunoId === a.id).length, recebido: !!recebidos[p.chave], venc: cob(a.id).venc || null, forma: cob(a.id).forma || "" });
+      aulasNoMes: aulas.filter((x) => x.tipo === "individual" && x.alunoId === a.id && !x.extensao).length, recebido: !!recebidos[p.chave], venc: cob(a.id).venc || null, forma: cob(a.id).forma || "" });
     pacotes.total += p.valor;
   }));
   pacotes.total = r2(pacotes.total);
@@ -140,16 +146,34 @@ function calcularMes(dados, config, mes, hoje) {
     const k = x.quemUid && profs.has("u:" + x.quemUid) ? "u:" + x.quemUid : chaveProfessor(x.quemUid, x.quemNome);
     if (!profs.has(k)) profs.set(k, { chave: k, uid: x.quemUid || "", nome: x.quemNome });
     x.chave = k;
+    if (x.auxUid) { const ka = "u:" + x.auxUid; if (!profs.has(ka)) profs.set(ka, { chave: ka, uid: x.auxUid, nome: x.auxNome || "Professor" }); x.chaveAux = ka; }
   });
   const professores = { total: 0, lista: [] };
   profs.forEach((p) => {
     const cfg = (config.professores || {})[p.chave] || {}, forma = cfg.forma || "aula";
-    const ind = aulas.filter((x) => x.chave === p.chave && x.tipo === "individual").length, tur = aulas.filter((x) => x.chave === p.chave && x.tipo === "turma").length;
+    const dele = aulas.filter((x) => x.chave === p.chave);
+    const ind = dele.filter((x) => x.tipo === "individual" && !x.extensao).length, tur = dele.filter((x) => x.tipo === "turma").length;
+    const h = (l) => r2(l.reduce((t, x) => t + x.minutos, 0) / 60);
+    const horasInd = h(dele.filter((x) => x.tipo === "individual")), horasTur = h(dele.filter((x) => x.tipo === "turma"));
+    const horasAux = h(aulas.filter((x) => x.chaveAux === p.chave && !x.extensao)), valorAux = r2(horasAux * num(cfg.auxiliarHora));
+    /* fixo + extra: as aulas do mês em ordem enchem as horas do fixo; o que passa vai pelo R$/h de cada tipo */
+    let horasExtra = 0, valorExtra = 0;
+    if (forma === "fixoExtra") {
+      let cobre = Math.max(0, num(cfg.fixoHoras)) * 60;
+      dele.slice().sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora)).forEach((x) => {
+        const usa = Math.min(cobre, x.minutos), sobra = x.minutos - usa; cobre -= usa;
+        if (sobra > 0) { horasExtra += sobra / 60; valorExtra += (sobra / 60) * num(x.tipo === "turma" ? cfg.horaTurma : cfg.horaIndividual); }
+      });
+      horasExtra = r2(horasExtra); valorExtra = r2(valorExtra);
+    }
     const gerada = r2(mensalidades.turmas.filter((t) => p.uid && t.professorUid === p.uid).reduce((s, t) => s + t.total, 0) +
       pacotes.alunos.filter((a) => p.uid && a.professorUid === p.uid).reduce((s, a) => s + a.valor, 0));
-    const valor = r2(forma === "fixo" ? num(cfg.fixo) : forma === "pct" ? gerada * num(cfg.pct) / 100 : ind * num(cfg.individual) + tur * num(cfg.turma));
+    const base = r2(forma === "fixo" ? num(cfg.fixo) : forma === "fixoExtra" ? num(cfg.fixo) + valorExtra : forma === "pct" ? gerada * num(cfg.pct) / 100
+      : forma === "hora" ? horasInd * num(cfg.horaIndividual) + horasTur * num(cfg.horaTurma) : ind * num(cfg.individual) + tur * num(cfg.turma));
+    const valor = r2(base + valorAux);
     const chave = "prof:" + p.chave;
-    professores.lista.push({ chave, professor: p.chave, nome: p.nome, forma, aulasIndividuais: ind, aulasTurma: tur, receitaGerada: gerada, valor, configurado: !!(config.professores || {})[p.chave], pago: !!pagos[chave] });
+    professores.lista.push({ chave, professor: p.chave, nome: p.nome, forma, aulasIndividuais: ind, aulasTurma: tur, horasIndividuais: horasInd, horasTurma: horasTur,
+      horasAuxiliar: horasAux, valorAuxiliar: valorAux, horasExtra, valorExtra, valorBase: base, receitaGerada: gerada, valor, configurado: !!(config.professores || {})[p.chave], pago: !!pagos[chave] });
     professores.total += valor;
   });
   professores.lista.sort((a, b) => b.valor - a.valor || a.nome.localeCompare(b.nome));
