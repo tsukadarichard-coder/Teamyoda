@@ -588,7 +588,7 @@ function todosHorarios(agenda) {
     if (DA_AREA) html = painelMinhaArea() + html; /* quem veio da Área do aluno: o caminho de volta fica no topo */
     html += abasHtml(d);
     html += secao('inicio', cartaoResumo(d) + painelCicloAnel(d) + painelNovidadesAluno(d) + painelUltimaConquista(d) + painelProximasCurtas(d) + '<div id="ql-avisos-celular"></div>');
-    html += secao('aulas', painelMinhasAulas(d) + painelSaldoAulas(d) + painelHistoricoAulas(d), 'Nenhuma aula marcada ainda.');
+    html += secao('aulas', painelMensalidade(d) + painelMinhasAulas(d) + painelSaldoAulas(d) + painelHistoricoAulas(d), 'Nenhuma aula marcada ainda.');
     let plano = '';
     if (d.temPlano) {
       const repetindo = d.aulas.filter(function (a) { return a.status === 'falta' || a.status === 'cancelada'; }).length;
@@ -1071,6 +1071,12 @@ function todosHorarios(agenda) {
   /* Mensalidade de N aulas (26/11/2026, pedido do Richard: "que isso apareça para o aluno, para ele saber quantas aulas ele fez,
      quantas aulas ele tem para repor, quantas aulas nós temos de crédito com relação ao aluno"). Vem pronto do servidor
      (ver-aluno.js: saldoAulasDoAluno); só aparece para quem tem a mensalidade marcada por número de aulas. */
+  /* "Dezembro tem 4 sextas (4, 11, 18 e 25) · mensalidade de 3 · se fizer todas, 1 vira crédito" (2/12/2026) */
+  function linhaAulasDoMes(m) {
+    if (!m || !m.texto) return '';
+    return '<div data-aulas-do-mes style="font-size:12.5px;margin-top:3px"><b>' + escapar(m.texto.charAt(0).toUpperCase() + m.texto.slice(1)) + '</b>' +
+      (m.credito ? '<span style="color:' + (m.aMais > 0 ? '#2E7D32' : 'var(--cinza)') + '"> · ' + escapar(m.credito) + '</span>' : '') + '</div>';
+  }
   function painelSaldoAulas(d) {
     const s = d.saldoAulas;
     if (!s || !s.pagasMes) return '';
@@ -1081,7 +1087,19 @@ function todosHorarios(agenda) {
         '<div style="font-size:22px;font-weight:700' + (cor ? ';color:' + cor : '') + '">' + v + '</div></div>';
     };
     let html = '<div class="painel" data-saldo-aulas><h2>Minhas aulas</h2>';
-    html += '<p class="desc" style="margin:0 0 10px">Sua mensalidade cobre ' + escapar(aula(s.pagasMes)) + ' por mês. Nos meses com mais aulas, as que passam ficam como crédito e cobrem as suas faltas.</p>';
+    if (s.porPlano && s.porPlano.length) {
+      /* créditos por modalidade: o crédito de um plano cobre as faltas daquele mesmo plano */
+      html += '<p class="desc" style="margin:0 0 10px">Cada plano cobre um número de aulas por mês. Nos meses com mais aulas, as que passam ficam como crédito e cobrem as faltas daquele mesmo plano.</p>';
+      html += s.porPlano.map(function (c) {
+        return '<div data-saldo-plano="' + escapar(c.tipo) + '" style="margin-bottom:10px"><div style="font-size:13.5px;font-weight:700;margin-bottom:4px">' + escapar(c.rotulo) +
+          ' <span style="font-weight:400;color:var(--cinza)">· ' + escapar(aula(c.pagasMes)) + ' por mês</span>' + linhaAulasDoMes(c.aulasDoMes) + '</div><div style="display:flex;flex-wrap:wrap;gap:8px">' +
+          caixa('Feitas neste mês', c.feitasNoMes) + caixa('Para repor', c.aRepor, c.aRepor ? '#B23B2E' : '') + caixa('Crédito', c.credito, c.credito ? '#2E7D32' : '') + '</div></div>';
+      }).join('');
+      html += '<p class="aviso-mini" style="font-size:12.5px;margin:4px 0 0">' + (s.aRepor ? 'Você tem ' + escapar(aula(s.aRepor)) + ' para repor. Combine o dia com o seu professor.' : 'Tudo em dia.') + '</p></div>';
+      return html;
+    }
+    html += '<p class="desc" style="margin:0 0 10px">Sua mensalidade cobre ' + escapar(aula(s.pagasMes)) + ' por mês. Nos meses com mais aulas, as que passam ficam como crédito e cobrem as suas faltas.</p>' +
+      (s.aulasDoMes ? '<div style="margin:-4px 0 10px">' + linhaAulasDoMes(s.aulasDoMes) + '</div>' : '');
     html += '<div style="display:flex;flex-wrap:wrap;gap:8px">' +
       caixa('Feitas neste mês', s.feitasNoMes) + caixa('Feitas desde ' + nomeMes(s.desde), s.feitas) +
       caixa('Para repor', s.aRepor, s.aRepor ? '#B23B2E' : '') + caixa('Crédito da academia', s.credito, s.credito ? '#2E7D32' : '') + '</div>';
@@ -1180,6 +1198,9 @@ function todosHorarios(agenda) {
     else if (h) caixas.push(['aulas', 'Aulas feitas no mês', h.doMes.feitas]);
     if (s) caixas.push(s.aRepor ? ['aulas', 'Para repor', s.aRepor, 'var(--verm)'] : ['aulas', 'Crédito de aulas', s.credito, s.credito ? 'var(--verde)' : '']);
     else if (h && h.doMes.faltas) caixas.push(['aulas', 'Faltas no mês', h.doMes.faltas]);
+    /* mensalidade do mês (1/12/2026): paga, em aberto ou atrasada, pela Cobrança da academia */
+    const mm = d.mensalidade;
+    if (mm && mm.itens && mm.itens.length) caixas.push(['aulas', 'Mensalidade de ' + nomeDoMesAluno(mm.mes), mm.pago ? 'Paga' : mm.atrasada ? 'Atrasada' : 'Em aberto', mm.pago ? '#2E7D32' : mm.atrasada ? '#B23B2E' : '#8A5A00']);
     /* presença nas últimas aulas (60 dias): o ciclo do plano tem o anel logo abaixo */
     const pres = h ? h.ultimas.filter(function (x) { return x.presenca === 'presente'; }).length : 0, falt = h ? h.ultimas.filter(function (x) { return x.presenca === 'falta'; }).length : 0;
     if (pres + falt) caixas.push(['aulas', 'Presença', Math.round(100 * pres / (pres + falt)) + '%']);
@@ -1228,12 +1249,46 @@ function todosHorarios(agenda) {
   function painelNovidadesAluno(d) {
     const itens = [];
     if (relatorioNovo(d)) itens.push(['evolucao', 'Relatório novo do seu treinador.', 'Ver relatório', 'data-novo-relatorio']);
+    if (d.mensalidade && d.mensalidade.atrasada) itens.push(['aulas', 'A mensalidade de ' + nomeDoMesAluno(d.mensalidade.mes) + ' está atrasada.', 'Ver mensalidade']);
     if (d.saldoAulas && d.saldoAulas.aRepor) itens.push(['aulas', 'Você tem ' + d.saldoAulas.aRepor + (d.saldoAulas.aRepor === 1 ? ' aula' : ' aulas') + ' para repor.', 'Ver aulas']);
     if (!itens.length) return '';
     return '<div class="painel" data-novidades-aluno><h2>Para você</h2>' + itens.map(function (x) {
       return '<div ' + (x[3] || '') + ' style="display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid rgba(0,0,0,.07);padding:4px 0"><span style="font-size:13.5px">' + escapar(x[1]) + '</span>' +
         '<button type="button" class="link-aba" style="padding:0" data-ir-aba="' + x[0] + '">' + escapar(x[2]) + '</button></div>';
     }).join('') + '</div>';
+  }
+  function nomeDoMesAluno(m) { const n = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']; return n[Number(String(m || '').slice(5, 7)) - 1] || ''; }
+  function reaisAluno(v) { return 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  /* Mensalidade paga ou em aberto (1/12/2026): vem pronta do servidor (ver-aluno.js: mensalidadeDoAluno), só deste aluno */
+  function painelMensalidade(d) {
+    const m = d.mensalidade;
+    if (!m) return '';
+    let html = '<div class="painel" data-mensalidade><h2>' + (m.itens.length > 1 ? 'Seus planos · ' : 'Mensalidade de ') + escapar(nomeDoMesAluno(m.mes)) + '</h2>';
+    if (m.itens.length) {
+      const cor = m.pago ? '#2E7D32' : m.atrasada ? '#B23B2E' : '#8A5A00', fundo = m.pago ? '#E6F2DC' : m.atrasada ? '#FBE9DF' : '#FDF3DC';
+      html += '<div style="display:inline-block;font-size:12.5px;font-weight:700;border-radius:999px;padding:4px 11px;margin:2px 0 8px;color:' + cor + ';background:' + fundo + '">' +
+        (m.pago ? 'Paga' : m.atrasada ? 'Atrasada' : 'Em aberto') + (m.venc && !m.pago ? ' · vence dia ' + m.venc : '') + '</div>';
+      /* um cartão por plano (1/12/2026): individual, dupla, grupo, com valor, pago e os créditos daquela modalidade */
+      const contas = (d.saldoAulas && d.saldoAulas.porPlano) || [];
+      html += m.itens.map(function (x) {
+        const c = contas.find(function (k) { return k.planoId && k.planoId === x.planoId; });
+        const aula = function (n) { return n + (n === 1 ? ' aula' : ' aulas'); };
+        const cred = c ? aula(c.pagasMes) + ' por mês · ' + aula(c.feitasNoMes) + ' feita' + (c.feitasNoMes === 1 ? '' : 's') + ' no mês · ' +
+          (c.credito ? aula(c.credito) + ' de crédito' : c.aRepor ? aula(c.aRepor) + ' para repor' : 'em dia') : '';
+        const doMes = linhaAulasDoMes(x.aulasDoMes);
+        return '<div data-plano-item="' + escapar(x.modalidade || x.tipo || '') + '" style="padding:9px 0;border-top:1px solid rgba(0,0,0,.07)">' +
+          '<div style="display:flex;justify-content:space-between;gap:10px;font-size:13.5px"><span style="font-weight:700">' + escapar(x.onde) + '</span>' +
+          '<span style="white-space:nowrap"><b>' + escapar(reaisAluno(x.valor)) + '</b> <span style="font-size:12px;font-weight:700;color:' + (x.pago ? '#2E7D32' : '#8A5A00') + '">' + (x.pago ? 'paga' : 'em aberto') + '</span></span></div>' +
+          doMes + (cred ? '<div style="font-size:12.5px;color:var(--cinza);margin-top:2px">' + escapar(cred) + '</div>' : '') + '</div>';
+      }).join('');
+      if (m.itens.length > 1) {
+        const total = m.itens.reduce(function (t, x) { return t + (Number(x.valor) || 0); }, 0);
+        html += '<div data-planos-total style="display:flex;justify-content:space-between;padding:8px 0 0;border-top:1px solid rgba(0,0,0,.12);font-size:14px"><span>Total do mês</span><b>' + escapar(reaisAluno(total)) + '</b></div>';
+      }
+    }
+    if (m.pendenteAntes) html += '<p class="desc" style="margin:8px 0 0">Em aberto de meses anteriores: <b>' + escapar(reaisAluno(m.pendenteAntes)) + '</b>.</p>';
+    html += '<p class="aviso-mini" style="font-size:12.5px;margin:10px 0 0">' + (m.pago && !m.pendenteAntes ? 'Tudo certo com a mensalidade deste mês.' : 'Para pagar ou tirar dúvidas, fale com a administração da academia.') + ' O pagamento é marcado pela academia quando é confirmado.</p></div>';
+    return html;
   }
   function painelHistoricoAulas(d) {
     const h = d.historicoAulas;

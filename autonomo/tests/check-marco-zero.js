@@ -57,4 +57,25 @@ assert.notDeepStrictEqual(JSON.stringify(semMarco), JSON.stringify(comMarco), "o
 assert.strictEqual(F.calcularMes({ ...dados }, {}, "2026-11", "2026-12-05").toString(), semMarco.toString(), "sem marco volta ao normal (o marco não fica preso)");
 const imp = fs.readFileSync(path.join(__dirname, "../../netlify/functions/_financeiro-importar.js"), "utf8");
 assert(/opcoes\.inicio \|\| "2026-12"/.test(imp), "importação começa em dezembro (o que estava em aberto antes vira pendência)");
+/* 2/12/2026 ("ainda aparece no app aulas antes do dia 1/12"): toda lista de aula passada ainda "agendada" (sem registro) passa pelo marco */
+const app = fs.readFileSync(path.join(__dirname, "../../mty/index.html"), "utf8").split("\n");
+const semMarcoNoApp = app.filter((l) => /status === "agendada"/.test(l) && /\.data < (hoje|hojeISO|hojeOc)\b/.test(l) && !/depoisDoMarco/.test(l));
+assert.deepStrictEqual(semMarcoNoApp, [], "listas de aula passada sem o marco zero");
+assert(app.some((l) => /const pendentes = minhas\(/.test(l) && /depoisDoMarco/.test(l)), "Aulas de hoje › passadas sem registro começam no marco");
+/* 2/12/2026 ("na central ainda estava marcando as aulas antes de 1/12"): o "Sem fechar" e o gráfico dia a dia da Central começam no marco */
+{
+  const Module = require("module"), carregar0 = Module._load;
+  Module._load = function (pedido) { if (/_firebase-admin$/.test(pedido)) return { admin: { firestore: () => ({}) }, app: () => {} }; return carregar0.apply(this, arguments); };
+  const central = require(path.join(__dirname, "../../netlify/functions/central.js"));
+  Module._load = carregar0;
+  const ocs = [{ id: "a", data: "2026-11-28", status: "agendada" }, { id: "b", data: "2026-12-01", status: "agendada" }, { id: "c", data: "2026-12-02", status: "agendada" }];
+  const dias = central._seriesDias(ocs, [], "2026-12-03", "2026-12-01");
+  const sf = (d) => (dias.find((x) => x.data === d) || {}).semFechar;
+  assert.deepStrictEqual([sf("2026-11-28"), sf("2026-12-01"), sf("2026-12-02")], [0, 1, 1], "antes do marco não conta como sem fechar");
+  assert.strictEqual(central._seriesDias(ocs, [], "2026-12-03", "").find((x) => x.data === "2026-11-28").semFechar, 1, "sem marco (39 Ranch) conta como antes");
+  const ctxt = fs.readFileSync(path.join(__dirname, "../../netlify/functions/central.js"), "utf8");
+  assert(/aulasEmAberto:[^\n]*depoisDoMarco/.test(ctxt), "o número Sem fechar da Central usa o marco");
+  const cen = fs.readFileSync(path.join(__dirname, "../../central/index.html"), "utf8");
+  assert.strictEqual((cen.match(/GESTAO_TY \+ "\?aba=cobranca"/g) || []).length, 2, "atalho Cobrança e planos dos alunos na Central (Richard e administrativo)");
+}
 console.log("check-marco-zero: ok");

@@ -8,6 +8,8 @@
    nem aceita gravar nada. */
 const LA = require("./_lista-alunos"); // lista de jogadores em partes (26/11/2026)
 const QA = require("./_aulas-mes"); // mensalidade de N aulas: saldo do aluno (26/11/2026)
+const FC = require("./_financeiro-calc"); // mensalidade paga ou em aberto (1/12/2026): só "atrasado"
+const QP = require("./_planos-aluno"); // plano do aluno por modalidade (1/12/2026)
 const { admin, app } = require("./_firebase-admin");
 const { limpar: limparResumoJogo } = require("./_scout-publico");
 
@@ -255,7 +257,7 @@ async function responderGet(org, id, q, ctx) {
   /* análises de movimento, jogos com scout e o que mais o treinador registrou: tudo o que é do jogador vai no link */
   const extras = await conteudoDoAluno(org, id, aluno);
   /* próximas aulas (14 dias) e professores: Agenda + horários fixos + alto rendimento; sem os dados, o resto da página segue */
-  let proximasAulas = [], professores = [], saldoAulas = null, historicoAulas = null;
+  let proximasAulas = [], professores = [], saldoAulas = null, historicoAulas = null, mensalidade = null;
   try {
     const [docOc, docAr, docQ] = await Promise.all([lerDado(org, "mty:ocorrencias:v1"), lerDado(org, "mty:arTurmas:v1"), lerDado(org, "mty:quadras:v1")]);
     const ocorrencias = docOc ? lerJSON(docOc.value, []) : [], arTurmas = docAr ? lerJSON(docAr.value, []) : [], quadras = docQ ? lerJSON(docQ.value, []) : [];
@@ -266,6 +268,10 @@ async function responderGet(org, id, q, ctx) {
     historicoAulas = historicoAulasDoAluno({ org, aluno, turmasDoAluno, ocorrencias: Array.isArray(ocorrencias) ? ocorrencias : [], hoje: hojeSP });
   } catch (e) { proximasAulas = []; professores = professoresDoAluno(aluno, turmasDoAluno, []); }
   const planosEquipe = await planosEquipeDoAluno(org, id).catch(() => []);
+  try {
+    const cfg = await admin.firestore().collection("financeiro").doc(org).get();
+    mensalidade = mensalidadeDoAluno({ aluno, turmasDoAluno, config: cfg && cfg.exists ? (cfg.data().config || {}) : {}, hoje: FC.hojeBR() });
+  } catch (e) { mensalidade = null; }
 
   let feedbacksEnviados = [];
   try {
@@ -280,6 +286,7 @@ async function responderGet(org, id, q, ctx) {
     proximasAulas,
     saldoAulas,
     historicoAulas,
+    mensalidade,
     nivel: aluno.nivel || null,
     /* false só quando o nível veio de um atalho que pula o checklist de
        critérios observados em quadra (sugestão por IA aplicada direto —
@@ -437,11 +444,17 @@ function somaHora(h, min) { const [a, b] = String(h || "00:00").split(":").map(N
    quantas aulas ele tem para repor, quantas aulas nós temos de crédito"): só para quem tem aluno.aulasPagasMes. Conta só as aulas
    deste aluno (QLAulasMes.saldoDeAulas, desde o marco zero da academia). Nada de nome de outro aluno sai daqui. */
 function saldoAulasDoAluno({ org, aluno, turmasDoAluno, ocorrencias, hoje }) {
-  if (!QA.aulasPagas(aluno)) return null;
+  if (!QA.contasDoAluno(aluno).length) return null;
   QA.definirMarco(QA.marcoVigente(org, hoje));
   const s = QA.saldoDeAulas({ ocorrencias, alunos: [aluno], turmas: turmasDoAluno || [], hoje, alunoId: aluno.id });
   if (!s) return null;
+  /* créditos por modalidade (1/12/2026): cada plano com aulas por mês tem a sua conta */
+  const porPlano = (s.porPlano || []).filter((c) => c.tipo !== "todas").map((c) => ({
+    planoId: c.planoId, tipo: c.tipo, rotulo: QP.rotuloPlano(c.tipo === "individual" ? { tipo: "individual" } : { tipo: "turma", turmaId: c.turmaId }, turmasDoAluno || []),
+    pagasMes: c.pagasMes, feitas: c.feitas, feitasNoMes: c.feitasNoMes, aFazerNoMes: c.aFazerNoMes, credito: c.credito, aRepor: c.aRepor,
+    aulasDoMes: QP.aulasDoMes(String(hoje).slice(0, 7), QP.diasDoPlano({ tipo: c.tipo, turmaId: c.turmaId }, aluno, turmasDoAluno || []), c.pagasMes) }));
   return { pagasMes: s.pagasMes, desde: s.desde, feitas: s.feitas, feitasNoMes: s.feitasNoMes, aFazerNoMes: s.aFazerNoMes, credito: s.credito, aRepor: s.aRepor,
+    ...(porPlano.length ? { porPlano } : { aulasDoMes: QP.aulasDoMes(String(hoje).slice(0, 7), QP.diasDoPlano({ tipo: "todas" }, aluno, turmasDoAluno || []), s.pagasMes) }),
     meses: s.meses.map((m) => ({ mes: m.mes, rotulo: m.rotulo, feitas: m.feitas, reposicoes: m.reposicoes, faltas: m.faltas, canceladas: m.canceladas, saldo: m.saldo })) };
 }
 
@@ -465,6 +478,28 @@ function historicoAulasDoAluno({ org, aluno, turmasDoAluno, ocorrencias, hoje, d
   });
   lista.sort((x, y) => (y.data + y.horaInicio).localeCompare(x.data + x.horaInicio));
   return { mes, doMes, ultimas: lista.slice(0, 10) };
+}
+
+/* Mensalidade paga ou em aberto (1/12/2026, "Faça 1 e 2 tb": o aluno saber se a mensalidade está paga ou não): só deste aluno e do
+   mês atual, pela mesma tabela do Financeiro/Cobrança (preço da turma com o desconto dele, pacote individual, vencimento e o
+   "recebido" marcado pelo administrativo) e as pendências de antes ainda em aberto. Só leitura; nada aqui cobra. Sem preço
+   cadastrado para ele, nada (null). */
+function mensalidadeDoAluno({ aluno, turmasDoAluno, config, hoje }) {
+  const c = config || {}, mes = String(hoje || FC.hojeBR()).slice(0, 7), doMes = (c.meses || {})[mes] || {}, recebidos = doMes.recebidos || {};
+  const cob = (c.cobranca || {})[aluno.id] || {}, num = (v) => (isFinite(Number(v)) ? Number(v) : 0), r2 = (v) => Math.round(v * 100) / 100;
+  /* um item por plano do aluno (1/12/2026): individual, dupla, grupo; sem plano, o preço da turma e o pacote, como antes */
+  const planos = (QP.planosEfetivos(c, [aluno], turmasDoAluno || [])[aluno.id] || []).filter((p) => (!p.desde || p.desde <= mes) && p.valor > 0);
+  const itens = planos.map((p) => ({ planoId: p.id, tipo: p.tipo, modalidade: QP.modalidade(p, turmasDoAluno || []), onde: QP.rotuloPlano(p, turmasDoAluno || []).slice(0, 90),
+    valor: r2(p.valor), pago: recebidos[p.chave] === true, ...(p.aulasMes ? { aulasMes: p.aulasMes } : {}),
+    aulasDoMes: QP.aulasDoMes(mes, QP.diasDoPlano(p, aluno, turmasDoAluno || []), p.aulasMes) }));
+  const pend = (Array.isArray(c.pendencias) ? c.pendencias : []).filter((p) => p && !p.quitada && p.alunoId === aluno.id);
+  if (!itens.length && !pend.length) return null;
+  const venc = cob.venc ? Number(cob.venc) : null;
+  const abertos = itens.filter((x) => !x.pago && x.valor > 0);
+  return {
+    mes, venc, itens, pago: itens.length > 0 && !abertos.length, atrasada: !!abertos.length && FC.atrasado(venc, mes, hoje),
+    emAberto: r2(abertos.reduce((s, x) => s + x.valor, 0)), pendenteAntes: r2(pend.reduce((s, p) => s + num(p.valor), 0)),
+  };
 }
 
 function proximasAulasDoAluno({ aluno, turmasDoAluno, ocorrencias, arTurmas, quadras, hoje, dias }) {
@@ -654,4 +689,4 @@ function resposta(statusCode, corpo) {
 }
 
 /* usado pela Área do aluno (aluno-conta.js): mesmos dados e as mesmas ações do link, com a conta logada no lugar do token */
-module.exports.interno = { carregarContexto, responderGet, executarAcao, ErroPublico, CHAVE_ALUNOS, proximasAulasDoAluno, professoresDoAluno, saldoAulasDoAluno, historicoAulasDoAluno };
+module.exports.interno = { carregarContexto, responderGet, executarAcao, ErroPublico, CHAVE_ALUNOS, proximasAulasDoAluno, professoresDoAluno, saldoAulasDoAluno, historicoAulasDoAluno, mensalidadeDoAluno };

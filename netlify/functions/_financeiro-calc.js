@@ -6,6 +6,8 @@
      turmas:      { [turmaId]: { preco } }                      mensalidade por aluno da turma
      descontos:   { [turmaId + ":" + alunoId]: { tipo: "pct" | "valor", valor } }
      pacotes:     { [alunoId]: { preco } }                       pacote mensal de aulas individuais
+     planos:      { [alunoId]: [{ id, tipo, turmaId, valor, aulasMes, desde, obs }] }   plano do aluno por modalidade
+                  (quando existe, vale no lugar do preço da turma/desconto/pacote daquele aluno; _planos-aluno.js)
      torneios:    { [torneioId]: { inscricao } }
      eventos:     { [eventoId]: { porPessoa } }
      professores: { [chave]: { forma: "aula" | "fixo" | "pct", individual, turma, fixo, pct } }
@@ -15,6 +17,7 @@
    }
    calcularMes(dados, config, "AAAA-MM") → resumo com entradas, saídas, resultado e o controle do que foi recebido/pago. */
 const QA = require("./_aulas-mes");
+const QP = require("./_planos-aluno");
 const CATEGORIAS_DESPESA = { aluguel: "Aluguel", manutencao: "Manutenção", materiais: "Materiais", outros: "Outras" };
 
 function num(v) { const n = Number(v); return isFinite(n) ? n : 0; }
@@ -28,7 +31,7 @@ function chaveProfessor(uid, nome) { return uid ? "u:" + uid : "n:" + (nome || "
 function aulasDoMes(alunos, turmas, mes, ocorrencias) {
   const { inicio, fim } = QA.periodoDoMes(mes);
   return QA.aulasDoPeriodo({ ocorrencias: ocorrencias || [], alunos: alunos || [], turmas: turmas || [], inicio, fim, hoje: "9999-12-31" })
-    .filter((a) => a.status === "realizada")
+    .filter((a) => a.status === "realizada" && !a.junto) /* reposição feita junto numa aula: o professor deu uma aula só (1/12/2026) */
     .map((a) => ({ tipo: a.origemTipo === "turma" ? "turma" : "individual", data: a.data, alunoId: a.origemTipo === "turma" ? null : a.origemId,
       turmaId: a.origemTipo === "turma" ? a.origemId : null, aulaTipo: a.tipo, quemUid: a.deu.uid || "", quemNome: a.deu.nome || "Professor não definido" }));
 }
@@ -55,34 +58,42 @@ function calcularMes(dados, config, mes, hoje) {
   const alunos = dados.alunos || [], turmas = dados.turmas || [], doMes = (config.meses || {})[mes] || {};
   const recebidos = doMes.recebidos || {}, pagos = doMes.pagos || {}, valores = doMes.valores || {};
   const alunoPorId = new Map(alunos.map((a) => [a.id, a]));
-  const cfgT = config.turmas || {}, cfgD = config.descontos || {}, cfgP = config.pacotes || {};
+  const cfgT = config.turmas || {};
 
   /* ── entradas ── */
+  /* mensalidades e aulas individuais saem dos planos de cada aluno (1/12/2026, _planos-aluno.js): o plano do Financeiro
+     ou, sem ele, o que havia antes (preço da turma com o desconto e pacote individual, com as mesmas chaves de recebido) */
+  const planos = QP.planosEfetivos(config, alunos, turmas);
+  const turmaPorId = new Map(turmas.map((t) => [t.id, t]));
+  const vale = (p) => !p.desde || p.desde <= mes;
   const mensalidades = { total: 0, turmas: [], semPreco: [] };
+  const porTurma = new Map();
+  alunos.forEach((a) => (planos[a.id] || []).forEach((p) => {
+    if (p.tipo !== "turma" || !vale(p) || !(p.valor > 0)) return;
+    const t = turmaPorId.get(p.turmaId) || { id: p.turmaId, nome: "Turma removida" };
+    const e = porTurma.get(t.id) || { id: t.id, nome: t.nome || "Turma", dupla: !!t.dupla, preco: num(cfgT[t.id] && cfgT[t.id].preco), professorUid: t.professorUid || "", professorNome: t.professorNome || "", alunos: [], total: 0 };
+    e.alunos.push({ chave: p.chave, alunoId: a.id, nome: a.nome || "Sem nome", bruto: p.bruto != null ? p.bruto : p.valor, desconto: p.desconto || 0, valor: p.valor,
+      planoId: p.id, tipo: "turma", turmaId: t.id, rotulo: QP.rotuloPlano(p, turmas), ...(p.aulasMes ? { aulasMes: p.aulasMes } : {}), recebido: !!recebidos[p.chave], venc: cob(a.id).venc || null, forma: cob(a.id).forma || "" });
+    e.total = r2(e.total + p.valor); porTurma.set(t.id, e);
+  }));
   turmas.forEach((t) => {
-    const membros = (t.membros || []).map((id) => alunoPorId.get(id)).filter(Boolean);
-    const preco = num(cfgT[t.id] && cfgT[t.id].preco);
-    if (!preco) { if (membros.length) mensalidades.semPreco.push({ id: t.id, nome: t.nome || "Turma", alunos: membros.length }); return; }
-    const linhas = membros.map((a) => {
-      const d = cfgD[t.id + ":" + a.id], desconto = !d ? 0 : d.tipo === "pct" ? preco * Math.min(100, num(d.valor)) / 100 : Math.min(preco, num(d.valor));
-      const chave = "m:" + t.id + ":" + a.id;
-      return { chave, alunoId: a.id, nome: a.nome || "Sem nome", bruto: preco, desconto: r2(desconto), valor: r2(preco - desconto), recebido: !!recebidos[chave], venc: cob(a.id).venc || null, forma: cob(a.id).forma || "" };
-    });
-    const total = r2(linhas.reduce((s, l) => s + l.valor, 0));
-    mensalidades.turmas.push({ id: t.id, nome: t.nome || "Turma", preco, professorUid: t.professorUid || "", professorNome: t.professorNome || "", alunos: linhas, total });
-    mensalidades.total += total;
+    const e = porTurma.get(t.id);
+    if (e) { const ordem = t.membros || []; e.alunos.sort((x, y) => ordem.indexOf(x.alunoId) - ordem.indexOf(y.alunoId)); mensalidades.turmas.push(e); mensalidades.total += e.total; return; }
+    const membros = (t.membros || []).filter((id) => alunoPorId.has(id));
+    if (membros.length) mensalidades.semPreco.push({ id: t.id, nome: t.nome || "Turma", alunos: membros.length });
   });
+  porTurma.forEach((e, id) => { if (!turmaPorId.has(id)) { mensalidades.turmas.push(e); mensalidades.total += e.total; } });
   mensalidades.total = r2(mensalidades.total);
 
   const aulas = aulasDoMes(alunos, turmas, mes, dados.ocorrencias);
   const pacotes = { total: 0, alunos: [] };
-  Object.keys(cfgP).forEach((id) => {
-    const a = alunoPorId.get(id), preco = num(cfgP[id] && cfgP[id].preco); if (!a || !preco) return;
-    const chave = "p:" + id;
-    pacotes.alunos.push({ chave, alunoId: id, nome: a.nome || "Sem nome", professorUid: a.professorUid || "", valor: preco,
-      aulasNoMes: aulas.filter((x) => x.tipo === "individual" && x.alunoId === id).length, recebido: !!recebidos[chave], venc: cob(id).venc || null, forma: cob(id).forma || "" });
-    pacotes.total += preco;
-  });
+  alunos.forEach((a) => (planos[a.id] || []).forEach((p) => {
+    if (p.tipo !== "individual" || !vale(p) || !(p.valor > 0)) return;
+    pacotes.alunos.push({ chave: p.chave, alunoId: a.id, nome: a.nome || "Sem nome", professorUid: a.professorUid || "", valor: p.valor,
+      planoId: p.id, tipo: "individual", rotulo: QP.rotuloPlano(p, turmas), ...(p.aulasMes ? { aulasMes: p.aulasMes } : {}),
+      aulasNoMes: aulas.filter((x) => x.tipo === "individual" && x.alunoId === a.id).length, recebido: !!recebidos[p.chave], venc: cob(a.id).venc || null, forma: cob(a.id).forma || "" });
+    pacotes.total += p.valor;
+  }));
   pacotes.total = r2(pacotes.total);
 
   const quadras = { total: 0, reservas: 0, horasSemPreco: 0, porQuadra: [] };

@@ -279,6 +279,22 @@
 </header>
 
 <main id="conteudo">
+  <!-- aviso de mudança de datas (1/12/2026, pedido do Richard): o Cooper fecha nas segundas 7 e 14/12; some sozinho depois de 18/12 -->
+  <section class="sec branca" id="avisoDatas" data-aviso-ate="2026-12-18" aria-labelledby="tAvisoDatas" style="padding:22px 0;border-bottom:1px solid var(--linha)">
+    <div class="cont">
+      <div role="note" style="border:2px solid var(--verm);border-radius:14px;padding:16px 18px;background:#fff">
+        <span class="olho" style="margin-bottom:8px">Aviso · mudança de datas</span>
+        <h2 id="tAvisoDatas" style="margin:0 0 8px;font-size:1.25rem">Pré-temporada e Clínica de Férias de dezembro</h2>
+        <p style="margin:0 0 10px">O Cooper estará fechado nas <b>segundas-feiras, 7 e 14 de dezembro</b>. Nesses dias não haverá atividade, e as datas ficaram assim:</p>
+        <ul style="margin:0 0 10px;padding-left:20px">
+          <li><b>Pré-temporada</b> (13 a 18 anos): 1ª semana de <b>8 a 11/12</b> e 2ª semana de <b>15 a 18/12</b>, de terça a sexta, das 10h às 17h.</li>
+          <li><b>Clínica de Férias</b> (8 a 12 anos): <b>9, 10, 11, 15, 16, 17 e 18/12</b>, das 14h às 17h. O torneio de encerramento continua na sexta, 18/12.</li>
+        </ul>
+        <p style="margin:0">Os valores foram ajustados aos dias de atividade. Dúvidas sobre a sua inscrição: WhatsApp <a href="https://wa.me/5511921618033">(11) 92161-8033</a>.</p>
+      </div>
+    </div>
+  </section>
+
   <!-- eventos no topo da página (pedido do Richard em 19/11/2026: "Precisa aparecer logo no topo da página de entrada"): só aparece com evento marcado para o site -->
   <section class="sec branca topo-eventos" id="eventos" aria-labelledby="tEventos" hidden>
     <div class="cont">
@@ -479,6 +495,14 @@
   </div>
 </footer>
 
+<script>
+/* aviso de mudança de datas (1/12/2026): sai sozinho depois da data em data-aviso-ate (horário de São Paulo) */
+(function () {
+  var el = document.getElementById("avisoDatas"); if (!el) return;
+  var hoje = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
+  if (hoje > (el.getAttribute("data-aviso-ate") || "")) el.remove();
+})();
+</script>
 <script src="../mty-nuvem.js"></script>
 <script>
 (function () {
