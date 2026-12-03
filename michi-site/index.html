@@ -35,6 +35,9 @@
 .para-que-box{margin-top:1.6rem;padding:1.1rem;border:1px solid var(--linha);border-radius:18px;background:var(--papel)}
 .intencao-manha{margin:1rem 0 0;padding:.8rem 1rem;border-left:3px solid var(--ouro);background:var(--papel);border-radius:0 12px 12px 0;font:italic 500 1.2rem/1.35 "Cormorant Garamond",serif}
 .intencao-manha .rotulo{display:block;font:600 .8rem/1.4 "Source Sans 3",sans-serif;font-style:normal}.intencao-manha .nota{display:block;font:400 .875rem/1.4 "Source Sans 3",sans-serif;font-style:normal;margin-top:.2rem}
+.praticas{display:grid;gap:.7rem;margin-top:1.2rem}
+.pratica{display:flex;gap:.9rem;align-items:center;width:100%;text-align:left;padding:1rem 1.1rem;border-radius:18px;border:1px solid var(--linha);background:var(--papel);color:inherit;text-decoration:none;font:inherit;cursor:pointer}
+.pratica:hover{border-color:var(--ouro)}.pratica .kj{flex:0 0 3rem;height:3rem;border-radius:14px;display:grid;place-items:center;background:var(--verde);color:var(--sobreverde);font:600 1.05rem/1 serif}
 .tecnicas{list-style:none;padding:0;margin:1rem 0 0;display:grid;gap:.8rem}.tecnicas .cab{display:flex;justify-content:space-between;align-items:baseline;gap:.6rem}
 .desafio-card{margin-top:1.2rem;padding:1.1rem;border-radius:20px;border:1.5px solid var(--ouro);background:var(--papel)}.desafio-card h3{margin:0}
 .dias-desafio{padding-left:1.3rem;margin:.6rem 0 1rem}.dias-desafio li{padding:.5rem 0;border-bottom:1px solid var(--linha)}.dias-desafio li.feito b{color:var(--verde)}.dias-desafio li.feito b::after{content:" ✓"}
@@ -78,7 +81,7 @@ button,input,textarea{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--ouro);outline-offset:2px;border-radius:6px}
 main{padding:calc(env(safe-area-inset-top,0px) + 1rem) max(16px,5vw,env(safe-area-inset-right,0px)) calc(5.5rem + env(safe-area-inset-bottom,0px)) max(16px,5vw,env(safe-area-inset-left,0px));max-width:44rem;margin:0 auto}
 main:focus{outline:none}
-.nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--papel);border-top:1px solid var(--linha);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:0 max(4px,env(safe-area-inset-left,0px)) env(safe-area-inset-bottom,0px) max(4px,env(safe-area-inset-right,0px))}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--papel);border-top:1px solid var(--linha);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:0 max(4px,env(safe-area-inset-left,0px)) env(safe-area-inset-bottom,0px) max(4px,env(safe-area-inset-right,0px))}
 .nav .marca{display:none}
 .nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:3.6rem;padding:.4rem .2rem;text-decoration:none;font-size:min(.8125rem,3.6vw);font-weight:600;color:var(--suave);text-align:center;line-height:1.15}
 .nav a svg{width:min(1.4rem,7vw);height:min(1.4rem,7vw);flex:0 0 auto}
@@ -360,6 +363,7 @@ html{scroll-padding-bottom:calc(6.5rem + env(safe-area-inset-bottom,0px))}
     <a class="marca" href="#hoje" aria-label="Michi by Alvor, início"><img src="michi-marca.png" alt="" width="192" height="192"><span><b>Michi</b><small>by Alvor</small></span></a>
     <a href="#hoje" data-tab="hoje"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="f" d="M6.5 17.5a5.5 5.5 0 0 1 11 0z"/><path d="M3 17.5h18M8.5 20.5h7M12 5v2.2M5.3 8.6l1.6 1.5M18.7 8.6l-1.6 1.5"/></svg></span><span class="nome">Hoje</span></a>
     <a href="#caminhos" data-tab="caminhos"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="f" cx="6" cy="18.5" r="2.2"/><circle class="f" cx="12" cy="12" r="2.2"/><circle class="f" cx="18" cy="5.5" r="2.2"/><path d="M7.6 16.8l2.8-3M13.6 10.3l2.8-3"/></svg></span><span class="nome">Jornada</span></a>
+    <a href="#praticas" data-tab="praticas"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="f" d="M12 20.5c-4.2 0-7.5-2.6-7.5-6 2.6 0 5.1 1.3 7.5 4 2.4-2.7 4.9-4 7.5-4 0 3.4-3.3 6-7.5 6z"/><path d="M12 18.5c-1.9-2.4-2.6-5.3-2-8.5.6-2.4 1.3-4 2-5.5.7 1.5 1.4 3.1 2 5.5.6 3.2-.1 6.1-2 8.5z"/></svg></span><span class="nome">Práticas</span></a>
     <a href="#diario" data-tab="diario"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="f" d="M5.5 4h11.5a1.5 1.5 0 0 1 1.5 1.5v13a1.5 1.5 0 0 1-1.5 1.5H5.5z"/><path d="M8.5 4v16M15 4v5.5l-1.6-1.2-1.6 1.2V4"/></svg></span><span class="nome">Diário</span></a>
     <a href="#perfil" data-tab="perfil"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="f" cx="12" cy="8.2" r="3.7"/><path class="f" d="M4.6 20.2c1.1-3.5 4-5.6 7.4-5.6s6.3 2.1 7.4 5.6z"/></svg></span><span class="nome">Eu</span></a>
   </nav>
@@ -1037,9 +1041,21 @@ function respiracaoCiclo(t, sem) {
   };
   passo();
 }
+/* aba Práticas (3/12/2026: "Faça um menu de práticas, não deixe dentro da aba Eu") */
+function telaPraticas() {
+  const d = D();
+  let h = bandaExemplo() + '<h1>Práticas</h1><p class="sub">Para o corpo e a cabeça, sem pressa. Escolha uma.</p>';
+  h += '<div class="praticas">' +
+    '<a class="pratica" href="#respirar"><span class="kj" lang="ja" aria-hidden="true">息</span><span><b>Respirar</b><br><span class="nota">Cinco técnicas guiadas, de 30 segundos a 5 minutos.</span></span></a>' +
+    '<a class="pratica" href="#zanshin"><span class="kj" lang="ja" aria-hidden="true">残心</span><span><b>Protocolo Zanshin</b><br><span class="nota">A mente que permanece e as quatro peças, explicadas.</span></span></a>' +
+    '<a class="pratica" href="#manha"><span class="kj" lang="ja" aria-hidden="true">旭</span><span><b>Começo do dia</b><br><span class="nota">Um minuto de manhã: respirar, uma intenção e largar o celular.</span></span></a>' +
+    '<button class="pratica" data-a="respirar" data-modo="medita" type="button"><span class="kj" lang="ja" aria-hidden="true">静</span><span><b>Meditar 5 minutos</b><br><span class="nota">Contar as respirações. Quando a mente fugir, voltar.</span></span></button></div>';
+  h += '<div class="secao"><h2>Desafios de 7 dias</h2><p class="nota" style="margin:.2rem 0 0">Um dia por data. Se pular um dia, continue de onde parou: nada zera.</p>' + cartaoDesafio(d, "respirar") + cartaoDesafio(d, "zanshin") + "</div>";
+  return h;
+}
 function telaRespirar() {
   const d = D();
-  let h = '<button class="voltar" data-a="voltar" data-p="hoje" type="button">← Hoje</button>' + bandaExemplo() + '<h1 style="margin-top:.6rem">Respirar</h1><p class="sub">Mui Shizen: sem forçar. Escolha uma e siga o círculo.</p>';
+  let h = '<button class="voltar" data-a="voltar" data-p="praticas" type="button">← Práticas</button>' + bandaExemplo() + '<h1 style="margin-top:.6rem">Respirar</h1><p class="sub">Mui Shizen: sem forçar. Escolha uma e siga o círculo.</p>';
   h += cartaoDesafio(d, "respirar");
   h += '<ul class="tecnicas">' + TECNICAS.map((t) => '<li class="cartao"><div class="cab"><h3>' + esc(t.nome) + '</h3><span class="nota">' + esc(t.tempo) + '</span></div><p style="margin:.35rem 0 .5rem">' + esc(t.faz) + '</p><p class="nota" style="margin:0 0 .7rem"><span class="nivel ' + t.nivel[0] + '">' + esc(t.nivel[1]) + "</span> " + esc(t.fonte) + '</p><button class="btn leve" data-a="respirar" data-modo="' + t.id + '" type="button">Começar</button></li>').join("") + "</ul>";
   h += '<p class="nota" style="margin-top:1.2rem">Se sentir tontura, pare e volte a respirar normalmente. Respirar ajuda a acalmar, mas não substitui tratamento. Em crise, ligue 188 (CVV, 24 horas).</p>';
@@ -1111,7 +1127,7 @@ const PECAS_TEXTO = {
 };
 function telaZanshin() {
   const d = D();
-  let h = '<button class="voltar" data-a="voltar" data-p="perfil" type="button">← Voltar</button>' + bandaExemplo() + '<p class="rotulo" style="margin-top:.8rem">Protocolo Zanshin · Alvor by Tsukada</p><h1>A mente que permanece</h1>' +
+  let h = '<button class="voltar" data-a="voltar" data-p="praticas" type="button">← Práticas</button>' + bandaExemplo() + '<p class="rotulo" style="margin-top:.8rem">Protocolo Zanshin · Alvor by Tsukada</p><h1>A mente que permanece</h1>' +
     '<p class="para-que">Zanshin vem do budo japonês, da arte da espada: a presença que continua depois do golpe, antes que a mente fuja para o que passou ou corra para o que vem.</p>' +
     "<p>O Protocolo Zanshin nasceu na quadra de tênis e num período difícil, que Richard Tsukada chama de Fukkatsu: voltar a viver depois de algo que terminou, mais devagar e mais inteiro. O Michi leva essas ideias para o dia a dia, fora da quadra.</p>" +
     '<div class="espiral-topo">' + mandalaSVG(contagemVolta(d), 180) + "</div>" +
@@ -1172,7 +1188,6 @@ function telaPerfil() {
     '<p class="rotulo" style="margin-top:1.2rem" id="pResp">Pausa para respirar</p><div class="opcoes" role="radiogroup" aria-labelledby="pResp">' + op("respiracao", "animada", "Com círculo animado") + op("respiracao", "texto", "Só texto") + "</div>" +
     '<div class="links-eu"><a class="link" href="#como">Como o Michi funciona</a><button class="link" data-a="guia" type="button">Ver o passo a passo de novo</button>' + (souDono && !demo ? '<a class="link" href="#ajustes">Ajustes do teste (pessoas e IA)</a>' : "") + "</div>" +
     '<p style="margin-top:0">' + (demo ? '<button class="btn sec" data-a="comecar" type="button">Sair do exemplo</button>' : '<button class="link" data-a="exemplo" type="button">Explorar um exemplo</button>') + "</p></div>" +
-    '<div class="secao"><h2>Práticas</h2><p>Técnicas de respiração, o Protocolo Zanshin e os desafios de 7 dias.</p><div class="acoes"><a class="btn sec" href="#respirar">Respirar</a><a class="btn sec" href="#zanshin">Protocolo Zanshin</a></div></div>' +
     '<div class="secao"><h2>Sua espiral</h2><p>Voltas de 30 dias que não terminam, as quatro peças do Protocolo Zanshin e os seus selos.</p><a class="btn sec" href="#espiral">Ver a espiral</a></div>' +
     '<div class="assinatura"><img src="alvor-logo.jpg" alt="Logo da Alvor by Tsukada: ensō branco em pincel com o kanji 旭, sobre verde"><p><b>Michi é um app da Alvor by Tsukada.</b><br><span class="nota">Alvor: a primeira luz do dia. O Michi leva para a vida o Protocolo Zanshin, o Caderno de Presença e o Manual de Autocoaching.</span></p></div>' +
     (usuario ? '<p style="margin-top:1.6rem" class="nota">Conectado como ' + esc(usuario.email || "") + ' · <button class="link" data-a="sair" type="button">Sair da conta</button></p>' : "") +
@@ -1187,15 +1202,15 @@ function telaComo() { return '<button class="voltar" data-a="voltar" data-p="per
     CIENCIA.map(([c, nv, t, txt, fonte, url]) => '<details class="saiba"><summary>' + esc(t) + '</summary><div class="corpo"><span class="nivel ' + c + '">' + esc(nv) + "</span><p>" + esc(txt) + '</p><p class="nota">' + (url ? '<a href="' + esc(url) + '">' + esc(fonte) + "</a>" : esc(fonte)) + "</p></div></details>").join("") + "</div>" +
     ""; }
 // ---------- roteador ----------
-const ABAS = ["hoje", "caminhos", "diario", "perfil"];
+const ABAS = ["hoje", "caminhos", "praticas", "diario", "perfil"];
 function ir(r) { origemInterna = true; location.hash = r; }
-function rota() { const h = location.hash.replace(/^#/, ""); return /^(hoje|caminhos|diario|perfil|checkin|teste|ajuda|espiral|volta|revisao|ajustes|como|manha|respirar|zanshin|desafio-respirar|desafio-zanshin|relato-\d{4}-\d{2}-\d{2}|lista-\d+)$/.test(h) ? h : "hoje"; }
+function rota() { const h = location.hash.replace(/^#/, ""); return /^(hoje|caminhos|diario|perfil|checkin|teste|ajuda|espiral|volta|revisao|ajustes|como|manha|praticas|respirar|zanshin|desafio-respirar|desafio-zanshin|relato-\d{4}-\d{2}-\d{2}|lista-\d+)$/.test(h) ? h : "hoje"; }
 function render(manterScroll) {
   const r = rota();
   if (ABAS.includes(telaAtual) && telaAtual !== r) posicao[telaAtual] = window.scrollY;
   if (ABAS.includes(telaAtual) && !ABAS.includes(r)) telaAnterior = telaAtual;
-  const aba = ABAS.includes(r) ? r : r === "checkin" ? "hoje" : r === "teste" ? "caminhos" : r === "ajuda" ? "perfil" : r === "espiral" || r === "volta" || r === "manha" || r === "respirar" || r.startsWith("desafio-") ? "hoje" : r === "zanshin" ? "perfil" : r === "revisao" ? "diario" : r === "ajustes" || r === "como" ? "perfil" : telaAnterior || "diario";
-  const html = r === "hoje" ? telaHoje() : r === "caminhos" ? telaCaminhos() : r === "diario" ? telaDiario() : r === "perfil" ? telaPerfil() : r === "checkin" ? telaCheckin() : r === "teste" ? telaTeste() : r === "ajuda" ? telaAjuda() : r === "espiral" ? telaEspiral() : r === "volta" ? telaVolta() : r === "revisao" ? telaRevisao() : r === "ajustes" ? telaAjustes() : r === "como" ? telaComo() : r === "manha" ? telaManha() : r === "respirar" ? telaRespirar() : r === "zanshin" ? telaZanshin() : r.startsWith("desafio-") ? telaDesafio(r.slice(8)) : r.startsWith("relato-") ? telaRelato(r.slice(7)) : telaLista(r.slice(6));
+  const aba = ABAS.includes(r) ? r : r === "checkin" ? "hoje" : r === "teste" ? "caminhos" : r === "ajuda" ? "perfil" : r === "espiral" || r === "volta" || r === "manha" ? "hoje" : r === "respirar" || r === "zanshin" || r.startsWith("desafio-") ? "praticas" : r === "revisao" ? "diario" : r === "ajustes" || r === "como" ? "perfil" : telaAnterior || "diario";
+  const html = r === "hoje" ? telaHoje() : r === "caminhos" ? telaCaminhos() : r === "diario" ? telaDiario() : r === "perfil" ? telaPerfil() : r === "checkin" ? telaCheckin() : r === "teste" ? telaTeste() : r === "ajuda" ? telaAjuda() : r === "espiral" ? telaEspiral() : r === "volta" ? telaVolta() : r === "revisao" ? telaRevisao() : r === "ajustes" ? telaAjustes() : r === "como" ? telaComo() : r === "manha" ? telaManha() : r === "praticas" ? telaPraticas() : r === "respirar" ? telaRespirar() : r === "zanshin" ? telaZanshin() : r.startsWith("desafio-") ? telaDesafio(r.slice(8)) : r.startsWith("relato-") ? telaRelato(r.slice(7)) : telaLista(r.slice(6));
   const mudou = telaAtual !== r; telaAtual = r;
   $("tela").innerHTML = html;
   document.querySelectorAll(".campo").forEach(crescer);
