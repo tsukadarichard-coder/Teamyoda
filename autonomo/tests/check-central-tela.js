@@ -246,7 +246,8 @@ window.__auth = { currentUser: null, cbs: [], onAuthStateChanged(cb) { this.cbs.
       /* Agentes: gerar agora, aprovar; caixa de entrada vira tarefa */
       await p.click('[data-aba-central="agentes"]'); await p.waitForSelector("[data-config-agentes]");
       const ta = await p.innerText("[data-agentes]");
-      assert(/Painel de segunda/.test(ta) && /toda segunda, às 7h/.test(ta) && !/Resumo do administrativo/.test(ta) && /US\$ 0,00/.test(ta), ta.slice(0, 600));
+      assert(/Painel de segunda/.test(ta) && /toda segunda, às 7h/.test(ta) && /Resumo do administrativo\s+· do administrativo/.test(ta) && /US\$ 0,00/.test(ta), ta.slice(-1800));
+      assert(/Resumo da manhã/.test(ta) && /Reposições/.test(ta) && /de segunda a sábado, às 7h/.test(ta), "os dois do dia a dia (3/12/2026): " + ta.slice(0, 900));
       await p.locator('[data-config-agentes] button:has-text("Gerar agora")').first().click();
       await p.waitForSelector("[data-preparando]", { timeout: 10000 });
       await p.waitForFunction(() => /Conversar com a professora/.test(document.body.innerText), null, { timeout: 20000 });
@@ -259,6 +260,17 @@ window.__auth = { currentUser: null, cbs: [], onAuthStateChanged(cb) { this.cbs.
       await p.waitForFunction(() => /entrou na agenda e nas tarefas/.test(document.body.innerText), null, { timeout: 10000 });
       assert(gravados["central/dono"].dados.tarefas.some((t) => t.titulo === "Ligar para o João" && t.prioridade === "alta"), "a caixa de entrada virou tarefa");
       assert(/US\$ 0,0[2-9]/.test(await p.innerText("[data-gasto]")) || gravados["central/agentesConfig"].gasto, "gasto contado");
+      /* Reposições (3/12/2026): uma falta de hoje da Ana → cartão com a mensagem pronta e o WhatsApp; sem IA */
+      const chaveOc = "orgs/team-yoda/dados/mty:ocorrencias:v1", ocAntes = banco[chaveOc];
+      banco[chaveOc] = ocAntes.concat([{ id: "falta-ana", tipo: "regular", origemTipo: "individual", origemId: "a1", data: hoje, horaInicio: "10:00", horaFim: "11:00", status: "realizada", presencas: { a1: "falta" } }]);
+      await p.locator('[data-def-agente="reposicoes"] button:has-text("Gerar agora")').click();
+      await p.waitForSelector("[data-reposicoes-cartoes] [data-repo-jogador=\"a1\"]", { timeout: 20000 });
+      const tRepo = await p.innerText("[data-reposicoes-cartoes]");
+      assert(/Ana · 1 aula para repor/.test(tRepo) && /Olá! Aqui é do Team Yoda\. Ana tem 1 aula para repor/.test(tRepo) && /Copiar mensagem/.test(tRepo), tRepo);
+      assert(/^https:\/\/wa\.me\/\?text=Ol/.test(await p.getAttribute('[data-repo-jogador="a1"] [data-repo-whats]', "href")), "sem telefone na ficha: abre o WhatsApp só com o texto");
+      assert(await p.locator('[data-item-agente]:has([data-reposicoes-cartoes]) button:text-is("Feito")').count() === 1, "Reposições tem Feito");
+      banco[chaveOc] = ocAntes;
+      if (capturas) await p.screenshot({ path: path.join(capturas, "central-reposicoes.png"), fullPage: true });
       if (capturas) await p.screenshot({ path: path.join(capturas, "central-agentes.png"), fullPage: true });
       console.log("  Rotina (CT/viagem, bloco feito) e Agentes (gerar, aprovar, caixa de entrada vira tarefa)");
       /* o Richard vê a rotina do administrativo, sem poder marcar */
