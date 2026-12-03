@@ -78,7 +78,7 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
   ok(docs.perfil.selos && docs.perfil.selos.cena1, "primeiro check-in ganha o selo (guardado no perfil)");
   ok(!(await p.isVisible(".faixa-jornada")) && !(await p.isVisible("[data-a=intencao]")) && await p.isVisible("text=Protocolo Zanshin") && await p.isVisible(".passo-dia"), "no 1º dia: um próximo passo e a frase do Zanshin, sem mandala nem intenção (aos poucos)");
   await p.goto(base + "/#espiral"); await p.waitForTimeout(400);
-  ok(await p.isVisible("text=Sua espiral") && await p.isVisible("text=Selos") && await p.isVisible("text=O Protocolo Zanshin"), "tela da espiral com selos e o protocolo");
+  ok(await p.isVisible("text=Selos e voltas") && await p.isVisible("text=O Protocolo Zanshin"), "tela de selos e voltas com o protocolo");
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "espiral sem rolagem lateral");
   await p.goto(base + "/#volta"); await p.waitForTimeout(300); ok(await p.isVisible("text=O fechamento abre no dia 30"), "fechamento só no dia 30");
   await p.goto(base + "/#hoje"); await p.waitForTimeout(300);
@@ -235,7 +235,27 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
     ok(d5.perfil.desafios.zanshin.dias[0].nota === "Voltei quatro vezes." && await q.isVisible("text=Voltei quatro vezes."), "Fiz hoje guarda o dia e a frase");
     await q.goto(base + "/#hoje"); await q.clock.runFor(800);
     ok(!(await q.isVisible("text=Desafio Zanshin · dia 1 de 7")), "dia feito sai do próximo passo");
+    await q.goto(base + "/#caminhos"); await q.clock.runFor(700);
+    ok(/Estar presente/.test(await q.textContent(".peca-semana")) && /Ichigo Ichie/.test(await q.textContent(".peca-semana")) && await q.isVisible("text=O que permanece") && await q.isVisible("text=Um passo · Kaizen") && await q.isVisible(".fasesv >> text=Voltar"), "aba Espiral: a peça da semana, as quatro semanas e o Voltar");
+    ok(await q.isVisible(".nav a[data-tab=caminhos] >> text=Espiral"), "o menu chama a aba de Espiral");
+    await q.goto(base + "/#revisao"); await q.clock.runFor(600);
+    ok(await q.isVisible("h1 >> text=Soltar a semana"), "a revisão de domingo virou Soltar a semana");
+    await q.fill("#boa1", "Almoço com calma."); await q.fill("#revSolto", "A reunião de terça."); await q.click("[data-a=revisao]"); await q.clock.runFor(800);
+    ok(d5.revisoes && d5.revisoes.lista && d5.revisoes.lista[0].solto === "A reunião de terça.", "o que deixar ir fica guardado na revisão");
     await c5.close();
+  }
+  /* Fukkatsu: voltar depois de dias fora, sem culpa */
+  {
+    const c6 = await b.newContext({ viewport: { width: 390, height: 844 } }), k = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+    const d6 = { perfil: { guiaVisto: true, inicio: k(9) } }; d6[k(9)] = { energia: 3, texto: "a" }; d6[k(8)] = { energia: 3, texto: "b" }; d6[k(6)] = { energia: 3, texto: "c" };
+    await c6.addInitScript(() => localStorage.setItem("fakeuser", "tsukada.richard@gmail.com"));
+    await c6.route("https://www.gstatic.com/firebasejs/**/firebase-app-compat.js", (r) => r.fulfill({ contentType: "text/javascript", body: FIREBASE_FALSO }));
+    await c6.route("https://www.gstatic.com/firebasejs/**/firebase-auth-compat.js", (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
+    await c6.route("**/api/michi", async (r) => { const q2 = r.request(); if (q2.method() === "GET") return r.fulfill({ contentType: "application/json", body: JSON.stringify({ docs: d6, ia: false, dono: true }) }); return r.fulfill({ contentType: "application/json", body: '{"ok":true}' }); });
+    const q6 = await c6.newPage(); q6.on("pageerror", (e) => erros.push(e.message));
+    await q6.goto(base + "/#hoje"); await q6.waitForTimeout(900);
+    ok(await q6.isVisible("text=Bem-vindo de volta.") && /Faz 6 dias/.test(await q6.textContent(".fukkatsu")) && await q6.isVisible("text=Semana de Soltar · Mujō"), "Fukkatsu: quem volta depois de 6 dias é recebido sem culpa, na semana de Soltar");
+    await c6.close();
   }
   await b.close(); srv.close();
   console.log(log.join("\n"));

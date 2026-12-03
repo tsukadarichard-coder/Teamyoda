@@ -119,7 +119,7 @@ function avisosDevidos(ctx) {
     add("checkin:" + agora.data, { corpo: feitos.length ? "Como foi o seu dia? Dois minutos para guardar uma cena." : "Que tal começar o seu diário hoje? Dois minutos: a energia e uma cena do dia.", url: "/", tag: "michi-checkin" });
   const revs = (rev && Array.isArray(rev.lista) ? rev.lista : []), ult = revs.length ? revs[revs.length - 1].em : "";
   if (pr.revisao && agora.dow === 0 && naJanela(agora.hora, "18:00") && feitos.length >= 3 && (!ult || diasEntre(ult, agora.data) >= 6))
-    add("revisao:" + agora.data, { corpo: "Hora da revisão da semana: três coisas boas e o que você aprendeu sobre você.", url: "/#diario", tag: "michi-revisao" });
+    add("revisao:" + agora.data, { corpo: "Domingo de soltar a semana: três coisas boas e o que você deixa ir.", url: "/#diario", tag: "michi-revisao" });
   const a = exp && exp.ativo;
   if (pr.teste && a && a.desde && naJanela(agora.hora, "12:30")) {
     const d = diasEntre(a.desde, agora.data), passo = (a.woop && a.woop.passo) || "";
