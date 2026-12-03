@@ -50,22 +50,39 @@ async function iaClaude(prompt, nivel) {
   return { texto: r.content.filter((b) => b.type === "text").map((b) => b.text).join("\n").trim(), usage: r.usage };
 }
 
+/* contadores anônimos do caminho (3/12/2026): só números, nunca texto nem quem é a pessoa; o dono não conta */
+const refMetricas = () => admin.firestore().collection("michiConfig").doc("metricas");
+async function contar(chave, agoraISO) {
+  if (!M.METRICAS.includes(chave)) return;
+  const ref = refMetricas(), dia = String(agoraISO()).slice(0, 10), FV = admin.firestore.FieldValue;
+  if (FV && FV.increment) return ref.set({ total: { [chave]: FV.increment(1) }, dias: { [dia]: { [chave]: FV.increment(1) } } }, { merge: true });
+  const d = await ref.get(), v = d.exists ? d.data() : {}, tot = Object.assign({}, v.total || {}), dias = Object.assign({}, v.dias || {});
+  tot[chave] = (tot[chave] || 0) + 1; dias[dia] = Object.assign({}, dias[dia] || {}, { [chave]: ((dias[dia] || {})[chave] || 0) + 1 });
+  await ref.set({ total: tot, dias }, { merge: true });
+}
 async function tratar(event, deps) {
   const ia = deps.ia, agoraISO = deps.agoraISO || (() => new Date().toISOString());
+  /* a página de apresentação conta a visita sem login (uma vez por aparelho, controlada na página) */
+  if (event.httpMethod === "POST" && /"acao"\s*:\s*"visita"/.test(event.body || "")) { await contar("visita", agoraISO); return resposta(200, { ok: true }); }
   const t = await quem(event), r = raiz(t.uid);
   if (event.httpMethod === "GET") {
     const [snap, meta] = await Promise.all([r.collection("docs").get(), r.get()]);
     const docs = {}; snap.forEach((d) => { if (M.idValido(d.id)) docs[d.id] = d.data(); });
     const gasto = (meta.exists && meta.data().gasto) || {};
     const extra = {};
-    if (t.dono) { const [cfg, g] = await Promise.all([lerConfig(), refGastoGeral().get()]); extra.aberto = cfg.aberto; extra.gastoGeral = (g.exists && g.data()[M.mesDe(agoraISO())]) || 0; extra.tetoGeral = M.tetoGeral(); }
+    if (t.dono) { const [cfg, g, mt] = await Promise.all([lerConfig(), refGastoGeral().get(), refMetricas().get()]); extra.aberto = cfg.aberto; extra.gastoGeral = (g.exists && g.data()[M.mesDe(agoraISO())]) || 0; extra.tetoGeral = M.tetoGeral(); extra.metricas = (mt.exists && mt.data().total) || {}; }
     return resposta(200, Object.assign({ docs, ia: !!ia, gastoMes: gasto[M.mesDe(agoraISO())] || 0, teto: M.teto(t.dono), dono: t.dono, consentiu: !!(meta.exists && meta.data().consentiuEm) }, extra));
   }
   if (event.httpMethod !== "POST") return resposta(405, { erro: "Método não aceito." });
   let b; try { b = JSON.parse(event.body || "{}"); } catch (e) { return resposta(400, { erro: "Pedido inválido." }); }
   if (b.acao === "gravar") {
-    const valor = M.validarDoc(b.id, b.valor);
-    await r.collection("docs").doc(b.id).set(valor);
+    const valor = M.validarDoc(b.id, b.valor), ref = r.collection("docs").doc(b.id);
+    const novoDia = !t.dono && M.ID_DIA.test(b.id) && valor.energia && !(await ref.get()).exists;
+    await ref.set(valor);
+    if (novoDia) {
+      const snap = await r.collection("docs").get(); let n = 0; snap.forEach((d) => { if (M.ID_DIA.test(d.id) && d.data() && d.data().energia) n++; });
+      if (M.METRICAS.includes("registros" + n)) await contar("registros" + n, agoraISO);
+    }
     return resposta(200, { ok: true });
   }
   if (b.acao === "ia") {
@@ -87,7 +104,8 @@ async function tratar(event, deps) {
     return resposta(200, { aberto: b.aberto !== false });
   }
   if (b.acao === "consentir") {
-    if (!t.dono && b.maior !== true) return resposta(400, { erro: "O teste do Michi é para quem tem 18 anos ou mais." }); await r.set({ consentiuEm: agoraISO(), email: t.email || "" }, { merge: true }); return resposta(200, { ok: true }); }
+    if (!t.dono && b.maior !== true) return resposta(400, { erro: "O teste do Michi é para quem tem 18 anos ou mais." });
+    if (!t.dono) { const m0 = await r.get(); if (!(m0.exists && m0.data().consentiuEm)) await contar("contas", agoraISO); } await r.set({ consentiuEm: agoraISO(), email: t.email || "" }, { merge: true }); return resposta(200, { ok: true }); }
   if (b.acao === "apagarTudo") {
     const snap = await r.collection("docs").get(), ids = []; snap.forEach((d) => ids.push(d.id));
     for (const id of ids) await r.collection("docs").doc(id).delete();

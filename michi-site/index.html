@@ -35,10 +35,25 @@
 .para-que-box{margin-top:1.6rem;padding:1.1rem;border:1px solid var(--linha);border-radius:18px;background:var(--papel)}
 .intencao-manha{margin:1rem 0 0;padding:.8rem 1rem;border-left:3px solid var(--ouro);background:var(--papel);border-radius:0 12px 12px 0;font:italic 500 1.2rem/1.35 "Cormorant Garamond",serif}
 .intencao-manha .rotulo{display:block;font:600 .8rem/1.4 "Source Sans 3",sans-serif;font-style:normal}.intencao-manha .nota{display:block;font:400 .875rem/1.4 "Source Sans 3",sans-serif;font-style:normal;margin-top:.2rem}
+.semana-mini{display:block;font-size:.8rem;font-weight:600;color:var(--ourot);margin-top:.15rem}
+.funil{list-style:none;padding:0;margin:0}.funil li{display:grid;grid-template-columns:1fr 5rem 2.4rem;gap:.6rem;align-items:center;padding:.45rem 0;border-bottom:1px solid var(--linha);font-size:.95rem}
+.funil b{text-align:right}.barra-f{height:.5rem;border-radius:9px;background:var(--verde2);overflow:hidden}.barra-f i{display:block;height:100%;background:var(--ouro)}
+.praticas{display:grid;gap:.7rem;margin-top:1.2rem}
+.pratica{display:flex;gap:.9rem;align-items:center;width:100%;text-align:left;padding:1rem 1.1rem;border-radius:18px;border:1px solid var(--linha);background:var(--papel);color:inherit;text-decoration:none;font:inherit;cursor:pointer}
+.pratica:hover{border-color:var(--ouro)}.pratica .kj{flex:0 0 3rem;height:3rem;border-radius:14px;display:grid;place-items:center;background:var(--verde);color:var(--sobreverde);font:600 1.05rem/1 serif}
+.tecnicas{list-style:none;padding:0;margin:1rem 0 0;display:grid;gap:.8rem}.tecnicas .cab{display:flex;justify-content:space-between;align-items:baseline;gap:.6rem}
+.desafio-card{margin-top:1.2rem;padding:1.1rem;border-radius:20px;border:1.5px solid var(--ouro);background:var(--papel)}.desafio-card h3{margin:0}
+.dias-desafio{padding-left:1.3rem;margin:.6rem 0 1rem}.dias-desafio li{padding:.5rem 0;border-bottom:1px solid var(--linha)}.dias-desafio li.feito b{color:var(--verde)}.dias-desafio li.feito b::after{content:" ✓"}
+.manuscrito-curto{font:500 1.35rem/1.3 Caveat,"Segoe Print",cursive}
+.peca-z{margin-top:.8rem}.peca-z .cab{display:flex;justify-content:space-between;align-items:center;gap:.6rem}.peca-z .kj{font:600 1rem/1 serif;color:var(--ourot)}
 .faixa-jornada{display:flex;align-items:center;gap:.8rem;margin:1rem 0 .4rem;padding:.6rem .9rem;border:1px solid var(--linha);border-radius:18px;background:var(--papel);color:inherit;text-decoration:none}
 .faixa-jornada .seta{margin-left:auto;font-size:1.6rem;color:var(--suave)}
-.passo-dia{margin-top:1.4rem;padding:1.2rem;border-radius:20px;border:1.5px solid var(--ouro);background:var(--papel)}
-.passo-dia h3{margin:0}.leitura-dia{margin-top:1rem}
+.passo-dia{margin-top:1.4rem;padding:1.3rem 1.25rem;border-radius:22px;border:0;background:var(--verde);color:var(--sobreverde);box-shadow:0 12px 28px rgba(30,58,46,.18)}
+.passo-dia h3{margin:0;color:var(--sobreverde);font-size:1.6rem}.passo-dia .rotulo{color:var(--ouro)}
+.passo-dia .btn{background:var(--sobreverde);color:var(--verde);border-color:var(--sobreverde)}
+.passo-dia .fb button{color:var(--sobreverde);border-color:rgba(245,241,232,.45)}.passo-dia .fb button[aria-pressed=true]{background:rgba(245,241,232,.18);color:var(--sobreverde)}
+.passo-dia.claro{background:var(--papel);color:inherit;border:1.5px solid var(--ouro);box-shadow:none}.passo-dia.claro h3{color:var(--verde)}
+.passo-dia .estado,.passo-dia .nota{color:inherit;opacity:.85}.leitura-dia{margin-top:1rem}
 .frase-pe{margin:2.4rem 0 0;padding-top:1.2rem;border-top:1px solid var(--linha);font:italic 500 1.2rem/1.35 "Cormorant Garamond",serif;color:var(--suave)}
 .frase-pe span{display:block;font:500 .8rem/1.4 "Source Sans 3",sans-serif;font-style:normal;margin-top:.3rem}
 .links-eu{display:flex;flex-direction:column;align-items:flex-start;gap:.9rem;margin-top:1.2rem}
@@ -73,7 +88,7 @@ button,input,textarea{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--ouro);outline-offset:2px;border-radius:6px}
 main{padding:calc(env(safe-area-inset-top,0px) + 1rem) max(16px,5vw,env(safe-area-inset-right,0px)) calc(5.5rem + env(safe-area-inset-bottom,0px)) max(16px,5vw,env(safe-area-inset-left,0px));max-width:44rem;margin:0 auto}
 main:focus{outline:none}
-.nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--papel);border-top:1px solid var(--linha);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:0 max(4px,env(safe-area-inset-left,0px)) env(safe-area-inset-bottom,0px) max(4px,env(safe-area-inset-right,0px))}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--papel);border-top:1px solid var(--linha);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:0 max(4px,env(safe-area-inset-left,0px)) env(safe-area-inset-bottom,0px) max(4px,env(safe-area-inset-right,0px))}
 .nav .marca{display:none}
 .nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:3.6rem;padding:.4rem .2rem;text-decoration:none;font-size:min(.8125rem,3.6vw);font-weight:600;color:var(--suave);text-align:center;line-height:1.15}
 .nav a svg{width:min(1.4rem,7vw);height:min(1.4rem,7vw);flex:0 0 auto}
@@ -111,7 +126,7 @@ h3{font-size:1.3rem;line-height:1.25}
 .acoes{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem 1rem}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:3rem;padding:.55rem 1.4rem;border-radius:999px;border:1.5px solid var(--verde);background:var(--verde);color:var(--sobreverde);font-weight:700;font-size:1.0625rem;text-decoration:none;cursor:pointer;text-align:center;line-height:1.2}
 .btn.sec{background:transparent;color:var(--verde)}
-.btn.leve{background:transparent;color:var(--tinta);border-color:var(--linha);font-weight:600}
+.btn.leve{background:transparent;color:var(--verde)} /* 3/12/2026: secundário igual ao .sec (um estilo só de contorno) */
 .btn.cheio{width:100%}
 .btn:disabled{opacity:.5;cursor:default}
 .link{background:none;border:0;padding:.55rem 0;min-height:2.75rem;color:var(--verde);font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left}
@@ -355,6 +370,7 @@ html{scroll-padding-bottom:calc(6.5rem + env(safe-area-inset-bottom,0px))}
     <a class="marca" href="#hoje" aria-label="Michi by Alvor, início"><img src="michi-marca.png" alt="" width="192" height="192"><span><b>Michi</b><small>by Alvor</small></span></a>
     <a href="#hoje" data-tab="hoje"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="f" d="M6.5 17.5a5.5 5.5 0 0 1 11 0z"/><path d="M3 17.5h18M8.5 20.5h7M12 5v2.2M5.3 8.6l1.6 1.5M18.7 8.6l-1.6 1.5"/></svg></span><span class="nome">Hoje</span></a>
     <a href="#caminhos" data-tab="caminhos"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="f" cx="6" cy="18.5" r="2.2"/><circle class="f" cx="12" cy="12" r="2.2"/><circle class="f" cx="18" cy="5.5" r="2.2"/><path d="M7.6 16.8l2.8-3M13.6 10.3l2.8-3"/></svg></span><span class="nome">Jornada</span></a>
+    <a href="#praticas" data-tab="praticas"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="f" d="M12 20.5c-4.2 0-7.5-2.6-7.5-6 2.6 0 5.1 1.3 7.5 4 2.4-2.7 4.9-4 7.5-4 0 3.4-3.3 6-7.5 6z"/><path d="M12 18.5c-1.9-2.4-2.6-5.3-2-8.5.6-2.4 1.3-4 2-5.5.7 1.5 1.4 3.1 2 5.5.6 3.2-.1 6.1-2 8.5z"/></svg></span><span class="nome">Práticas</span></a>
     <a href="#diario" data-tab="diario"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="f" d="M5.5 4h11.5a1.5 1.5 0 0 1 1.5 1.5v13a1.5 1.5 0 0 1-1.5 1.5H5.5z"/><path d="M8.5 4v16M15 4v5.5l-1.6-1.2-1.6 1.2V4"/></svg></span><span class="nome">Diário</span></a>
     <a href="#perfil" data-tab="perfil"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="f" cx="12" cy="8.2" r="3.7"/><path class="f" d="M4.6 20.2c1.1-3.5 4-5.6 7.4-5.6s6.3 2.1 7.4 5.6z"/></svg></span><span class="nome">Eu</span></a>
   </nav>
@@ -538,7 +554,7 @@ function contagemVolta(d, desde) {
     ichigo: ks.length,
     mui: ks.filter((k) => (d.dias[k].pausa && d.dias[k].pausa.min) || (d.dias[k].movimento && d.dias[k].movimento.min)).length,
     mujo: ks.filter((k) => d.dias[k].energia <= 2).length + retornos(d, desde).length,
-    kaizen: sem(d.exp.passos) + sem(rod) + sem(d.rev.lista) + ((d.perfil.intencaoFeitas || []).filter((s) => s >= desde).length)
+    kaizen: sem(d.exp.passos) + sem(rod) + sem(d.rev.lista) + ((d.perfil.intencaoFeitas || []).filter((s) => s >= desde).length) + Object.values(d.perfil.desafios || {}).reduce((a, x) => a + ((x && x.dias) || []).filter((f) => f.em >= desde).length, 0)
   };
 }
 const NIVEIS = [1, 3, 6, 10, 15];
@@ -563,6 +579,8 @@ const SELOS = [
   { id: "revisao", k: "省", nome: "Domingo de revisão", peca: "Kaizen", dica: "Fazer uma revisão da semana.", ok: (d) => d.rev.lista.length >= 1 },
   { id: "intencao", k: "志", nome: "Intenção cumprida", peca: "Kaizen", dica: "Cumprir a intenção de uma semana.", ok: (d) => (d.perfil.intencaoFeitas || []).length >= 1 },
   { id: "cena30", k: "卅", nome: "Trinta cenas", peca: "Ichigo Ichie", dica: "Trinta dias registrados.", ok: (d) => feitos(d).length >= 30 },
+  { id: "respira7", k: "呼", nome: "Sete dias de respirar", peca: "Mui Shizen", dica: "Concluir o desafio 7 dias de respirar.", ok: (d) => !!(desafioDe(d, "respirar") && desafioDe(d, "respirar").concluido) },
+  { id: "zanshin7", k: "残", nome: "Desafio Zanshin", peca: "Zanshin", dica: "Concluir os sete dias do Desafio Zanshin.", ok: (d) => !!(desafioDe(d, "zanshin") && desafioDe(d, "zanshin").concluido) },
   { id: "volta1", k: "円", nome: "Primeira volta", peca: "Zanshin", dica: "Fechar a primeira volta da espiral.", ok: (d) => voltasFeitas(d).length >= 1 },
   { id: "volta3", k: "渦", nome: "Três voltas", peca: "Zanshin", dica: "Fechar três voltas.", ok: (d) => voltasFeitas(d).length >= 3 },
   { id: "cena100", k: "百", nome: "Cem cenas", peca: "Ichigo Ichie", dica: "Cem dias registrados.", ok: (d) => feitos(d).length >= 100 },
@@ -608,12 +626,13 @@ function zanshinHoje(d) {
 function telaEspiral() {
   const d = D(), c = contagemVolta(d), g = selosGanhos(d), vs = voltasFeitas(d), ret = retornos(d).length;
   let h = '<button class="voltar" data-a="voltar" data-p="hoje" type="button">← Hoje</button>' + bandaExemplo() + '<h1 style="margin-top:.6rem">Sua espiral</h1><p class="sub">Protocolo Zanshin · volta ' + numVolta(d) + ", dia " + diaJornada(d) + " de 30</p>" +
-    '<div class="espiral-topo">' + mandalaSVG(c, 220) + "</div>" +
+    '<div class="espiral-topo">' + mandalaSVG(c, 220) + "</div>" + (demo ? "" : intencaoHTML(d)) +
     '<p class="nota" style="text-align:center;margin:.2rem 0 1.2rem">No centro, Zanshin: a mente que permanece. Em volta, as quatro peças. A tinta de cada uma cresce com o que você faz nesta volta, e recomeça clara na próxima.</p>' +
     '<ul class="pecas">' + PECAS.map((p) => '<li><span class="kj" lang="ja">' + p.kanji.slice(0, 2) + (p.kanji.length > 2 ? "<br>" + p.kanji.slice(2) : "") + '</span><div><b>' + p.nome + "</b> · " + p.sentido + '<br><span class="nota">' + p.enche + '</span></div><span class="ct">' + (c[p.id] || 0) + "</span></li>").join("") + "</ul>" +
     '<div class="cartao" style="margin-top:1rem"><p class="rotulo">Zanshin · o centro</p><p style="margin:0">' + (vs.length ? ext(vs.length).replace(/^./, (x) => x.toUpperCase()) + " " + plural(vs.length, "volta fechada", "voltas fechadas") : "Primeira volta em andamento") + " · " + (ret ? ext(ret) + " " + plural(ret, "retorno", "retornos") + " depois de uns dias fora" : "voltar depois de uns dias fora também conta aqui") + '.</p><p class="nota" style="margin:.4rem 0 0">Aqui não existe sequência perdida. A mente que permanece é a que aprendeu a voltar.</p></div>';
   h += '<div class="secao"><div class="cab"><h2>Selos</h2><span class="nota">' + Object.keys(g).length + " de " + SELOS.length + '</span></div><ul class="selos">' + SELOS.map((s) => '<li class="' + (g[s.id] ? "ganho" : "") + '">' + hanko(s, !!g[s.id]) + "<b>" + esc(s.nome) + '</b><span class="nota">' + esc(g[s.id] ? s.peca + " · " + fmt(g[s.id]) : s.dica) + "</span></li>").join("") + "</ul></div>";
   h += '<div class="secao"><h2>Suas voltas</h2>' + (vs.length ? '<ol class="voltas">' + vs.slice().reverse().map((v) => '<li><span class="vn">' + v.n + '</span><div><b>Volta ' + v.n + "</b> · " + esc(fmt(v.inicio)) + " a " + esc(fmt(v.fim)) + '<br><span class="nota">' + v.checkins + " " + plural(v.checkins, "check-in", "check-ins") + (v.foco ? " · foco seguinte: " + esc(v.foco) : "") + "</span>" + (v.leva ? '<p style="margin:.3rem 0 0">“' + esc(v.leva) + "”</p>" : "") + (v.carta ? '<details class="saiba"><summary>Carta da volta</summary><div class="corpo"><p>' + esc(v.carta) + "</p></div></details>" : "") + "</div></li>").join("") + "</ol>" : '<p class="nota">A primeira volta ainda está em andamento. No dia 30, você fecha a volta, vê o que ela mostrou e escolhe o foco da próxima. A espiral não termina.</p>') + "</div>";
+  h += '<p style="margin-top:1.6rem"><a class="btn sec" href="#zanshin">Entender o Protocolo Zanshin</a></p>';
   h += '<div class="secao"><h2>O Protocolo Zanshin</h2><p>Zanshin vem do budo japonês, da arte da espada: a mente que permanece, a presença que continua depois do golpe. O Michi leva para a vida as quatro peças do Protocolo Zanshin, de Richard Tsukada, girando em torno desse centro.</p>' +
     PECAS.map((p) => '<details class="saiba"><summary>' + p.nome + " · " + p.sentido + '</summary><div class="corpo"><p>' + esc({ ichigo: "Cada dia é único e não volta. O check-in é um encontro só com este dia: viver, guardar uma cena e deixar partir.", mui: "A ação sem esforço, o Wu Wei taoísta na forma japonesa. Respirar, pausar e mexer o corpo para sair do próprio caminho, sem forçar a resposta.", mujo: "A impermanência. O dia pesado também passa. Guardar um dia difícil e voltar depois de uma pausa são formas de soltar o que já foi.", kaizen: "A melhoria contínua: um passo pequeno de cada vez, até virar hábito. Um teste por semana, uma intenção pequena, a revisão de domingo." }[p.id]) + "</p></div></details>").join("") +
     '<p class="nota" style="margin-top:.8rem">Inspiração, não evidência: o protocolo é a filosofia do Michi. As ferramentas com base em pesquisa estão em Perfil › Como o Michi funciona.</p></div>';
@@ -716,7 +735,7 @@ function cartaoAjuda(d) {
 }
 function faixaJornada(d) {
   const n = diaJornada(d), g = Object.keys(selosGanhos(d)).length;
-  return '<a class="faixa-jornada" href="#espiral">' + mandalaSVG(contagemVolta(d), 54) + '<span><b>Volta ' + numVolta(d) + " · dia " + n + " de 30</b><br><span class=\"nota\">" + FASES[faseDe(n)].nome + " · " + g + " " + plural(g, "selo", "selos") + "</span></span><span class=\"seta\" aria-hidden=\"true\">›</span></a>";
+  return '<a class="faixa-jornada" href="#espiral">' + mandalaSVG(contagemVolta(d), 64) + '<span><b>Volta ' + numVolta(d) + " · dia " + n + " de 30</b><br><span class=\"nota\">" + FASES[faseDe(n)].nome + " · " + g + " " + plural(g, "selo", "selos") + "</span>" + (d.perfil.intencao && d.perfil.intencao.n ? '<span class="semana-mini">Semana: ' + Math.min(diasDaSemana(d).length, d.perfil.intencao.n) + " de " + d.perfil.intencao.n + " dias</span>" : "") + "</span><span class=\"seta\" aria-hidden=\"true\">›</span></a>";
 }
 /* um passo só, o mais útil agora (pedido de 30/11/2026: "a pessoa que testou achou complicado") */
 function proximoPasso(d) {
@@ -724,6 +743,7 @@ function proximoPasso(d) {
   const passo = (rot, tit, txt, botao) => ({ rot, tit, txt, botao });
   if (n >= 30) return passo("Fim da volta " + numVolta(d), "Feche a volta e escolha o foco da próxima", "Você vê o que estes 30 dias mostraram. Nada se perde.", '<a class="btn" href="#volta">Fechar a volta</a>');
   if (ks.length >= 3 && (dow === 0 || dow === 1) && (!ult || entre(ult.em, HOJE) >= 6)) return passo("Revisão da semana · 3 minutos", "Três coisas boas e o que você aprendeu", "Um olhar curto para a semana que passou.", '<a class="btn" href="#revisao">Fazer a revisão</a>');
+  if (ks.length >= 3) for (const id of ["zanshin", "respirar"]) { const e = estadoDesafio(d, id); if (e.ativo && !e.feitoHoje && !e.completo) return passo(DESAFIOS[id].nome + " · dia " + e.n + " de 7", DESAFIOS[id].dias[e.n - 1][0], DESAFIOS[id].dias[e.n - 1][1], '<a class="btn" href="#desafio-' + id + '">Fazer o dia ' + e.n + "</a>"); }
   if (a) {
     const rod = (a.rodadas || []).filter((r) => r.em >= a.desde);
     if (!rod.length && entre(a.desde, HOJE) >= 2) return passo("Seu teste", "Como foi o teste?", a.texto, '<a class="btn" href="#teste">Contar como foi</a>');
@@ -734,19 +754,19 @@ function proximoPasso(d) {
   if (ks.length >= 5 && sample) return passo("Seus caminhos", "Você já tem registros para ver caminhos possíveis", "O Michi junta as suas pistas em possibilidades para experimentar.", '<a class="btn" href="#caminhos">Ver os caminhos</a>');
   const pi = contarPistas(d).find((p) => p.dias.length >= 2 && !d.fb.pistas[p.id]);
   if (pi) return passo("Uma pista sobre você", pi.texto, "Apareceu em " + ext(pi.dias.length) + " dos seus registros. Faz sentido para você?", feedback("pistas", pi.id, ""));
-  if (!d.perfil.intencao || !d.perfil.intencao.n) return { html: intencaoHTML(d) };
+  if (ks.length >= 3 && (!d.perfil.intencao || !d.perfil.intencao.n)) return { html: intencaoHTML(d) };
   return passo("Amanhã", ks.length < 5 ? "Mais uma cena amanhã" : "Por hoje é só", ks.length < 5 ? "Com " + ext(5) + " registros, aparecem os primeiros caminhos possíveis. Faltam " + ext(5 - ks.length) + "." : "Se quiser, uma pausa curta antes de seguir o dia.", '<button class="btn sec" data-a="respirar" type="button">Respirar 30 s</button>');
 }
 function cartaoPasso(d) {
   if (demo) return "";
   const p = proximoPasso(d);
-  if (p.html) return '<div class="passo-dia">' + p.html + "</div>";
+  if (p.html) return '<div class="passo-dia claro">' + p.html + "</div>";
   return '<div class="passo-dia"><p class="rotulo">Seu próximo passo · ' + esc(p.rot) + "</p><h3>" + esc(p.tit) + '</h3><p style="margin:.3rem 0 .9rem">' + esc(p.txt) + "</p>" + p.botao + "</div>";
 }
 function telaHoje() {
   const d = D(), ks = feitos(d), hoje = d.dias[HOJE], fr = fraseDoDia();
   let h = bandaExemplo() + cabecaHoje(d) + cartaoAjuda(d);
-  if (ks.length || demo) h += faixaJornada(d);
+  if (ks.length >= 3 || demo) h += faixaJornada(d);
   if (!demo && (!hoje || !hoje.energia)) {
     const r = garantirRascunho();
     if (hoje && hoje.intencaoManha) h += '<p class="intencao-manha"><span class="rotulo">De manhã você quis</span>“' + esc(hoje.intencaoManha) + '” <span class="nota">Como foi? Pode contar na cena de hoje.</span></p>';
@@ -754,7 +774,7 @@ function telaHoje() {
       '<label class="sr" for="textoHoje" id="rotHoje">' + esc(r.pergunta) + '</label><textarea id="textoHoje" class="campo" rows="1" data-campo="texto" placeholder="' + esc(r.pergunta) + '">' + esc(r.texto) + "</textarea>" +
       '<div class="mini"><button class="link" data-a="outra" type="button" id="btnOutra">Outra pergunta</button></div>' + blocoAmigo(r) + cuidadosHTML(r) +
       '<button class="btn cheio" data-a="guardar" type="button" id="btnGuardar">Salvar meu registro</button><p class="estado" id="estCheck" role="status"></p>';
-    if (ks.length < 3) h += '<div class="para-que-box"><p class="rotulo">Para que serve</p><p style="margin:0 0 .6rem">' + PARA_QUE + "</p>" + comoHTML() + (ks.length ? "" : '<button class="link" data-a="exemplo" type="button">Ver um exemplo de como fica</button>') + "</div>";
+    if (!ks.length) h += '<p class="nota" style="margin-top:1.2rem">' + PARA_QUE + ' <button class="link" data-a="exemplo" type="button">Ver um exemplo</button></p>';
   } else {
     h += '<p class="rotulo" style="margin-top:1rem">Hoje · energia ' + hoje.energia + '</p><h1>Seu dia está guardado</h1>';
     if (lendo) h += '<p class="estado" role="status">O Michi está lendo o seu dia...</p>';
@@ -763,7 +783,7 @@ function telaHoje() {
     h += '<div class="mini" style="margin-top:1rem"><button class="link" data-a="relato" data-k="' + HOJE + '" type="button">Reler o dia</button>' + (demo ? "" : '<a class="link" href="#checkin">Editar</a>') + '<button class="link" data-a="respirar" type="button">Respirar 30 s</button><button class="link" data-a="respirar" data-modo="medita" type="button">Meditar 5 min</button></div>';
     if (!demo && usuario && avisoVisto && !avisoAtivo && suportaPush()) h += '<p class="nota" style="margin-top:1rem">Quer um lembrete por dia no celular? <button class="link" data-a="irAvisos" type="button">Ativar</button></p>';
   }
-  h += '<p class="frase-pe">“' + esc(fr[1]) + '”<span>' + esc(fr[0]) + " · Protocolo Zanshin</span></p>";
+  h += '<p class="frase-pe">“' + esc(fr[1]) + '”<span>' + esc(fr[0]) + ' · <a class="link" href="#zanshin">Protocolo Zanshin</a> · <a class="link" href="#respirar">Respirar</a></span></p>';
   return h;
 }
 
@@ -808,7 +828,7 @@ function telaCaminhos() {
   h += '<p class="estado" id="estCam" role="status"></p></div>';
   h += '<div class="secao" id="plano"><div class="cab"><h2>Plano da semana</h2><span class="nota">um teste por vez</span></div>';
   const a = d.exp.ativo;
-  if (!a) h += '<p class="nota">Escolha uma possibilidade e toque em “Experimentar esse caminho”. O plano liga o desejo, o resultado esperado, o obstáculo e o “se–então” ao mesmo teste.</p>';
+  if (!a) h += '<p class="nota">Escolha um caminho acima e toque em “Testar este caminho”.</p>';
   else {
     const w = a.woop || {};
     h += '<div class="cartao plano"><p class="rotulo">Teste · desde ' + esc(fmt(a.desde)) + '</p><h3 style="margin-bottom:.8rem">' + esc(a.texto) + "</h3><dl>" +
@@ -1002,6 +1022,132 @@ function avisosHTML() {
     '<div class="acoes" style="margin-top:1.2rem"><button class="btn leve" data-a="testeAviso" type="button">Enviar um lembrete de teste</button><button class="link" data-a="desativarAvisos" type="button">Desativar neste aparelho</button></div><p class="estado" id="estAvisos" role="status"></p></div>';
 }
 async function salvarPrefsAv(mud) { S.perfil.avisos = Object.assign(prefsAv(), mud); render(true); try { await gravar("perfil", S.perfil); const e = $("estAvisos"); if (e) e.textContent = "Guardado."; } catch (e) { const x = $("estAvisos"); if (x) x.textContent = "Não consegui guardar agora."; } }
+// ---------- práticas (3/12/2026): técnicas de respiração, desafios de 7 dias e o Protocolo Zanshin explicado ----------
+/* técnicas guiadas: "tres" e "medita" usam o roteiro que já existia; as outras repetem um ciclo de fases até o tempo total */
+const TECNICAS = [
+  { id: "tres", nome: "Três respirações", tempo: "30 segundos", faz: "A Respiração dos Três do Protocolo Zanshin: puxar o ar pelo nariz enchendo a barriga e soltar devagar pela boca, três vezes. Uma pausa curta antes de seguir.", nivel: ["mod", "Evidência fraca a moderada"], fonte: "Respiração diafragmática: Ma et al., Frontiers in Psychology, 2017" },
+  { id: "suspiro", nome: "Suspiro cíclico", tempo: "5 minutos", total: 300, ciclo: [["Puxe o ar pelo nariz", 2, "dentro"], ["Mais um pouco de ar, pelo nariz", 1, "dentro"], ["Solte devagar pela boca, até o fim", 6, "fora"]], faz: "Duas puxadas de ar pelo nariz e uma soltada longa pela boca. Num estudo de Stanford, 5 minutos por dia durante um mês melhoraram o humor mais do que meditar o mesmo tempo.", nivel: ["mod", "Evidência moderada"], fonte: "Balban et al., Cell Reports Medicine, 2023" },
+  { id: "46", nome: "Respiração 4-6", tempo: "3 minutos", total: 180, ciclo: [["Puxe o ar em 4 tempos", 4, "dentro"], ["Solte o ar em 6 tempos", 6, "fora"]], faz: "Soltar o ar mais devagar do que puxa desacelera o corpo. Respirar devagar, perto de 6 vezes por minuto, aparece ligado a mais calma e menos ansiedade nas revisões de estudos.", nivel: ["mod", "Evidência moderada"], fonte: "Zaccaro et al., Frontiers in Human Neuroscience, 2018" },
+  { id: "quadrada", nome: "Respiração quadrada", tempo: "2 minutos", total: 120, ciclo: [["Puxe o ar em 4 tempos", 4, "dentro"], ["Segure em 4", 4, "segura"], ["Solte em 4 tempos", 4, "fora"], ["Segure vazio em 4", 4, "vazio"]], faz: "Quatro tempos iguais: puxar, segurar, soltar, segurar. Fácil de lembrar em qualquer lugar, antes de uma conversa difícil ou para dormir.", nivel: ["hip", "Pouca pesquisa própria"], fonte: "Técnica popular; o efeito vem da respiração lenta em geral" },
+  { id: "medita", nome: "Meditar 5 minutos", tempo: "5 minutos", faz: "Contar as respirações de 1 a 10. Quando a mente fugir, perceber e voltar para o 1. Voltar é o exercício.", nivel: ["mod", "Evidência moderada"], fonte: "Goyal et al., JAMA Internal Medicine, 2014" }
+];
+const tecnica = (id) => TECNICAS.find((t) => t.id === id);
+function respiracaoCiclo(t, sem) {
+  const c = $("respCirc"), t0 = Date.now(); let fase = -1, fimFase = 0, idx = -1;
+  const passo = () => {
+    const pass = (Date.now() - t0) / 1000, rest = Math.max(0, Math.ceil(t.total - pass));
+    if (pass >= fimFase) {
+      idx = (idx + 1) % t.ciclo.length; const [txt, seg, cl] = t.ciclo[idx]; fimFase = pass + seg; fase++;
+      $("respInstr").textContent = txt;
+      c.style.transitionDuration = cl === "segura" || cl === "vazio" ? "0s" : seg + "s";
+      c.className = "circulo" + (sem ? "" : cl === "dentro" || cl === "segura" ? " dentro" : "");
+    }
+    $("respCont").textContent = Math.floor(rest / 60) + ":" + String(rest % 60).padStart(2, "0");
+    if (rest <= 0) { respFim = true; c.style.transitionDuration = ""; $("respInstr").textContent = "Pronto. Volte devagar."; $("respCont").textContent = t.tempo; $("respVoltar").textContent = "Voltar"; return; }
+    respTimer = setTimeout(passo, 250);
+  };
+  passo();
+}
+/* aba Práticas (3/12/2026: "Faça um menu de práticas, não deixe dentro da aba Eu") */
+function telaPraticas() {
+  const d = D();
+  let h = bandaExemplo() + '<h1>Práticas</h1><p class="sub">Para o corpo e a cabeça, sem pressa. Escolha uma.</p>';
+  h += '<div class="praticas">' +
+    '<a class="pratica" href="#respirar"><span class="kj" lang="ja" aria-hidden="true">息</span><span><b>Respirar</b><br><span class="nota">Cinco técnicas guiadas, de 30 segundos a 5 minutos.</span></span></a>' +
+    '<a class="pratica" href="#zanshin"><span class="kj" lang="ja" aria-hidden="true">残心</span><span><b>Protocolo Zanshin</b><br><span class="nota">A mente que permanece e as quatro peças, explicadas.</span></span></a>' +
+    '<a class="pratica" href="#manha"><span class="kj" lang="ja" aria-hidden="true">旭</span><span><b>Começo do dia</b><br><span class="nota">Um minuto de manhã: respirar, uma intenção e largar o celular.</span></span></a>' +
+    '<button class="pratica" data-a="respirar" data-modo="medita" type="button"><span class="kj" lang="ja" aria-hidden="true">静</span><span><b>Meditar 5 minutos</b><br><span class="nota">Contar as respirações. Quando a mente fugir, voltar.</span></span></button></div>';
+  h += '<div class="secao"><h2>Desafios de 7 dias</h2><p class="nota" style="margin:.2rem 0 0">Um dia por data. Se pular um dia, continue de onde parou: nada zera.</p>' + cartaoDesafio(d, "respirar") + cartaoDesafio(d, "zanshin") + "</div>";
+  return h;
+}
+function telaRespirar() {
+  const d = D();
+  let h = '<button class="voltar" data-a="voltar" data-p="praticas" type="button">← Práticas</button>' + bandaExemplo() + '<h1 style="margin-top:.6rem">Respirar</h1><p class="sub">Mui Shizen: sem forçar. Escolha uma e siga o círculo.</p>';
+  h += cartaoDesafio(d, "respirar");
+  h += '<ul class="tecnicas">' + TECNICAS.map((t) => '<li class="cartao"><div class="cab"><h3>' + esc(t.nome) + '</h3><span class="nota">' + esc(t.tempo) + '</span></div><p style="margin:.35rem 0 .5rem">' + esc(t.faz) + '</p><p class="nota" style="margin:0 0 .7rem"><span class="nivel ' + t.nivel[0] + '">' + esc(t.nivel[1]) + "</span> " + esc(t.fonte) + '</p><button class="btn leve" data-a="respirar" data-modo="' + t.id + '" type="button">Começar</button></li>').join("") + "</ul>";
+  h += '<p class="nota" style="margin-top:1.2rem">Se sentir tontura, pare e volte a respirar normalmente. Respirar ajuda a acalmar, mas não substitui tratamento. Em crise, ligue 188 (CVV, 24 horas).</p>';
+  return h;
+}
+/* desafios de 7 dias: um dia de desafio por data; dia perdido não zera nada; 14 dias é só uma referência */
+const DESAFIOS = {
+  respirar: { nome: "7 dias de respirar", peca: "Mui Shizen", selo: "respira7", sobre: "Uma técnica por dia, de 30 segundos a 5 minutos. Faça quando quiser: no Bom dia, no check-in ou antes de dormir. Terminar a técnica já marca o dia.",
+    dias: [["Conhecer as três respirações", "Comece pela Respiração dos Três, do Protocolo Zanshin.", "tres"], ["Soltar mais devagar", "Respiração 4-6: puxe em 4, solte em 6.", "46"], ["O suspiro que acalma", "Suspiro cíclico: duas puxadas pelo nariz, uma soltada longa.", "suspiro"], ["Quatro tempos iguais", "Respiração quadrada: puxar, segurar, soltar, segurar.", "quadrada"], ["Sentar e contar", "Meditar 5 minutos contando as respirações.", "medita"], ["Antes de dormir", "Respiração 4-6 na cama, com a luz apagada.", "46"], ["A sua preferida", "Escolha a técnica que mais funcionou para você.", ""]] },
+  zanshin: { nome: "Desafio Zanshin", peca: "Zanshin", selo: "zanshin7", sobre: "Sete dias, uma peça do Protocolo Zanshin por dia, levada para a vida fora da quadra. Faça e anote em uma frase o que percebeu.",
+    dias: [["Zanshin · voltar", "Três vezes hoje, quando perceber que a mente fugiu, volte para o que está fazendo. Só isso. Conte quantas vezes voltou.", ""], ["Ichigo Ichie · um encontro, uma vez", "Viva uma conversa ou uma refeição inteira sem o celular por perto.", ""], ["Mujō · isso também passa", "Quando algo der errado hoje, diga para você: isso também passa. Observe quanto tempo levou para soltar.", ""], ["Mui Shizen · sem forçar", "Escolha uma coisa que você costuma fazer correndo e faça devagar, sem forçar o resultado.", ""], ["Kaizen · um gesto pequeno", "Escolha um hábito de 2 minutos e faça hoje. Amanhã, de novo.", ""], ["Sanshin · três respirações", "Três respirações antes de três momentos do dia: antes de uma conversa, de responder uma mensagem e de dormir.", "tres"], ["O começo do dia", "Comece o dia sem o celular nos primeiros minutos: água, corpo e uma intenção.", ""]] }
+};
+const desafioDe = (d, id) => ((d.perfil.desafios || {})[id]) || null;
+function estadoDesafio(d, id) {
+  const x = desafioDe(d, id), def = DESAFIOS[id]; if (!x) return { ativo: false };
+  const feitos = Array.isArray(x.dias) ? x.dias : [], feitoHoje = feitos.some((f) => f.em === HOJE);
+  return { ativo: !x.concluido, x, feitos, feitoHoje, n: Math.min(def.dias.length, feitos.length + 1), completo: feitos.length >= def.dias.length, diasDesde: entre(x.inicio, HOJE) + 1 };
+}
+async function iniciarDesafio(id) { S.perfil.desafios = Object.assign({}, S.perfil.desafios || {}, { [id]: { inicio: HOJE, dias: [] } }); render(true); try { await gravar("perfil", S.perfil); } catch (e) {} }
+async function marcarDesafio(id, extra) {
+  const e = estadoDesafio(S, id); if (!e.ativo || e.feitoHoje || e.completo) return false;
+  const dia = Object.assign({ n: e.feitos.length + 1, em: HOJE }, extra || {}), x = Object.assign({}, e.x, { dias: e.feitos.concat([dia]) });
+  if (x.dias.length >= DESAFIOS[id].dias.length) x.concluido = HOJE;
+  S.perfil.desafios = Object.assign({}, S.perfil.desafios, { [id]: x });
+  try { await gravar("perfil", S.perfil); } catch (er) { return false; }
+  return true;
+}
+function cartaoDesafio(d, id) {
+  const def = DESAFIOS[id], e = estadoDesafio(d, id), link = '<a class="btn" href="#desafio-' + id + '">';
+  if (!desafioDe(d, id)) return '<div class="desafio-card"><p class="rotulo">Desafio · ' + esc(def.peca) + "</p><h3>" + esc(def.nome) + '</h3><p style="margin:.3rem 0 .8rem">' + esc(def.sobre) + "</p>" + link + "Ver o desafio</a></div>";
+  return '<div class="desafio-card"><p class="rotulo">Desafio · ' + esc(def.peca) + "</p><h3>" + esc(def.nome) + "</h3>" + pontosDesafio(def, e) + '<p class="nota" style="margin:.4rem 0 .8rem">' + (e.completo ? "Concluído. Os sete dias ficam guardados." : e.feitoHoje ? "Dia " + e.feitos.length + " feito hoje. Amanhã tem o próximo." : "Hoje: dia " + e.n + " · " + esc(def.dias[e.n - 1][0])) + "</p>" + link + (e.completo ? "Rever" : "Abrir") + "</a></div>";
+}
+const pontosDesafio = (def, e) => '<div class="semana" aria-label="' + (e.feitos ? e.feitos.length : 0) + " de " + def.dias.length + ' dias feitos">' + def.dias.map((_, i) => '<span class="' + (e.feitos && e.feitos[i] ? "on" : i === (e.feitos ? e.feitos.length : 0) ? "hoje" : "") + '">' + (i + 1) + "</span>").join("") + "</div>";
+function telaDesafio(id) {
+  const d = D(), def = DESAFIOS[id], e = estadoDesafio(d, id), volta = id === "respirar" ? "respirar" : "zanshin";
+  let h = '<button class="voltar" data-a="voltar" data-p="' + volta + '" type="button">← ' + (id === "respirar" ? "Respirar" : "Protocolo Zanshin") + "</button>" + bandaExemplo() + '<p class="rotulo" style="margin-top:.8rem">Desafio · ' + esc(def.peca) + '</p><h1>' + esc(def.nome) + '</h1><p class="sub">' + esc(def.sobre) + "</p>";
+  if (!desafioDe(d, id)) return h + '<ol class="dias-desafio">' + def.dias.map((x, i) => "<li><b>Dia " + (i + 1) + " · " + esc(x[0]) + "</b><br>" + esc(x[1]) + "</li>").join("") + '</ol><p class="nota">Um dia de desafio por data. Se pular um dia, continue de onde parou: nada zera.</p><button class="btn cheio" data-a="iniciarDesafio" data-id="' + id + '" type="button"' + (demo ? " disabled" : "") + ">Começar hoje</button>";
+  h += pontosDesafio(def, e);
+  if (e.completo) {
+    h += '<div class="passo-dia"><p class="rotulo">Concluído</p><h3>Sete dias de ' + esc(def.peca) + "</h3>" + resumoDesafio(d, id, e) + "</div>";
+  } else {
+    const [tit, txt, tec] = def.dias[e.n - 1];
+    h += '<div class="passo-dia"><p class="rotulo">' + (e.feitoHoje ? "Feito hoje · amanhã é o dia " + (e.n) : "Hoje · dia " + e.n + " de 7") + "</p><h3>" + esc(e.feitoHoje ? def.dias[e.feitos.length - 1][0] : tit) + '</h3><p style="margin:.3rem 0 .9rem">' + esc(e.feitoHoje ? "Guardado. Volte amanhã para o próximo dia." : txt) + "</p>";
+    if (!e.feitoHoje && !demo) {
+      if (tec && id === "respirar") h += '<button class="btn" data-a="respirar" data-modo="' + tec + '" type="button">Começar: ' + esc(tecnica(tec).nome) + '</button><p class="nota" style="margin:.6rem 0 0">Terminar a técnica já marca o dia.</p>';
+      else if (id === "respirar") h += '<div class="opcoes" role="group" aria-label="Escolha a técnica">' + TECNICAS.map((t) => '<button type="button" data-a="respirar" data-modo="' + t.id + '">' + esc(t.nome) + "</button>").join("") + "</div>";
+      else h += (tec ? '<p style="margin:0 0 .8rem"><button class="link" data-a="respirar" data-modo="' + tec + '" type="button">Fazer as três respirações agora</button></p>' : "") + '<label for="notaDesafio">O que você percebeu?<small>Opcional. Uma frase.</small></label><textarea id="notaDesafio" class="curto" style="width:100%"></textarea><button class="btn" style="margin-top:.8rem" data-a="fizDesafio" data-id="' + id + '" type="button">Fiz hoje</button>';
+    }
+    h += '<p class="estado" id="estDesafio" role="status"></p></div>';
+  }
+  h += '<div class="secao"><h2>Os sete dias</h2><ol class="dias-desafio">' + def.dias.map((x, i) => { const f = e.feitos[i]; return '<li class="' + (f ? "feito" : "") + '"><b>Dia ' + (i + 1) + " · " + esc(x[0]) + "</b>" + (f ? ' <span class="nota">· ' + esc(fmt(f.em)) + (f.tecnica && tecnica(f.tecnica) ? " · " + esc(tecnica(f.tecnica).nome) : "") + "</span>" + (f.nota ? '<br><span class="manuscrito-curto">“' + esc(f.nota) + "”</span>" : "") : "<br>" + esc(x[1])) + "</li>"; }).join("") + "</ol></div>";
+  return h;
+}
+function resumoDesafio(d, id, e) {
+  const datas = new Set(e.feitos.map((f) => f.em)), ini = e.x.inicio, fim = e.x.concluido || HOJE;
+  const reg = feitos(d).filter((k) => k >= ini && k <= fim), com = reg.filter((k) => datas.has(k)), sem = reg.filter((k) => !datas.has(k));
+  const media = (l) => (l.reduce((a, k) => a + d.dias[k].energia, 0) / l.length).toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+  let t = "<p>Você fez os sete dias entre " + esc(fmt(ini)) + " e " + esc(fmt(fim)) + ".</p>";
+  if (com.length >= 3 && sem.length >= 2) t += "<p>Nos " + ext(com.length) + " dias de desafio com check-in, sua energia média foi " + media(com) + "; nos outros " + ext(sem.length) + " dias do período, " + media(sem) + '.</p><p class="nota">É uma observação dos seus registros, não prova de causa.</p>';
+  else t += '<p class="nota">Com mais check-ins nos dias do desafio, o Michi compara a sua energia com e sem a prática.</p>';
+  return t + (id === "respirar" ? '<a class="btn leve" href="#desafio-zanshin">Próximo: Desafio Zanshin</a>' : '<a class="btn leve" href="#desafio-respirar">Próximo: 7 dias de respirar</a>');
+}
+/* o Protocolo Zanshin, explicado (texto do livro do Richard, Protocolo Zanshin · Alvor by Tsukada) */
+const PECAS_TEXTO = {
+  ichigo: { o: "Um encontro, uma vez. Cada momento é único e não se repete: viver, saborear e deixar partir.", vida: "Viva uma conversa ou uma refeição inteira, sem o celular.", michi: "O check-in de cada dia: só aquele dia, só aquela cena." },
+  mui: { o: "A ação sem esforço, o Wu Wei taoísta na forma japonesa. Confiar no que você já sabe fazer e sair do próprio caminho.", vida: "Faça devagar uma coisa que você costuma fazer correndo.", michi: "Respirar, meditar, fazer uma pausa e mexer o corpo." },
+  mujo: { o: "A impermanência. Tudo passa: o erro, o dia pesado e também a vantagem que parecia garantida.", vida: "Quando algo der errado, diga: isso também passa.", michi: "Guardar um dia pesado e voltar depois de uns dias fora." },
+  kaizen: { o: "A melhoria contínua: um passo pequeno de cada vez, até virar hábito. Não tentar tudo de uma vez.", vida: "Escolha um gesto de 2 minutos e comece só por ele.", michi: "O teste da semana, a intenção, a revisão de domingo e os desafios." }
+};
+function telaZanshin() {
+  const d = D();
+  let h = '<button class="voltar" data-a="voltar" data-p="praticas" type="button">← Práticas</button>' + bandaExemplo() + '<p class="rotulo" style="margin-top:.8rem">Protocolo Zanshin · Alvor by Tsukada</p><h1>A mente que permanece</h1>' +
+    '<p class="para-que">Zanshin vem do budo japonês, da arte da espada: a presença que continua depois do golpe, antes que a mente fuja para o que passou ou corra para o que vem.</p>' +
+    "<p>O Protocolo Zanshin nasceu na quadra de tênis e num período difícil, que Richard Tsukada chama de Fukkatsu: voltar a viver depois de algo que terminou, mais devagar e mais inteiro. O Michi leva essas ideias para o dia a dia, fora da quadra.</p>" +
+    '<div class="espiral-topo">' + mandalaSVG(contagemVolta(d), 180) + "</div>" +
+    '<p class="nota" style="text-align:center;margin:0 0 1rem">No centro, Zanshin. Em volta, as quatro peças que o sustentam.</p>';
+  h += PECAS.map((p) => { const t = PECAS_TEXTO[p.id]; return '<div class="cartao peca-z"><div class="cab"><h3>' + esc(p.nome) + '</h3><span class="kj" lang="ja">' + esc(p.kanji) + '</span></div><p style="margin:.3rem 0 .6rem">' + esc(t.o) + '</p><p style="margin:0"><b>Na vida:</b> ' + esc(t.vida) + '</p><p class="nota" style="margin:.3rem 0 0"><b>No Michi:</b> ' + esc(t.michi) + "</p></div>"; }).join("");
+  h += '<div class="secao"><h2>Como as peças giram</h2><p>Você solta o esforço (Mui Shizen) porque aceita que o momento é único (Ichigo Ichie). Consegue deixá-lo partir (Mujō) e volta livre para o próximo. E só faz isso de um jeito confiável porque construiu o hábito devagar (Kaizen). A cada volta, o centro fica um pouco mais firme.</p>' +
+    '<p class="frase" style="margin-top:1rem">“A mente que permanece não é a mente que nunca se distrai. É a mente que aprendeu a voltar.”</p></div>';
+  h += '<div class="secao"><h2>Duas ferramentas do protocolo</h2><div class="cartao"><h3>Sanshin · três respirações</h3><p style="margin:.3rem 0 .7rem">Três respirações pela barriga antes de um momento importante: uma conversa, uma decisão, a hora de dormir.</p><a class="btn leve" href="#respirar">Ver as técnicas de respiração</a></div>' +
+    '<div class="cartao" style="margin-top:.8rem"><h3>O começo do dia</h3><p style="margin:.3rem 0 .7rem">Começar o dia com intenção, não com pressa: água, corpo, silêncio e uma intenção, antes de qualquer tela.</p><a class="btn leve" href="#manha">Abrir a tela de manhã</a></div></div>';
+  h += '<div class="secao">' + cartaoDesafio(d, "zanshin") + "</div>";
+  h += '<p class="nota" style="margin-top:1.4rem">Inspiração, não evidência: o protocolo é a filosofia do Michi. As ferramentas com base em pesquisa estão em Eu › Como o Michi funciona.</p>';
+  return h;
+}
 // ---------- manhã (30/11/2026): bom dia, um minuto de começo de dia e depois largar o celular ----------
 function horasManha() { const l = []; for (let m = 4 * 60 + 30; m <= 11 * 60; m += 15) l.push(String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0")); return l; }
 function itensManha(d) {
@@ -1026,7 +1172,7 @@ function telaManha() {
   const d = D(), dia = d.dias[HOJE] || {}, fr = mensagemManha(d);
   let h = '<button class="voltar" data-a="voltar" data-p="hoje" type="button">← Hoje</button>' + bandaExemplo() +
     '<p class="rotulo" style="margin-top:.8rem">' + esc(fmtLongo(HOJE).replace(/^./, (c) => c.toUpperCase())) + '</p><h1>Bom dia</h1><p class="para-que" style="margin-top:.6rem">' + esc(fr) + "</p>" +
-    '<ol class="como3" style="margin-top:1.2rem"><li><span>1</span><div><b>Três respirações</b><br><button class="link" data-a="respirar" type="button">Respirar agora, 30 segundos</button></div></li>' +
+    '<ol class="como3" style="margin-top:1.2rem"><li><span>1</span><div><b>Três respirações</b><br><button class="link" data-a="respirar" type="button">Respirar agora, 30 segundos</button> · <a class="link" href="#respirar">outras técnicas</a></div></li>' +
     '<li><span>2</span><div><b>Uma intenção para hoje</b><br><label class="sr" for="intencaoDia">Qual a sua intenção para hoje?</label><textarea id="intencaoDia" class="curto" placeholder="Qual a sua intenção para hoje? Uma frase." style="margin-top:.4rem;width:100%"' + (demo ? " disabled" : "") + ">" + esc(dia.intencaoManha || "") + "</textarea></div></li>" +
     "<li><span>3</span><div><b>Agora deixe o celular</b><br>Vá fazer o seu começo de dia: água, corpo, silêncio. O Michi fica aqui até a noite.</div></li></ol>" +
     '<button class="btn cheio" data-a="salvarManha" type="button"' + (demo ? " disabled" : "") + ">Guardar e deixar o celular</button>" + '<p class="estado" id="estManha" role="status"></p>' +
@@ -1056,22 +1202,22 @@ function telaPerfil() {
     '<p class="rodape">O Michi é uma ferramenta de reflexão e planejamento. Não faz diagnóstico e não substitui tratamento. Se a semana pesar demais, fale com quem cuida da sua saúde. Em crise, ligue 188 (CVV, 24 horas, gratuito). O que você escreve fica guardado só para você.</p>';
 }
 
-function telaAjustes() { return '<button class="voltar" data-a="voltar" data-p="perfil" type="button">← Eu</button><h1 style="margin-top:.6rem">Ajustes do teste</h1>' + (souDono ? testadoresHTML() : '<p class="nota">Só o dono do Michi vê esta parte.</p>'); }
+function telaAjustes() { return '<button class="voltar" data-a="voltar" data-p="perfil" type="button">← Eu</button><h1 style="margin-top:.6rem">Ajustes do teste</h1>' + (souDono ? metricasHTML() + testadoresHTML() : '<p class="nota">Só o dono do Michi vê esta parte.</p>'); }
 function telaComo() { return '<button class="voltar" data-a="voltar" data-p="perfil" type="button">← Eu</button>' + '<h1 style="margin-top:.6rem">Para que serve</h1><p class="para-que">' + PARA_QUE + "</p>" + comoHTML() + '<p class="nota">' + PARA_QUEM + "</p>" +
     '<h2 style="margin-top:2.2rem">Como o Michi funciona</h2><div><p class="nota" style="margin:.3rem 0 1rem">Sem promessa de resultado: ferramentas estudadas pela psicologia, com os limites de cada uma, e você no comando.</p>' +
     '<details class="saiba"><summary>As quatro fases da jornada</summary><div class="corpo">' + FASES.map((f) => "<p><b>" + f.nome + " (dias " + f.dias + "):</b> " + f.faz + "</p>").join("") + "</div></details>" +
     CIENCIA.map(([c, nv, t, txt, fonte, url]) => '<details class="saiba"><summary>' + esc(t) + '</summary><div class="corpo"><span class="nivel ' + c + '">' + esc(nv) + "</span><p>" + esc(txt) + '</p><p class="nota">' + (url ? '<a href="' + esc(url) + '">' + esc(fonte) + "</a>" : esc(fonte)) + "</p></div></details>").join("") + "</div>" +
     ""; }
 // ---------- roteador ----------
-const ABAS = ["hoje", "caminhos", "diario", "perfil"];
+const ABAS = ["hoje", "caminhos", "praticas", "diario", "perfil"];
 function ir(r) { origemInterna = true; location.hash = r; }
-function rota() { const h = location.hash.replace(/^#/, ""); return /^(hoje|caminhos|diario|perfil|checkin|teste|ajuda|espiral|volta|revisao|ajustes|como|manha|relato-\d{4}-\d{2}-\d{2}|lista-\d+)$/.test(h) ? h : "hoje"; }
+function rota() { const h = location.hash.replace(/^#/, ""); return /^(hoje|caminhos|diario|perfil|checkin|teste|ajuda|espiral|volta|revisao|ajustes|como|manha|praticas|respirar|zanshin|desafio-respirar|desafio-zanshin|relato-\d{4}-\d{2}-\d{2}|lista-\d+)$/.test(h) ? h : "hoje"; }
 function render(manterScroll) {
   const r = rota();
   if (ABAS.includes(telaAtual) && telaAtual !== r) posicao[telaAtual] = window.scrollY;
   if (ABAS.includes(telaAtual) && !ABAS.includes(r)) telaAnterior = telaAtual;
-  const aba = ABAS.includes(r) ? r : r === "checkin" ? "hoje" : r === "teste" ? "caminhos" : r === "ajuda" ? "perfil" : r === "espiral" || r === "volta" || r === "manha" ? "hoje" : r === "revisao" ? "diario" : r === "ajustes" || r === "como" ? "perfil" : telaAnterior || "diario";
-  const html = r === "hoje" ? telaHoje() : r === "caminhos" ? telaCaminhos() : r === "diario" ? telaDiario() : r === "perfil" ? telaPerfil() : r === "checkin" ? telaCheckin() : r === "teste" ? telaTeste() : r === "ajuda" ? telaAjuda() : r === "espiral" ? telaEspiral() : r === "volta" ? telaVolta() : r === "revisao" ? telaRevisao() : r === "ajustes" ? telaAjustes() : r === "como" ? telaComo() : r === "manha" ? telaManha() : r.startsWith("relato-") ? telaRelato(r.slice(7)) : telaLista(r.slice(6));
+  const aba = ABAS.includes(r) ? r : r === "checkin" ? "hoje" : r === "teste" ? "caminhos" : r === "ajuda" ? "perfil" : r === "espiral" || r === "volta" || r === "manha" ? "hoje" : r === "respirar" || r === "zanshin" || r.startsWith("desafio-") ? "praticas" : r === "revisao" ? "diario" : r === "ajustes" || r === "como" ? "perfil" : telaAnterior || "diario";
+  const html = r === "hoje" ? telaHoje() : r === "caminhos" ? telaCaminhos() : r === "diario" ? telaDiario() : r === "perfil" ? telaPerfil() : r === "checkin" ? telaCheckin() : r === "teste" ? telaTeste() : r === "ajuda" ? telaAjuda() : r === "espiral" ? telaEspiral() : r === "volta" ? telaVolta() : r === "revisao" ? telaRevisao() : r === "ajustes" ? telaAjustes() : r === "como" ? telaComo() : r === "manha" ? telaManha() : r === "praticas" ? telaPraticas() : r === "respirar" ? telaRespirar() : r === "zanshin" ? telaZanshin() : r.startsWith("desafio-") ? telaDesafio(r.slice(8)) : r.startsWith("relato-") ? telaRelato(r.slice(7)) : telaLista(r.slice(6));
   const mudou = telaAtual !== r; telaAtual = r;
   $("tela").innerHTML = html;
   document.querySelectorAll(".campo").forEach(crescer);
@@ -1093,6 +1239,8 @@ document.addEventListener("click", async (ev) => {
   if (a === "guia") { abrirGuia(); return; }
   if (a === "ativarAvisos") { ativarAvisos(); return; }
   if (a === "salvarManha") { salvarManha(); return; }
+  if (a === "iniciarDesafio") { iniciarDesafio(b.dataset.id); return; }
+  if (a === "fizDesafio") { const id = b.dataset.id, nota = (($("notaDesafio") || {}).value || "").trim().slice(0, 300); b.disabled = true; if (await marcarDesafio(id, nota ? { nota } : {})) { render(true); conferirSelos(); } else { b.disabled = false; $("estDesafio").textContent = "Não consegui guardar agora. Tente de novo."; } return; }
   if (a === "copiarManha") { try { await navigator.clipboard.writeText(URL_MANHA); $("estManha2").textContent = "Endereço copiado."; } catch (e) { $("estManha2").textContent = "Selecione o endereço e copie."; } return; }
   if (a === "intencao") { S.perfil.intencao = { n: +b.dataset.n, desde: semanaDe(HOJE) }; render(true); try { await gravar("perfil", S.perfil); } catch (e) {} return; }
   if (a === "intencaoMudar") { if (demo) return; S.perfil.intencao = Object.assign({}, S.perfil.intencao, { mudar: true }); render(true); return; }
@@ -1206,7 +1354,8 @@ let respTimer = null, respInicio = 0, respModo = "tres", respFim = false;
 function abrirRespiracao(modo) {
   const r = $("respirar"), c = $("respCirc"), sem = prefs().respiracao === "texto";
   respModo = modo; respInicio = Date.now(); respFim = false;
-  r.classList.toggle("sem-anim", sem); r.hidden = false; $("respVoltar").textContent = modo === "medita" ? "Encerrar" : "Voltar para a escrita"; $("respVoltar").focus();
+  r.classList.toggle("sem-anim", sem); r.hidden = false; $("respVoltar").textContent = modo === "medita" || (tecnica(modo) && tecnica(modo).ciclo) ? "Encerrar" : "Voltar para a escrita"; $("respVoltar").focus();
+  if (tecnica(modo) && tecnica(modo).ciclo) { $("respInstr").textContent = "Solte os ombros e apoie os pés no chão."; respTimer = setTimeout(() => respiracaoCiclo(tecnica(modo), sem), 2500); return; }
   if (modo === "medita") {
     const total = 300, etapas = [["Sente-se com as costas retas e os ombros soltos.", 8], ["Respire normalmente. A cada vez que soltar o ar, conte: 1, 2, 3… até 10.", 25], ["Quando a mente fugir, perceba e volte para o 1. Sem julgamento: voltar é o exercício.", 0]];
     let e = 0, t0 = Date.now();
@@ -1228,7 +1377,9 @@ function abrirRespiracao(modo) {
 }
 async function fecharRespiracao() {
   clearTimeout(respTimer); $("respirar").hidden = true;
-  const seg = (Date.now() - respInicio) / 1000, min = respModo === "medita" ? Math.round(seg / 60) : respFim ? 1 : 0;
+  $("respCirc").style.transitionDuration = "";
+  const seg = (Date.now() - respInicio) / 1000, min = respModo === "medita" || (tecnica(respModo) && tecnica(respModo).ciclo) ? Math.round(seg / 60) : respFim ? 1 : 0;
+  if (respFim && !demo && (await marcarDesafio("respirar", { tecnica: respModo }))) { const st = $("toastSelo"); if (st) { st.innerHTML = '<span class="hanko" aria-hidden="true">息</span><span><b>Dia do desafio feito</b><br><span class="nota">7 dias de respirar</span></span><a class="link" href="#desafio-respirar">Ver</a>'; st.hidden = false; setTimeout(() => { st.hidden = true; }, 5000); } if (rota().startsWith("desafio") || rota() === "respirar") render(true); }
   if (min >= 1 && !demo) {
     const hoje = S.dias[HOJE];
     if (hoje && hoje.energia && rota() !== "checkin") { hoje.pausa = { min: ((hoje.pausa && hoje.pausa.min) || 0) + min }; await gravar(HOJE, hoje); if (rota() === "hoje") render(true); }
@@ -1241,7 +1392,19 @@ document.addEventListener("keydown", (ev) => { if ($("respirar").hidden) return;
 
 // ---------- IA ----------
 const BASE = "Você é o Michi, um app em português do Brasil que ajuda a pessoa a entender o que sente e, aos poucos, construir um propósito e uma direção mais clara. Método: voltas de 30 dias que se repetem como uma espiral, sem fim, cada uma em 4 fases (Escutar, Descobrir, Imaginar, Testar), que levam a caminhos possíveis testados em pequena escala sem largar nada. Filosofia: o Protocolo Zanshin de Richard Tsukada (a mente que permanece; Ichigo Ichie, cada dia é único; Mui Shizen, sem forçar; Mujō, tudo passa; Kaizen, um passo de cada vez); cite as peças só quando couber naturalmente. Ferramentas: plano se-então, WOOP (desejo, resultado, obstáculo, plano), passos pequenos e revisão semanal. Linguagem simples e concreta, baseada em psicologia. Fale como uma câmera: descreva fatos dos registros e nunca rotule a pessoa (nada de 'você é', 'você sempre'). Separe observação de sentença: se a pessoa escrever uma sentença sobre si ('sou ruim nisso'), devolva a observação concreta. Nos dias pesados, use autocompaixão: fale com ela como ela falaria com um amigo, sem pena e sem elogio vazio. Um teste por vez, um ajuste de cada vez. Proibido: universo, vibração, frequência, manifestar, destino, energia cósmica, promessas de resultado. 'Energia' aqui é só disposição do dia. Sem diagnóstico, sem conselho médico ou financeiro; você não é terapeuta. Se o texto sugerir risco (se machucar, desesperança forte, crise), não analise: diga com cuidado que é importante falar hoje com quem acompanha a saúde da pessoa e lembre o CVV, telefone 188, 24 horas, e devolva pistas vazias.";
-const historico = (n) => feitos(S).filter((k) => k !== HOJE).slice(-n).map((k) => { const x = S.dias[k]; return k + " | energia " + x.energia + "/5" + (x.movimento && x.movimento.min ? " | mexeu o corpo " + x.movimento.min + " min" + (x.movimento.tipo ? " (" + x.movimento.tipo + ")" : "") : "") + (x.pausa && x.pausa.min ? " | pausa " + x.pausa.min + " min" : "") + "\n  pergunta: " + (x.pergunta || "") + "\n  escreveu: " + (x.texto || ""); }).join("\n");
+/* datas explícitas para a IA (3/12/2026: "quando eu pulo um dia... ele diz que o último relato tinha sido no dia anterior") */
+const quando = (k) => { const n = entre(k, HOJE); return n === 0 ? "hoje" : n === 1 ? "ontem" : "há " + n + " dias"; };
+const rotuloDia = (k) => k + " (" + dt(k).toLocaleDateString("pt-BR", { weekday: "long" }) + ", " + quando(k) + ")";
+function contextoDatas() {
+  const ant = feitos(S).filter((k) => k < HOJE), ult = ant[ant.length - 1];
+  let t = "Data de hoje: " + rotuloDia(HOJE).replace(", hoje)", ")") + ".";
+  if (!ult) return t + " Não há registros anteriores.";
+  const gap = entre(ult, HOJE);
+  t += " Último registro antes de hoje: " + rotuloDia(ult) + ".";
+  if (gap > 1) t += " Entre ele e hoje ficaram " + (gap - 1) + " " + (gap - 1 === 1 ? "dia" : "dias") + " sem registro; isso é normal e não é falha.";
+  return t + " Ao falar de outro dia, use a distância certa (ontem só se foi ontem; senão 'há N dias' ou o dia da semana).";
+}
+const historico = (n) => feitos(S).filter((k) => k !== HOJE).slice(-n).map((k) => { const x = S.dias[k]; return rotuloDia(k) + " | energia " + x.energia + "/5" + (x.movimento && x.movimento.min ? " | mexeu o corpo " + x.movimento.min + " min" + (x.movimento.tipo ? " (" + x.movimento.tipo + ")" : "") : "") + (x.pausa && x.pausa.min ? " | pausa " + x.pausa.min + " min" : "") + "\n  pergunta: " + (x.pergunta || "") + "\n  escreveu: " + (x.texto || ""); }).join("\n");
 const sobreTxt = () => "Sobre a pessoa: " + (S.perfil.sobre || "(não informado)") + "\nVolta " + numVolta(S) + ", dia " + diaJornada(S) + " de 30" + (S.perfil.foco ? ", foco desta volta: " + S.perfil.foco : "");
 async function novaPergunta() {
   const f = faseDe(diaJornada(S)), lista = FASES[f].perguntas, btn = $("btnOutra");
@@ -1250,7 +1413,7 @@ async function novaPergunta() {
   else {
     if (btn) { btn.disabled = true; btn.textContent = "Escolhendo outra pergunta..."; }
     try {
-      const r = await sample.json(BASE + "\n\n" + sobreTxt() + "\nFase: " + FASES[f].nome + ".\nÚltimos dias:\n" + (historico(10) || "(nenhum)") + "\nPergunta atual (não repita): " + rascunho.pergunta + "\n\nEscolha UMA pergunta curta (até 20 palavras) para hoje, própria da fase, que peça uma cena concreta do dia. Só JSON: {\"pergunta\":\"...\"}", { modelTier: "quick", cache: false });
+      const r = await sample.json(BASE + "\n\n" + sobreTxt() + "\nFase: " + FASES[f].nome + ".\n" + contextoDatas() + "\nÚltimos dias:\n" + (historico(10) || "(nenhum)") + "\nPergunta atual (não repita): " + rascunho.pergunta + "\n\nEscolha UMA pergunta curta (até 20 palavras) para hoje, própria da fase, que peça uma cena concreta do dia. Só JSON: {\"pergunta\":\"...\"}", { modelTier: "quick", cache: false });
       if (r && typeof r.pergunta === "string" && r.pergunta.trim()) rascunho.pergunta = r.pergunta.trim().slice(0, 240); else proxima();
     } catch (e) { if (e && e.code === "not_granted") sample = null; proxima(); }
   }
@@ -1273,7 +1436,7 @@ async function guardarDia() {
       try {
         const ex = contarPistas(S).slice(0, 25).map((p) => p.tipo + ": " + p.texto).join("; ");
         const t = S.exp.ativo ? "\nTeste em andamento: " + S.exp.ativo.texto + " | plano se-então: " + ((S.exp.ativo.woop || {}).plano || "") : "";
-        const r = await sample.json(BASE + "\n\n" + sobreTxt() + "\nDias anteriores:\n" + (historico(14) || "(primeiro dia)") + "\nPistas já anotadas: " + (ex || "(nenhuma)") + t +
+        const r = await sample.json(BASE + "\n\n" + sobreTxt() + "\n" + contextoDatas() + "\nDias anteriores:\n" + (historico(14) || "(primeiro dia)") + "\nPistas já anotadas: " + (ex || "(nenhuma)") + t +
           "\n\nHoje: energia " + d.energia + "/5" + (d.intencaoManha ? "\nintenção que escreveu de manhã: " + d.intencaoManha : "") + "\npergunta: " + d.pergunta + "\nescreveu: " + d.texto + (d.amigo ? "\no que diria a um amigo: " + d.amigo : "") +
           "\n\nResponda só com JSON: {\"reflexao\":\"até 80 palavras, texto corrido: o que você percebe hoje, ligado a padrões de outros dias com fatos dos registros; se houver teste em andamento e o texto falar dele, comente o plano; termine com 'Para observar amanhã:' e uma coisa pequena\",\"pistas\":[{\"tipo\":\"energia|dreno|habilidade|valor\",\"texto\":\"2 a 5 palavras, minúsculas, descrevendo uma experiência reconhecível\"}]}. Até 3 pistas, só o que o texto mostra. Para o mesmo tema de uma pista já anotada, use exatamente o mesmo texto dela.");
         if (r) { d.reflexao = String(r.reflexao || "").slice(0, 1200); d.pistas = (Array.isArray(r.pistas) ? r.pistas : []).filter((p) => p && TIPOS[p.tipo] && p.texto).slice(0, 3).map((p) => ({ tipo: p.tipo, texto: String(p.texto).slice(0, 60) })); S.dias[HOJE] = d; await gravar(HOJE, d); }
@@ -1407,6 +1570,12 @@ function telaAceite() {
 let testadores = null, convite = null, cfgDono = { aberto: true, gasto: 0, teto: 0 };
 async function carregarTestadores() { try { testadores = (await api({ acao: "testadoresVer" })).lista || []; } catch (e) { testadores = []; } if (rota() === "ajustes") render(true); }
 function textoConvite(nome, email) { return "Oi" + (nome ? ", " + nome.split(" ")[0] : "") + "! Liberei o seu acesso ao Michi, um diário de 30 dias que estou testando. Abra michi-alvor.netlify.app, escreva o seu e-mail (" + email + "), toque em \"Primeiro acesso: criar minha senha\" e crie a senha pelo link que chega no e-mail (olhe também o spam). Depois é só entrar. Quero muito saber o que você achou."; }
+const ROT_METRICAS = [["visita", "Abriram a apresentação"], ["contas", "Criaram a conta e aceitaram"], ["registros1", "Fizeram o 1º registro"], ["registros2", "Chegaram a 2 registros"], ["registros3", "Chegaram a 3 registros"], ["registros7", "Chegaram a 7 registros"], ["registros14", "Chegaram a 14 registros"], ["registros30", "Chegaram a 30 registros"]];
+function metricasHTML() {
+  const m = cfgDono.metricas || {}, max = Math.max(1, ...ROT_METRICAS.map(([k]) => m[k] || 0));
+  return '<div class="secao"><h2>Caminho de quem chega</h2><p class="nota" style="margin:.2rem 0 .8rem">Só números, sem nomes e sem nada do que as pessoas escrevem. Você não entra na conta. Desde 3/12/2026.</p><ul class="funil">' +
+    ROT_METRICAS.map(([k, r]) => '<li><span>' + r + '</span><span class="barra-f" aria-hidden="true"><i style="width:' + Math.round(((m[k] || 0) / max) * 100) + '%"></i></span><b>' + (m[k] || 0) + "</b></li>").join("") + "</ul></div>";
+}
 function testadoresHTML() {
   if (!souDono || demo) return "";
   if (testadores === null) { setTimeout(carregarTestadores, 0); testadores = undefined; }
@@ -1442,7 +1611,7 @@ async function carregarNuvem() {
     S = normalizar(N); local.gravar();
     col = { doc: (id) => ({ set: (valor) => api({ acao: "gravar", id, valor }) }) };
     try { localStorage.setItem("michi:conta", "1"); } catch (e) {}
-    sample = j.ia ? criarSample() : null; souDono = !!j.dono; if (souDono) cfgDono = { aberto: j.aberto !== false, gasto: j.gastoGeral || 0, teto: j.tetoGeral || 0 };
+    sample = j.ia ? criarSample() : null; souDono = !!j.dono; if (souDono) cfgDono = { aberto: j.aberto !== false, gasto: j.gastoGeral || 0, teto: j.tetoGeral || 0, metricas: j.metricas || {} };
     if (!souDono && !j.consentiu) { telaAceite(); return; }
     nav.hidden = false; render();
     if (primeiroPendente()) { salvarPrimeiroPendente(); }
