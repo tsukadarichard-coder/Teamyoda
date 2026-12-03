@@ -90,7 +90,7 @@ assert.deepStrictEqual([porTipo("individual").feitas, porTipo("individual").cred
 assert.deepStrictEqual([porTipo("turma").feitas, porTipo("turma").credito, porTipo("turma").aRepor], [2, 0, 2]);
 assert.deepStrictEqual([s.credito, s.aRepor], [2, 2], "crédito do individual não paga a falta do grupo");
 assert.ok(!s.porPlano.some((p) => p.turmaId === "t2"), "a dupla sem aulas por mês não tem conta de crédito");
-assert.ok(/Individual \(3\/mês\): 2 aulas de crédito · Turma Turma Laranja \(4\/mês\): 2 aulas para repor/.test(Q.textoSaldo(s, turmas)), Q.textoSaldo(s, turmas));
+assert.ok(/Individual \(3\/mês\): 2 aulas \(2h\) de crédito · Turma Turma Laranja \(4\/mês\): 2 aulas \(2h\) para repor/.test(Q.textoSaldo(s, turmas)), Q.textoSaldo(s, turmas));
 const pend = Q.pendentesDeReposicao({ alunos: alunos2, turmas, ocorrencias: ocs, hoje: "2026-12-31", tipo: "individual", id: "a1" });
 assert.deepStrictEqual(pend.map((p) => p.data), ["2026-12-14", "2026-12-21"]);
 const fech = Q.fechamento({ alunos: alunos2, turmas, ocorrencias: ocs, mes: "2026-12", hoje: "2026-12-31" });

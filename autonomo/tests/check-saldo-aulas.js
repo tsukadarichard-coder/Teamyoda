@@ -31,7 +31,7 @@ ocs = ocs.concat([oc("2026-12-23", "presente"), oc("2026-12-30", "presente")]);
 s = S(ocs, "2026-12-31");
 assert.deepStrictEqual([s.feitas, s.saldo, s.credito, s.aRepor], [4, 1, 1, 0]);
 assert.strictEqual(s.meses[0].faltas, 1);
-assert.strictEqual(Q.textoSaldo(s), "Mensalidade de 3 aulas por mês · 1 aula de crédito da academia");
+assert.strictEqual(Q.textoSaldo(s), "Mensalidade de 3 aulas por mês · 1 aula (1h) de crédito da academia");
 
 /* 3. janeiro: 2 faltas em 4 → −1 no mês, abatido do crédito de dezembro → 0; as faltas não viram reposição */
 ocs = ocs.concat([oc("2027-01-06", "presente"), oc("2027-01-13", "falta"), oc("2027-01-20", "falta"), oc("2027-01-27", "presente")]);
