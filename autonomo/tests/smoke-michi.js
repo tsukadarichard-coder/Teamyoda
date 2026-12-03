@@ -171,6 +171,28 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
     await c2.close();
   }
   for (const [w, h] of [[1280, 800]]) { const c3 = await b.newContext({ viewport: { width: w, height: h } }), d3 = await c3.newPage(); await d3.goto(base + "/conheca.html"); await d3.waitForTimeout(400); ok(await d3.evaluate(() => { const t = document.querySelector("#titulo").getBoundingClientRect(), e = document.querySelector("#registro").getBoundingClientRect(); return e.left > t.right && e.bottom <= innerHeight; }), "desktop: chamada e registro lado a lado"); await c3.close(); }
+  /* pulou um dia: a IA recebe a data de hoje e a distância certa até o último registro */
+  {
+    const c4 = await b.newContext({ viewport: { width: 390, height: 844 } }), k = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+    const d4 = { perfil: { guiaVisto: true, inicio: k(5) } }; d4[k(2)] = { energia: 3, texto: "Dia de antes de ontem." }; d4[k(5)] = { energia: 4, texto: "Primeiro dia." };
+    const prompts = [];
+    await c4.addInitScript(() => localStorage.setItem("fakeuser", "tsukada.richard@gmail.com"));
+    await c4.route("https://www.gstatic.com/firebasejs/**/firebase-app-compat.js", (r) => r.fulfill({ contentType: "text/javascript", body: FIREBASE_FALSO }));
+    await c4.route("https://www.gstatic.com/firebasejs/**/firebase-auth-compat.js", (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
+    await c4.route("**/api/michi", async (r) => {
+      const q = r.request(); if (q.method() === "GET") return r.fulfill({ contentType: "application/json", body: JSON.stringify({ docs: d4, ia: true, dono: true }) });
+      const c = JSON.parse(q.postData() || "{}"); if (c.acao === "gravar") d4[c.id] = c.valor;
+      if (c.acao === "ia") { prompts.push(c.prompt); return r.fulfill({ contentType: "application/json", body: JSON.stringify({ texto: '{"reflexao":"ok","pistas":[],"pergunta":"Qual cena?"}' }) }); }
+      return r.fulfill({ contentType: "application/json", body: c.acao === "avisosEstado" ? '{"inscrito":false}' : '{"ok":true}' });
+    });
+    const q = await c4.newPage(); q.on("pageerror", (e) => erros.push(e.message));
+    await q.goto(base + "/#hoje"); await q.waitForTimeout(800);
+    await q.click(".circulos button:nth-child(3)"); await q.fill("#textoHoje", "Voltei depois de pular um dia."); await q.click("#btnGuardar"); await q.waitForTimeout(900);
+    const pr = prompts.find((x) => /reflexao/.test(x)) || "";
+    ok(/Data de hoje: \d{4}-\d{2}-\d{2}/.test(pr) && /Último registro antes de hoje: \d{4}-\d{2}-\d{2} \([^)]*, há 2 dias\)/.test(pr) && /ficaram 1 dia sem registro/.test(pr), "a IA sabe que o último registro foi há 2 dias");
+    ok(!new RegExp(k(2) + " \\([^)]*ontem").test(pr) && new RegExp(k(5) + " \\([^)]*há 5 dias\\)").test(pr), "cada dia do histórico vai com a distância certa");
+    await c4.close();
+  }
   await b.close(); srv.close();
   console.log(log.join("\n"));
   if (log.some((l) => l.startsWith("FALHA"))) process.exit(1);

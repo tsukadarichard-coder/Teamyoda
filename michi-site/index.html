@@ -1241,7 +1241,19 @@ document.addEventListener("keydown", (ev) => { if ($("respirar").hidden) return;
 
 // ---------- IA ----------
 const BASE = "Você é o Michi, um app em português do Brasil que ajuda a pessoa a entender o que sente e, aos poucos, construir um propósito e uma direção mais clara. Método: voltas de 30 dias que se repetem como uma espiral, sem fim, cada uma em 4 fases (Escutar, Descobrir, Imaginar, Testar), que levam a caminhos possíveis testados em pequena escala sem largar nada. Filosofia: o Protocolo Zanshin de Richard Tsukada (a mente que permanece; Ichigo Ichie, cada dia é único; Mui Shizen, sem forçar; Mujō, tudo passa; Kaizen, um passo de cada vez); cite as peças só quando couber naturalmente. Ferramentas: plano se-então, WOOP (desejo, resultado, obstáculo, plano), passos pequenos e revisão semanal. Linguagem simples e concreta, baseada em psicologia. Fale como uma câmera: descreva fatos dos registros e nunca rotule a pessoa (nada de 'você é', 'você sempre'). Separe observação de sentença: se a pessoa escrever uma sentença sobre si ('sou ruim nisso'), devolva a observação concreta. Nos dias pesados, use autocompaixão: fale com ela como ela falaria com um amigo, sem pena e sem elogio vazio. Um teste por vez, um ajuste de cada vez. Proibido: universo, vibração, frequência, manifestar, destino, energia cósmica, promessas de resultado. 'Energia' aqui é só disposição do dia. Sem diagnóstico, sem conselho médico ou financeiro; você não é terapeuta. Se o texto sugerir risco (se machucar, desesperança forte, crise), não analise: diga com cuidado que é importante falar hoje com quem acompanha a saúde da pessoa e lembre o CVV, telefone 188, 24 horas, e devolva pistas vazias.";
-const historico = (n) => feitos(S).filter((k) => k !== HOJE).slice(-n).map((k) => { const x = S.dias[k]; return k + " | energia " + x.energia + "/5" + (x.movimento && x.movimento.min ? " | mexeu o corpo " + x.movimento.min + " min" + (x.movimento.tipo ? " (" + x.movimento.tipo + ")" : "") : "") + (x.pausa && x.pausa.min ? " | pausa " + x.pausa.min + " min" : "") + "\n  pergunta: " + (x.pergunta || "") + "\n  escreveu: " + (x.texto || ""); }).join("\n");
+/* datas explícitas para a IA (3/12/2026: "quando eu pulo um dia... ele diz que o último relato tinha sido no dia anterior") */
+const quando = (k) => { const n = entre(k, HOJE); return n === 0 ? "hoje" : n === 1 ? "ontem" : "há " + n + " dias"; };
+const rotuloDia = (k) => k + " (" + dt(k).toLocaleDateString("pt-BR", { weekday: "long" }) + ", " + quando(k) + ")";
+function contextoDatas() {
+  const ant = feitos(S).filter((k) => k < HOJE), ult = ant[ant.length - 1];
+  let t = "Data de hoje: " + rotuloDia(HOJE).replace(", hoje)", ")") + ".";
+  if (!ult) return t + " Não há registros anteriores.";
+  const gap = entre(ult, HOJE);
+  t += " Último registro antes de hoje: " + rotuloDia(ult) + ".";
+  if (gap > 1) t += " Entre ele e hoje ficaram " + (gap - 1) + " " + (gap - 1 === 1 ? "dia" : "dias") + " sem registro; isso é normal e não é falha.";
+  return t + " Ao falar de outro dia, use a distância certa (ontem só se foi ontem; senão 'há N dias' ou o dia da semana).";
+}
+const historico = (n) => feitos(S).filter((k) => k !== HOJE).slice(-n).map((k) => { const x = S.dias[k]; return rotuloDia(k) + " | energia " + x.energia + "/5" + (x.movimento && x.movimento.min ? " | mexeu o corpo " + x.movimento.min + " min" + (x.movimento.tipo ? " (" + x.movimento.tipo + ")" : "") : "") + (x.pausa && x.pausa.min ? " | pausa " + x.pausa.min + " min" : "") + "\n  pergunta: " + (x.pergunta || "") + "\n  escreveu: " + (x.texto || ""); }).join("\n");
 const sobreTxt = () => "Sobre a pessoa: " + (S.perfil.sobre || "(não informado)") + "\nVolta " + numVolta(S) + ", dia " + diaJornada(S) + " de 30" + (S.perfil.foco ? ", foco desta volta: " + S.perfil.foco : "");
 async function novaPergunta() {
   const f = faseDe(diaJornada(S)), lista = FASES[f].perguntas, btn = $("btnOutra");
@@ -1250,7 +1262,7 @@ async function novaPergunta() {
   else {
     if (btn) { btn.disabled = true; btn.textContent = "Escolhendo outra pergunta..."; }
     try {
-      const r = await sample.json(BASE + "\n\n" + sobreTxt() + "\nFase: " + FASES[f].nome + ".\nÚltimos dias:\n" + (historico(10) || "(nenhum)") + "\nPergunta atual (não repita): " + rascunho.pergunta + "\n\nEscolha UMA pergunta curta (até 20 palavras) para hoje, própria da fase, que peça uma cena concreta do dia. Só JSON: {\"pergunta\":\"...\"}", { modelTier: "quick", cache: false });
+      const r = await sample.json(BASE + "\n\n" + sobreTxt() + "\nFase: " + FASES[f].nome + ".\n" + contextoDatas() + "\nÚltimos dias:\n" + (historico(10) || "(nenhum)") + "\nPergunta atual (não repita): " + rascunho.pergunta + "\n\nEscolha UMA pergunta curta (até 20 palavras) para hoje, própria da fase, que peça uma cena concreta do dia. Só JSON: {\"pergunta\":\"...\"}", { modelTier: "quick", cache: false });
       if (r && typeof r.pergunta === "string" && r.pergunta.trim()) rascunho.pergunta = r.pergunta.trim().slice(0, 240); else proxima();
     } catch (e) { if (e && e.code === "not_granted") sample = null; proxima(); }
   }
@@ -1273,7 +1285,7 @@ async function guardarDia() {
       try {
         const ex = contarPistas(S).slice(0, 25).map((p) => p.tipo + ": " + p.texto).join("; ");
         const t = S.exp.ativo ? "\nTeste em andamento: " + S.exp.ativo.texto + " | plano se-então: " + ((S.exp.ativo.woop || {}).plano || "") : "";
-        const r = await sample.json(BASE + "\n\n" + sobreTxt() + "\nDias anteriores:\n" + (historico(14) || "(primeiro dia)") + "\nPistas já anotadas: " + (ex || "(nenhuma)") + t +
+        const r = await sample.json(BASE + "\n\n" + sobreTxt() + "\n" + contextoDatas() + "\nDias anteriores:\n" + (historico(14) || "(primeiro dia)") + "\nPistas já anotadas: " + (ex || "(nenhuma)") + t +
           "\n\nHoje: energia " + d.energia + "/5" + (d.intencaoManha ? "\nintenção que escreveu de manhã: " + d.intencaoManha : "") + "\npergunta: " + d.pergunta + "\nescreveu: " + d.texto + (d.amigo ? "\no que diria a um amigo: " + d.amigo : "") +
           "\n\nResponda só com JSON: {\"reflexao\":\"até 80 palavras, texto corrido: o que você percebe hoje, ligado a padrões de outros dias com fatos dos registros; se houver teste em andamento e o texto falar dele, comente o plano; termine com 'Para observar amanhã:' e uma coisa pequena\",\"pistas\":[{\"tipo\":\"energia|dreno|habilidade|valor\",\"texto\":\"2 a 5 palavras, minúsculas, descrevendo uma experiência reconhecível\"}]}. Até 3 pistas, só o que o texto mostra. Para o mesmo tema de uma pista já anotada, use exatamente o mesmo texto dela.");
         if (r) { d.reflexao = String(r.reflexao || "").slice(0, 1200); d.pistas = (Array.isArray(r.pistas) ? r.pistas : []).filter((p) => p && TIPOS[p.tipo] && p.texto).slice(0, 3).map((p) => ({ tipo: p.tipo, texto: String(p.texto).slice(0, 60) })); S.dias[HOJE] = d; await gravar(HOJE, d); }
