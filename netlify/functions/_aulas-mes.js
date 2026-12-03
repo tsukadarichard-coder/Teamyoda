@@ -49,23 +49,83 @@
     return m ? new Date(Number(m[1])).toISOString().slice(0, 10) : "";
   }
 
-  /* registros de sessão indexados por "turma:<id>|data" ou "individual:<alunoId>|data" (a sessão de turma guarda o NOME) */
-  function indiceRegistros(alunos, turmas) {
+  /* registros de sessão indexados por "turma:<id>|data" ou "individual:<alunoId>|data" (a sessão de turma guarda o NOME).
+     Com as ocorrências (3/12/2026, pedido do Richard: "eu marquei uma aula de ontem da turma das 18... finalizei... aparece para o
+     aluno como se ele tivesse feito 2 aulas"): o registro com `ocorrenciaId` vale para aquela aula da Agenda, e o registro antigo
+     feito num dia sem aula daquele aluno/turma (finalizado no dia seguinte, ou depois das 21h pelo relógio UTC) é juntado à aula
+     da Agenda mais próxima dos 3 dias anteriores — vira a mesma aula, não uma aula a mais. */
+  const JANELA_REGISTRO_ATRASADO = 3;
+  function indiceRegistros(alunos, turmas, ocorrencias) {
     const porNome = new Map((turmas || []).map((t) => [t.nome, t]));
+    const ocs = (ocorrencias || []).filter((o) => o && o.id && o.status !== "cancelada" && TIPOS_AULA[o.tipo || "regular"] && !o.extensao);
+    const ocPorId = new Map(ocs.map((o) => [o.id, o]));
+    const canceladas = new Set((ocorrencias || []).filter((o) => o && o.id && o.status === "cancelada").map((o) => o.id));
     const idx = new Map();
+    const juntar = (chave, data, turmaNome, alunoId, item) => {
+      let g = idx.get(chave);
+      if (!g) { g = { chave, data, turmaNome, alunoId, regs: [] }; idx.set(chave, g); }
+      g.regs.push(item);
+    };
     (alunos || []).forEach((a) => (a.registros || []).forEach((r) => {
-      if (!r || r.tipo !== "sessao" || !r.data) return;
+      if (!r || r.tipo !== "sessao" || !r.data || r.aulaCancelada || (r.ocorrenciaId && canceladas.has(r.ocorrenciaId))) return;
+      const oc = r.ocorrenciaId ? ocPorId.get(r.ocorrenciaId) : null;
+      if (oc) { juntar(chaveDaOcorrencia(oc), oc.data, r.turma || "", r.turma ? null : a.id, { alunoId: a.id, r }); return; }
       const data = String(r.data).slice(0, 10);
       let chave;
       if (r.turma) { const t = porNome.get(r.turma); chave = (t ? "turma:" + t.id : "turmanome:" + r.turma) + "|" + data; }
       else chave = "individual:" + a.id + "|" + data;
-      let g = idx.get(chave);
-      if (!g) { g = { chave, data, turmaNome: r.turma || "", alunoId: r.turma ? null : a.id, regs: [] }; idx.set(chave, g); }
-      g.regs.push({ alunoId: a.id, r });
+      juntar(chave, data, r.turma || "", r.turma ? null : a.id, { alunoId: a.id, r });
     }));
+    if (!ocs.length) return idx;
+    /* registro num dia sem aula daquela turma/aluno na Agenda: é a aula dos dias anteriores, registrada depois */
+    const chavesOc = new Set(ocs.map(chaveDaOcorrencia));
+    const porEnt = new Map();
+    ocs.forEach((o) => { const e = o.origemTipo + ":" + o.origemId; if (!porEnt.has(e)) porEnt.set(e, []); porEnt.get(e).push(o); });
+    [...idx.values()].forEach((g) => {
+      if (chavesOc.has(g.chave) || g.chave.startsWith("turmanome:")) return;
+      const ent = g.chave.split("|")[0], lista = porEnt.get(ent) || [];
+      const alvo = lista.filter((o) => o.data < g.data && o.data >= somaDias(g.data, -JANELA_REGISTRO_ATRASADO))
+        .sort((x, y) => (y.data + (y.horaInicio || "")).localeCompare(x.data + (x.horaInicio || "")))[0];
+      if (!alvo) return;
+      const ch = chaveDaOcorrencia(alvo);
+      idx.delete(g.chave);
+      const h = idx.get(ch);
+      if (h) h.regs = h.regs.concat(g.regs.filter((x) => !h.regs.some((y) => y.alunoId === x.alunoId)));
+      else idx.set(ch, { ...g, chave: ch, data: alvo.data, atrasado: true });
+    });
     return idx;
   }
   function chaveDaOcorrencia(oc) { return oc.origemTipo + ":" + oc.origemId + "|" + oc.data; }
+
+  /* ── Um fluxo só para fechar a aula (3/12/2026, pedido do Richard: "eu tenho que finalizar a aula e ainda tenho que marcar como
+     registrado ou não... precisa ser um fluxo só"). O "Finalizar e registrar aula" da sessão escolhe a aula da Agenda que está
+     sendo registrada (a de hoje; sem aula hoje, a mais recente dos últimos dias), grava o registro na data DELA com `ocorrenciaId`
+     e fecha a aula na Agenda (realizada, com a presença de cada um). ── */
+  function aulasParaRegistro({ ocorrencias, origemTipo, origemId, hoje, dias }) {
+    const ini = somaDias(hoje, -(dias || 7));
+    return (ocorrencias || []).filter((o) => o && o.id && o.origemTipo === origemTipo && o.origemId === origemId && o.status !== "cancelada"
+      && TIPOS_AULA[o.tipo || "regular"] && !o.extensao && o.data <= hoje && o.data >= ini && (!marcoAtual || o.data >= marcoAtual))
+      .sort((x, y) => (x.data === hoje ? 0 : 1) - (y.data === hoje ? 0 : 1) || (y.data + (y.horaInicio || "")).localeCompare(x.data + (x.horaInicio || "")));
+  }
+  /* a sugerida: a de hoje; senão a mais recente ainda sem fechar; senão a mais recente */
+  function aulaSugeridaParaRegistro(o) {
+    const l = aulasParaRegistro(o);
+    return l.find((x) => x.data === o.hoje) || l.find((x) => x.status === "agendada") || l[0] || null;
+  }
+  /* aulas da Agenda ainda "agendadas" que já têm registro no caderno: o que mudar nelas para ficarem fechadas (realizada, com a
+     presença do registro). O app aplica sozinho, então a aula registrada sai de "sem registro" em todo lugar. */
+  function fecharPeloRegistro({ ocorrencias, alunos, turmas, hoje }) {
+    const idx = indiceRegistros(alunos, turmas, ocorrencias), out = new Map();
+    (ocorrencias || []).forEach((o) => {
+      if (!o || o.status !== "agendada" || !TIPOS_AULA[o.tipo || "regular"] || !o.data || o.data > hoje || (marcoAtual && o.data < marcoAtual)) return;
+      const g = idx.get(chaveDaOcorrencia(o)); if (!g) return;
+      const presencas = { ...(o.presencas || {}) };
+      g.regs.forEach((x) => { if (!presencas[x.alunoId]) presencas[x.alunoId] = x.r.presenca === "ausente" ? "falta" : "presente"; });
+      const membros = membrosDaAula({ ...o, presencas }, turmas);
+      out.set(o.id, { status: "realizada", presencas, membrosNaAula: membros, fechadaPeloRegistro: true });
+    });
+    return out;
+  }
 
   function membrosAtuais(oc, turmas) {
     if (oc.origemTipo === "individual") return oc.origemId ? [oc.origemId] : [];
@@ -169,10 +229,10 @@
   }
   function aulasDoPeriodo({ ocorrencias, alunos, turmas, inicio, fim, hoje, extras }) {
     if (marcoAtual && inicio < marcoAtual) inicio = marcoAtual; /* antes do marco zero nada conta */
-    const idx = indiceRegistros(alunos, turmas);
+    const todas = (ocorrencias || []).concat((extras || []).map((o) => ({ ...o, virtual: true })));
+    const idx = indiceRegistros(alunos, turmas, todas);
     const usados = new Set();
     const aulas = [];
-    const todas = (ocorrencias || []).concat((extras || []).map((o) => ({ ...o, virtual: true })));
     todas.filter((o) => o && TIPOS_AULA[o.tipo || "regular"] && o.data >= inicio && o.data <= fim)
       .sort((a, b) => (a.data + a.horaInicio).localeCompare(b.data + b.horaInicio))
       .forEach((oc) => {
@@ -760,7 +820,7 @@
 
   const api = {
     TIPOS_AULA, ROTULO, MOTIVOS, MOTIVO_IGNORAR, COR, SIMBOLO, ROTULO_PRESENCA,
-    periodoDoMes, nomeDoMes, somarMes, criadoEmISO, indiceRegistros, chaveDaOcorrencia, membrosDaAula, statusDaAula,
+    periodoDoMes, nomeDoMes, somarMes, criadoEmISO, indiceRegistros, chaveDaOcorrencia, aulasParaRegistro, aulaSugeridaParaRegistro, fecharPeloRegistro, JANELA_REGISTRO_ATRASADO, membrosDaAula, statusDaAula,
     presencaNaAula, aulasDoPeriodo, fechamento, csvAlunos, csvProfessores, csvAulas, htmlAluno, htmlGeral, dataBR, diaSemanaCurto,
     MARCOS_ZERO, marcoDe, marcoVigente, hojeSP, definirMarco, marco, aplicarMarcoZero,
     aulasPagas, inicioDasAulasPagas, contasDoAluno, aulaDaConta, saldosDeAulas, saldoDeAulas, textoSaldo,
