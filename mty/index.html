@@ -8485,7 +8485,50 @@ function ResumoAtendimentoRegistro({ r }) {
   );
 }
 
-function TelaSessao({ aluno, alunos, setAlunos, setSubaba, papelAtual, uidAtual, exerciciosCustom, setExerciciosCustom }) {
+/* Qual aula da Agenda este registro fecha (3/12/2026, pedido do Richard: "tenho que finalizar a aula e ainda tenho que marcar como
+   registrado ou não... precisa ser um fluxo só"). Sugere a de hoje (sem aula hoje, a mais recente ainda sem fechar dos últimos 7
+   dias); o registro vai para a data DELA e a aula fica fechada na Agenda, em Aulas de hoje e nas Pendências. */
+function useAulaDoRegistro({ ocorrencias, origemTipo, origemId, aberto }) {
+  const hojeR = window.QLAulasMes ? QLAulasMes.hojeSP() : dataISO(new Date());
+  const opcoes = useMemo(() => (window.QLAulasMes ? QLAulasMes.aulasParaRegistro({ ocorrencias, origemTipo, origemId, hoje: hojeR }) : []),
+    [ocorrencias, origemTipo, origemId, hojeR]);
+  const [id, setId] = useState(null);
+  useEffect(() => {
+    if (!aberto) { setId(null); return; }
+    const sug = window.QLAulasMes ? QLAulasMes.aulaSugeridaParaRegistro({ ocorrencias, origemTipo, origemId, hoje: hojeR }) : null;
+    setId(sug ? sug.id : "");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aberto]);
+  const alvo = id ? opcoes.find((o) => o.id === id) || null : null;
+  return { opcoes, id: id || "", setId, alvo, data: alvo ? alvo.data : hojeR, hoje: hojeR };
+}
+function EscolherAulaDoRegistro({ aula }) {
+  const { opcoes, id, setId, hoje } = aula;
+  const rotulo = (o) => (o.data === hoje ? "Hoje" : DIAS_SEMANA_CURTO_REG[new Date(o.data + "T12:00:00Z").getUTCDay()] + " " + o.data.slice(8, 10) + "/" + o.data.slice(5, 7))
+    + (o.horaInicio ? " · " + o.horaInicio : "") + (o.status === "realizada" ? " · já marcada como dada" : " · ainda sem fechar");
+  return (
+    <div className="mb-4" data-aula-do-registro style={{ background: C.papel, border: "1px solid " + C.linha, borderRadius: 10, padding: "10px 12px" }}>
+      <label style={{ fontFamily: ARCH, fontSize: 12.5, fontWeight: 700, color: C.tinta }}>Esta é a aula de
+        <select aria-label="Aula da Agenda que este registro fecha" style={{ ...entrada, marginTop: 6, fontSize: 14 }} value={id} onChange={(e) => setId(e.target.value)}>
+          {opcoes.map((o) => <option key={o.id} value={o.id}>{rotulo(o)}</option>)}
+          <option value="">{opcoes.length ? "Outra aula, fora da Agenda (hoje)" : "Hoje (sem aula na Agenda)"}</option>
+        </select>
+      </label>
+      <p style={{ ...prosa, fontSize: 12, color: C.grafite, marginTop: 6 }}>Ao finalizar, a aula fica fechada na Agenda, em Aulas de hoje e nas pendências: não precisa marcar de novo.</p>
+    </div>
+  );
+}
+const DIAS_SEMANA_CURTO_REG = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+/* fecha a aula da Agenda com a presença de quem estava (o mesmo que "✓ Realizada" / "Aluno faltou" / "Cancelada" na Agenda) */
+function fecharAulaPeloRegistro(setOcorrencias, alvo, patch) {
+  if (!setOcorrencias || !alvo) return;
+  const agora = new Date().toISOString();
+  setOcorrencias((l) => l.map((o) => (o.id !== alvo.id ? o : { ...o, motivoCancelamento: "", excluirDoRelatorio: false,
+    duracaoEfetivaMin: o.duracaoEfetivaMin || duracaoPrevistaOc(o), ...patch, presencas: { ...(o.presencas || {}), ...(patch.presencas || {}) },
+    fechadaPeloRegistro: true, atualizadoEm: agora })));
+}
+
+function TelaSessao({ aluno, alunos, setAlunos, setSubaba, papelAtual, uidAtual, exerciciosCustom, setExerciciosCustom, ocorrencias, setOcorrencias }) {
   const podeEditar = podeEditarAluno(aluno, papelAtual, uidAtual);
   /* Encerrar a aula de hoje é diferente de editar o plano do jogador —
      qualquer professor logado pode ter que substituir outro de última
@@ -8531,6 +8574,7 @@ function TelaSessao({ aluno, alunos, setAlunos, setSubaba, papelAtual, uidAtual,
   const [plano, setPlano] = useState(() => (rascunho ? rascunho.plano : null));
   const [divergencias, setDivergencias] = useState(() => (rascunho ? rascunho.divergencias : []));
   const [fechando, setFechando] = useState(false);
+  const aulaReg = useAulaDoRegistro({ ocorrencias, origemTipo: "individual", origemId: aluno.id, aberto: fechando });
   const [salvandoRegistro, setSalvandoRegistro] = useState(false);
   const registrandoRef = useRef(false);
   const [obs, setObs] = useState({ corrigi: "", ignorei: "", mudaria: "", proximoFoco: "", leituraDaAula: "", nota: 3 });
@@ -8838,7 +8882,8 @@ function TelaSessao({ aluno, alunos, setAlunos, setSubaba, papelAtual, uidAtual,
     registrandoRef.current = true;
     setSalvandoRegistro(true);
     setEstadoSalvo("salvando");
-    const hoje = new Date().toISOString().slice(0, 10);
+    /* a data é a da aula da Agenda que este registro fecha (antes era o dia em que se finalizava, pelo relógio UTC) */
+    const hoje = aulaReg.data, alvoAgenda = aulaReg.alvo;
     const todosExercicios = listaTodosExercicios();
     const cods = todosExercicios.map((e) => e.c);
     const exerciciosStatus = {};
@@ -8866,7 +8911,8 @@ function TelaSessao({ aluno, alunos, setAlunos, setSubaba, papelAtual, uidAtual,
       .map((t, i) => ({ nome: t.nome, conceito: t.conceito, status: statusTemas[i] }))
       .filter((t) => t.status);
     const reg = {
-      id: "r" + Date.now(), tipo: "sessao", data: hoje,
+      id: "r" + Date.now(), tipo: "sessao", data: hoje, ...(alvoAgenda ? { ocorrenciaId: alvoAgenda.id } : {}),
+      ...(aulaAtual && statusAulaPlano === "falta" ? { presenca: "ausente" } : {}), ...(aulaAtual && statusAulaPlano === "cancelada" ? { aulaCancelada: true } : {}),
       ciclo: aulaAtual ? (aulaAtual.bloco + " · semana " + aulaAtual.semana + " · " + aulaAtual.t)
         : modeloChuva ? ("Dia de chuva · " + modeloChuva.nome) : (ciclos[cicloAtivo].letra + " · " + ciclos[cicloAtivo].nome),
       duracao, exercicios: cods, exerciciosStatus, exerciciosPersonalizados: personalizados.map((p) => p.n), divergencias, ...obs,
@@ -8904,6 +8950,14 @@ function TelaSessao({ aluno, alunos, setAlunos, setSubaba, papelAtual, uidAtual,
     const ok = await grave("mty:alunos:v2", alunosAtualizados);
     setAlunos(alunosAtualizados);
     if (!ok) { setEstadoSalvo("erro"); setSalvandoRegistro(false); registrandoRef.current = false; return; }
+    /* um fluxo só: a mesma aula fica fechada na Agenda (realizada, falta ou cancelada, como na Agenda) */
+    if (alvoAgenda) {
+      const st = aulaAtual ? statusAulaPlano : "feita";
+      fecharAulaPeloRegistro(setOcorrencias, alvoAgenda, st === "cancelada"
+        ? { status: "cancelada", motivoCancelamento: motivoAulaPlano || "Cancelada no registro da aula", membrosNaAula: [aluno.id] }
+        : { status: "realizada", membrosNaAula: [aluno.id], presencas: { [aluno.id]: st === "falta" ? "falta" : "presente" },
+          ...(substitutoSessao ? { substitutoUid: substitutoSessao, substitutoNome: nomeSubstitutoSessao } : {}) });
+    }
 
     /* Resumo real pra tela de confirmação — calculado a partir do aluno
        JÁ ATUALIZADO (não do estado antigo), pra "próxima aula prevista"
@@ -9287,6 +9341,7 @@ function TelaSessao({ aluno, alunos, setAlunos, setSubaba, papelAtual, uidAtual,
                   <button onClick={() => !salvandoRegistro && setFechando(false)} aria-label="Fechar" style={{ width: 36, height: 36, border: "none", background: "none", cursor: "pointer", fontSize: 20, color: C.grafite }}>×</button>
                 </div>
                 <div style={{ overflowY: "auto", padding: "16px 18px", paddingBottom: "calc(16px + env(safe-area-inset-bottom))" }}>
+                  <EscolherAulaDoRegistro aula={aulaReg} />
 
                   <div className="mb-4">
                     <QuemDeuAula titularNome={aluno.professorNome} titularUid={aluno.professorUid} substitutoUid={substitutoSessao}
@@ -18672,7 +18727,7 @@ function MontarTurmas({ alunos, turmas, setTurmas, setAlunos, professores, aoFec
     </div>
   );
 }
-function TelaTurmas({ alunos, setAlunos, turmas, setTurmas, papelAtual, uidAtual, exerciciosCustom, setExerciciosCustom, identidade, quadras, ocorrencias, turmaAbertaAlvo, aoConsumirTurmaAlvo }) {
+function TelaTurmas({ alunos, setAlunos, turmas, setTurmas, papelAtual, uidAtual, exerciciosCustom, setExerciciosCustom, identidade, quadras, ocorrencias, setOcorrencias, turmaAbertaAlvo, aoConsumirTurmaAlvo }) {
   const [abertaId, setAbertaId] = useState(null);
   /* Mesmo padrão de dataAlvo na Agenda: quando alguém pede pra abrir a
      sessão desta turma a partir de outra tela (Agenda, Aulas de hoje),
@@ -18700,7 +18755,7 @@ function TelaTurmas({ alunos, setAlunos, turmas, setTurmas, papelAtual, uidAtual
   if (aberta) {
     return (
       <SessaoTurma turma={aberta} alunos={alunos} setAlunos={setAlunos} turmas={turmas} setTurmas={setTurmas}
-        papelAtual={papelAtual} uidAtual={uidAtual} identidade={identidade} ocorrencias={ocorrencias} quadras={quadras}
+        papelAtual={papelAtual} uidAtual={uidAtual} identidade={identidade} ocorrencias={ocorrencias} setOcorrencias={setOcorrencias} quadras={quadras}
         exerciciosCustom={exerciciosCustom} setExerciciosCustom={setExerciciosCustom}
         aoFechar={() => setAbertaId(null)}
         aoRemover={() => { if (!removerTurmaComLixeira(aberta, turmas, setTurmas)) return; setAbertaId(null); }} />
@@ -19010,7 +19065,7 @@ function TelaScoutTurma({ membros, alunos, setAlunos }) {
   );
 }
 
-function SessaoTurma({ turma, alunos, setAlunos, turmas, setTurmas, aoFechar, aoRemover, papelAtual, uidAtual, exerciciosCustom, setExerciciosCustom, identidade, ocorrencias, quadras }) {
+function SessaoTurma({ turma, alunos, setAlunos, turmas, setTurmas, aoFechar, aoRemover, papelAtual, uidAtual, exerciciosCustom, setExerciciosCustom, identidade, ocorrencias, setOcorrencias, quadras }) {
   const podeEditar = podeEditarTurma(turma, papelAtual, uidAtual);
   /* Registrar a sessão de hoje (presença, notas, "Salvar sessão") é
      diferente de editar a turma em si (plano, "Remover turma") —
@@ -19048,6 +19103,7 @@ function SessaoTurma({ turma, alunos, setAlunos, turmas, setTurmas, aoFechar, ao
   const [subaba, setSubaba] = useState(turma.plano ? "sessao" : "plano");
   const [statusGeral, setStatusGeral] = useState("feita");
   const [fechando, setFechando] = useState(false);
+  const aulaReg = useAulaDoRegistro({ ocorrencias, origemTipo: "turma", origemId: turma.id, aberto: fechando });
   const [motivo, setMotivo] = useState("");
   const [nota, setNota] = useState("");
   const [obs, setObs] = useState({ corrigi: "", ignorei: "", mudaria: "", leituraDaAula: "", nota: 3 });
@@ -19185,7 +19241,8 @@ function SessaoTurma({ turma, alunos, setAlunos, turmas, setTurmas, aoFechar, ao
      decidir por cada jogador — fica só uma "pendência do grupo"
      pendurada na turma, com motivo e uma anotação livre. */
   function salvarSessao() {
-    const hoje = new Date().toISOString().slice(0, 10);
+    /* a data é a da aula da Agenda que este registro fecha (antes era o dia em que se finalizava, pelo relógio UTC) */
+    const hoje = aulaReg.data, alvoAgenda = aulaReg.alvo;
     const modeloChuva = statusGeral === "chuva" ? TREINO_CHUVA.find((m) => m.id === chuvaModeloId) : null;
     /* Mesmo esquema da sessão individual: o relatório de fechamento
        (corrigi/deixei passar/teria montado diferente) também vira a
@@ -19234,7 +19291,7 @@ function SessaoTurma({ turma, alunos, setAlunos, turmas, setTurmas, aoFechar, ao
         const ausente = presenca[a.id] === "ausente";
         const notaPessoal = (obsIndividual[a.id] || "").trim();
         const reg = {
-          id: "r" + Date.now() + "-" + a.id, tipo: "sessao", data: hoje, ciclo, turma: turma.nome,
+          id: "r" + Date.now() + "-" + a.id, tipo: "sessao", data: hoje, ciclo, turma: turma.nome, ...(alvoAgenda ? { ocorrenciaId: alvoAgenda.id } : {}),
           duracao: turma.duracaoPadrao, presenca: ausente ? "ausente" : "presente",
           exercicios: ausente ? [] : cods, exerciciosStatus: ausente ? {} : exerciciosStatus, exerciciosPersonalizados: [], divergencias: [], ...obs,
           notaIndividual: notaPessoal,
@@ -19260,7 +19317,7 @@ function SessaoTurma({ turma, alunos, setAlunos, turmas, setTurmas, aoFechar, ao
         /* Salvar de novo no mesmo dia pra esta turma substitui o registro
            anterior em vez de empilhar duplicata — ver seção 6, "impedir
            duplicação de registros ao salvar novamente". */
-        const registrosSemHoje = (a.registros || []).filter((r) => !(r.data === hoje && r.turma === turma.nome));
+        const registrosSemHoje = (a.registros || []).filter((r) => !(r.turma === turma.nome && (r.data === hoje || (alvoAgenda && r.ocorrenciaId === alvoAgenda.id))));
         let atualizado = { ...a, registros: [...registrosSemHoje, reg] };
         if (!ausente) {
           atualizado.historico = [...(a.historico || []), cods];
@@ -19271,6 +19328,13 @@ function SessaoTurma({ turma, alunos, setAlunos, turmas, setTurmas, aoFechar, ao
         }
         return atualizado;
       }));
+      /* um fluxo só: a aula da turma fica fechada na Agenda, com quem veio e quem faltou */
+      if (alvoAgenda) {
+        const pres = {};
+        turma.membros.forEach((id) => { pres[id] = presenca[id] === "ausente" ? "falta" : "presente"; });
+        fecharAulaPeloRegistro(setOcorrencias, alvoAgenda, { status: "realizada", presencas: pres, membrosNaAula: turma.membros.slice(),
+          ...(substitutoTurma ? { substitutoUid: substitutoTurma, substitutoNome: nomeSubstitutoTurma } : {}) });
+      }
     } else {
       setTurmas((turmasAtuais) => turmasAtuais.map((t) => t.id !== turma.id ? t : {
         ...t,
@@ -19622,6 +19686,7 @@ function SessaoTurma({ turma, alunos, setAlunos, turmas, setTurmas, aoFechar, ao
               <button onClick={() => setFechando(false)} aria-label="Fechar" style={{ width: 36, height: 36, border: "none", background: "none", cursor: "pointer", fontSize: 20, color: C.grafite }}>×</button>
             </div>
             <div style={{ overflowY: "auto", padding: "16px 18px", paddingBottom: "calc(16px + env(safe-area-inset-bottom))" }}>
+              <EscolherAulaDoRegistro aula={aulaReg} />
               {todosExerciciosTurmaAtuais.length > 0 && (
                 <Campo rotulo="Atividades realizadas" nota="Indique o que não foi feito ou só parcialmente — o resto conta como feito.">
                   {todosExerciciosTurmaAtuais.map((e) => {
@@ -20370,7 +20435,7 @@ function CartaoOcorrencia({ ocorrencia: oc, alunos, setAlunos, turmas, quadras, 
   const quadra = (quadras || []).find((q) => q.id === oc.quadraId);
   const hoje = new Date().toISOString().slice(0, 10);
   /* a aula registrada no caderno (Sessão de hoje) já conta como realizada, sem precisar marcar de novo aqui */
-  const registroCaderno = useMemo(() => QLAulasMes.indiceRegistros(alunos, turmas).get(QLAulasMes.chaveDaOcorrencia(oc)) || null, [alunos, turmas, oc.origemTipo, oc.origemId, oc.data]);
+  const registroCaderno = useMemo(() => QLAulasMes.indiceRegistros(alunos, turmas, ocorrencias || [oc]).get(QLAulasMes.chaveDaOcorrencia(oc)) || null, [alunos, turmas, ocorrencias, oc.origemTipo, oc.origemId, oc.data]);
   const situacao = QLAulasMes.statusDaAula(oc, oc.status === "cancelada" ? null : registroCaderno, hoje);
   const pendente = situacao === "pendente";
   const ehAula = !!QLAulasMes.TIPOS_AULA[oc.tipo || "regular"];
@@ -20828,7 +20893,7 @@ function TelaAulasHoje({ alunos, setAlunos, turmas, setTurmas, quadras, reservas
       : lista.filter((o) => o.professorUid === uidAtual || o.professorAuxiliarUid === uidAtual || o.substitutoUid === uidAtual);
   }
   const deHoje = minhas(ocorrencias.filter((o) => o.data === hoje)).sort((a, b) => a.horaInicio.localeCompare(b.horaInicio));
-  const registrosCaderno = useMemo(() => QLAulasMes.indiceRegistros(alunos, turmas), [alunos, turmas]);
+  const registrosCaderno = useMemo(() => QLAulasMes.indiceRegistros(alunos, turmas, ocorrencias), [alunos, turmas, ocorrencias]);
   /* marco zero (2/12/2026, "ainda aparece no app aulas antes do dia 1/12"): aula sem registro de antes do marco não entra */
   const pendentes = minhas(ocorrencias.filter((o) => o.data < hoje && ((o.status === "agendada" && depoisDoMarco(o.data) && !registrosCaderno.has(QLAulasMes.chaveDaOcorrencia(o))) || marcadasAgora.includes(o.id))))
     .sort((a, b) => b.data.localeCompare(a.data) || a.horaInicio.localeCompare(b.horaInicio));
@@ -22180,7 +22245,7 @@ function TelaDashboard({ aoAbrirScout, aoDescartarPartida, alunos, turmas, ocorr
   /* ── pendências reais, das que pedem ação primeiro ── */
   const pendencias = [];
   alunosVistos.forEach((a) => (a.pedidosReposicao || []).filter((p) => p.status === "pendente").forEach((p) => pendencias.push({ k: "rep" + a.id + (p.id || p.em || ""), t: (a.nome || "Jogador") + " pediu reposição", d: "Responder o pedido", f: () => irPara(a.id) })));
-  const registrosCaderno = QLAulasMes.indiceRegistros(alunos, turmas);
+  const registrosCaderno = QLAulasMes.indiceRegistros(alunos, turmas, ocorrencias);
   (ocorrencias || []).filter((o) => o.status === "agendada" && o.data < hojeISO && depoisDoMarco(o.data) && !registrosCaderno.has(QLAulasMes.chaveDaOcorrencia(o)) && (o.origemId ? idsVistos.has(o.origemId) : meus(o.professorUid)))
     .sort((x, y) => (y.data + y.horaInicio).localeCompare(x.data + x.horaInicio))
     .forEach((o) => pendencias.push({ k: "sf" + o.id, t: tituloAula(o) + " · " + o.data.split("-").reverse().slice(0, 2).join("/") + (o.horaInicio ? " " + o.horaInicio : ""), d: "Aula sem registro (realizada, falta ou cancelada?)", f: () => aoAbrirAgendaEm(o.data) }));
@@ -22910,7 +22975,7 @@ function construirBlocosPeriodo({ inicioISO, fimISO, alunos, turmas, ocorrencias
   const blocos = blocosTurmasAR({ inicioISO, fimISO, turmasAR, sessoesAR, hojeISO: hojeISO || dataISO(new Date()) });
   const hojeSit = hojeISO || dataISO(new Date());
   let idxReg = null;
-  try { idxReg = window.QLAulasMes ? QLAulasMes.indiceRegistros(alunos || [], turmas || []) : null; } catch (e) { idxReg = null; }
+  try { idxReg = window.QLAulasMes ? QLAulasMes.indiceRegistros(alunos || [], turmas || [], ocorrencias || []) : null; } catch (e) { idxReg = null; }
   (ocorrencias || []).forEach((o) => {
     if (o.data < inicioISO || o.data > fimISO) return;
     if (o.tipo === "locacao" || o.tipo === "bloqueio") return;
@@ -26225,7 +26290,7 @@ function TelaEquipes({ alunos, setAlunos, uidAtual, papelAtual, identidade, aoAb
   );
 }
 /* Novidades do Team Yoda (abre ao entrar; nova versão da lista volta a aparecer) */
-const NOVIDADES_TY_VERSAO = "ty-2026-12-aulas-antes";
+const NOVIDADES_TY_VERSAO = "ty-2026-12-fechar-aula";
 /* Itens com `so: "financeiro"` só aparecem para o dono e para a parte administrativa. Enquanto o item novo do topo for um
    desses, quem não o vê continua na versão da equipe abaixo (a janela não reabre vazia para os professores). */
 const NOVIDADES_TY_VERSAO_EQUIPE = "ty-2026-11-ficha-rapida";
@@ -26234,7 +26299,8 @@ function novidadesTYPara(veFinanceiro) {
   return { itens, versao: itens.some((x) => x.novo) ? NOVIDADES_TY_VERSAO : NOVIDADES_TY_VERSAO_EQUIPE };
 }
 const NOVIDADES_TY = [
-  { novo: true, t: "Aulas a repor de antes de 1/12 na ficha do aluno", d: "Para os alunos que chegam da migração com aulas para repor de antes de 1/12: na página do jogador, abaixo do saldo de aulas, toque em + Acrescentar aulas a repor, ponha quantas (de meia em meia, 0,5 = 30 min), a modalidade quando ele tem mais de um plano e uma observação. Cada aula entra em Reposições e na escolha da falta da Reposição a mais; cada reposição feita abate (duas de 30 min pagam uma aula). Nos planos de 3 ou 4 aulas, elas entram como aulas para repor daquela modalidade. O aluno vê na página dele, na aba Aulas. Na planilha de migração (Financeiro › Importar planilha), a coluna Aulas a repor da aba Alunos lança o número; importar de novo troca, não soma.", onde: "Jogadores › página do jogador › Aulas a repor de antes", aba: "alunos" },
+  { novo: true, t: "Fechar a aula num lugar só", d: "Ao tocar em Finalizar e registrar aula na sessão (individual ou turma), o app mostra no topo qual aula da Agenda você está fechando: a de hoje ou, se o registro é de uma aula de dias antes, essa aula (por exemplo, a de quarta às 18h registrada na quinta). Ao confirmar, a aula fica dada na Agenda com a presença de cada um, sai de Aulas de hoje e das pendências e o plano avança: não precisa marcar de novo na Agenda. Aula que já tinha registro no caderno e ficou sem marcar na Agenda é fechada sozinha. E o registro feito no dia seguinte não conta mais como uma segunda aula para o aluno.", onde: "Sessão › Finalizar e registrar aula", aba: "aulas-hoje" },
+  { t: "Aulas a repor de antes de 1/12 na ficha do aluno", d: "Para os alunos que chegam da migração com aulas para repor de antes de 1/12: na página do jogador, abaixo do saldo de aulas, toque em + Acrescentar aulas a repor, ponha quantas (de meia em meia, 0,5 = 30 min), a modalidade quando ele tem mais de um plano e uma observação. Cada aula entra em Reposições e na escolha da falta da Reposição a mais; cada reposição feita abate (duas de 30 min pagam uma aula). Nos planos de 3 ou 4 aulas, elas entram como aulas para repor daquela modalidade. O aluno vê na página dele, na aba Aulas. Na planilha de migração (Financeiro › Importar planilha), a coluna Aulas a repor da aba Alunos lança o número; importar de novo troca, não soma.", onde: "Jogadores › página do jogador › Aulas a repor de antes", aba: "alunos" },
   { t: "Reposição a mais na aula: 30 min a 1 h", d: "Quando o aluno faz um tempo a mais numa aula para repor (por exemplo, terça das 17h às 18h30), abra a aula na Agenda ou em Aulas de hoje e toque em + Reposição a mais nesta aula: escolha +30 min, +45 min ou +1 h, o aluno (na turma) e a falta que ela repõe. O tempo a mais entra só naquele dia, como reposição, e o horário fixo não muda. Uma aula vale 1 hora: 30 min contam meia aula, e duas reposições de 30 min pagam uma falta. As aulas normais continuam valendo 1. O saldo agora aparece em aulas e horas (por exemplo, 1,5 aula (1h30) de crédito) na ficha, na Cobrança e na página do aluno. Como a reposição junto, o tempo a mais não conta como outra aula do professor.", onde: "Agenda › aula › + Reposição a mais", aba: "agenda" },
   { t: "Agenda com a situação de cada aula", d: "Na Agenda, cada aula agora mostra em que pé está: verde com ✓ para aula dada (marcada na Agenda ou registrada no caderno), vermelho-claro com ✗ quando o aluno faltou, amarelo com ! para aula que já passou e ficou sem registro, branco para a que ainda vai acontecer e cinza riscado para a cancelada. A legenda fica em cima da grade, e vale nas visões Dia, Semana e Por quadra. A cor do lado esquerdo continua dizendo o tipo da aula.", onde: "Agenda", aba: "agenda" },
   { t: "Aulas de antes de 1/12 saíram das pendências", d: "Em Aulas de hoje, a lista das aulas passadas que ficaram sem registro ainda mostrava aulas de novembro. Agora ela começa em 1/12, o marco zero da academia, como já acontecia no Hoje, nas Pendências e nas Reposições. As aulas antigas continuam guardadas na Agenda e no histórico, só não aparecem mais como pendência.", onde: "Agenda › Aulas de hoje", aba: "agenda" },
@@ -29873,6 +29939,17 @@ function App() {
     if (fora.size) setOcorrencias((l) => l.filter((o) => !fora.has(o.id)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [alunos, turmas, ocorrencias, carregando, carregandoTurmas, carregandoOcorrencias]);
+  /* um fluxo só para fechar a aula (3/12/2026, pedido do Richard: "eles precisam sair dali, uma vez que a aula foi marcada"): aula
+     da Agenda ainda "agendada" que já tem registro no caderno (inclusive o registrado no dia seguinte) fica fechada sozinha, com a
+     presença do registro — some de "sem registro" em Aulas de hoje, Pendências, avisos e Plano */
+  useEffect(() => {
+    if (carregando || carregandoTurmas || carregandoOcorrencias || !prontoRef.current.alunos || !prontoRef.current.turmas || !prontoRef.current.ocorrencias || !window.QLAulasMes) return;
+    const fechar = QLAulasMes.fecharPeloRegistro({ ocorrencias, alunos, turmas, hoje: QLAulasMes.hojeSP() });
+    if (!fechar.size) return;
+    const agora = new Date().toISOString();
+    setOcorrencias((l) => l.map((o) => (fechar.has(o.id) && o.status === "agendada" ? { ...o, ...fechar.get(o.id), atualizadoEm: agora } : o)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [alunos, turmas, ocorrencias, carregando, carregandoTurmas, carregandoOcorrencias]);
   /* recebe, ao vivo, o que os outros professores registram (sessões, observações, alunos novos) */
   useEffect(() => {
     if (!autenticado || (exigeLogin && !orgAtual) || !window.storage.observar) return undefined;
@@ -30599,7 +30676,7 @@ function App() {
            irParaTurma={(id) => { setTurmaAbertaAlvo(id); setAba("turmas"); }} /> :
          aba === "formacao" ? <TelaFormacaoPessoal membros={membrosFormacao} setMembros={setMembrosFormacao} carregando={carregandoFormacao} uidAtual={uidAtual} irParaManual={irParaManual} /> :
          aba === "turmas" ? <TelaTurmas alunos={alunos} setAlunos={setAlunos} turmas={turmas} setTurmas={setTurmas} papelAtual={papelAtual} uidAtual={uidAtual} identidade={identidade}
-           exerciciosCustom={exerciciosCustom} setExerciciosCustom={setExerciciosCustom} quadras={quadras} ocorrencias={ocorrencias}
+           exerciciosCustom={exerciciosCustom} setExerciciosCustom={setExerciciosCustom} quadras={quadras} ocorrencias={ocorrencias} setOcorrencias={setOcorrencias}
            turmaAbertaAlvo={turmaAbertaAlvo} aoConsumirTurmaAlvo={() => setTurmaAbertaAlvo(null)} /> :
          aba === "quadras" && mostraQuadras ? <TelaQuadras quadras={quadras} setQuadras={setQuadras} orgAtual={orgAtual} /> :
          aba === "grade-aulas" && mostraQuadras ? <TelaGradeAulas alunos={alunos} setAlunos={setAlunos} turmas={turmas} setTurmas={setTurmas} quadras={quadras} bloqueiosAula={bloqueiosAula} setBloqueiosAula={setBloqueiosAula} ocorrencias={ocorrencias} setOcorrencias={setOcorrencias} orgAtual={orgAtual}
@@ -30825,7 +30902,7 @@ function App() {
              subaba === "adversarios" ? <TelaAdversarios aluno={aberto} alunos={alunos} setAlunos={setAlunos} /> :
              subaba === "alto" || subaba === "equipe" ? <AbaAltoRendimento aluno={aberto} alunos={alunos} setAlunos={setAlunos} /> :
              <TelaSessao aluno={aberto} alunos={alunos} setAlunos={setAlunos} setSubaba={setSubaba} papelAtual={papelAtual} uidAtual={uidAtual}
-               exerciciosCustom={exerciciosCustom} setExerciciosCustom={setExerciciosCustom} />}
+               exerciciosCustom={exerciciosCustom} setExerciciosCustom={setExerciciosCustom} ocorrencias={ocorrencias} setOcorrencias={setOcorrencias} />}
           </div>
           );
         })() : (
