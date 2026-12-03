@@ -6,6 +6,7 @@
    com o teto do mês atingido, ou se a IA falhar, o agente entrega um rascunho sem IA (as mesmas listas, sem o texto corrido).
    Custo: tokens de entrada × US$ 4/milhão + tokens de saída × US$ 20/milhão (preço do claude-opus-5-5). */
 const AV = require("./_central-avisos");
+const RP = require("./_central-reposicoes");
 
 const MODELO = "claude-opus-5-5";
 const PRECO = { entrada: 4 / 1e6, saida: 20 / 1e6 };
@@ -26,9 +27,16 @@ const AGENTES = {
   resumoAdm: { rot: "Resumo do administrativo", etapa: 3, quando: { dow: 1, hora: 8 }, para: "administrativo", desc: "Resumo da semana anterior (pagamentos, alunos novos, saídas, reposições pendentes) para o administrativo revisar e enviar." },
   faltasAdm: { rot: "Faltas e aulas sem registro", etapa: 3, quando: { dow: 3, hora: 14 }, para: "administrativo", desc: "Rascunho dos avisos aos professores sobre aulas sem registro e alunos com muitas faltas." },
   viagens: { rot: "Viagens", etapa: 3, quando: { hora: 9 }, para: "administrativo", desc: "Prazos de inscrição, hospedagem e transporte dos próximos torneios, e quem sai ou volta na semana." },
+  /* 3/12/2026 ("Faça o 2 e o 3 os agentes me envie"): os dois do dia a dia, de segunda a sábado; o de hoje substitui o de ontem */
+  resumoManha: { rot: "Resumo da manhã", etapa: 3, quando: { dows: [1, 2, 3, 4, 5, 6], hora: 7 }, para: "richard", substitui: true,
+    desc: "Uma tela com o que está esperando por você: aulas sem registro, reposições, mensalidades atrasadas, pedidos dos alunos, inscrições de evento sem pagamento, tarefas do administrativo e a sua agenda do dia." },
+  reposicoes: { rot: "Reposições", etapa: 3, quando: { dows: [1, 2, 3, 4, 5, 6], hora: 7 }, para: "richard", substitui: true, semIA: true,
+    desc: "Para cada jogador com aula a repor, até 3 horários livres da Agenda nos próximos 7 dias e a mensagem pronta para o WhatsApp. Você escolhe e manda. Sem IA (não gasta o teto)." },
 };
 const ETAPA_AGENTES = 3; // Etapa 3 (13/11/2026): os três agentes do administrativo
 const ativo = (id) => !!AGENTES[id] && AGENTES[id].etapa <= ETAPA_AGENTES;
+/* os agentes do administrativo também vão para o Richard (3/12/2026, "os agentes me envie"): ele vê, gera e mexe em todos */
+const podeMexer = (papel, agente) => papel === "richard" || paraDe(agente) === papel;
 
 function configPadrao() { const ligados = {}; Object.keys(AGENTES).forEach((k) => { ligados[k] = true; }); return { ligados, tetoUSD: TETO_PADRAO_USD, gasto: {} }; }
 function limparConfig(c) {
@@ -48,6 +56,7 @@ function periodoDe(id, agoraMs) {
   const a = AV.sp(agoraMs), q = AGENTES[id].quando || {};
   if (q.diaMes) return a.data.slice(0, 7);
   if (q.dow != null) return AV.segundaDe(a.data);
+  if (q.dows) return a.data;
   return a.data;
 }
 /* quem está na hora agora (o agendador roda de hora em hora; o id do rascunho é agente-período, então sai uma vez só) */
@@ -58,6 +67,7 @@ function devidos(agoraMs, cfg) {
     if (q.hora !== hora) return false;
     if (q.diaMes && q.diaMes !== dia) return false;
     if (q.dow != null && q.dow !== a.dow) return false;
+    if (q.dows && q.dows.indexOf(a.dow) < 0) return false;
     return true;
   }).map((id) => ({ agente: id, periodo: periodoDe(id, agoraMs), id: id + "-" + periodoDe(id, agoraMs) }));
 }
@@ -98,6 +108,22 @@ function contexto(id, f, extra) {
     return { professores: Object.values(porProf).slice(0, 10).map((p) => ({ professor: p.professor, faltas: curto(p.faltas, 8), semRegistro: curto(p.semRegistro, 8) })) };
   }
   if (id === "viagens") return { hoje: f.hoje, torneiosProximos: curto(f.torneiosProximos, 20), viagensCadastradas: curto(f.viagens, 20) };
+  /* ── do dia a dia (3/12/2026) ── */
+  if (id === "resumoManha") {
+    const pg = f.pagamentos;
+    return {
+      hoje: f.hoje, diaDaSemana: ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"][new Date(f.hoje + "T12:00:00Z").getUTCDay()],
+      suaAgendaHoje: curto(f.agendaHoje, 12), suasTarefasVencidas: curto(f.tarefasVencidas, 10),
+      aulasSemRegistro: { total: (P.atrasadas || []).length, lista: curto(P.atrasadas, 10).map((x) => ({ data: x.data, aula: x.nome, professor: x.professor })) },
+      reposicoes: f.reposicoes ? { total: f.reposicoes.total, maisAntigas: curto(f.reposicoes.lista, 6) } : null,
+      mensalidadesAtrasadas: pg ? { total: pg.atrasados, nomes: curto(pg.atrasadosNomes, 10) } : null,
+      pedidosDosAlunos: curto(f.pedidos, 12),
+      eventosSemPagamento: curto(f.eventosSemPagamento, 6),
+      tarefasDoAdministrativo: f.tarefasAdm || null,
+      rascunhosNovosDosAgentes: f.rascunhosNovos || 0,
+    };
+  }
+  if (id === "reposicoes") return { sugestoes: f.sugestoesReposicao || null };
   return {};
 }
 
@@ -120,6 +146,10 @@ const PEDIDOS = {
     + "e as aulas sem registro (pedindo para registrar). Tom cordial e prático, sem cobrança dura. Um bloco por professor, começando por 'Para <professor>:'. Professor sem nada, não aparece.",
   viagens: "Monte a lista do que o administrativo precisa fazer para as viagens de torneio: para cada torneio dos próximos dias, o que falta (inscrição, hospedagem, transporte) e quem sai ou volta "
     + "nesta semana, lembrando de avisar os professores. Torneio que ainda não está nas viagens cadastradas: sugira cadastrar. Ordem: o mais próximo primeiro. Curto.",
+  resumoManha: "Monte o resumo da manhã do Richard: uma tela só com o que está esperando por ele hoje, em ordem de prioridade (o que trava aluno ou dinheiro primeiro). "
+    + "Comece com uma linha de bom dia com o dia da semana e, se houver, os compromissos de hoje. Depois, seções curtas só para o que tem item: Aulas sem registro, Reposições, "
+    + "Mensalidades atrasadas, Pedidos dos alunos, Eventos sem pagamento, Tarefas do administrativo (atrasadas e concluídas desde ontem), Suas tarefas vencidas. Cite os nomes que vierem, "
+    + "sem inventar. Se houver rascunhos novos dos agentes, diga quantos. Termine com 'Para fazer agora:' e no máximo 3 itens. Cabe em 2 minutos de leitura.",
   caixaEntrada: "Separe o texto do Richard em tarefas e compromissos. Responda SÓ com um JSON neste formato, sem nada antes nem depois: "
     + '{"tarefas":[{"titulo":"…","prazo":"AAAA-MM-DD ou vazio","prioridade":"alta|media|baixa","negocio":"team-yoda|39-ranch|quadralab|alvor|geral"}],'
     + '"compromissos":[{"titulo":"…","data":"AAAA-MM-DD","inicio":"HH:MM ou vazio","negocio":"…"}],"observacao":"uma linha, se algo ficou ambíguo"}. '
@@ -156,6 +186,21 @@ function semIA(id, ctx) {
     + (p.semRegistro.length ? "\n- Aulas sem registro: " + p.semRegistro.map((x) => x.aula + " " + x.data.split("-").reverse().slice(0, 2).join("/")).join(", ") : "")).join("\n\n") : "Nenhum aluno com muitas faltas e nenhuma aula sem registro.";
   if (id === "viagens") return (ctx.torneiosProximos.length ? "Torneios nos próximos 30 dias\n" + linhas(ctx.torneiosProximos, (t) => "- " + t.atleta + ": " + t.torneio + " (" + t.data.split("-").reverse().slice(0, 2).join("/") + ")") : "Nenhum torneio nos próximos 30 dias.")
     + (ctx.viagensCadastradas.length ? "\n\nViagens cadastradas\n" + linhas(ctx.viagensCadastradas, (v) => "- " + v.atleta + " · " + v.torneio + ": falta " + (["inscricao", "hospedagem", "transporte"].filter((k) => !v[k]).join(", ") || "nada")) : "");
+  if (id === "resumoManha") {
+    const p = [], br = (d) => d.split("-").reverse().slice(0, 2).join("/");
+    if (ctx.suaAgendaHoje.length) p.push("Sua agenda hoje\n" + linhas(ctx.suaAgendaHoje, (x) => "- " + (x.inicio ? x.inicio + " " : "") + x.titulo));
+    if (ctx.aulasSemRegistro.total) p.push("Aulas sem registro (" + ctx.aulasSemRegistro.total + ")\n" + linhas(ctx.aulasSemRegistro.lista, (x) => "- " + x.aula + " (" + br(x.data) + ", " + x.professor + ")"));
+    if (ctx.reposicoes && ctx.reposicoes.total) p.push("Reposições pendentes (" + ctx.reposicoes.total + ")\n" + linhas(ctx.reposicoes.maisAntigas, (x) => "- " + x) + "\n- Os horários livres e as mensagens estão no agente Reposições.");
+    if (ctx.mensalidadesAtrasadas && ctx.mensalidadesAtrasadas.total) p.push("Mensalidades atrasadas (" + ctx.mensalidadesAtrasadas.total + ")" + (ctx.mensalidadesAtrasadas.nomes.length ? "\n- " + ctx.mensalidadesAtrasadas.nomes.join(", ") : ""));
+    if (ctx.pedidosDosAlunos.length) p.push("Pedidos dos alunos\n" + linhas(ctx.pedidosDosAlunos, (x) => "- " + x.aluno + ": " + x.tipo + (x.texto ? " (" + x.texto + ")" : "")));
+    if (ctx.eventosSemPagamento.length) p.push("Eventos com inscrição sem pagamento\n" + linhas(ctx.eventosSemPagamento, (x) => "- " + x.evento + ": " + x.emAberto + (x.emAberto === 1 ? " inscrição" : " inscrições") + (x.nomes.length ? " (" + x.nomes.join(", ") + ")" : "")));
+    const ta = ctx.tarefasDoAdministrativo;
+    if (ta && (ta.atrasadas.length || ta.concluidasDesdeOntem.length)) p.push("Tarefas do administrativo" + (ta.atrasadas.length ? "\n- Atrasadas: " + ta.atrasadas.join(", ") : "") + (ta.concluidasDesdeOntem.length ? "\n- Concluídas desde ontem: " + ta.concluidasDesdeOntem.join(", ") : ""));
+    if (ctx.suasTarefasVencidas.length) p.push("Suas tarefas vencidas\n" + linhas(ctx.suasTarefasVencidas, (x) => "- " + x.titulo + (x.prazo ? " (" + br(x.prazo) + ")" : "")));
+    if (ctx.rascunhosNovosDosAgentes) p.push(ctx.rascunhosNovosDosAgentes + (ctx.rascunhosNovosDosAgentes === 1 ? " rascunho novo" : " rascunhos novos") + " dos agentes na aba Agentes.");
+    return p.length ? "Bom dia! Hoje é " + ctx.diaDaSemana + ".\n\n" + p.join("\n\n") : "Nada esperando por você hoje.";
+  }
+  if (id === "reposicoes") return RP.texto(ctx.sugestoes);
   if (id === "caixaEntrada") return JSON.stringify({ tarefas: ctx.texto.split(/\n+/).map((t) => t.trim()).filter(Boolean).slice(0, 20).map((titulo) => ({ titulo: titulo.slice(0, 160), prazo: "", prioridade: "media", negocio: "geral" })), compromissos: [], observacao: "Sem IA: cada linha virou uma tarefa." });
   return "";
 }
@@ -184,15 +229,25 @@ function textoDasPropostas(p) {
 }
 
 /* conteúdo vazio não chama a IA (economiza o teto): as viagens só quando há torneio ou viagem pela frente */
-function vazio(id, ctx) { return id === "viagens" && !ctx.torneiosProximos.length && !ctx.viagensCadastradas.length; }
+function vazio(id, ctx) {
+  if (id === "viagens") return !ctx.torneiosProximos.length && !ctx.viagensCadastradas.length;
+  if (id === "reposicoes") return !ctx.sugestoes || (!ctx.sugestoes.total && !ctx.sugestoes.turmasCanceladas.length);
+  if (id === "resumoManha") {
+    const ta = ctx.tarefasDoAdministrativo;
+    return !ctx.suaAgendaHoje.length && !ctx.suasTarefasVencidas.length && !ctx.aulasSemRegistro.total && !(ctx.reposicoes && ctx.reposicoes.total)
+      && !(ctx.mensalidadesAtrasadas && ctx.mensalidadesAtrasadas.total) && !ctx.pedidosDosAlunos.length && !ctx.eventosSemPagamento.length
+      && !(ta && (ta.atrasadas.length || ta.concluidasDesdeOntem.length)) && !ctx.rascunhosNovosDosAgentes;
+  }
+  return false;
+}
 const paraDe = (agente) => (AGENTES[agente] || {}).para || "richard";
 
 /* item como a tela vê */
 function itemPublico(id, x) {
   return { id, agente: x.agente, para: paraDe(x.agente), enviadoEm: x.enviadoEm || "", rot: (AGENTES[x.agente] || {}).rot || x.agente, periodo: x.periodo || "", estado: x.estado, titulo: x.titulo || "", texto: x.texto || "",
-    propostas: x.propostas || null, semIA: !!x.semIA, motivoSemIA: x.motivoSemIA || "", custoUSD: Math.round((x.custoUSD || 0) * 10000) / 10000,
+    propostas: x.propostas || null, dados: x.dados || null, semIA: !!x.semIA, motivoSemIA: x.motivoSemIA || "", custoUSD: Math.round((x.custoUSD || 0) * 10000) / 10000,
     criadoEm: x.criadoEm || "", atualizadoEm: x.atualizadoEm || "", aplicadoEm: x.aplicadoEm || "" };
 }
 
 module.exports = { MODELO, PRECO, AGENTES, ETAPA_AGENTES, ativo, configPadrao, limparConfig, publicoConfig, custoUSD, dentroDoTeto, periodoDe, devidos,
-  contexto, SISTEMA, PEDIDOS, mensagem, semIA, lerPropostas, textoDasPropostas, itemPublico, vazio, paraDe };
+  contexto, SISTEMA, PEDIDOS, mensagem, semIA, lerPropostas, textoDasPropostas, itemPublico, vazio, paraDe, podeMexer };

@@ -34,7 +34,8 @@
    POST { acao: "admVer", data } (os dois) | "admMarcar" { data, id, feito } | "admPendencias" { data, texto } | "admHorario" { inicio }
         | "admViagemSalvar" { viagem } | "admViagemApagar" { id }  (só o administrativo) → { rotinaAdm, torneios }
    Agentes do administrativo (Resumo, Faltas, Viagens): ele gera, edita, aprova e descarta os dele; "enviar" (só o Resumo)
-   manda para o Richard, que vê os enviados (só leitura). O Richard não mexe nos rascunhos do administrativo e vice-versa.
+   manda para o Richard. Desde 3/12/2026 os rascunhos do administrativo também vão para o Richard, que vê, gera, edita, aprova e
+   descarta todos (o administrativo segue sem mexer nos do Richard). Agentes do dia a dia (3/12/2026): Resumo da manhã e Reposições.
    POST { acao: "agentesConfig", ligados, tetoUSD } | { acao: "agenteGerar", agente } | { acao: "caixaEntrada", texto }
    POST { acao: "agenteItem", id, op: "aprovar" | "descartar" | "editar", texto? } → aprovar a Caixa de entrada põe as
         tarefas e os compromissos na agenda (central/dono, pelo mesmo limpar de sempre) */
@@ -251,13 +252,13 @@ async function acaoAdm(b, papel) {
   await db().collection("central").doc("rotinaAdm").set({ ...ADM.limpar(rot), atualizado: Date.now() });
   return vistaAdm(b.data);
 }
-/* rascunhos dos agentes: cada perfil gera e mexe só nos seus */
+/* rascunhos dos agentes: o administrativo gera e mexe nos dele; o Richard em todos (3/12/2026, "os agentes me envie") */
 async function acaoAgentes(b, claims, papel) {
   const ctx = { db: db(), agoraMs: Date.now(), enviar: (filtro, aviso) => P.avisar(admin, filtro, aviso) };
   if (b.acao === "agentesListar") { const cfg = await M.lerConfig(db()); return { agentes: await M.listar(db(), 40, papel), agentesConfig: AG.publicoConfig(cfg, hojeBR()) }; }
   if (b.acao === "agenteGerar") {
     const ag = String(b.agente || "");
-    if (!AG.ativo(ag) || !AG.AGENTES[ag].quando || AG.paraDe(ag) !== papel) throw new FIN._ErroPublico(400, "Agente desconhecido.");
+    if (!AG.ativo(ag) || !AG.AGENTES[ag].quando || !AG.podeMexer(papel, ag)) throw new FIN._ErroPublico(400, "Agente desconhecido.");
     const id = ag + "-manual-" + Date.now().toString(36);
     await M.criar(ctx, id, ag, { periodo: AG.periodoDe(ag, ctx.agoraMs) });
     return { id, agentes: await M.listar(db(), 40, papel) };
@@ -266,13 +267,14 @@ async function acaoAgentes(b, claims, papel) {
   const ref = db().collection("centralAgentes").doc(id), d = await ref.get();
   if (!d.exists) throw new FIN._ErroPublico(404, "Rascunho não encontrado.");
   const item = d.data(), agora = new Date().toISOString();
-  if (AG.paraDe(item.agente) !== papel) throw new FIN._ErroPublico(403, "Este rascunho é de outro perfil.");
+  if (!AG.podeMexer(papel, item.agente)) throw new FIN._ErroPublico(403, "Este rascunho é de outro perfil.");
   if (item.estado === "gerando") throw new FIN._ErroPublico(409, "O agente ainda está preparando este rascunho.");
   if (item.estado === "enviado") throw new FIN._ErroPublico(409, "Este resumo já foi enviado ao Richard.");
   if (b.op === "editar") { item.texto = String(b.texto || "").slice(0, 20000); item.editado = true; }
   else if (b.op === "descartar") item.estado = "descartado";
   else if (b.op === "enviar") {
     if (item.agente !== "resumoAdm") throw new FIN._ErroPublico(400, "Só o resumo da semana vai para o Richard.");
+    if (papel !== "administrativo") throw new FIN._ErroPublico(400, "O resumo já chega para você; use Aprovar.");
     item.estado = "enviado"; item.enviadoEm = agora;
     await M.avisarPapel(ctx, "richard", { titulo: "Resumo da semana do administrativo", corpo: "O administrativo enviou o resumo da semana anterior.", url: "/#agentes", tag: "central-resumo-adm" }).catch(() => {});
   } else if (b.op === "aprovar") {

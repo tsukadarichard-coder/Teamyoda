@@ -116,7 +116,9 @@ const ctxG = (ia) => ({ db: adminFalso.firestore(), agoraMs: ms(hoje, "12:00"), 
   r = await chamar("adm", null, "GET");
   assert.ok(r.corpo.rotinaAdm && r.corpo.agentesDef.map((x) => x.id).join() === "resumoAdm,faltasAdm,viagens" && !("rotina" in r.corpo), "GET do administrativo: a rotina dele e os 3 agentes dele");
   assert.strictEqual((await chamar("adm", { acao: "agenteGerar", agente: "painelSegunda" })).status, 400, "o administrativo não gera agente do Richard");
-  assert.strictEqual((await chamar("ric", { acao: "agenteGerar", agente: "resumoAdm" })).status, 400, "nem o Richard gera os do administrativo");
+  /* desde 3/12/2026 os agentes do administrativo também vão para o Richard: ele pode gerar (o rascunho continua do administrativo) */
+  r = await chamar("ric", { acao: "agenteGerar", agente: "viagens" }); assert.strictEqual(r.status, 200, "o Richard gera os do administrativo");
+  assert.strictEqual(banco["centralAgentes/" + r.corpo.id].para, "administrativo"); delete banco["centralAgentes/" + r.corpo.id];
   assert.strictEqual((await chamar("adm", { acao: "caixaEntrada", texto: "abc" })).status, 403);
   assert.strictEqual((await chamar("adm", { acao: "agentesConfig", tetoUSD: 99 })).status, 403, "o teto é do Richard");
 
@@ -129,7 +131,7 @@ const ctxG = (ia) => ({ db: adminFalso.firestore(), agoraMs: ms(hoje, "12:00"), 
   assert.ok(/Alunos novos\n- Lia Souza/.test(it.texto) && /Recebido no mês/.test(it.texto) && /Reposições pendentes/.test(it.texto), it.texto);
   assert.ok(/a contagem começa a partir desta semana/.test(it.texto), "primeira semana: saídas sem base");
   assert.ok(banco["central/rotinaAdm"].fotoAlunos && banco["central/rotinaAdm"].fotoAlunos.semana === AV.segundaDe(hoje), "foto dos alunos guardada");
-  assert.ok(enviados.length === 1 && enviados[0].filtro.uid === "u-adm", "aviso só para o administrativo");
+  assert.ok(enviados.length === 2 && enviados[0].filtro.uid === "u-adm" && enviados[1].filtro.uid === "u-ric", "aviso para o administrativo e para o Richard (3/12/2026)");
   /* com IA: o pedido traz os números certos */
   let pedido = null;
   r = await chamar("adm", { acao: "agenteGerar", agente: "faltasAdm" });
@@ -142,9 +144,9 @@ const ctxG = (ia) => ({ db: adminFalso.firestore(), agoraMs: ms(hoje, "12:00"), 
   r = await chamar("adm", { acao: "agenteGerar", agente: "viagens" }); enviados.length = 0; let chamouIA = false;
   await M.gerar(ctxG(async () => { chamouIA = true; return { texto: "x", usage: {} }; }), r.corpo.id);
   assert.strictEqual(chamouIA, false, "sem viagem pela frente, não gasta IA"); assert.strictEqual(banco["centralAgentes/" + r.corpo.id].estado, "descartado"); assert.strictEqual(enviados.length, 0, "nem avisa");
-  /* listas por perfil; o Richard não mexe no rascunho do administrativo */
-  r = await chamar("ric", { acao: "agentesListar" }); assert.ok(r.corpo.agentes.every((x) => x.para === "richard"), "ainda não enviado: o Richard não vê");
-  assert.strictEqual((await chamar("ric", { acao: "agenteItem", id: idR, op: "aprovar" })).status, 403);
+  /* o Richard vê os rascunhos do administrativo e pode mexer; "Enviar ao Richard" é só do administrativo */
+  r = await chamar("ric", { acao: "agentesListar" }); assert.ok(r.corpo.agentes.some((x) => x.id === idR && x.para === "administrativo"), "o Richard vê o rascunho do administrativo");
+  assert.strictEqual((await chamar("ric", { acao: "agenteItem", id: idR, op: "enviar" })).status, 400, "o Richard não envia para si");
   assert.strictEqual((await chamar("adm", { acao: "agenteItem", id: idR, op: "editar", texto: "Resumo revisado pelo administrativo." })).status, 200);
   banco["centralAvisos/u-ric"] = { papel: "richard", tipos: {}, silencio: { ativo: false, de: "22:00", ate: "07:00" } }; // o envio usa a hora real; sem silêncio, o aviso sai
   enviados.length = 0;

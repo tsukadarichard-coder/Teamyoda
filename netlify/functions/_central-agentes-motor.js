@@ -13,6 +13,7 @@ const QA = require("./_aulas-mes");
 const P = require("./_push");
 const ADM = require("./_central-adm");
 const F = require("./_financeiro-calc");
+const RP = require("./_central-reposicoes");
 
 const col = (db, c) => db.collection(c);
 const agoraISO = (ms) => new Date(ms).toISOString();
@@ -33,7 +34,35 @@ function faltasDe(aulas, alunos, turmas, hoje) {
   cont.forEach((n, id) => { const a = alunos.find((x) => x.id === id); if (a && n >= AT.LIMITES.faltas) out.push({ nome: a.nome || "Sem nome", faltas: n, professor: AT.professorDoAluno(a, turmas).nome }); });
   return out.sort((x, y) => y.faltas - x.faltas);
 }
-async function lerFontes(ctx) {
+/* do dia a dia (3/12/2026): pedidos dos alunos, eventos sem pagamento, tarefas do administrativo e a agenda do Richard */
+function pedidosDosAlunos(alunos) {
+  const out = [];
+  alunos.forEach((a) => {
+    (a.pedidosReposicao || []).filter((p) => p && p.status === "pendente").forEach((p) => out.push({ aluno: a.nome || "Sem nome", tipo: "pedido de reposição", texto: String(p.texto || p.obs || "").slice(0, 120), em: String(p.em || p.criadoEm || "") }));
+    (a.pedidosConteudo || []).filter((p) => p && p.status === "pendente").forEach((p) => out.push({ aluno: a.nome || "Sem nome", tipo: "pedido de conteúdo", texto: String(p.texto || "").slice(0, 120), em: String(p.em || p.criadoEm || "") }));
+  });
+  return out.sort((x, y) => x.em.localeCompare(y.em)).map(({ em, ...x }) => x);
+}
+function eventosSemPagamento(eventos, hoje) {
+  const desde = AV.somaDias(hoje, -30);
+  return (eventos || []).filter((ev) => ev && String(ev.dataFim || ev.data || "") >= desde).map((ev) => {
+    const abertos = (ev.convidados || []).filter((c) => c && c.status === "confirmado" && ["pago", "isento"].indexOf(((c.pagamento) || {}).status) < 0);
+    return { evento: ev.nome || "Evento", data: ev.data || "", emAberto: abertos.length, nomes: abertos.slice(0, 5).map((c) => c.criancaNome || c.nomeContato || "Sem nome") };
+  }).filter((x) => x.emAberto > 0).sort((x, y) => x.data.localeCompare(y.data));
+}
+function tarefasDoAdm(doc, hoje) {
+  const l = (doc && Array.isArray(doc.tarefas) ? doc.tarefas : []).filter(Boolean), ontem = AV.somaDias(hoje, -1);
+  return { atrasadas: l.filter((t) => t.status !== "concluida" && t.prazo && t.prazo < hoje).map((t) => t.titulo).slice(0, 8),
+    concluidasDesdeOntem: l.filter((t) => t.status === "concluida" && String(t.concluidaEm || "").slice(0, 10) >= ontem).map((t) => t.titulo).slice(0, 8) };
+}
+function agendaDoDono(doc, hoje) {
+  const d = (doc && doc.dados) || {}, w = new Date(hoje + "T12:00:00Z").getUTCDay(), dw = (x) => new Date(x + "T12:00:00Z").getUTCDay();
+  const agenda = (d.agenda || []).filter((x) => x && x.data && (x.data === hoje || (x.semanal && x.data <= hoje && dw(x.data) === w)))
+    .map((x) => ({ titulo: String(x.titulo || "").slice(0, 120), inicio: x.inicio || "" })).sort((a, b) => a.inicio.localeCompare(b.inicio));
+  const tarefas = (d.tarefas || []).filter((t) => t && !t.feita && t.prazo && t.prazo <= hoje).map((t) => ({ titulo: String(t.titulo || "").slice(0, 120), prazo: t.prazo })).sort((a, b) => a.prazo.localeCompare(b.prazo));
+  return { agenda, tarefas };
+}
+async function lerFontes(ctx, agente) {
   const hoje = AV.sp(ctx.agoraMs).data;
   const ler = ctx.lerAcademia || require("./financeiro")._lerAcademia;
   const { dados, config } = await ler("team-yoda");
@@ -65,7 +94,24 @@ async function lerFontes(ctx) {
   const ate30 = AV.somaDias(hoje, 30), torneiosProximos = [];
   alunos.forEach((a) => (a.competicoes || []).forEach((c) => { if (c && c.data && c.data >= hoje && c.data <= ate30) torneiosProximos.push({ atleta: a.nome || "Sem nome", torneio: c.nome || "Torneio", data: c.data, fim: c.fim || "" }); }));
   torneiosProximos.sort((x, y) => x.data.localeCompare(y.data));
-  return { hoje, painel, faltas: faltasDe(aulas, alunos, turmas, hoje), marcosSemana, conquistasMes,
+  const extra = {};
+  if (agente === "reposicoes") {
+    try {
+      const pend = QA.todasPendentes({ ocorrencias: dados.ocorrencias || [], alunos, turmas, hoje });
+      extra.sugestoesReposicao = RP.sugerir({ pendentes: pend, ocorrencias: dados.ocorrencias || [], alunos, turmas, quadras: dados.quadras || [], hoje });
+    } catch (e) { console.error("central-agentes: reposições", e && e.message); extra.sugestoesReposicao = null; }
+  }
+  if (agente === "resumoManha") {
+    extra.pedidos = pedidosDosAlunos(alunos);
+    extra.eventosSemPagamento = eventosSemPagamento(dados.eventos, hoje);
+    const [tf, dono, novos] = await Promise.all([
+      col(ctx.db, "central").doc("tarefasAdm").get().catch(() => null), col(ctx.db, "central").doc("dono").get().catch(() => null),
+      col(ctx.db, "centralAgentes").where("estado", "==", "novo").get().catch(() => null)]);
+    extra.tarefasAdm = tarefasDoAdm(tf && tf.exists ? tf.data() : null, hoje);
+    const ag = agendaDoDono(dono && dono.exists ? dono.data() : null, hoje); extra.agendaHoje = ag.agenda; extra.tarefasVencidas = ag.tarefas;
+    let n = 0; if (novos) novos.forEach((d) => { const x = d.data(); if (x.agente !== "resumoManha" && x.agente !== "caixaEntrada") n++; }); extra.rascunhosNovos = n;
+  }
+  return { ...extra, hoje, painel, faltas: faltasDe(aulas, alunos, turmas, hoje), marcosSemana, conquistasMes,
     rotina: rot ? R.semana(rot, AV.segundaDe(hoje)) : null, professores: rot ? rot.professores : [],
     alunos, semanaAnterior: { de: segAnt, ate: domAnt }, pagamentos, alunosNovos, saidas: ADM.saidas(adm), reposicoes, torneiosProximos, viagens: adm.viagens };
 }
@@ -102,7 +148,7 @@ async function gerar(ctx, id) {
   const item = d.data(); if (item.estado !== "gerando") return { ok: false, motivo: "já gerado" };
   const cfg = await lerConfig(ctx.db), hoje = AV.sp(ctx.agoraMs).data, mes = hoje.slice(0, 7);
   let fontes;
-  try { fontes = item.agente === "caixaEntrada" ? { hoje } : await lerFontes(ctx); }
+  try { fontes = item.agente === "caixaEntrada" ? { hoje } : await lerFontes(ctx, item.agente); }
   catch (e) { console.error("central-agentes: não leu o Team Yoda", e && e.message); fontes = { hoje, painel: null, faltas: [], marcosSemana: [], conquistasMes: [], rotina: null, professores: [] }; }
   if (item.agente === "resumoAdm" && fontes.alunos) {
     /* a foto semanal dos alunos (para contar as saídas) anda junto com o resumo de segunda */
@@ -113,6 +159,7 @@ async function gerar(ctx, id) {
   let texto = "", semIA = false, motivo = "", custo = 0;
   const ia = ctx.ia === undefined ? iaPadrao() : ctx.ia;
   if (AG.vazio(item.agente, contexto)) { semIA = true; motivo = "Nada para preparar agora."; }
+  else if ((AG.AGENTES[item.agente] || {}).semIA) { texto = AG.semIA(item.agente, contexto); } /* montado por regra (os horários vêm da Agenda): sem IA e sem custo */
   else if (!ia) { semIA = true; motivo = "A IA não está configurada no servidor."; }
   else if (!AG.dentroDoTeto(cfg, hoje)) { semIA = true; motivo = "O teto de US$ " + cfg.tetoUSD.toFixed(2).replace(".", ",") + " do mês foi atingido."; }
   else {
@@ -122,15 +169,27 @@ async function gerar(ctx, id) {
       if (r.recusa || !r.texto) { semIA = true; motivo = "A IA não respondeu este pedido."; } else texto = r.texto;
     } catch (e) { semIA = true; motivo = "A IA falhou agora (" + String(e && e.message || e).slice(0, 80) + ")."; }
   }
-  if (semIA) texto = AG.semIA(item.agente, contexto);
+  if (semIA || !texto) texto = AG.semIA(item.agente, contexto);
   const novo = { ...item, estado: AG.vazio(item.agente, contexto) ? "descartado" : "novo", texto, semIA, motivoSemIA: motivo, custoUSD: custo, atualizadoEm: agoraISO(ctx.agoraMs) };
+  if (item.agente === "reposicoes" && contexto.sugestoes) novo.dados = { jogadores: contexto.sugestoes.jogadores, de: contexto.sugestoes.de, ate: contexto.sugestoes.ate, total: contexto.sugestoes.total };
   if (item.agente === "caixaEntrada") {
     const p = AG.lerPropostas(texto) || AG.lerPropostas(AG.semIA("caixaEntrada", contexto));
     novo.propostas = p; novo.texto = AG.textoDasPropostas(p);
   }
   await ref.set(novo);
+  /* os do dia a dia: o rascunho novo substitui o de ontem que ninguém abriu */
+  if ((AG.AGENTES[item.agente] || {}).substitui) {
+    const velhos = await col(ctx.db, "centralAgentes").where("agente", "==", item.agente).get().catch(() => null), lista = [];
+    if (velhos) velhos.forEach((d) => { const x = d.data(); if (d.id !== id && x.estado === "novo") lista.push({ id: d.id, x }); });
+    for (const v of lista) await col(ctx.db, "centralAgentes").doc(v.id).set({ ...v.x, estado: "descartado", substituido: true, atualizadoEm: agoraISO(ctx.agoraMs) });
+  }
   if (custo) { cfg.gasto[mes] = (cfg.gasto[mes] || 0) + custo; await col(ctx.db, "central").doc("agentesConfig").set(cfg); }
-  if (item.agente !== "caixaEntrada" && ctx.enviar && !(AG.vazio(item.agente, contexto))) await avisarPapel(ctx, AG.paraDe(item.agente), { titulo: "Agente: " + (AG.AGENTES[item.agente] || {}).rot, corpo: "Rascunho pronto para você revisar.", url: "/#agentes", tag: "central-agente-" + item.agente }).catch(() => {});
+  if (item.agente !== "caixaEntrada" && ctx.enviar && !(AG.vazio(item.agente, contexto))) {
+    const aviso = { titulo: "Agente: " + (AG.AGENTES[item.agente] || {}).rot, corpo: "Rascunho pronto para você revisar.", url: "/#agentes", tag: "central-agente-" + item.agente };
+    await avisarPapel(ctx, AG.paraDe(item.agente), aviso).catch(() => {});
+    /* os do administrativo também vão para o Richard (3/12/2026) */
+    if (AG.paraDe(item.agente) !== "richard") await avisarPapel(ctx, "richard", { ...aviso, corpo: "Rascunho do administrativo pronto." }).catch(() => {});
+  }
   return { ok: true, custo, semIA };
 }
 
@@ -147,11 +206,11 @@ async function disparar(ctx, id) {
     await (ctx.fetch || fetch)(base + "/.netlify/functions/central-agentes-background", { method: "POST", headers: { "content-type": "application/json", "x-central-segredo": cfg.segredo }, body: JSON.stringify({ id }) });
   } catch (e) { console.error("central-agentes: não disparou", id, e && e.message); }
 }
-/* cada perfil vê os seus; o Richard também vê o que o administrativo enviou para ele */
+/* o administrativo vê os dele; o Richard vê todos (desde 3/12/2026 os do administrativo também vão para ele) */
 async function listar(db, n, papel) {
   const s = await col(db, "centralAgentes").orderBy("criadoEm", "desc").limit(120).get(), out = [];
   s.forEach((d) => out.push(AG.itemPublico(d.id, d.data())));
-  return out.filter((x) => (papel === "administrativo" ? x.para === "administrativo" : x.para === "richard" || x.estado === "enviado")).slice(0, n || 40);
+  return out.filter((x) => (papel === "administrativo" ? x.para === "administrativo" : true)).slice(0, n || 40);
 }
 
 module.exports = { lerConfig, lerRotina, lerRotinaAdm, avisarPapel, lerFontes, faltasDe, gerar, criar, disparar, listar, iaClaude, avisarRichard };

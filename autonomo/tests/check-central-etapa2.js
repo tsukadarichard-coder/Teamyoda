@@ -49,6 +49,8 @@ salva("mty:ocorrencias:v1", [-3, -6, -9].map((n, i) => ({ id: "o" + i, origemTip
 ["Ana", "Bruno", "Carla", "Duda"].forEach((n, i) => { banco["orgs/team-yoda/solicitacoes/s" + i] = { status: "aprovada", nome: n }; });
 
 const AV = require(FN + "_central-avisos.js"), R = require(FN + "_central-rotina.js"), AG = require(FN + "_central-agentes.js"), M = require(FN + "_central-agentes-motor.js");
+/* as faltas do exemplo são dos últimos 10 dias: o marco zero (1/12/2026) fica antes delas, para o teste valer em qualquer data */
+require(FN + "_aulas-mes.js").MARCOS_ZERO["team-yoda"] = "2026-01-01";
 const P = require(FN + "_push.js"), enviados = [];
 P.enviarPara = async (a, filtro, aviso) => { enviados.push({ filtro, aviso }); return { enviados: 1, falhas: 0, removidos: 0 }; };
 P.avisar = P.enviarPara;
@@ -101,11 +103,11 @@ const ms = (d, h) => AV.momentoSP(d, h);
 
   /* ── agentes: quando rodam, custo, teto ── */
   const cfg = AG.configPadrao();
-  assert.deepStrictEqual(AG.devidos(ms("2026-11-16", "07:03"), cfg).map((d) => d.id), ["painelSegunda-2026-11-16", "conversas-2026-11-16"], "segunda às 7h");
+  assert.deepStrictEqual(AG.devidos(ms("2026-11-16", "07:03"), cfg).map((d) => d.id), ["painelSegunda-2026-11-16", "conversas-2026-11-16", "resumoManha-2026-11-16", "reposicoes-2026-11-16"], "segunda às 7h (com os dois do dia a dia, 3/12/2026)");
   assert.deepStrictEqual(AG.devidos(ms("2026-11-19", "20:03"), cfg).map((d) => d.id), ["presenca-2026-11-16"], "quinta às 20h");
   assert.deepStrictEqual(AG.devidos(ms("2026-11-25", "08:03"), cfg).map((d) => d.id), ["mensagemCiclo-2026-11"], "dia 25 às 8h");
   assert.deepStrictEqual(AG.devidos(ms("2026-11-16", "08:03"), cfg).map((d) => d.id), ["resumoAdm-2026-11-16"], "resumo do administrativo na segunda às 8h (Etapa 3)");
-  cfg.ligados.conversas = false; assert.deepStrictEqual(AG.devidos(ms("2026-11-16", "07:03"), cfg).map((d) => d.id), ["painelSegunda-2026-11-16"], "desligado não roda");
+  cfg.ligados.conversas = false; assert.deepStrictEqual(AG.devidos(ms("2026-11-16", "07:03"), cfg).map((d) => d.id), ["painelSegunda-2026-11-16", "resumoManha-2026-11-16", "reposicoes-2026-11-16"], "desligado não roda");
   assert.ok(Math.abs(AG.custoUSD({ input_tokens: 1e6, output_tokens: 1e5 }) - 6) < 1e-9, "US$ 4 por milhão de entrada + 20 por milhão de saída");
   assert.strictEqual(AG.dentroDoTeto({ tetoUSD: 10, gasto: { "2026-11": 9.99 } }, "2026-11-20"), true);
   assert.strictEqual(AG.dentroDoTeto({ tetoUSD: 10, gasto: { "2026-11": 10 } }, "2026-11-20"), false);
@@ -209,7 +211,7 @@ const ms = (d, h) => AV.momentoSP(d, h);
   assert.strictEqual(banco["central/agentesConfig"].segredo, segredo, "mudar a config não troca o segredo");
 
   /* agendador: segunda 7h cria os dois e dispara; na mesma hora de novo, não duplica; preso há 30 min é redisparado */
-  disparos.length = 0;
+  disparos.length = 0; r = await chamar("ric", { acao: "agentesConfig", ligados: { resumoManha: false, reposicoes: false } }); /* os do dia a dia têm teste próprio */
   let a1 = await agend._rodar({ db: adminFalso.firestore(), agoraMs: ms("2026-11-30", "07:03") });
   assert.deepStrictEqual(a1.criados, ["painelSegunda-2026-11-30", "conversas-2026-11-30"]); assert.strictEqual(disparos.length, 2);
   a1 = await agend._rodar({ db: adminFalso.firestore(), agoraMs: ms("2026-11-30", "07:33") });

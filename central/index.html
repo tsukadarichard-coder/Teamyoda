@@ -615,7 +615,38 @@ function AbaImplantacao({ lista, mudar, hoje }) {
 const DIAS_ROT = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"];
 const DOW_NOME = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 function horasTxt(min) { const h = Math.floor(min / 60), m = min % 60; return h ? h + "h" + (m ? String(m).padStart(2, "0") : "") : m + " min"; }
-function quandoTxt(q) { if (!q) return "quando você pedir"; if (q.diaMes) return "todo dia " + q.diaMes + ", às " + q.hora + "h"; if (q.dow != null) return "toda " + DOW_NOME[q.dow] + ", às " + q.hora + "h"; return "todo dia, às " + q.hora + "h"; }
+function quandoTxt(q) {
+  if (!q) return "quando você pedir"; if (q.diaMes) return "todo dia " + q.diaMes + ", às " + q.hora + "h"; if (q.dow != null) return "toda " + DOW_NOME[q.dow] + ", às " + q.hora + "h";
+  if (q.dows) return (q.dows.join() === "1,2,3,4,5,6" ? "de segunda a sábado" : q.dows.join() === "1,2,3,4,5" ? "de segunda a sexta" : q.dows.map((d) => DOW_NOME[d]).join(", ")) + ", às " + q.hora + "h";
+  return "todo dia, às " + q.hora + "h";
+}
+/* agente Reposições (3/12/2026): um cartão por jogador, com os horários livres e a mensagem pronta (abre no WhatsApp ou copia) */
+function linkWhats(fone, texto) {
+  let n = String(fone || "").replace(/\D/g, ""); if (n.length === 10 || n.length === 11) n = "55" + n;
+  return (n.length >= 12 ? "https://wa.me/" + n : "https://wa.me/") + "?text=" + encodeURIComponent(texto);
+}
+function CartoesReposicao({ dados }) {
+  const sub = { ...prosa, fontSize: 12.5, color: C.grafite }, [copiado, setCopiado] = useState("");
+  const dc = (d) => d.split("-").reverse().slice(0, 2).join("/");
+  return (
+    <div data-reposicoes-cartoes style={{ marginTop: 8 }}>
+      <p style={sub}>{dados.total} {dados.total === 1 ? "jogador" : "jogadores"} com aula para repor · horários de {dc(dados.de)} a {dc(dados.ate)}{dados.total > dados.jogadores.length ? " · os " + dados.jogadores.length + " mais antigos" : ""}. Confira na Agenda antes de mandar.</p>
+      {dados.jogadores.map((j) => (
+        <div key={j.alunoId} data-repo-jogador={j.alunoId} style={{ border: "1px solid #E6EBE8", borderRadius: 12, padding: "10px 12px", marginTop: 8 }}>
+          <p style={{ fontFamily: ARCH, fontSize: 14.5, fontWeight: 700, margin: 0 }}>{j.nome} <span style={{ ...sub, fontWeight: 400 }}>· {String(j.aRepor).replace(".", ",")} {j.aRepor === 1 ? "aula" : "aulas"} para repor{j.professor ? " · " + j.professor : ""}</span></p>
+          <p style={{ ...sub, margin: "2px 0 0" }}>Faltas: {j.faltas.join(", ")}</p>
+          {j.opcoes.length ? <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>{j.opcoes.map((o) => <li key={o.data + o.hora} style={{ ...prosa, fontSize: 13.5 }} data-repo-opcao>{o.dia} {dc(o.data)}, {o.hora}–{o.horaFim}{o.quadra ? " · " + o.quadra : ""} <span style={sub}>({o.motivo})</span></li>)}</ul>
+            : <p style={{ ...sub, marginTop: 6 }}>Sem horário livre colado nas aulas dele(a) ou do professor nesta semana: a mensagem pergunta o melhor dia.</p>}
+          <p style={{ ...prosa, fontSize: 13, whiteSpace: "pre-wrap", background: "#F6F8F7", borderRadius: 8, padding: "6px 8px", marginTop: 6 }} data-repo-mensagem>{j.mensagem}</p>
+          <div className="flex flex-wrap items-center gap-2" style={{ marginTop: 6 }}>
+            <a href={linkWhats(j.contato, j.mensagem)} target="_blank" rel="noopener" data-repo-whats style={{ fontFamily: ARCH, fontSize: 13, fontWeight: 600, color: "#FFFFFF", background: "#1F7A4D", borderRadius: 999, padding: "5px 12px", textDecoration: "none" }}>{j.contato ? "Abrir no WhatsApp" : "Abrir no WhatsApp (sem telefone na ficha)"}</a>
+            <Botao pequeno variante="vazio" onClick={() => { try { navigator.clipboard.writeText(j.mensagem); setCopiado(j.alunoId); } catch (e) {} }}>{copiado === j.alunoId ? "Copiada" : "Copiar mensagem"}</Botao>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 function AbaRotina({ inicial }) {
   const [v, setV] = useState(inicial);
   const [ocupado, setOcupado] = useState(false), [erro, setErro] = useState(""), [editando, setEditando] = useState(null), [profs, setProfs] = useState(inicial.professores);
@@ -760,8 +791,9 @@ function AbaAgentes({ inicial, defs, papel }) {
               {it.semIA && <p style={{ ...sub, marginTop: 6 }}>Rascunho sem IA. {it.motivoSemIA}</p>}
               {editando && editando.id === it.id
                 ? <textarea rows={10} style={{ ...entrada, fontSize: 14, marginTop: 8 }} value={editando.texto} onChange={(e) => setEditando({ ...editando, texto: e.target.value })} />
+                : it.agente === "reposicoes" && it.dados && it.dados.jogadores ? <CartoesReposicao dados={it.dados} />
                 : <p style={{ ...prosa, fontSize: 14, whiteSpace: "pre-wrap", marginTop: 8 }} data-texto-agente>{it.texto}</p>}
-              {(it.estado === "enviado" || (!adm && it.para === "administrativo")) ? (
+              {it.estado === "enviado" ? (
                 <div className="flex flex-wrap items-center gap-2" style={{ marginTop: 10 }}>
                   <Botao pequeno variante="vazio" onClick={() => { try { navigator.clipboard.writeText(it.texto); } catch (e) {} }}>Copiar</Botao>
                   {it.enviadoEm && <span style={sub}>enviado em {new Date(it.enviadoEm).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</span>}
@@ -770,9 +802,9 @@ function AbaAgentes({ inicial, defs, papel }) {
                 {editando && editando.id === it.id ? (
                   <Botao pequeno disabled={!!ocupado} onClick={() => fazer("ed" + it.id, { acao: "agenteItem", id: it.id, op: "editar", texto: editando.texto }, (x) => { trocaItem(x.item); setEditando(null); })}>Salvar texto</Botao>
                 ) : (<>
-                  {it.agente === "resumoAdm" ? <Botao pequeno disabled={!!ocupado} onClick={() => fazer("env" + it.id, { acao: "agenteItem", id: it.id, op: "enviar" }, (x) => trocaItem(x.item))}>Enviar ao Richard</Botao>
-                    : it.estado !== "aprovado" && <Botao pequeno disabled={!!ocupado} onClick={() => fazer("ap" + it.id, { acao: "agenteItem", id: it.id, op: "aprovar" }, (x) => trocaItem(x.item))}>{it.agente === "caixaEntrada" ? "Pôr na agenda e nas tarefas" : "Aprovar"}</Botao>}
-                  {it.agente !== "caixaEntrada" && <Botao pequeno variante="vazio" onClick={() => setEditando({ id: it.id, texto: it.texto })}>Editar</Botao>}
+                  {it.agente === "resumoAdm" && adm ? <Botao pequeno disabled={!!ocupado} onClick={() => fazer("env" + it.id, { acao: "agenteItem", id: it.id, op: "enviar" }, (x) => trocaItem(x.item))}>Enviar ao Richard</Botao>
+                    : it.estado !== "aprovado" && <Botao pequeno disabled={!!ocupado} onClick={() => fazer("ap" + it.id, { acao: "agenteItem", id: it.id, op: "aprovar" }, (x) => trocaItem(x.item))}>{it.agente === "caixaEntrada" ? "Pôr na agenda e nas tarefas" : it.agente === "reposicoes" || it.agente === "resumoManha" ? "Feito" : "Aprovar"}</Botao>}
+                  {it.agente !== "caixaEntrada" && it.agente !== "reposicoes" && <Botao pequeno variante="vazio" onClick={() => setEditando({ id: it.id, texto: it.texto })}>Editar</Botao>}
                   {it.agente !== "caixaEntrada" && <Botao pequeno variante="vazio" onClick={() => { try { navigator.clipboard.writeText(it.texto); setMsg(""); } catch (e) {} }}>Copiar</Botao>}
                   {it.estado !== "descartado" && <Botao pequeno variante="vazio" disabled={!!ocupado} onClick={() => fazer("de" + it.id, { acao: "agenteItem", id: it.id, op: "descartar" }, (x) => trocaItem(x.item))}>Descartar</Botao>}
                 </>)}
@@ -785,10 +817,10 @@ function AbaAgentes({ inicial, defs, papel }) {
       <div style={cartaoR} data-config-agentes>
         <p style={{ fontFamily: ARCH, fontSize: 16, fontWeight: 700, margin: "0 0 8px" }}>Os agentes</p>
         {defs.filter((d) => d.id !== "caixaEntrada").map((d) => (
-          <div key={d.id} style={{ padding: "8px 0", borderBottom: "1px solid #EEF1EF", opacity: d.ativo ? 1 : 0.6 }}>
+          <div key={d.id} data-def-agente={d.id} style={{ padding: "8px 0", borderBottom: "1px solid #EEF1EF", opacity: d.ativo ? 1 : 0.6 }}>
             <div className="flex flex-wrap items-center gap-2">
               <label className="flex items-center gap-2" style={{ fontFamily: ARCH, fontSize: 14, fontWeight: 600, flex: 1, minWidth: 180 }}>
-                <input type="checkbox" data-ligado={d.id} checked={!!cfg.ligados[d.id]} disabled={!d.ativo || !!ocupado || adm} onChange={(e) => fazer("cfg", { acao: "agentesConfig", ligados: { [d.id]: e.target.checked } }, (x) => setCfg(x.agentesConfig))} />{d.rot}
+                <input type="checkbox" data-ligado={d.id} checked={!!cfg.ligados[d.id]} disabled={!d.ativo || !!ocupado || adm} onChange={(e) => fazer("cfg", { acao: "agentesConfig", ligados: { [d.id]: e.target.checked } }, (x) => setCfg(x.agentesConfig))} />{d.rot}{!adm && d.para === "administrativo" ? <span style={{ ...sub, fontWeight: 400 }}> · do administrativo</span> : ""}
               </label>
               {d.ativo ? <Botao pequeno variante="vazio" disabled={!!ocupado} onClick={() => fazer("g" + d.id, { acao: "agenteGerar", agente: d.id }, (x) => setItens(x.agentes))}>{ocupado === "g" + d.id ? "Pedindo…" : "Gerar agora"}</Botao> : <span style={sub}>chega na Etapa {d.etapa}</span>}
             </div>
@@ -1335,7 +1367,7 @@ function TelaCentral() {
       {aba === "tarefasAdm" && <AbaTarefasAdm papel="richard" inicial={resp.tarefasAdm} />}
       {aba === "implantacao" && impl && <AbaImplantacao lista={impl} mudar={mudarImpl} hoje={hoje} />}
       {aba === "rotina" && resp.rotina && <AbaRotina inicial={{ rotina: resp.rotina, ritmos: resp.ritmos, professores: resp.professores }} />}
-      {aba === "agentes" && resp.agentesConfig && <AbaAgentes inicial={resp} defs={(resp.agentesDef || []).filter((d) => d.para !== "administrativo")} papel="richard" />}
+      {aba === "agentes" && resp.agentesConfig && <AbaAgentes inicial={resp} defs={resp.agentesDef || []} papel="richard" />}
       {aba === "administrativo" && resp.rotinaAdm && (
         <div>
           <AbaRotinaAdm inicial={{ rotinaAdm: resp.rotinaAdm, viagens: resp.viagens, torneios: resp.torneios }} podeEditar={false} />
