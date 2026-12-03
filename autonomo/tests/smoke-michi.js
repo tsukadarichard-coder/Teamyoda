@@ -193,6 +193,48 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
     ok(!new RegExp(k(2) + " \\([^)]*ontem").test(pr) && new RegExp(k(5) + " \\([^)]*há 5 dias\\)").test(pr), "cada dia do histórico vai com a distância certa");
     await c4.close();
   }
+  /* práticas: respirar, desafios de 7 dias e o Protocolo Zanshin */
+  {
+    const c5 = await b.newContext({ viewport: { width: 390, height: 844 } }), k = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+    const d5 = { perfil: { guiaVisto: true, inicio: k(3) } }; d5[k(1)] = { energia: 3, texto: "Ontem." };
+    await c5.addInitScript(() => localStorage.setItem("fakeuser", "tsukada.richard@gmail.com"));
+    await c5.route("https://www.gstatic.com/firebasejs/**/firebase-app-compat.js", (r) => r.fulfill({ contentType: "text/javascript", body: FIREBASE_FALSO }));
+    await c5.route("https://www.gstatic.com/firebasejs/**/firebase-auth-compat.js", (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
+    await c5.route("**/api/michi", async (r) => {
+      const q = r.request(); if (q.method() === "GET") return r.fulfill({ contentType: "application/json", body: JSON.stringify({ docs: d5, ia: false, dono: true }) });
+      const c = JSON.parse(q.postData() || "{}"); if (c.acao === "gravar") d5[c.id] = c.valor;
+      return r.fulfill({ contentType: "application/json", body: c.acao === "avisosEstado" ? '{"inscrito":false}' : '{"ok":true}' });
+    });
+    const q = await c5.newPage(); q.on("pageerror", (e) => erros.push(e.message));
+    await q.clock.install();
+    await q.goto(base + "/#respirar"); await q.clock.runFor(1500);
+    ok((await q.locator(".tecnicas li").count()) === 5 && await q.isVisible("text=Suspiro cíclico") && await q.isVisible("text=Balban et al., Cell Reports Medicine, 2023") && await q.isVisible("text=Se sentir tontura"), "tela Respirar com 5 técnicas, a fonte e o cuidado");
+    await q.click("text=Ver o desafio"); await q.clock.runFor(500);
+    await q.click("[data-a=iniciarDesafio]"); await q.clock.runFor(500);
+    ok(d5.perfil.desafios && d5.perfil.desafios.respirar && d5.perfil.desafios.respirar.inicio && await q.isVisible("text=Hoje · dia 1 de 7"), "começar o desafio de respirar");
+    await q.click("text=Começar: Três respirações"); await q.clock.runFor(40000); await q.click("#respVoltar"); await q.clock.runFor(1500);
+    ok(d5.perfil.desafios.respirar.dias.length === 1 && d5.perfil.desafios.respirar.dias[0].tecnica === "tres", "terminar a técnica marca o dia do desafio");
+    await q.goto(base + "/#desafio-respirar"); await q.clock.runFor(800);
+    ok(await q.isVisible("text=Feito hoje"), "o desafio mostra o dia feito");
+    await q.click("text=Quatro tempos iguais").catch(() => {});
+    await q.goto(base + "/#respirar"); await q.clock.runFor(500);
+    await q.click("[data-a=respirar][data-modo=quadrada]"); await q.clock.runFor(4000);
+    ok(/Puxe o ar em 4 tempos|Segure|Solte/.test(await q.textContent("#respInstr")) && /\d:\d\d/.test(await q.textContent("#respCont")), "técnica com ciclo guia as fases e o tempo");
+    await q.clock.runFor(125000); await q.click("#respVoltar"); await q.clock.runFor(800);
+    ok(d5.perfil.desafios.respirar.dias.length === 1, "um dia de desafio por data (a segunda técnica não marca outro)");
+    await q.goto(base + "/#zanshin"); await q.clock.runFor(800);
+    ok(await q.isVisible("text=A mente que permanece") && (await q.locator(".peca-z").count()) === 4 && await q.isVisible("text=Como as peças giram") && await q.isVisible("text=Desafio Zanshin"), "tela do Protocolo Zanshin com as quatro peças e o desafio");
+    ok(await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Zanshin sem rolagem lateral");
+    await q.goto(base + "/#desafio-zanshin"); await q.clock.runFor(500); await q.click("[data-a=iniciarDesafio]"); await q.clock.runFor(500);
+    d5[k(0)] = Object.assign({}, d5[k(0)] || {}, { energia: 4, texto: "Hoje." }); await q.goto(base + "/#hoje"); await q.reload(); await q.clock.runFor(1500);
+    ok(await q.isVisible("text=Desafio Zanshin · dia 1 de 7"), "depois do check-in, o Hoje mostra o dia do desafio como próximo passo");
+    await q.goto(base + "/#desafio-zanshin"); await q.clock.runFor(500);
+    await q.fill("#notaDesafio", "Voltei quatro vezes."); await q.click("[data-a=fizDesafio]"); await q.clock.runFor(800);
+    ok(d5.perfil.desafios.zanshin.dias[0].nota === "Voltei quatro vezes." && await q.isVisible("text=Voltei quatro vezes."), "Fiz hoje guarda o dia e a frase");
+    await q.goto(base + "/#hoje"); await q.clock.runFor(800);
+    ok(!(await q.isVisible("text=Desafio Zanshin · dia 1 de 7")), "dia feito sai do próximo passo");
+    await c5.close();
+  }
   await b.close(); srv.close();
   console.log(log.join("\n"));
   if (log.some((l) => l.startsWith("FALHA"))) process.exit(1);
