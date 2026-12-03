@@ -101,6 +101,12 @@ const base = "http://localhost:" + srv.address().port + "/";
     /* 1. página do jogador: cartão da mensalidade de 3 aulas com feitas, para repor e crédito */
   await ir("Jogadores");
   await p.click('main button:has-text("Nicolas Prado")');
+  /* cabeçalho curto (3/12/2026): os números no topo, o cartão completo na aba Aulas */
+  await p.waitForSelector("[data-resumo-repor]", { timeout: 15000 });
+  const repTopo = await p.innerText("[data-resumo-repor]");
+  assert(ESPERADO.aRepor ? new RegExp("Para repor\\s*" + ESPERADO.aRepor + " aula").test(repTopo) : /Nada/.test(repTopo), "para repor no topo: " + repTopo);
+  await cap(p, "jogador-topo");
+  await p.click("[data-resumo-repor]");
   await p.waitForSelector("[data-saldo-aulas]", { timeout: 15000 });
   const t1 = await p.innerText("[data-saldo-aulas]");
   assert(/Mensalidade de 3 aulas por mês/i.test(t1), t1);

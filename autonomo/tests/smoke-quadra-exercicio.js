@@ -126,7 +126,8 @@ const base = "http://localhost:" + srv.address().port + "/";
   /* Team Yoda, computador */
   const ctx = await contexto(1280, 900);
   const p = await abrir(ctx, "?papel=coordenador&org=team-yoda");
-  await p.click('[data-menu-lateral] [data-grupo-nav="treino"]');
+  /* os grupos do menu já abrem abertos (3/12/2026); só abre se estiver fechado */
+  if ((await p.getAttribute('[data-menu-lateral] [data-grupo-nav="treino"]', "aria-expanded").catch(() => "true")) !== "true") await p.click('[data-menu-lateral] [data-grupo-nav="treino"]');
   await p.click('[data-menu-lateral] button:has-text("Catálogo de exercícios")');
   await verificar(p, "team-yoda");
   await ctx.close();
