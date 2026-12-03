@@ -588,7 +588,7 @@ function todosHorarios(agenda) {
     if (DA_AREA) html = painelMinhaArea() + html; /* quem veio da Área do aluno: o caminho de volta fica no topo */
     html += abasHtml(d);
     html += secao('inicio', cartaoResumo(d) + painelCicloAnel(d) + painelNovidadesAluno(d) + painelUltimaConquista(d) + painelProximasCurtas(d) + '<div id="ql-avisos-celular"></div>');
-    html += secao('aulas', painelMensalidade(d) + painelMinhasAulas(d) + painelSaldoAulas(d) + painelHistoricoAulas(d), 'Nenhuma aula marcada ainda.');
+    html += secao('aulas', painelMensalidade(d) + painelMinhasAulas(d) + painelSaldoAulas(d) + painelAulasAntes(d) + painelHistoricoAulas(d), 'Nenhuma aula marcada ainda.');
     let plano = '';
     if (d.temPlano) {
       const repetindo = d.aulas.filter(function (a) { return a.status === 'falta' || a.status === 'cancelada'; }).length;
@@ -1081,6 +1081,17 @@ function todosHorarios(agenda) {
   function numAulasA(x) { return String(Math.round(Number(x || 0) * 100) / 100).replace('.', ','); }
   function horasA(x) { const min = Math.round(Math.abs(Number(x || 0)) * 60), h = Math.floor(min / 60), m = min % 60; return h && m ? h + 'h' + String(m).padStart(2, '0') : h ? h + 'h' : m + ' min'; }
   function aulasH(x) { const v = Math.round(Number(x || 0) * 100) / 100; return numAulasA(v) + (Math.abs(v) <= 1 ? ' aula' : ' aulas') + ' (' + horasA(v) + ')'; }
+  /* aulas a repor de antes do marco (3/12/2026, migração): lançadas pela academia na ficha */
+  function painelAulasAntes(d) {
+    const a = d.aulasAntes;
+    if (!a || !a.total) return '';
+    const p = String(a.antesDe || '').split('-'), quando = p.length === 3 ? ' de antes de ' + p[2] + '/' + p[1] : ' de antes';
+    return '<div class="painel" data-aulas-antes><h2>Aulas a repor' + escapar(quando) + '</h2>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px">' +
+      '<div style="flex:1 1 120px;border:1px solid rgba(0,0,0,.1);border-radius:10px;padding:8px 10px"><div style="font-size:12px;color:#6b6b6b">Para repor</div><div style="font-size:22px;font-weight:700' + (a.faltam ? ';color:#B23B2E' : '') + '">' + numAulasA(a.faltam) + '</div>' + (a.faltam ? '<div style="font-size:11.5px;color:#6b6b6b">' + horasA(a.faltam) + '</div>' : '') + '</div>' +
+      '<div style="flex:1 1 120px;border:1px solid rgba(0,0,0,.1);border-radius:10px;padding:8px 10px"><div style="font-size:12px;color:#6b6b6b">Já repostas</div><div style="font-size:22px;font-weight:700">' + numAulasA(a.repostas) + '</div><div style="font-size:11.5px;color:#6b6b6b">de ' + escapar(aulasH(a.total)) + '</div></div></div>' +
+      '<p class="aviso-mini" style="font-size:12.5px;margin:10px 0 0">' + (a.faltam ? 'Combine com o seu professor os dias para repor.' : 'Todas já foram repostas.') + '</p></div>';
+  }
   function painelSaldoAulas(d) {
     const s = d.saldoAulas;
     if (!s || !s.pagasMes) return '';
@@ -1202,6 +1213,7 @@ function todosHorarios(agenda) {
     if (s) caixas.push(['aulas', 'Aulas feitas no mês', s.feitasNoMes]);
     else if (h) caixas.push(['aulas', 'Aulas feitas no mês', h.doMes.feitas]);
     if (s) caixas.push(s.aRepor ? ['aulas', 'Para repor', s.aRepor, 'var(--verm)', true] : ['aulas', 'Crédito de aulas', s.credito, s.credito ? 'var(--verde)' : '', true]);
+    else if (d.aulasAntes && d.aulasAntes.faltam) caixas.push(['aulas', 'Para repor', d.aulasAntes.faltam, 'var(--verm)', true]);
     else if (h && h.doMes.faltas) caixas.push(['aulas', 'Faltas no mês', h.doMes.faltas]);
     /* mensalidade do mês (1/12/2026): paga, em aberto ou atrasada, pela Cobrança da academia */
     const mm = d.mensalidade;

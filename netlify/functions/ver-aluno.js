@@ -257,7 +257,7 @@ async function responderGet(org, id, q, ctx) {
   /* análises de movimento, jogos com scout e o que mais o treinador registrou: tudo o que é do jogador vai no link */
   const extras = await conteudoDoAluno(org, id, aluno);
   /* próximas aulas (14 dias) e professores: Agenda + horários fixos + alto rendimento; sem os dados, o resto da página segue */
-  let proximasAulas = [], professores = [], saldoAulas = null, historicoAulas = null, mensalidade = null;
+  let proximasAulas = [], professores = [], saldoAulas = null, historicoAulas = null, mensalidade = null, aulasAntes = null;
   try {
     const [docOc, docAr, docQ] = await Promise.all([lerDado(org, "mty:ocorrencias:v1"), lerDado(org, "mty:arTurmas:v1"), lerDado(org, "mty:quadras:v1")]);
     const ocorrencias = docOc ? lerJSON(docOc.value, []) : [], arTurmas = docAr ? lerJSON(docAr.value, []) : [], quadras = docQ ? lerJSON(docQ.value, []) : [];
@@ -266,6 +266,7 @@ async function responderGet(org, id, q, ctx) {
     professores = professoresDoAluno(aluno, turmasDoAluno, Array.isArray(arTurmas) ? arTurmas : []);
     saldoAulas = saldoAulasDoAluno({ org, aluno, turmasDoAluno, ocorrencias: Array.isArray(ocorrencias) ? ocorrencias : [], hoje: hojeSP });
     historicoAulas = historicoAulasDoAluno({ org, aluno, turmasDoAluno, ocorrencias: Array.isArray(ocorrencias) ? ocorrencias : [], hoje: hojeSP });
+    aulasAntes = aulasAntesResumo({ org, aluno, ocorrencias: Array.isArray(ocorrencias) ? ocorrencias : [], hoje: hojeSP });
   } catch (e) { proximasAulas = []; professores = professoresDoAluno(aluno, turmasDoAluno, []); }
   const planosEquipe = await planosEquipeDoAluno(org, id).catch(() => []);
   try {
@@ -286,6 +287,7 @@ async function responderGet(org, id, q, ctx) {
     proximasAulas,
     saldoAulas,
     historicoAulas,
+    aulasAntes,
     mensalidade,
     nivel: aluno.nivel || null,
     /* false só quando o nível veio de um atalho que pula o checklist de
@@ -484,6 +486,17 @@ function historicoAulasDoAluno({ org, aluno, turmasDoAluno, ocorrencias, hoje, d
    mês atual, pela mesma tabela do Financeiro/Cobrança (preço da turma com o desconto dele, pacote individual, vencimento e o
    "recebido" marcado pelo administrativo) e as pendências de antes ainda em aberto. Só leitura; nada aqui cobra. Sem preço
    cadastrado para ele, nada (null). */
+/* aulas a repor de antes do marco (3/12/2026, migração): quantas foram lançadas, quantas já repostas e quantas faltam */
+function aulasAntesResumo({ org, aluno, ocorrencias, hoje }) {
+  const lanc = QA.limparAulasARepor(aluno.aulasARepor);
+  if (!lanc.length) return null;
+  const itens = QA.aulasAntesDoAluno(aluno, ocorrencias);
+  const r2 = (v) => Math.round(v * 100) / 100;
+  const total = r2(lanc.reduce((t, e) => t + e.aulas, 0)), repostas = r2(itens.reduce((t, it) => t + (it.dispensada ? it.aulas : Math.min(it.aulas, it.reposto)), 0));
+  const marco = QA.marcoDe(org);
+  return { total, repostas, faltam: r2(Math.max(0, total - repostas)), antesDe: marco || "" };
+}
+
 function mensalidadeDoAluno({ aluno, turmasDoAluno, config, hoje }) {
   const c = config || {}, mes = String(hoje || FC.hojeBR()).slice(0, 7), doMes = (c.meses || {})[mes] || {}, recebidos = doMes.recebidos || {};
   const cob = (c.cobranca || {})[aluno.id] || {}, num = (v) => (isFinite(Number(v)) ? Number(v) : 0), r2 = (v) => Math.round(v * 100) / 100;
@@ -689,4 +702,4 @@ function resposta(statusCode, corpo) {
 }
 
 /* usado pela Área do aluno (aluno-conta.js): mesmos dados e as mesmas ações do link, com a conta logada no lugar do token */
-module.exports.interno = { carregarContexto, responderGet, executarAcao, ErroPublico, CHAVE_ALUNOS, proximasAulasDoAluno, professoresDoAluno, saldoAulasDoAluno, historicoAulasDoAluno, mensalidadeDoAluno };
+module.exports.interno = { carregarContexto, responderGet, executarAcao, ErroPublico, CHAVE_ALUNOS, proximasAulasDoAluno, professoresDoAluno, saldoAulasDoAluno, historicoAulasDoAluno, mensalidadeDoAluno, aulasAntesResumo };

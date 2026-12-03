@@ -17,7 +17,7 @@ const COLUNAS = {
   alunos: { nome: ["nome completo", "nome do aluno", "aluno", "nome"], nascimento: ["data de nascimento", "nascimento"], responsavel: ["responsavel"],
     telResponsavel: ["whatsapp do responsavel", "telefone do responsavel"], telAluno: ["whatsapp do aluno", "telefone do aluno"],
     email: ["e mail", "email"], unidade: ["unidade"], professor: ["professor"], turmas: ["turma"], individual: ["faz aula individual", "individual"],
-    situacao: ["situacao", "status"], entrada: ["data de entrada", "entrada"], obs: ["observ"] },
+    situacao: ["situacao", "status"], entrada: ["data de entrada", "entrada"], aulasARepor: ["aulas a repor", "reposicoes pendentes", "reposicoes"], obs: ["observ"] },
   turmas: { nome: ["nome da turma", "turma", "nome"], unidade: ["unidade"], professor: ["professor"], horarios: ["dias e horarios", "horario", "dias"],
     duracao: ["duracao"], preco: ["mensalidade", "preco", "valor"], vagas: ["vagas"], obs: ["observ"] },
   cobranca: { aluno: ["nome do aluno", "aluno", "nome"], tipo: ["o que paga", "tipo"], turma: ["turma"], cheio: ["valor cheio"],
@@ -163,6 +163,7 @@ function alunoNovo(id, nome) {
 function planejar(planilha, estado, opcoes) {
   opcoes = opcoes || {};
   const inicio = opcoes.inicio || "2026-12"; /* marco zero do Team Yoda (26/11/2026) */
+  const hojeImp = opcoes.hoje || new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
   let seq = 0;
   const novoId = opcoes.id || ((p) => p + Date.now().toString(36) + (++seq).toString(36));
   const P = { alunos: [], turmas: [], cobranca: [], abertos: [], professores: [], despesas: [] };
@@ -178,7 +179,7 @@ function planejar(planilha, estado, opcoes) {
     if (!config.meses || typeof config.meses !== "object") config.meses = {};
     S[org] = { alunos: JSON.parse(JSON.stringify(e.alunos || [])), turmas: JSON.parse(JSON.stringify(e.turmas || [])), professores: e.professores || [], config };
     R[org] = { alunosNovos: 0, alunosAtualizados: 0, alunosSaiu: 0, turmasNovas: 0, turmasAtualizadas: 0, matriculas: 0, precosTurma: 0, descontos: 0,
-      pacotes: 0, cobrancas: 0, pendencias: 0, valorPendencias: 0, recebidosMarcados: 0, professores: 0, despesas: 0, previstoMensal: 0 };
+      pacotes: 0, cobrancas: 0, pendencias: 0, valorPendencias: 0, recebidosMarcados: 0, professores: 0, despesas: 0, previstoMensal: 0, aulasARepor: 0 };
   });
   const tocados = { alunos: {}, turmas: {} };
   ORGS.forEach((o) => { tocados.alunos[o] = new Set(); tocados.turmas[o] = new Set(); });
@@ -294,6 +295,17 @@ function planejar(planilha, estado, opcoes) {
       const t = acharTurma(org, nt) || criarTurma(org, nt, "Aparece na aba Alunos, em \"" + nome + "\".");
       matricular(org, t, a);
     });
+    /* aulas a repor de antes do marco (3/12/2026): um lançamento "da planilha" por aluno; importar de novo troca o número, não soma */
+    const rep = Math.round((dinheiro(l.aulasARepor) || 0) * 2) / 2;
+    if (rep > 0 && rep <= 100) {
+      const lista = Array.isArray(a.aulasARepor) ? a.aulasARepor.filter((e) => e && e.origem !== "planilha") : [];
+      const antiga = (a.aulasARepor || []).find((e) => e && e.origem === "planilha");
+      if (!antiga || antiga.aulas !== rep) {
+        a.aulasARepor = lista.concat([{ id: antiga ? antiga.id : novoId("ar"), aulas: rep, origem: "planilha", obs: "Planilha de migração", em: hojeImp }]);
+        tocados.alunos[org].add(a.id); mudou = true;
+      }
+      R[org].aulasARepor += rep;
+    }
     if (!novo && mudou) R[org].alunosAtualizados++;
   });
 
