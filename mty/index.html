@@ -3519,9 +3519,11 @@ function LinkManual({ para, compacto, children }) {
     <button type="button" className="mty-link-manual" data-manual={para.aba + (para.id ? ":" + para.id : "")}
       onClick={(ev) => { ev.stopPropagation(); ctx.abrir(para); }}
       aria-label={"Ver no Manual: " + para.rotulo} title={"Manual · " + para.rotulo}
-      style={{ display: "inline-flex", alignItems: "center", gap: 5, fontFamily: ARCH, fontSize: 11.5, fontWeight: 700, color: C.quadra,
-        background: "#EAF3EE", border: "1px solid #CFE3D7", borderRadius: 999, padding: "5px 10px", cursor: "pointer", minHeight: 30, lineHeight: 1.2, textAlign: "left" }}>
-      <span aria-hidden="true">📖</span>{children || (compacto ? "Manual" : "Manual · " + para.rotulo)}
+      style={{ display: "inline-flex", alignItems: "center", gap: 4, fontFamily: ARCH, fontSize: 12, fontWeight: 600, color: C.quadra,
+        background: "none", border: "none", borderRadius: 6, padding: "4px 2px", cursor: "pointer", minHeight: 30, lineHeight: 1.2, textAlign: "left", textDecoration: "underline", textUnderlineOffset: 3 }}>
+      {/* um link discreto "Manual" (3/12/2026, revisão de UX: as etiquetas "📖 Manual · …" em toda ficha eram ruído); o tema vai no
+          título e no aria-label */}
+      <span aria-hidden="true" style={{ textDecoration: "none" }}>📖</span>{children || "Manual"}
     </button>
   );
 }
@@ -3636,7 +3638,7 @@ function Secao({ titulo, children, nota, id, manual }) {
   return (
     <section id={id} className="mb-9" style={{ scrollMarginTop: 90 }}>
       <h2 style={{ fontFamily: ARCH, fontSize: 17, fontWeight: 700, marginBottom: nota || manual ? 6 : 14 }}>{titulo}</h2>
-      {manual && <div style={{ marginBottom: nota ? 8 : 14, display: "flex", gap: 6, flexWrap: "wrap" }}>{(Array.isArray(manual) ? manual : [manual]).filter(Boolean).map((m) => <LinkManual key={m.aba + m.id} para={m} />)}</div>}
+      {manual && <div style={{ marginBottom: nota ? 8 : 14, display: "flex", gap: 6, flexWrap: "wrap" }}>{(Array.isArray(manual) ? manual : [manual]).filter(Boolean).slice(0, 1).map((m) => <LinkManual key={m.aba + m.id} para={m} />)}</div>}
       {nota && <p style={{ ...prosa, color: C.grafite, marginBottom: 14 }}>{nota}</p>}
       {children}
     </section>
@@ -4381,7 +4383,7 @@ function CartaoExercicio({ e, aoTrocar, aoRemover, aoAtualizar, exerciciosCustom
           {refsExercicio(e).length > 0 && (
             <div className="mb-3">
               <p style={{ ...prosa, fontSize: 11.5, color: C.grafite, marginBottom: 5 }}>De onde vem este exercício, no Manual:</p>
-              <div className="flex gap-2 flex-wrap">{refsExercicio(e).map((r) => <LinkManual key={r.aba + r.id} para={r} />)}</div>
+              <div className="flex gap-2 flex-wrap">{refsExercicio(e).slice(0, 1).map((r) => <LinkManual key={r.aba + r.id} para={r} />)}</div>
             </div>
           )}
           {e.tl && <Linha rotulo="Ler" texto={e.tl} />}
@@ -5269,7 +5271,8 @@ function CardSaldoAulas({ aluno, alunos, turmas, ocorrencias, podeValores, orgAt
       {linhaMes(doMes({ tipo: c.tipo, turmaId: c.turmaId }, c.pagasMes))}
       <div className="flex gap-2 mt-1" style={{ flexWrap: "wrap" }}>
         {tile("Feitas neste mês", c.feitasNoMes)}
-        {tile("Feitas desde " + ((c.desde && QLAulasMes.nomeDoMes(c.desde)) || ""), c.feitas)}
+        {/* no primeiro mês da conta, "desde" é o mesmo número de "neste mês": aparece uma vez só */}
+        {String(c.desde || "").slice(0, 7) !== mesISOAtual() && tile("Feitas desde " + ((c.desde && QLAulasMes.nomeDoMes(c.desde)) || ""), c.feitas)}
         {tile("Para repor", c.aRepor, c.aRepor ? "#B4532A" : null)}
         {tile("Crédito da academia", c.credito, c.credito ? C.saibro : null)}
       </div>
@@ -5398,6 +5401,7 @@ function CardAulasAntes({ aluno, turmas, ocorrencias, podeEditar, aoMudar, quem 
         <p data-aulas-antes-resumo style={{ fontFamily: ARCH, fontSize: 14, marginTop: 6 }}>
           <b>{faltam ? QLAulasMes.textoAulas(faltam) + " para repor" : "Tudo reposto"}</b>
           <span style={{ color: C.grafite }}> · {QLAulasMes.textoAulas(total, true)} lançada{total > 1 ? "s" : ""}{repostas ? " · " + QLAulasMes.textoAulas(repostas, true) + " já reposta" + (repostas > 1 ? "s" : "") : ""}</span>
+          {faltam > 0 && QLAulasMes.contasDoAluno(aluno).length > 0 && <span data-ja-no-saldo style={{ display: "block", fontSize: 12.5, color: C.grafite, marginTop: 2 }}>Já estão somadas no "Para repor" do saldo acima (não são outras aulas).</span>}
         </p>
       )}
       {lanc.map((e) => {
@@ -5501,6 +5505,62 @@ function CardPedidosConteudo({ aluno, aoMudar }) {
 
 /* Mostrado assim que o treinador abre o aluno, pra não precisar procurar
    na lista qual aula vale hoje. */
+/* cabeçalho curto do jogador (3/12/2026, revisão de UX pedida pelo Richard): o nível numa linha e três números — para repor,
+   crédito e próxima aula — no lugar dos cartões grandes; cada um abre a aba dele. Os cartões completos ficam na aba Aulas. */
+function ResumoJogadorTopo({ aluno, alunos, turmas, ocorrencias, aoNivel, aoAulas, aoSessao, semNivel }) {
+  const nivel = aluno.soCadastro || semNivel ? null : resumoNivel(aluno);
+  const hojeR = window.QLAulasMes ? QLAulasMes.hojeSP() : dataISO(new Date());
+  const numeros = useMemo(() => {
+    if (!window.QLAulasMes || aluno.soCadastro) return null;
+    let repor = 0, credito = 0;
+    try {
+      const s = QLAulasMes.contasDoAluno(aluno).length ? QLAulasMes.saldoDeAulas({ ocorrencias, alunos, turmas, hoje: hojeR, alunoId: aluno.id }) : null;
+      if (s) { repor = s.aRepor || 0; credito = s.credito || 0; }
+      else repor = QLAulasMes.pendentesDeReposicao({ ocorrencias, alunos, turmas, hoje: hojeR, tipo: "individual", id: aluno.id })
+        .reduce((t, p) => t + Math.max(0, (p.aulasVale || 1) - (p.reposto || 0)), 0);
+    } catch (e) { /* conta indisponível: os números não aparecem */ }
+    const minhasTurmas = new Set((turmas || []).filter((t) => (t.membros || []).includes(aluno.id)).map((t) => t.id));
+    const agora = new Date(Date.now() - 3 * 3600000).toISOString().slice(11, 16);
+    const prox = (ocorrencias || []).filter((o) => o && o.status === "agendada" && o.data >= hojeR && !o.extensao
+      && ((o.origemTipo === "individual" && o.origemId === aluno.id) || (o.origemTipo === "turma" && minhasTurmas.has(o.origemId)))
+      && (o.data > hojeR || (o.horaInicio || "") >= agora))
+      .sort((x, y) => (x.data + (x.horaInicio || "")).localeCompare(y.data + (y.horaInicio || "")))[0] || null;
+    return { repor: Math.round(repor * 100) / 100, credito, prox };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aluno, alunos, turmas, ocorrencias, hojeR]);
+  const quando = (o) => (o.data === hojeR ? "Hoje" : o.data === QLAulasMes.somaDias(hojeR, 1) ? "Amanhã"
+    : ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"][new Date(o.data + "T12:00:00Z").getUTCDay()] + " " + o.data.slice(8, 10) + "/" + o.data.slice(5, 7)) + (o.horaInicio ? " " + o.horaInicio : "");
+  const caixa = (rotulo, valor, cor, onClick, attr) => (
+    <button type="button" onClick={onClick} {...attr} style={{ flex: "1 1 0", minWidth: 0, textAlign: "left", background: C.cal, border: "1px solid " + C.linha, borderRadius: 10, padding: "7px 10px", cursor: "pointer", minHeight: 44 }}>
+      <div style={{ fontFamily: ARCH, fontSize: 11, color: C.grafite, whiteSpace: "nowrap" }}>{rotulo}</div>
+      <div style={{ fontFamily: ARCH, fontSize: 14.5, fontWeight: 700, color: cor || C.tinta, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{valor}</div>
+    </button>
+  );
+  const emVigor = aluno.plano ? aulaEmVigor(aluno) : null;
+  return (
+    <div data-resumo-jogador className="mt-1 mb-3">
+      {nivel && (
+        <button type="button" onClick={aoNivel} data-resumo-nivel style={{ ...prosa, fontSize: 13.5, color: C.grafite, background: "none", border: "none", padding: 0, cursor: "pointer", textAlign: "left", minHeight: 28 }}>
+          {faseDoEstagio(aluno.estagio)} · <b style={{ color: C.tinta }}>{nivel.st.atual.nome} · {nivel.pendente ? "Avaliação pendente" : "Nível " + nomeNivel(nivel.st.atual.nivelSugerido)}</b> ›
+        </button>
+      )}
+      {numeros && (
+        <div className="flex gap-2 mt-2">
+          {caixa("Para repor", numeros.repor ? QLAulasMes.numAulas(numeros.repor) + (numeros.repor === 1 ? " aula" : " aulas") : "Nada", numeros.repor ? "#B4532A" : null, aoAulas, { "data-resumo-repor": "" })}
+          {numeros.credito > 0 && caixa("Crédito", QLAulasMes.numAulas(numeros.credito) + (numeros.credito === 1 ? " aula" : " aulas"), C.saibro, aoAulas, { "data-resumo-credito": "" })}
+          {caixa("Próxima aula", numeros.prox ? quando(numeros.prox) : "Sem aula marcada", null, aoAulas, { "data-resumo-proxima": "" })}
+        </div>
+      )}
+      {emVigor && !emVigor.gate && aoSessao && (
+        <button type="button" onClick={aoSessao} data-resumo-sessao className="w-full text-left mt-2"
+          style={{ background: "none", border: "none", padding: 0, cursor: "pointer", ...prosa, fontSize: 13, color: C.saibro, fontWeight: 600, minHeight: 32 }}>
+          Aula em vigor: {emVigor.t} · montar a sessão de hoje →
+        </button>
+      )}
+    </div>
+  );
+}
+
 function CardAulaEmVigor({ aluno, aoClicar, aoAbrirAulas }) {
   if (!aluno.plano) return null;
   const aula = aulaEmVigor(aluno);
@@ -6874,7 +6934,7 @@ function BlocoGolpe({ golpe, ent, setEnt, avaliacao, aoMudarAvaliacao }) {
       </button>
       {aberto && (
         <div style={{ padding: "0 13px 13px" }}>
-          <div className="flex gap-2 flex-wrap mb-3"><LinkManual para={refGolpe(golpe)} /><LinkManual para={REF_MANUAL.seisFases} /></div>
+          <div className="flex gap-2 flex-wrap mb-3"><LinkManual para={refGolpe(golpe)} /></div>
           <CampoEntrada rotulo="Em quais situações funciona bem?" valor={ok} aoMudar={(v) => setEnt("g_" + golpe + "_ok", v)} />
           <CampoEntrada rotulo="Em quais situações apresenta dificuldade?" valor={falha} aoMudar={(v) => setEnt("g_" + golpe + "_falha", v)} />
           <FasesGolpe golpe={golpe} avaliacao={avaliacao} aoMudar={aoMudarAvaliacao} />
@@ -9149,7 +9209,7 @@ function TelaSessao({ aluno, alunos, setAlunos, setSubaba, papelAtual, uidAtual,
 
       {plano && (
         <div className="mt-7">
-          <div className="mb-3 flex items-center gap-2 flex-wrap"><Etiqueta cor={C.saibro}>Conduzir</Etiqueta><LinkManual para={REF_MANUAL.estrutura} /><LinkManual para={REF_MANUAL.protocolos} /><LinkManual para={REF_MANUAL.instruir} /></div>
+          <div className="mb-3 flex items-center gap-2 flex-wrap"><Etiqueta cor={C.saibro}>Conduzir</Etiqueta><LinkManual para={REF_MANUAL.estrutura} /></div>
           <div className="flex items-center justify-between gap-3 flex-wrap mb-4">
             <Etiqueta cor={estadoSalvo === "erro" ? "#8A2E2E" : C.quadra}>
               {estadoSalvo === "salvando" ? "Salvando…" : estadoSalvo === "erro" ? "Não foi possível salvar — tentar novamente"
@@ -14367,7 +14427,7 @@ function CardAulaChecklist({ id, indice, titulo, descricao, selo, qtdExercicios,
             color: st === "feita" ? C.quadra : C.tinta }}>{indice} · {titulo}</div>
           {descricao && <p style={{ ...prosa, fontSize: 12.5, color: C.grafite, marginTop: 2, whiteSpace: "pre-line" }}>{descricao}</p>}
           {refsNoTexto((titulo || "") + " " + (descricao || "")).length > 0 && (
-            <div className="flex gap-2 flex-wrap" style={{ marginTop: 6 }}>{refsNoTexto((titulo || "") + " " + (descricao || "")).map((r) => <LinkManual key={r.aba + r.id} para={r} />)}</div>
+            <div className="flex gap-2 flex-wrap" style={{ marginTop: 6 }}>{refsNoTexto((titulo || "") + " " + (descricao || "")).map((r) => <LinkManual key={r.aba + r.id} para={r}>{r.rotulo}</LinkManual>)}</div>
           )}
           {/* "Na Sessão de hoje" era uma promessa vaga — essa aula pode nem
              ser hoje. Quando é a aula em vigor, isto já é um link real pra
@@ -15231,7 +15291,7 @@ function TelaPlano({ aluno, alunos, setAlunos, turma, membros, turmas, setTurmas
                   border: (modoCriacao === "importar" ? "2px solid " + C.quadra : "1px solid " + C.linha),
                   background: modoCriacao === "importar" ? C.cal : "#fff" }}>
                 <span style={{ fontFamily: ARCH, fontSize: 14, fontWeight: 700, color: C.tinta }}>Importar planejamento</span>
-                <p style={{ ...prosa, fontSize: 12.5, color: C.grafite, marginTop: 3 }}>Aproveita um plano já montado fora, colando o JSON aqui.</p>
+                <p style={{ ...prosa, fontSize: 12.5, color: C.grafite, marginTop: 3 }}>Aproveita um plano já montado fora do app (por exemplo, num chat de IA), colando o texto do plano aqui.</p>
               </button>
             </div>
           </div>
@@ -15424,7 +15484,7 @@ function TelaPlano({ aluno, alunos, setAlunos, turma, membros, turmas, setTurmas
         </Secao>}
 
         {!planoCandidato && modoCriacao === "importar" && (
-          <Secao titulo="Importar planejamento" nota="Cole o JSON de um plano montado fora da plataforma.">
+          <Secao titulo="Importar planejamento" nota="Cole o texto do plano montado fora do app (o bloco que começa com { e termina com }).">
             <Campo rotulo="Cole o JSON do plano" nota="Pode colar com as crases do bloco de código — eu limpo.">
               <textarea rows={9} style={{ ...entrada, resize: "vertical", fontFamily: "ui-monospace, monospace", fontSize: 12 }}
                 value={texto} onChange={(e) => setTexto(e.target.value)} />
@@ -15818,7 +15878,7 @@ function TelaPlano({ aluno, alunos, setAlunos, turma, membros, turmas, setTurmas
             return lista.length ? (
               <div className="flex gap-2 flex-wrap" style={{ background: C.cal, border: "1px solid " + C.linha, borderTop: "none", padding: "9px 15px" }}>
                 <span style={{ ...prosa, fontSize: 11.5, color: C.grafite, alignSelf: "center" }}>No Manual:</span>
-                {lista.map((r) => <LinkManual key={r.aba + r.id} para={r} />)}
+                {lista.slice(0, 1).map((r) => <LinkManual key={r.aba + r.id} para={r}>{r.rotulo}</LinkManual>)}
               </div>
             ) : null;
           })()}
@@ -19583,7 +19643,7 @@ function SessaoTurma({ turma, alunos, setAlunos, turmas, setTurmas, aoFechar, ao
               </div>
             ) : (
               <div className="mb-5">
-                <div className="mb-3 flex items-center gap-2 flex-wrap"><Etiqueta cor={C.saibro}>Conduzir</Etiqueta><LinkManual para={REF_MANUAL.estrutura} /><LinkManual para={REF_MANUAL.protocolos} /><LinkManual para={REF_MANUAL.instruir} /></div>
+                <div className="mb-3 flex items-center gap-2 flex-wrap"><Etiqueta cor={C.saibro}>Conduzir</Etiqueta><LinkManual para={REF_MANUAL.estrutura} /></div>
                 <div className="flex items-center justify-between gap-3 flex-wrap mb-4">
                   <Etiqueta cor={C.quadra}>✓ Sessão salva — continua aqui mesmo se fechar o app ou trocar de aparelho</Etiqueta>
                   {podeRegistrarSessaoTurma && (
@@ -20417,8 +20477,9 @@ function ReposicaoAMais({ oc, alunos, turmas, ocorrencias, aoAdicionar, aoRemove
     </div>
   );
 }
-function CartaoOcorrencia({ ocorrencia: oc, alunos, setAlunos, turmas, quadras, regras, conflitos, aberta, aoAbrir, aoAtualizar, aoAbrirAula, uidAtual, papelAtual, ocorrencias, aoAdicionarOcorrencia, aoRemoverOcorrencia }) {
+function CartaoOcorrencia({ ocorrencia: oc, alunos, setAlunos, turmas, quadras, regras, conflitos, aberta, aoAbrir, aoAtualizar, aoAbrirAula, uidAtual, papelAtual, ocorrencias, aoAdicionarOcorrencia, aoRemoverOcorrencia, marcarRecolhido }) {
   const [professores, setProfessores] = useState([]);
+  const [marcarAberto, setMarcarAberto] = useState(false);
   const [duracaoEfetiva, setDuracaoEfetiva] = useState(oc.duracaoEfetivaMin || "");
 
   useEffect(() => { if (aberta && professores.length === 0) listaProfessores().then(setProfessores); }, [aberta]);
@@ -20491,7 +20552,17 @@ function CartaoOcorrencia({ ocorrencia: oc, alunos, setAlunos, turmas, quadras, 
           </span>
         </div>
       </button>
-      {podeMarcar && <div className="mt-2"><MarcarAula oc={oc} alunos={alunos} setAlunos={setAlunos} turmas={turmas} regras={regras} aoAtualizar={aoAtualizar} compacto uidAtual={uidAtual} papelAtual={papelAtual} /></div>}
+      {/* Aulas de hoje mais leve (3/12/2026, revisão de UX): um botão principal, "Registrar aula" (sessão + registro, que já fecha a aula
+          na Agenda), e o "Só marcar presença" num toque a mais, com as opções de antes (realizada, faltou, cancelada, substituto) */}
+      {podeMarcar && marcarRecolhido && aoAbrirAula && !marcarAberto ? (
+        <div className="mt-2 flex items-center gap-3 flex-wrap" data-acoes-aula>
+          <Botao pequeno variante="saibro" onClick={() => aoAbrirAula(oc)}>Registrar aula</Botao>
+          <button type="button" data-so-marcar onClick={() => setMarcarAberto(true)}
+            style={{ ...prosa, fontSize: 12.5, color: C.grafite, textDecoration: "underline", background: "none", border: "none", cursor: "pointer", padding: 0, minHeight: 32 }}>
+            Só marcar presença, falta ou cancelada
+          </button>
+        </div>
+      ) : podeMarcar && <div className="mt-2"><MarcarAula oc={oc} alunos={alunos} setAlunos={setAlunos} turmas={turmas} regras={regras} aoAtualizar={aoAtualizar} compacto uidAtual={uidAtual} papelAtual={papelAtual} /></div>}
       {ehAula && oc.status === "realizada" && (
         <p style={{ ...prosa, fontSize: 12, color: C.grafite, marginTop: 4 }}>
           Deu a aula: {oc.substitutoUid || oc.substitutoNome ? (oc.substitutoNome || "substituto") + " (substituto)" : (oc.professorNome || "titular") + " (titular)"}
@@ -20907,9 +20978,11 @@ function TelaAulasHoje({ alunos, setAlunos, turmas, setTurmas, quadras, reservas
      quadra, aplicada aqui só pra AVISAR — nunca mescla dois registros
      por terem horário e professor iguais; quem decide se é a mesma
      sessão ou um erro de cadastro é o treinador, olhando o aviso. */
+  /* cada conflito aparece uma vez só: no primeiro cartão do par, não nos dois (3/12/2026, revisão de UX) */
+  const naTela = new Set(deHoje.concat(pendentes).map((x) => x.id));
   function conflitosDoCartao(o) {
     if (o.status === "cancelada") return [];
-    return conflitosDeOcorrencia(ocorrencias, o, turmas);
+    return conflitosDeOcorrencia(ocorrencias, o, turmas).filter((c) => !naTela.has(c.ocorrencia.id) || String(o.data + o.horaInicio + o.id) < String(c.ocorrencia.data + c.ocorrencia.horaInicio + c.ocorrencia.id));
   }
   /* Mesma ação de "Abrir aula" da Agenda — daqui também precisa levar
      pra tela real de preparo/condução/registro, não só pro toggle de
@@ -20965,7 +21038,7 @@ function TelaAulasHoje({ alunos, setAlunos, turmas, setTurmas, quadras, reservas
         <div className="mb-6">
           {deHoje.map((o) => (
             <CartaoOcorrencia key={o.id} ocorrencia={o} alunos={alunos} setAlunos={setAlunos} turmas={turmas} quadras={quadras} regras={regrasReposicao}
-              conflitos={conflitosDoCartao(o)}
+              conflitos={conflitosDoCartao(o)} marcarRecolhido
               aberta={abertaId === o.id} aoAbrir={() => setAbertaId(abertaId === o.id ? null : o.id)}
               aoAtualizar={(patch) => atualizar(o.id, patch)} aoAbrirAula={abrirAula} uidAtual={uidAtual} papelAtual={papelAtual}
               ocorrencias={ocorrencias} aoAdicionarOcorrencia={(n) => setOcorrencias([...ocorrencias, n])} aoRemoverOcorrencia={(id) => setOcorrencias(ocorrencias.filter((x) => x.id !== id))} />
@@ -20979,7 +21052,7 @@ function TelaAulasHoje({ alunos, setAlunos, turmas, setTurmas, quadras, reservas
           <div className="mt-2">
             {pendentes.map((o) => (
               <CartaoOcorrencia key={o.id} ocorrencia={o} alunos={alunos} setAlunos={setAlunos} turmas={turmas} quadras={quadras} regras={regrasReposicao}
-                conflitos={conflitosDoCartao(o)}
+                conflitos={conflitosDoCartao(o)} marcarRecolhido
                 aberta={abertaId === o.id} aoAbrir={() => setAbertaId(abertaId === o.id ? null : o.id)}
                 aoAtualizar={(patch) => atualizar(o.id, patch)} aoAbrirAula={abrirAula} uidAtual={uidAtual} papelAtual={papelAtual}
               ocorrencias={ocorrencias} aoAdicionarOcorrencia={(n) => setOcorrencias([...ocorrencias, n])} aoRemoverOcorrencia={(id) => setOcorrencias(ocorrencias.filter((x) => x.id !== id))} />
@@ -26290,7 +26363,7 @@ function TelaEquipes({ alunos, setAlunos, uidAtual, papelAtual, identidade, aoAb
   );
 }
 /* Novidades do Team Yoda (abre ao entrar; nova versão da lista volta a aparecer) */
-const NOVIDADES_TY_VERSAO = "ty-2026-12-fechar-aula";
+const NOVIDADES_TY_VERSAO = "ty-2026-12-ux";
 /* Itens com `so: "financeiro"` só aparecem para o dono e para a parte administrativa. Enquanto o item novo do topo for um
    desses, quem não o vê continua na versão da equipe abaixo (a janela não reabre vazia para os professores). */
 const NOVIDADES_TY_VERSAO_EQUIPE = "ty-2026-11-ficha-rapida";
@@ -26299,7 +26372,8 @@ function novidadesTYPara(veFinanceiro) {
   return { itens, versao: itens.some((x) => x.novo) ? NOVIDADES_TY_VERSAO : NOVIDADES_TY_VERSAO_EQUIPE };
 }
 const NOVIDADES_TY = [
-  { novo: true, t: "Fechar a aula num lugar só", d: "Ao tocar em Finalizar e registrar aula na sessão (individual ou turma), o app mostra no topo qual aula da Agenda você está fechando: a de hoje ou, se o registro é de uma aula de dias antes, essa aula (por exemplo, a de quarta às 18h registrada na quinta). Ao confirmar, a aula fica dada na Agenda com a presença de cada um, sai de Aulas de hoje e das pendências e o plano avança: não precisa marcar de novo na Agenda. Aula que já tinha registro no caderno e ficou sem marcar na Agenda é fechada sozinha. E o registro feito no dia seguinte não conta mais como uma segunda aula para o aluno.", onde: "Sessão › Finalizar e registrar aula", aba: "aulas-hoje" },
+  { novo: true, t: "App mais simples: busca, página do jogador e menu", d: "Em Jogadores, a busca no topo acha o jogador pelo nome na academia toda (com o professor de cada um). A página do jogador ficou mais curta: embaixo do nome, o nível e três números (para repor, crédito e próxima aula) e as seções logo abaixo; os cartões completos do saldo e das aulas de antes de 1/12 estão na aba Aulas. O menu Mais já abre com tudo à vista, o método virou uma tela só (Método, com as abas Técnica, Táticas, Condução, Públicos, Aulas do método e Como decide) e os atalhos do Manual viraram um link discreto. Em Aulas de hoje, cada aula tem um botão principal, Registrar aula, e o Só marcar presença fica a um toque; o aviso de conflito aparece uma vez só.", onde: "Jogadores · Mais · Aulas de hoje", aba: "alunos" },
+  { t: "Fechar a aula num lugar só", d: "Ao tocar em Finalizar e registrar aula na sessão (individual ou turma), o app mostra no topo qual aula da Agenda você está fechando: a de hoje ou, se o registro é de uma aula de dias antes, essa aula (por exemplo, a de quarta às 18h registrada na quinta). Ao confirmar, a aula fica dada na Agenda com a presença de cada um, sai de Aulas de hoje e das pendências e o plano avança: não precisa marcar de novo na Agenda. Aula que já tinha registro no caderno e ficou sem marcar na Agenda é fechada sozinha. E o registro feito no dia seguinte não conta mais como uma segunda aula para o aluno.", onde: "Sessão › Finalizar e registrar aula", aba: "aulas-hoje" },
   { t: "Aulas a repor de antes de 1/12 na ficha do aluno", d: "Para os alunos que chegam da migração com aulas para repor de antes de 1/12: na página do jogador, abaixo do saldo de aulas, toque em + Acrescentar aulas a repor, ponha quantas (de meia em meia, 0,5 = 30 min), a modalidade quando ele tem mais de um plano e uma observação. Cada aula entra em Reposições e na escolha da falta da Reposição a mais; cada reposição feita abate (duas de 30 min pagam uma aula). Nos planos de 3 ou 4 aulas, elas entram como aulas para repor daquela modalidade. O aluno vê na página dele, na aba Aulas. Na planilha de migração (Financeiro › Importar planilha), a coluna Aulas a repor da aba Alunos lança o número; importar de novo troca, não soma.", onde: "Jogadores › página do jogador › Aulas a repor de antes", aba: "alunos" },
   { t: "Reposição a mais na aula: 30 min a 1 h", d: "Quando o aluno faz um tempo a mais numa aula para repor (por exemplo, terça das 17h às 18h30), abra a aula na Agenda ou em Aulas de hoje e toque em + Reposição a mais nesta aula: escolha +30 min, +45 min ou +1 h, o aluno (na turma) e a falta que ela repõe. O tempo a mais entra só naquele dia, como reposição, e o horário fixo não muda. Uma aula vale 1 hora: 30 min contam meia aula, e duas reposições de 30 min pagam uma falta. As aulas normais continuam valendo 1. O saldo agora aparece em aulas e horas (por exemplo, 1,5 aula (1h30) de crédito) na ficha, na Cobrança e na página do aluno. Como a reposição junto, o tempo a mais não conta como outra aula do professor.", onde: "Agenda › aula › + Reposição a mais", aba: "agenda" },
   { t: "Agenda com a situação de cada aula", d: "Na Agenda, cada aula agora mostra em que pé está: verde com ✓ para aula dada (marcada na Agenda ou registrada no caderno), vermelho-claro com ✗ quando o aluno faltou, amarelo com ! para aula que já passou e ficou sem registro, branco para a que ainda vai acontecer e cinza riscado para a cancelada. A legenda fica em cima da grade, e vale nas visões Dia, Semana e Por quadra. A cor do lado esquerdo continua dizendo o tipo da aula.", onde: "Agenda", aba: "agenda" },
@@ -26824,7 +26898,8 @@ function GruposNav({ grupos, aba, abertos, aoAlternar, aoIr }) {
   return (
     <div data-grupos-nav>
       {grupos.map((g) => {
-        const aberto = !!abertos[g.id], temAtual = g.itens.some((t) => t.v === aba);
+        const ativo = (t) => aba === t.v || (t.abas || []).includes(aba);
+        const aberto = !!abertos[g.id], temAtual = g.itens.some(ativo);
         return (
           <div key={g.id} style={{ marginTop: 6 }}>
             <button type="button" onClick={() => aoAlternar(g.id)} aria-expanded={aberto} aria-controls={"grupo-nav-" + g.id} data-grupo-nav={g.id}
@@ -26838,7 +26913,7 @@ function GruposNav({ grupos, aba, abertos, aoAlternar, aoIr }) {
             {aberto && (
               <div id={"grupo-nav-" + g.id} className="flex flex-col" style={{ gap: 1, paddingLeft: 4 }}>
                 {g.itens.map((t) => (
-                  <button key={t.v} type="button" onClick={() => aoIr(t.v)} aria-current={aba === t.v ? "page" : undefined} style={{ ...estiloItemNav(aba === t.v), fontSize: 13.5, minHeight: 36 }}>{t.r}</button>
+                  <button key={t.v} type="button" onClick={() => aoIr(t.v)} aria-current={ativo(t) ? "page" : undefined} style={{ ...estiloItemNav(ativo(t)), fontSize: 13.5, minHeight: 36 }}>{t.r}</button>
                 ))}
               </div>
             )}
@@ -27179,6 +27254,7 @@ function TelaAjuda({ mostraManual, aoPrimeirosPassos, aoNovidades, aoIr }) {
 const NAV_DIA_A_DIA = [{ v: "dashboard", r: "Início" }, { v: "aulas-hoje", r: "Aulas de hoje" }, { v: "agenda", r: "Agenda" }, { v: "reposicoes", r: "Reposições" }, { v: "observar", r: "Observar jogos" }, { v: "quadro", r: "Quadro tático" }];
 const NAV_ALUNOS_TURMAS = [{ v: "alunos", r: "Jogadores" }, { v: "turmas", r: "Turmas" }, { v: "equipes", r: "Alto rendimento" }];
 const NAV_CONTEUDO = [{ v: "casos", r: "Casos" }];
+const ABAS_METODO = [{ v: "tecnica", r: "Técnica" }, { v: "taticas", r: "Táticas" }, { v: "conducao", r: "Condução" }, { v: "publicos", r: "Públicos" }, { v: "aulas", r: "Aulas do método" }, { v: "metodo", r: "Como decide" }];
 const NAV_MANUAL = [{ v: "catalogo", r: "Catálogo" }, { v: "tecnica", r: "Técnica" }, { v: "taticas", r: "Táticas" },
   { v: "conducao", r: "Condução" }, { v: "publicos", r: "Públicos" }, { v: "aulas", r: "Aulas" }, { v: "metodo", r: "Como decide" }];
 
@@ -29737,8 +29813,8 @@ function App() {
   const modoTela = useModoTela();
   const chaveMenu = "mty:menu:" + (uidAtual || "local");
   const [menuRecolhido, setMenuRecolhido] = useState(() => lerPrefMenu(chaveMenu + ":recolhido", false));
-  const [gruposNavSalvos, setGruposNavSalvos] = useState(() => lerPrefMenu(chaveMenu + ":grupos", null));
-  useEffect(() => { setMenuRecolhido(lerPrefMenu(chaveMenu + ":recolhido", false)); setGruposNavSalvos(lerPrefMenu(chaveMenu + ":grupos", null)); }, [chaveMenu]);
+  const [gruposNavSalvos, setGruposNavSalvos] = useState(() => lerPrefMenu(chaveMenu + ":grupos2", null));
+  useEffect(() => { setMenuRecolhido(lerPrefMenu(chaveMenu + ":recolhido", false)); setGruposNavSalvos(lerPrefMenu(chaveMenu + ":grupos2", null)); }, [chaveMenu]);
   const [painelNav, setPainelNav] = useState(false);
   const abridorPainelRef = useRef(null);
   const painelNavRef = useRef(null);
@@ -30080,6 +30156,62 @@ function App() {
   const alunosExibidos = (!exigeLogin || verTodosAlunos || !uidAtual)
     ? alunos
     : alunos.filter((a) => !a.professorUid || a.professorUid === uidAtual);
+  /* busca em Jogadores (3/12/2026, revisão de UX pedida pelo Richard: "a lista não tem busca"): por nome, sem acento; procura
+     em toda a academia, mesmo em "Meus alunos", e mostra o professor de cada um */
+  const [buscaJogador, setBuscaJogador] = useState("");
+  /* o nome do jogador aparece uma vez: a etiqueta grudada no alto só surge quando o título rolou para fora da tela */
+  const tituloJogadorRef = useRef(null);
+  const [tituloJogadorFora, setTituloJogadorFora] = useState(false);
+  useEffect(() => {
+    const el = tituloJogadorRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") { setTituloJogadorFora(false); return undefined; }
+    const ob = new IntersectionObserver(([e]) => setTituloJogadorFora(!e.isIntersecting), { rootMargin: "-100px 0px 0px 0px" });
+    ob.observe(el);
+    return () => ob.disconnect();
+  }, [abertoId, aba, carregando]);
+  const normBusca = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+  const resultadosBusca = useMemo(() => {
+    const q = normBusca(buscaJogador);
+    if (!q) return null;
+    return alunos.filter((a) => normBusca(a.nome).includes(q)).sort((x, y) => String(x.nome || "").localeCompare(String(y.nome || ""), "pt-BR")).slice(0, 60);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [alunos, buscaJogador]);
+  const cartaoJogador = (a, comProfessor) => {
+    const incompleto = !a.nome;
+    const etapaPendente = incompleto ? primeiraEtapaPendente(a) : null;
+    const emVigor = a.plano ? aulaEmVigor(a) : null;
+    const regEmVigor = emVigor ? (a.regPlano || {})[emVigor.id] || {} : null;
+    const repetindo = regEmVigor && (regEmVigor.status === "falta" || regEmVigor.status === "cancelada");
+    return (
+      <button key={a.id} onClick={() => { setAbertoId(a.id); setSubaba("ficha"); if (incompleto && etapaPendente) setEtapaFichaAlvo(etapaPendente); }}
+        className="w-full text-left flex items-center justify-between gap-3"
+        style={{ background: C.cal, border: "1px solid " + C.linha, borderRadius: 10, padding: "13px 15px", marginBottom: 8 }}>
+        <div>
+          <div style={{ fontFamily: ARCH, fontSize: 15, fontWeight: 700, color: incompleto ? C.grafite : C.tinta, fontStyle: incompleto ? "italic" : "normal" }}>
+            {incompleto ? "Jogador sem nome" : a.nome}
+          </div>
+          {incompleto ? (
+            <p style={{ ...prosa, fontSize: 13, color: C.saibro, fontWeight: 600, marginTop: 2 }}>
+              Continuar cadastro{etapaPendente ? " — " + ETAPAS_FICHA[etapaPendente - 1].titulo : ""}
+            </p>
+          ) : a.soCadastro ? (
+            <div className="mt-1"><Etiqueta>Só cadastro · sem aula nem plano{(a.emailsAcesso || []).length ? " · Área do aluno com e-mail" : ""}</Etiqueta></div>
+          ) : (
+            <div className="mt-1">
+              <Etiqueta>{a.nivel} · Estágio {a.estagio} · {a.inicio ? `início ${a.inicio}` : "sem calendário"}</Etiqueta>
+            </div>
+          )}
+          {emVigor && !incompleto && (
+            <p style={{ ...prosa, fontSize: 12.5, color: C.saibro, marginTop: 4 }}>
+              {repetindo ? "Repetindo: " : "Em vigor: "}{emVigor.t}
+            </p>
+          )}
+          {comProfessor && <p style={{ ...prosa, fontSize: 12, color: C.grafite, marginTop: 3 }}>{a.professorNome ? "Professor: " + a.professorNome : "Sem professor definido"}</p>}
+        </div>
+        <span style={{ color: C.grafite, fontSize: 20 }}>→</span>
+      </button>
+    );
+  };
 
   /* marco zero (26/11/2026): a contagem e as reposições da academia começam no marco; a partir do dia, as reposições de antes
      são zeradas nos dados (créditos não usados → cancelado; pedidos pendentes → arquivado; nada apagado) */
@@ -30174,24 +30306,27 @@ function App() {
       { v: "quadro", r: "Quadro tático" }, { v: "observar", r: "Observar jogos" },
     ] },
     { id: "grupos", label: "Grupos", itens: [{ v: "turmas", r: "Turmas" }, { v: "equipes", r: "Alto rendimento" }] },
-    ...(mostraDigital ? [{ id: "digital", label: "Academia Digital", itens: [{ v: "academia-digital", r: "Academia Digital" }] }] : []),
     /* a "Gestão da academia" saiu do app (18/11/2026): mora no painel teamyoda.com.br/gestao; o professor vê o próprio relatório de
        aulas em Agenda › Relatório de aulas */
     { id: "metodo", label: "Método e formação", itens: [
-      ...(mostraManual ? [{ v: "tecnica", r: "Técnica" }, { v: "taticas", r: "Táticas" }, { v: "conducao", r: "Condução" }, { v: "publicos", r: "Públicos" }, { v: "aulas", r: "Aulas do método" }, { v: "metodo", r: "Como decide" }] : []),
+      /* o método numa tela só, com abas (3/12/2026, revisão de UX pedida pelo Richard: o menu tinha 7 telas de leitura) */
+      ...(mostraManual ? [{ v: "tecnica", r: "Método", abas: ABAS_METODO.map((t) => t.v) }] : []),
       ...NAV_CONTEUDO,
       ...(exigeLogin && uidAtual ? [{ v: "formacao", r: "Formação" }] : []),
+      /* a Academia Digital tinha um grupo só para ela */
+      ...(mostraDigital ? [{ v: "academia-digital", r: "Academia Digital" }] : []),
     ] },
     { id: "config", label: "Configurações e suporte", itens: [
       { v: "ajuda", r: "Ajuda" },
     ] },
   ].filter((g) => g.itens.length > 0);
   /* grupos abertos: na primeira vez, só o grupo da página atual; depois, a escolha de cada um fica salva */
-  const grupoDaAba = gruposNav.find((g) => g.itens.some((t) => t.v === aba));
-  const gruposNavAbertos = PAINEL_GESTAO ? { ...(gruposNavSalvos || {}), gestao: true } : gruposNavSalvos || (grupoDaAba ? { [grupoDaAba.id]: true } : {});
+  /* grupos do menu abertos por padrão (3/12/2026, revisão de UX: no celular o "Mais" abria com tudo fechado e cada tela levava 2
+     toques); quem fechar um grupo continua com ele fechado */
+  const gruposNavAbertos = PAINEL_GESTAO ? { ...(gruposNavSalvos || {}), gestao: true } : { ...Object.fromEntries(gruposNav.map((g) => [g.id, true])), ...(gruposNavSalvos || {}) };
   function alternarGrupoNav(id) {
     const n = { ...gruposNavAbertos, [id]: !gruposNavAbertos[id] };
-    setGruposNavSalvos(n); gravarPrefMenu(chaveMenu + ":grupos", n);
+    setGruposNavSalvos(n); gravarPrefMenu(chaveMenu + ":grupos2", n);
   }
   function irNav(v) { if (v === "voltar-central") { window.location.href = "/"; return; } setAba(v); setAbertoId(null); setManualAberto(false); if (painelNav) fecharPainelNav(false); }
   const principalAtual = abertoId && aba === "alunos" ? NAV_PRINCIPAL_TY[1] : principalDaAba(aba);
@@ -30207,7 +30342,9 @@ function App() {
     </>
   );
   const rotuloDaAba = (v) => { const p = NAV_PRINCIPAL_TY.find((x) => x.v === v); if (p) return p.r; const r = { "aulas-hoje": "Aulas de hoje", pendencias: "Pendências", reposicoes: "Reposições" }[v]; if (r) return r;
+    const m = ABAS_METODO.find((x) => x.v === v); if (m) return m.r;
     for (const g of gruposNav) { const t = g.itens.find((x) => x.v === v); if (t) return t.r; } return ""; };
+  const topoMetodo = <SecoesPagina rotulo="Seções do Método" atual={aba} aoTrocar={(v) => setAba(v)} itens={ABAS_METODO} />;
   const topoAgenda = <SecoesPagina rotulo="Seções da Agenda" atual={aba} aoTrocar={(v) => setAba(v)} itens={[{ v: "agenda", r: "Calendário" }, { v: "reposicoes", r: "Reposições" }, { v: "relatorio", r: "Relatório de aulas" }]} />;
   /* ficha rápida (25/11/2026): cria o aluno, põe na turma escolhida e dispara o plano por IA */
   const [fichaRapidaAberta, setFichaRapidaAberta] = useState(false);
@@ -30650,13 +30787,13 @@ function App() {
          aba === "observar" ? <TelaObservar alunos={alunos} setAlunos={setAlunos} planoAtual={null} aoVerCaderno={(id) => { setAba("alunos"); setAbertoId(id); setSubaba("registro"); }} /> :
          aba === "quadro" ? <TelaQuadroTatico /> :
          aba === "catalogo" ? <TelaCatalogo exerciciosCustom={exerciciosCustom} setExerciciosCustom={setExerciciosCustom} /> :
-         aba === "taticas" ? <TelaTaticas /> :
-         aba === "tecnica" ? <TelaTecnica focoId={focoManualId} /> :
+         aba === "taticas" ? <>{topoMetodo}<TelaTaticas /></> :
+         aba === "tecnica" ? <>{topoMetodo}<TelaTecnica focoId={focoManualId} /></> :
          aba === "casos" ? <TelaCasos /> :
-         aba === "conducao" ? <TelaConducao /> :
-         aba === "publicos" ? <TelaPublicos /> :
-         aba === "aulas" ? <TelaAulas /> :
-         aba === "metodo" ? <TelaMetodo /> :
+         aba === "conducao" ? <>{topoMetodo}<TelaConducao /></> :
+         aba === "publicos" ? <>{topoMetodo}<TelaPublicos /></> :
+         aba === "aulas" ? <>{topoMetodo}<TelaAulas /></> :
+         aba === "metodo" ? <>{topoMetodo}<TelaMetodo /></> :
          aba === "equipe" ? <TelaEquipe alunos={alunos} turmas={turmas} membros={membrosFormacao} setMembros={setMembrosFormacao} carregandoForm={carregandoFormacao} uidAtual={uidAtual}
            irPara={(id) => { setAba("alunos"); setAbertoId(id); setSubaba("plano"); }}
            irParaCaderno={(id) => { setAba("alunos"); setAbertoId(id); setSubaba("registro"); }}
@@ -30755,7 +30892,7 @@ function App() {
                   )}
               </div>
             </div>
-            <h1 style={{ fontFamily: ARCH, fontSize: 24, fontWeight: 700, lineHeight: 1.1 }}>{aberto.nome || "Novo jogador"}</h1>
+            <h1 ref={tituloJogadorRef} style={{ fontFamily: ARCH, fontSize: 24, fontWeight: 700, lineHeight: 1.1 }}>{aberto.nome || "Novo jogador"}</h1>
             {avisoFichaRapida && <div style={{ marginTop: 6 }}><Aviso>{avisoFichaRapida}</Aviso></div>}
             {!cadastroCompleto && (
               <p style={{ ...prosa, color: C.grafite, marginTop: 4, marginBottom: 2 }}>Preencha os dados para começar o acompanhamento.</p>
@@ -30769,19 +30906,11 @@ function App() {
               if (!mostrarResumo) return null;
               return (
                 <>
-                  {!aberto.soCadastro && (
-                    <div className="mt-2">
-                      <CardTrilha aluno={aberto} aoVerCriterios={() => { setEtapaFichaAlvo(3); setSubaba("ficha"); }} />
-                    </div>
-                  )}
-                  <CardSaldoAulas aluno={aberto} alunos={alunos} turmas={turmas} ocorrencias={ocorrencias} orgAtual={orgAtual}
-                    podeValores={(ehDonoFinanceiro() || papelFin === "admin") && (orgAtual === "team-yoda" || orgAtual === "39-ranch")} />
-                  <CardAulasAntes aluno={aberto} turmas={turmas} ocorrencias={ocorrencias} podeEditar={podeEditarAluno(aberto, papelAtual, uidAtual)}
-                    quem={(window.mtyAuth && window.mtyAuth.usuario() && (window.mtyAuth.usuario().displayName || window.mtyAuth.usuario().email)) || ""}
-                    aoMudar={(patch) => setAlunos((prev) => prev.map((a) => (a.id === aberto.id ? { ...a, ...patch } : a)))} />
+                  <ResumoJogadorTopo aluno={aberto} alunos={alunos} turmas={turmas} ocorrencias={ocorrencias} semNivel={subaba === "ficha" || subaba === "avaliacao"}
+                    aoNivel={() => tentarNavegar(() => setSubaba("avaliacao"))} aoAulas={() => tentarNavegar(() => setSubaba("aulas"))}
+                    aoSessao={subaba !== "sessao" ? () => tentarNavegar(() => setSubaba("sessao")) : null} />
                   <CardPedidosReposicao aluno={aberto} aoMudar={(patch) => setAlunos((prev) => prev.map((a) => (a.id === aberto.id ? { ...a, ...patch } : a)))} />
                   <CardPedidosConteudo aluno={aberto} aoMudar={(patch) => setAlunos((prev) => prev.map((a) => (a.id === aberto.id ? { ...a, ...patch } : a)))} />
-                  {subaba !== "sessao" && <CardAulaEmVigor aluno={aberto} aoClicar={() => setSubaba("sessao")} aoAbrirAulas={() => setSubaba("aulas")} />}
                 </>
               );
             })()}
@@ -30805,7 +30934,7 @@ function App() {
                      grande, só o nome, pra nunca perder de vista QUEM está
                      sendo acompanhado numa tela comprida. */}
                   <div style={{ position: "sticky", top: 96, zIndex: 4, background: C.papel, padding: "4px 0" }}>
-                    <Etiqueta cor={C.grafite}>{aberto.nome}</Etiqueta>
+                    <span data-nome-grudado style={{ visibility: tituloJogadorFora ? "visible" : "hidden" }}><Etiqueta cor={C.grafite}>{aberto.nome}</Etiqueta></span>
                   </div>
                   {/* Computador: abas, como antes. A lista de "Mais" não pode
                       flutuar como popup absoluto aqui: esta barra de abas tem
@@ -30887,8 +31016,15 @@ function App() {
                 aoSairFicha={() => setAbertoId(null)} /> :
              subaba === "avaliacao" ? <AbaAvaliacao aluno={aberto} salvar={salvar} papelAtual={papelAtual} uidAtual={uidAtual} quadras={quadras} turmas={turmas} /> :
              subaba === "plano" ? <TelaPlano aluno={aberto} alunos={alunos} setAlunos={setAlunos} setSubaba={setSubaba} aoAcessarFicha={() => { setSubaba("ficha"); setEtapaFichaAlvo(4); }} modo="resumo" papelAtual={papelAtual} uidAtual={uidAtual} identidade={identidade} exerciciosCustom={exerciciosCustom} setExerciciosCustom={setExerciciosCustom} ocorrencias={ocorrencias} /> :
-             subaba === "aulas" ? <TelaPlano aluno={aberto} alunos={alunos} setAlunos={setAlunos} setSubaba={setSubaba} aoAcessarFicha={() => { setSubaba("ficha"); setEtapaFichaAlvo(4); }} modo="aulas" papelAtual={papelAtual} uidAtual={uidAtual} identidade={identidade} exerciciosCustom={exerciciosCustom} setExerciciosCustom={setExerciciosCustom} ocorrencias={ocorrencias}
-               aoAbrirFicha={(id) => { setRegistroAbertoAlvo(id); setSubaba("registro"); }} /> :
+             subaba === "aulas" ? <><div data-aulas-numeros>
+                 <CardSaldoAulas aluno={aberto} alunos={alunos} turmas={turmas} ocorrencias={ocorrencias} orgAtual={orgAtual}
+                   podeValores={(ehDonoFinanceiro() || papelFin === "admin") && (orgAtual === "team-yoda" || orgAtual === "39-ranch")} />
+                 <CardAulasAntes aluno={aberto} turmas={turmas} ocorrencias={ocorrencias} podeEditar={podeEditarAluno(aberto, papelAtual, uidAtual)}
+                   quem={(window.mtyAuth && window.mtyAuth.usuario() && (window.mtyAuth.usuario().displayName || window.mtyAuth.usuario().email)) || ""}
+                   aoMudar={(patch) => setAlunos((prev) => prev.map((a) => (a.id === aberto.id ? { ...a, ...patch } : a)))} />
+                 <CardAulaEmVigor aluno={aberto} aoClicar={() => setSubaba("sessao")} aoAbrirAulas={null} />
+               </div><TelaPlano aluno={aberto} alunos={alunos} setAlunos={setAlunos} setSubaba={setSubaba} aoAcessarFicha={() => { setSubaba("ficha"); setEtapaFichaAlvo(4); }} modo="aulas" papelAtual={papelAtual} uidAtual={uidAtual} identidade={identidade} exerciciosCustom={exerciciosCustom} setExerciciosCustom={setExerciciosCustom} ocorrencias={ocorrencias}
+               aoAbrirFicha={(id) => { setRegistroAbertoAlvo(id); setSubaba("registro"); }} /></> :
              subaba === "fechamento" ? <TelaPlano aluno={aberto} alunos={alunos} setAlunos={setAlunos} setSubaba={setSubaba} aoAcessarFicha={() => { setSubaba("ficha"); setEtapaFichaAlvo(4); }} modo="fechamento" papelAtual={papelAtual} uidAtual={uidAtual} identidade={identidade} exerciciosCustom={exerciciosCustom} setExerciciosCustom={setExerciciosCustom} ocorrencias={ocorrencias} /> :
              subaba === "periodizacao" ? <TelaPeriodizacao aluno={aberto} aoCriarPeriodo={() => { setEtapaFichaAlvo(2); setSubaba("ficha"); }} /> :
              subaba === "scout" ? <TelaScout aluno={aberto} alunos={alunos} setAlunos={setAlunos} identidade={identidade} /> :
@@ -30923,7 +31059,21 @@ function App() {
                 ))}
               </div>
             )}
-            {alunosExibidos.length === 0 ? (
+            {alunos.length > 0 && (
+              <div className="mb-4" data-busca-jogador style={{ position: "relative" }}>
+                <input type="search" value={buscaJogador} onChange={(e) => setBuscaJogador(e.target.value)} placeholder="Buscar jogador pelo nome"
+                  aria-label="Buscar jogador pelo nome" style={{ ...entrada, paddingLeft: 36, fontSize: 15 }} />
+                <span aria-hidden="true" style={{ position: "absolute", left: 13, top: "50%", transform: "translateY(-50%)", color: C.grafite, fontSize: 15 }}>⌕</span>
+              </div>
+            )}
+            {resultadosBusca ? (
+              <div data-resultados-busca>
+                <p style={{ fontFamily: ARCH, fontSize: 12.5, fontWeight: 600, color: C.grafite, marginBottom: 8 }}>
+                  {resultadosBusca.length ? resultadosBusca.length + (resultadosBusca.length === 1 ? " jogador encontrado" : " jogadores encontrados") + " na academia" : "Nenhum jogador com esse nome."}
+                </p>
+                {resultadosBusca.map((a) => cartaoJogador(a, true))}
+              </div>
+            ) : alunosExibidos.length === 0 ? (
               <p style={{ ...prosa, color: C.grafite, marginBottom: 16 }}>Nenhum jogador seu por enquanto.</p>
             ) : (() => {
               const agrupado = agruparAlunosPorProfessorETipo(alunosExibidos);
@@ -30959,41 +31109,7 @@ function App() {
                           </button>
                           {tipoAberto && (
                             <div style={{ padding: "10px 12px 2px" }}>
-                              {listaTipo.map((a) => {
-                                const incompleto = !a.nome;
-                                const etapaPendente = incompleto ? primeiraEtapaPendente(a) : null;
-                                const emVigor = a.plano ? aulaEmVigor(a) : null;
-                                const regEmVigor = emVigor ? (a.regPlano || {})[emVigor.id] || {} : null;
-                                const repetindo = regEmVigor && (regEmVigor.status === "falta" || regEmVigor.status === "cancelada");
-                                return (
-                                  <button key={a.id} onClick={() => { setAbertoId(a.id); setSubaba("ficha"); if (incompleto && etapaPendente) setEtapaFichaAlvo(etapaPendente); }}
-                                    className="w-full text-left flex items-center justify-between gap-3"
-                                    style={{ background: C.cal, border: "1px solid " + C.linha, borderRadius: 10, padding: "13px 15px", marginBottom: 8 }}>
-                                    <div>
-                                      <div style={{ fontFamily: ARCH, fontSize: 15, fontWeight: 700, color: incompleto ? C.grafite : C.tinta, fontStyle: incompleto ? "italic" : "normal" }}>
-                                        {incompleto ? "Jogador sem nome" : a.nome}
-                                      </div>
-                                      {incompleto ? (
-                                        <p style={{ ...prosa, fontSize: 13, color: C.saibro, fontWeight: 600, marginTop: 2 }}>
-                                          Continuar cadastro{etapaPendente ? " — " + ETAPAS_FICHA[etapaPendente - 1].titulo : ""}
-                                        </p>
-                                      ) : a.soCadastro ? (
-                                        <div className="mt-1"><Etiqueta>Só cadastro · sem aula nem plano{(a.emailsAcesso || []).length ? " · Área do aluno com e-mail" : ""}</Etiqueta></div>
-                                      ) : (
-                                        <div className="mt-1">
-                                          <Etiqueta>{a.nivel} · Estágio {a.estagio} · {a.inicio ? `início ${a.inicio}` : "sem calendário"}</Etiqueta>
-                                        </div>
-                                      )}
-                                      {emVigor && !incompleto && (
-                                        <p style={{ ...prosa, fontSize: 12.5, color: C.saibro, marginTop: 4 }}>
-                                          {repetindo ? "Repetindo: " : "Em vigor: "}{emVigor.t}
-                                        </p>
-                                      )}
-                                    </div>
-                                    <span style={{ color: C.grafite, fontSize: 20 }}>→</span>
-                                  </button>
-                                );
-                              })}
+                              {listaTipo.map((a) => cartaoJogador(a))}
                             </div>
                           )}
                         </div>

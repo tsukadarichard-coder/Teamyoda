@@ -94,7 +94,8 @@ const base = "http://localhost:" + srv.address().port + "/";
   const lerLS = (k) => p.evaluate((k) => JSON.parse(localStorage.getItem(k) || "null"), k);
 
   /* ── turmas: remover com confirmação → lixeira → recuperar ── */
-  await p.click('[data-menu-lateral] [data-grupo-nav="grupos"]').catch(() => {});
+  /* os grupos do menu já abrem abertos (3/12/2026); só abre se estiver fechado */
+  if ((await p.getAttribute('[data-menu-lateral] [data-grupo-nav="grupos"]', "aria-expanded").catch(() => "true")) !== "true") await p.click('[data-menu-lateral] [data-grupo-nav="grupos"]');
   await ir("Turmas");
   await p.waitForTimeout(500);
   await p.click('main button:has-text("Abrir turma")');
