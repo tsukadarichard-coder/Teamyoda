@@ -282,6 +282,49 @@
     const o = origemParaConta(a, ocPorId);
     return conta.tipo === "individual" ? o.tipo === "individual" && o.id === alunoId : o.tipo === "turma" && o.id === conta.turmaId;
   }
+  /* ── Aulas a repor de antes (3/12/2026, pedido do Richard: "com essa migração de dados vão vir muitos alunos com aulas a serem
+     repostas antes do dia 1º de dezembro. Eu precisaria ter dentro de cada aluno um campo para acrescentar créditos de aula").
+     aluno.aulasARepor = [{ id, aulas (meia em meia), planoId (modalidade, opcional), obs, em }]. Cada aula vira uma pendência de
+     reposição ("ini:<id>:<n>"; a fração final fica numa só) que a reposição com repoeAulaId paga (em minutos também); no saldo
+     dos planos de N aulas o total entra como aulas para repor da modalidade (sem plano escolhido: o individual, senão o primeiro). ── */
+  function limparAulasARepor(lista) {
+    return (Array.isArray(lista) ? lista : []).map((e) => {
+      const a = Math.round(Number(e && e.aulas) * 2) / 2;
+      if (!e || !e.id || !(a > 0) || a > 100) return null;
+      return { id: String(e.id).slice(0, 40), aulas: a, ...(e.planoId ? { planoId: String(e.planoId).slice(0, 40) } : {}), ...(e.obs ? { obs: String(e.obs).slice(0, 160) } : {}), ...(e.em ? { em: String(e.em).slice(0, 10) } : {}), ...(e.por ? { por: String(e.por).slice(0, 80) } : {}), ...(e.origem ? { origem: String(e.origem).slice(0, 20) } : {}) };
+    }).filter(Boolean).slice(0, 50);
+  }
+  function origemDaEntrada(al, e) {
+    const pl = (al.planosAulas || []).find((x) => x && x.id === e.planoId);
+    return pl && pl.tipo === "turma" && pl.turmaId ? { origemTipo: "turma", origemId: pl.turmaId } : { origemTipo: "individual", origemId: al.id };
+  }
+  /* as pendências de antes de um aluno, com o que já foi reposto em cada uma */
+  function aulasAntesDoAluno(al, ocorrencias) {
+    if (!al) return [];
+    const repos = (ocorrencias || []).filter((o) => reposicaoValida(o) && String(o.repoeAulaId || "").startsWith("ini:"));
+    const out = [];
+    limparAulasARepor(al.aulasARepor).forEach((e) => {
+      const orig = origemDaEntrada(al, e), inteiras = Math.floor(e.aulas), frac = r2(e.aulas - inteiras);
+      const partes = Array.from({ length: inteiras }, () => 1).concat(frac > 0 ? [frac] : []);
+      partes.forEach((vale, k) => {
+        const id = "ini:" + e.id + ":" + (k + 1);
+        const reposto = r2(repos.filter((r) => r.repoeAulaId === id).reduce((t, r) => t + valeAulasDe(r), 0));
+        out.push({ id, entradaId: e.id, aulas: vale, reposto, coberta: reposto >= vale, dispensada: (al.repoDispensadas || []).includes(id),
+          origemTipo: orig.origemTipo, origemId: orig.origemId, planoId: e.planoId || "", obs: e.obs || "", em: e.em || "" });
+      });
+    });
+    return out;
+  }
+  /* para a conta de modalidade: a pendência de antes "é" de que aula (individual do aluno ou a turma do plano) */
+  function anotarAntesNoMapa(mapa, alunos, ocorrencias) {
+    (alunos || []).forEach((al) => { if (al && al.aulasARepor && al.aulasARepor.length) aulasAntesDoAluno(al, ocorrencias).forEach((it) => mapa.set(it.id, { id: it.id, origemTipo: it.origemTipo, origemId: it.origemId })); });
+    return mapa;
+  }
+  function contaDaEntrada(e, contas) {
+    if (!contas.length) return null;
+    if (contas[0].tipo === "todas") return contas[0];
+    return contas.find((c) => e.planoId && c.planoId === e.planoId) || contas.find((c) => c.tipo === "individual") || contas[0];
+  }
   function saldosDeAulas({ ocorrencias, alunos, turmas, hoje, ids, extras }) {
     hoje = hoje || isoUTC(new Date());
     const mesHoje = hoje.slice(0, 7), out = {};
@@ -292,8 +335,9 @@
     const fimMes = periodoDoMes(mesHoje).fim;
     const aulas = desde > mesHoje ? [] : aulasDoPeriodo({ ocorrencias, alunos, turmas, inicio: periodoDoMes(desde).inicio, fim: fimMes, hoje, extras })
       .filter((a) => a.status !== "ignorada" && a.tipo !== "experimental");
-    const ocPorId = new Map((ocorrencias || []).filter((o) => o && o.id).map((o) => [o.id, o]));
+    const ocPorId = anotarAntesNoMapa(new Map((ocorrencias || []).filter((o) => o && o.id).map((o) => [o.id, o])), alvo.map((x) => x.al), ocorrencias);
     alvo.forEach(({ al, contas }) => {
+      const antes = limparAulasARepor(al.aulasARepor);
       const partes = contas.map((conta) => {
         const n = conta.n, ini = comeco(conta), meses = [];
         if (ini <= mesHoje) for (let m = ini; m <= mesHoje; m = somarMes(m, 1)) meses.push(m);
@@ -332,10 +376,13 @@
           saldo = r2(saldo + l.saldo); feitas = r2(feitas + l.feitas);
           return l;
         });
+        /* aulas a repor de antes do marco: entram como devidas desta modalidade */
+        const inicial = r2(antes.filter((e) => contaDaEntrada(e, contas) === conta).reduce((t, e) => t + e.aulas, 0));
+        saldo = r2(saldo - inicial);
         return {
           alunoId: al.id, planoId: conta.planoId, tipo: conta.tipo, turmaId: conta.turmaId, pagasMes: n, desde: ini, meses: lista, feitas,
           feitasNoMes: atual ? atual.feitas : 0, aFazerNoMes: atual ? atual.aFazer + atual.semRegistro : 0,
-          saldo, credito: Math.max(0, saldo), aRepor: Math.max(0, -saldo),
+          ...(inicial ? { inicial } : {}), saldo, credito: Math.max(0, saldo), aRepor: Math.max(0, -saldo),
         };
       });
       if (partes.length === 1 && partes[0].tipo === "todas") { out[al.id] = { ...partes[0], porPlano: partes }; return; }
@@ -346,12 +393,12 @@
         ["pagas", "feitas", "reposicoes", "faltas", "canceladas", "semRegistro", "aFazer", "saldo"].forEach((k) => { m[k] = r2(m[k] + l[k]); });
         meses.set(l.mes, m);
       }));
-      const soma = (k) => r2(partes.reduce((s, pt) => s + pt[k], 0));
+      const soma = (k) => r2(partes.reduce((s, pt) => s + (pt[k] || 0), 0));
       const credito = soma("credito"), aRepor = soma("aRepor");
       out[al.id] = {
         alunoId: al.id, tipo: "planos", pagasMes: soma("pagasMes"), desde: partes.map((pt) => pt.desde).sort()[0],
         meses: [...meses.values()].sort((x, y) => x.mes.localeCompare(y.mes)), feitas: soma("feitas"), feitasNoMes: soma("feitasNoMes"),
-        aFazerNoMes: soma("aFazerNoMes"), saldo: r2(credito - aRepor), credito, aRepor, porPlano: partes,
+        aFazerNoMes: soma("aFazerNoMes"), saldo: r2(credito - aRepor), credito, aRepor, porPlano: partes, ...(soma("inicial") ? { inicial: soma("inicial") } : {}),
       };
     });
     return out;
@@ -428,6 +475,8 @@
         l.perdidas.push({ aula: a, presenca: p, temCredito, sugerida });
       }
     }));
+    /* quem tem aulas a repor de antes do marco aparece mesmo sem aula no período (do marco em diante) */
+    if (!marcoAtual || fim >= marcoAtual) (alunos || []).forEach((al) => { if (al && al.nome && limparAulasARepor(al.aulasARepor).length) linhaAluno(al.id); });
     const porAluno = [...porAlunoMap.values()].sort((x, y) => x.nome.localeCompare(y.nome));
     const saldos = saldosDeAulas({ ocorrencias, alunos, turmas, hoje, ids: porAluno.map((l) => l.id) });
     const ocFech = new Map((ocorrencias || []).filter((o) => o && o.id).map((o) => [o.id, o]));
@@ -443,8 +492,14 @@
         l.aRemarcar = l.saldoAulas.aRepor + fora.filter((p) => p.sugerida && !p.temCredito).length;
         l.faltasSemReposicao = fora.filter((p) => !p.sugerida && !p.temCredito).length;
       }
+      /* aulas a repor de antes do marco (sem plano de N aulas; com plano, já estão no saldo) */
+      if (!l.saldoAulas) {
+        const al = (alunos || []).find((x) => x.id === l.id);
+        const antes = r2(aulasAntesDoAluno(al, ocorrencias).filter((it) => !it.coberta && !it.dispensada).reduce((t, it) => t + r2(it.aulas - it.reposto), 0));
+        if (antes) { l.aulasAntes = antes; l.aRemarcar = r2(l.aRemarcar + antes); }
+      }
       totais.faltasAlunos += l.faltas;
-      totais.aRemarcar += l.aRemarcar;
+      totais.aRemarcar = r2(totais.aRemarcar + l.aRemarcar);
     });
 
     /* ── por professor: quem DEU a aula (substituto ou quem registrou, senão o titular) ── */
@@ -551,10 +606,22 @@
         coberta: cobertaRepo || cobertaCredito, dispensada: !!dispensada, ...(repostoAulas > 0 && repostoAulas < 1 ? { reposto: repostoAulas } : {}),
       });
     });
+    /* aulas a repor de antes do marco (migração): cada uma é uma pendência até a reposição dela somar uma aula */
+    if (tipo !== "turma") {
+      const antesDe = marcoAtual || hoje, dataAntes = somaDias(antesDe, -1);
+      aulasAntesDoAluno(ent, ocorrencias).forEach((it) => {
+        lista.push({
+          id: it.id, aula: { id: it.id, data: dataAntes, horaInicio: "", origemTipo: it.origemTipo, origemId: it.origemId, tipo: "regular", nome: "antes de " + dataBR(antesDe), inicial: true, membros: [id] },
+          data: dataAntes, hora: "", nome: "Aula de antes de " + dataBR(antesDe), presenca: "falta", origem: "inicial", inicial: true, aulasVale: it.aulas,
+          rotulo: (it.aulas < 1 ? "meia aula" : "aula") + " a repor de antes de " + dataBR(antesDe), motivo: it.obs || "", credito: null,
+          coberta: it.coberta ? { id: it.id, data: "" } : null, dispensada: it.dispensada, ...(it.reposto > 0 && !it.coberta ? { reposto: it.reposto } : {}),
+        });
+      });
+    }
     lista.sort((x, y) => (x.data + x.hora).localeCompare(y.data + y.hora));
     if (tipo !== "turma" && contasDoAluno(ent).length) {
       const s = saldoDeAulas({ ocorrencias, alunos, turmas, hoje, alunoId: id });
-      const ocPorId = new Map((ocorrencias || []).filter((o) => o && o.id).map((o) => [o.id, o]));
+      const ocPorId = anotarAntesNoMapa(new Map((ocorrencias || []).filter((o) => o && o.id).map((o) => [o.id, o])), [ent], ocorrencias);
       /* cada plano abate as faltas das aulas dele; a falta de uma aula sem plano de N aulas fica como antes */
       ((s && s.porPlano) || []).forEach((conta) => {
         let deve = conta.aRepor;
@@ -697,7 +764,7 @@
     presencaNaAula, aulasDoPeriodo, fechamento, csvAlunos, csvProfessores, csvAulas, htmlAluno, htmlGeral, dataBR, diaSemanaCurto,
     MARCOS_ZERO, marcoDe, marcoVigente, hojeSP, definirMarco, marco, aplicarMarcoZero,
     aulasPagas, inicioDasAulasPagas, contasDoAluno, aulaDaConta, saldosDeAulas, saldoDeAulas, textoSaldo,
-    MINUTOS_REPOSICAO, valeAulasDe, horasDeAulas, numAulas, textoAulas,
+    MINUTOS_REPOSICAO, valeAulasDe, horasDeAulas, numAulas, textoAulas, limparAulasARepor, aulasAntesDoAluno,
     JANELA_DIAS, SITUACAO_REPO, periodo, navegarPeriodo, somaDias, pendentesDeReposicao, todasPendentes, contagemPendentes, textoPerdida, textoRepoe, reposicoesDoPeriodo,
   };
   if (typeof module === "object" && module.exports) module.exports = api;
