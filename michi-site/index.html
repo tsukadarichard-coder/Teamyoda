@@ -452,6 +452,29 @@ body.digitando .pill-aperta,body.guiando .pill-aperta{display:none}
 .gui-fim .opcoes{justify-content:center}
 .gui-fim .opcoes button{min-height:3rem;padding:.5rem 1.2rem}
 .cvv{padding:1rem 1.1rem;border-radius:16px;background:var(--barro2);text-align:left}.cvv p{margin:0}.cvv p+p{margin-top:.4rem}.cvv a{color:var(--barro);font-weight:700}
+/* direcional de pensamento pelo Zanshin (4/12/2026) */
+.trilha-z{list-style:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.35rem;padding:0;margin:.9rem 0 0}
+.trilha-z.topo{margin-top:3.2rem}
+.trilha-z li{display:flex;flex-direction:column;gap:.3rem;font-size:.72rem;font-weight:600;color:var(--suave);line-height:1.15}
+.trilha-z li::before{content:"";height:4px;border-radius:4px;background:var(--linha)}
+.trilha-z li.feita::before{background:var(--ouro)}.trilha-z li.atual::before{background:var(--verde)}.trilha-z li.atual{color:var(--verde)}
+.z-intro{margin:.5rem 0 0;font-size:.9375rem;color:var(--suave)}
+.z-tit{font-size:clamp(1.7rem,6.6vw,2.3rem);line-height:1.2;margin-top:.2rem;outline:none}
+.z-antes{margin:.9rem 0 0;padding:.55rem .9rem;border-left:3px solid var(--ouro);color:var(--suave);font-size:.95rem}
+.z-ajuda{margin:.7rem 0 0;font-size:.9375rem;color:var(--suave)}.z-ajuda .link{padding:0;min-height:0}
+.z-acoes{margin-top:1.4rem}.z-acoes .btn{flex:1 1 8rem}
+.z-pular{display:block;margin:.4rem auto 0;text-align:center}
+.organizado{list-style:none;padding:0;margin:.6rem 0 0}
+.organizado li{display:flex;gap:.8rem;padding:.7rem 0;border-bottom:1px solid var(--linha)}.organizado li:last-child{border-bottom:0}
+.organizado .kj{flex:0 0 2.6rem;height:2.6rem;border-radius:10px;display:grid;place-items:center;background:var(--verde2);color:var(--verde);font:600 .8rem/1 serif;letter-spacing:-.04em}
+.organizado .rotulo{margin:0 0 .1rem}.organizado p{margin:0}
+.dia-organizado{margin-top:1.2rem;padding:.4rem 1.1rem .2rem;border-radius:20px;border:1px solid var(--linha);background:var(--papel)}
+.dia-organizado>.rotulo{margin:.7rem 0 0}
+.passo-ontem{margin-top:1rem;padding:1rem 1.1rem;border-radius:18px;border:1.5px solid var(--ouro);background:var(--papel)}
+.passo-ontem h3{margin:.1rem 0 0;font-size:1.4rem}.passo-ontem .opcoes{margin-top:.7rem}
+.z-edit{margin-top:1rem}
+.pensamentos{list-style:none;padding:0;margin:.6rem 0 0}
+.pensamentos a{display:block;padding:.7rem 0;border-bottom:1px solid var(--linha);color:inherit;text-decoration:none}.pensamentos a b{display:block}
 .entrar{max-width:24rem;margin:2rem auto 0}
 .entrar form{margin-top:1.4rem}
 .entrar .btn{margin-top:1.2rem}
@@ -623,7 +646,7 @@ function semanaDe(k) { const d = dt(k), s = new Date(d); s.setDate(d.getDate() -
    Nada se perde e nada pune: dia sem registro não apaga nada, voltar conta. A volta só fecha quando a pessoa quiser, a partir do dia 30. */
 /* para que serve o Michi, numa frase (pedido de 30/11/2026: "Precisa ficar claro para que serve o app") */
 const PARA_QUE = "O Michi ajuda você a entender o que sente e, aos poucos, a construir um propósito e uma direção mais clara.";
-const COMO_3 = [["Todo dia, 2 minutos", "Você marca como está e conta uma cena do seu dia."], ["Você entende o que sente", "O Michi mostra os padrões: o que te dá energia, o que pesa, o que importa para você."], ["Uma direção, aos poucos", "Passos pequenos, no seu ritmo, para dar mais sentido ao seu dia a dia."]];
+const COMO_3 = [["Todo dia, 2 minutos", "Você marca como está, conta o que aconteceu e passa pelas peças do Zanshin: o que soltar, o que flui e um passo."], ["Você entende o que sente", "O Michi mostra os padrões: o que te dá energia, o que pesa, o que importa para você."], ["Uma direção, aos poucos", "Passos pequenos, no seu ritmo, para dar mais sentido ao seu dia a dia."]];
 const PARA_QUEM = "Para quem sente que está no automático, cansado, ou sem clareza sobre o que quer.";
 const comoHTML = () => '<ol class="como3">' + COMO_3.map(([t, x], i) => "<li><span>" + (i + 1) + "</span><div><b>" + t + "</b><br>" + x + "</div></li>").join("") + "</ol>";
 const FRASES = [
@@ -661,9 +684,9 @@ function contagemVolta(d, desde) {
   const rod = (d.exp.ativo && Array.isArray(d.exp.ativo.rodadas) ? d.exp.ativo.rodadas : []).concat(d.exp.feitos);
   return {
     ichigo: ks.length,
-    mui: ks.filter((k) => (d.dias[k].pausa && d.dias[k].pausa.min) || (d.dias[k].movimento && d.dias[k].movimento.min)).length,
-    mujo: ks.filter((k) => d.dias[k].energia <= 2).length + retornos(d, desde).length,
-    kaizen: sem(d.exp.passos) + sem(rod) + sem(d.rev.lista) + ((d.perfil.intencaoFeitas || []).filter((s) => s >= desde).length) + Object.values(d.perfil.desafios || {}).reduce((a, x) => a + ((x && x.dias) || []).filter((f) => f.em >= desde).length, 0)
+    mui: ks.filter((k) => (d.dias[k].pausa && d.dias[k].pausa.min) || (d.dias[k].movimento && d.dias[k].movimento.min) || d.dias[k].flui).length,
+    mujo: ks.filter((k) => d.dias[k].energia <= 2 || d.dias[k].solto).length + retornos(d, desde).length,
+    kaizen: ks.filter((k) => d.dias[k].passoFeito === "sim" || d.dias[k].passoFeito === "parte").length + sem(d.exp.passos) + sem(rod) + sem(d.rev.lista) + ((d.perfil.intencaoFeitas || []).filter((s) => s >= desde).length) + Object.values(d.perfil.desafios || {}).reduce((a, x) => a + ((x && x.dias) || []).filter((f) => f.em >= desde).length, 0)
   };
 }
 const NIVEIS = [1, 3, 6, 10, 15];
@@ -836,7 +859,7 @@ function abrirLista(titulo, sub, ks) { nFiltro++; filtros[nFiltro] = { titulo, s
 const perguntaPadrao = (d) => { const f = faseDe(diaJornada(d)); return FASES[f].perguntas[Object.keys(d.dias).length % 3]; };
 
 // ---------- telas ----------
-function garantirRascunho() { const d = D(), salvo = S.dias[HOJE] || {}; if (!rascunho) rascunho = lerRascunho() || { data: HOJE, energia: salvo.energia || 0, texto: salvo.texto || "", amigo: salvo.amigo || "", movimento: salvo.movimento || null, pausa: salvo.pausa || null, pergunta: salvo.pergunta || perguntaHoje || perguntaPadrao(d) }; return rascunho; }
+function garantirRascunho() { const d = D(), salvo = S.dias[HOJE] || {}; if (!rascunho) rascunho = lerRascunho() || { data: HOJE, energia: salvo.energia || 0, texto: salvo.texto || "", amigo: salvo.amigo || "", movimento: salvo.movimento || null, pausa: salvo.pausa || null, pergunta: salvo.pergunta || perguntaHoje || perguntaPadrao(d), solto: salvo.solto || "", flui: salvo.flui || "", passo: salvo.passo || "", frase: salvo.frase || "", etapa: 0 }; return rascunho; }
 const ROT_E = ["", "1, muito baixa", "2, baixa", "3, ok", "4, boa", "5, muito alta"];
 function energiaHTML(sel) { return '<div class="circulos" role="radiogroup" aria-label="Sua energia, de 1 (muito baixa) a 5 (muito alta)">' + [1, 2, 3, 4, 5].map((n) => '<button type="button" role="radio" aria-checked="' + (sel === n) + '" aria-label="' + ROT_E[n] + '" data-a="energia" data-n="' + n + '">' + n + "</button>").join("") + '</div><div class="extremos" aria-hidden="true"><span>Muito baixa</span><span>Muito alta</span></div>'; }
 let cuidAberto = {};
@@ -865,6 +888,89 @@ function cartaoAjuda(d) {
 function faixaJornada(d) {
   const n = diaJornada(d), g = Object.keys(selosGanhos(d)).length;
   return '<a class="faixa-jornada" href="#caminhos">' + mandalaSVG(contagemVolta(d), 64, FASES[faseDe(n)].peca) + '<span><b>Volta ' + numVolta(d) + " · dia " + n + " de 30</b><br><span class=\"nota\">" + FASES[faseDe(n)].nome + " · " + FASES[faseDe(n)].jp + " · " + g + " " + plural(g, "selo", "selos") + "</span>" + (d.perfil.intencao && d.perfil.intencao.n ? '<span class="semana-mini">Semana: ' + Math.min(diasDaSemana(d).length, d.perfil.intencao.n) + " de " + d.perfil.intencao.n + " dias</span>" : "") + "</span><span class=\"seta\" aria-hidden=\"true\">›</span></a>";
+}
+/* direcional de pensamento (4/12/2026, "organize como um direcional de pensamento baseado no Zanshin"):
+   o check-in passa pelas peças do Protocolo Zanshin, do fato a um passo; só a primeira é obrigatória */
+const ROTEIRO_Z = [
+  { c: "texto", nome: "Estar presente", curto: "Presente", peca: "Ichigo Ichie", kj: "一会", tit: "O que aconteceu?", titP: "O que está na sua cabeça?", dica: "Só o fato, como uma câmera: onde, com quem, o que aconteceu.", dicaP: "Um assunto, uma decisão, uma preocupação. Conte o fato, sem julgar." },
+  { c: "solto", nome: "Soltar", curto: "Soltar", peca: "Mujō", kj: "無常", tit: "O que disso já passou ou não depende de você?", titP: "O que disso não depende de você?", dica: "Escreva para deixar ir. Não precisa resolver.", ajuda: "rio" },
+  { c: "flui", nome: "Sem forçar", curto: "Sem forçar", peca: "Mui Shizen", kj: "自然", tit: "O que fluiu sem esforço? Onde você teve energia?", titP: "O que já está a seu favor? O que flui sem esforço?", dica: "Pode ser pequeno: uma conversa, um momento, uma tarefa.", ajuda: "varrer" },
+  { c: "passo", nome: "Um passo", curto: "Um passo", peca: "Kaizen", kj: "改善", tit: "Qual o menor passo para amanhã?", titP: "Qual o menor passo possível?", dica: "Pequeno o bastante para fazer mesmo num dia ruim.", ajuda: "tresrespiros" },
+  { c: "frase", nome: "Voltar", curto: "Voltar", peca: "Zanshin", kj: "残心", tit: "Que frase você leva daqui?", titP: "Que frase você leva daqui?", dica: "Uma frase curta. O que permanece." }
+];
+const CAMPOS_Z = ["solto", "flui", "passo", "frase"];
+const temOrganizado = (x) => !!x && CAMPOS_Z.some((c) => x[c]);
+function trilhaZ(i) { return '<ol class="trilha-z" aria-label="Organizar pelo Zanshin: etapa ' + (i + 1) + ' de 5">' + ROTEIRO_Z.map((E, j) => '<li class="' + (j < i ? "feita" : j === i ? "atual" : "") + '"' + (j === i ? ' aria-current="step"' : "") + ">" + E.curto + "</li>").join("") + "</ol>"; }
+function etapaHTML(o, modo) {
+  const pz = modo === "pensar", i = Math.max(0, Math.min(o.etapa || 0, 4)), E = ROTEIRO_Z[i], ult = i === 4, prox = ROTEIRO_Z[i + 1], tit = pz ? E.titP : E.tit, id = "z-" + E.c;
+  const btnId = pz ? "btnPz" : "btnGuardar", salvar = pz ? "pzGuardar" : "guardar";
+  let h = bandaExemplo() + trilhaZ(i).replace('class="trilha-z"', 'class="trilha-z' + (pz ? "" : " topo") + '"') + '<p class="rotulo" style="margin-top:1.3rem">' + esc(E.nome) + " · " + esc(E.peca) + '</p><h1 class="z-tit" id="zTit" tabindex="-1">' + esc(tit) + "</h1>";
+  if (i >= 1 && o.texto) h += '<p class="z-antes">' + esc(o.texto.length > 160 ? o.texto.slice(0, 157) + "…" : o.texto) + "</p>";
+  h += '<label class="sr" for="' + id + '">' + esc(tit) + '</label><textarea id="' + id + '" class="campo" rows="2" ' + (pz ? "data-pz" : "data-campo") + '="' + E.c + '" placeholder="' + esc(pz && E.dicaP ? E.dicaP : E.dica) + '">' + esc(o[E.c] || "") + "</textarea>";
+  if (E.ajuda) { const pr = MP.pratica(E.ajuda); h += '<p class="z-ajuda">Travou? <a class="link" href="#pratica-' + pr.id + '">' + esc(pr.nome) + " · " + MP.minutos(pr) + " min</a></p>"; }
+  h += '<div class="acoes z-acoes"><button class="btn leve" data-a="zVoltar" data-m="' + modo + '" type="button">' + (i ? "Voltar" : "Cancelar") + "</button>" +
+    (ult ? '<button class="btn" data-a="' + salvar + '" id="' + btnId + '" type="button">' + (pz ? "Guardar o pensamento" : "Salvar meu dia") + "</button>" : '<button class="btn" data-a="zSeguir" data-m="' + modo + '" type="button" aria-label="Seguir para ' + esc(prox.nome) + '">Seguir</button>') + "</div>";
+  if (!ult && i >= 1) h += '<button class="link z-pular" data-a="' + salvar + '" id="' + btnId + '" type="button">Salvar agora</button>';
+  return h + '<p class="estado" id="' + (pz ? "estPz" : "estCheck") + '" role="status"></p>';
+}
+function organizadoHTML(x) {
+  return '<ol class="organizado">' + ROTEIRO_Z.map((E) => (x[E.c] ? '<li><span class="kj" lang="ja" aria-hidden="true">' + E.kj + '</span><div><p class="rotulo">' + esc(E.nome) + " · " + esc(E.peca) + "</p><p>" + esc(x[E.c]) + "</p></div></li>" : "")).join("") + "</ol>";
+}
+/* o passo de ontem: deu ou não deu, sem cobrança */
+function passoOntemHTML(d) {
+  if (demo) return "";
+  const k = feitos(d).filter((x) => x < HOJE).pop(), x = k && d.dias[k];
+  if (!x || !x.passo || x.passoFeito || entre(k, HOJE) > 3) return "";
+  return '<div class="passo-ontem"><p class="rotulo">Um passo · Kaizen · ' + esc(quando(k)) + '</p><h3>“' + esc(x.passo) + '”</h3><p class="nota" style="margin:.3rem 0 0" id="rPassoOntem">Deu para fazer?</p><div class="opcoes" role="group" aria-labelledby="rPassoOntem">' +
+    [["sim", "Sim"], ["parte", "Em parte"], ["nao", "Ainda não"]].map(([v, t]) => '<button type="button" data-a="passoFeito" data-k="' + k + '" data-v="' + v + '">' + t + "</button>").join("") + "</div></div>";
+}
+/* uma coisa na cabeça: o mesmo caminho para um assunto, a qualquer hora (guardado no perfil, até 60) */
+let pz = null;
+try { pz = JSON.parse(localStorage.getItem("michi:pensar") || "null"); } catch (e) { pz = null; }
+const guardarPz = () => { try { if (pz) localStorage.setItem("michi:pensar", JSON.stringify(pz)); else localStorage.removeItem("michi:pensar"); } catch (e) {} };
+const pensamentos = (d) => (demo ? [] : (d.perfil.pensamentos || []).filter((x) => x && x.id && x.texto));
+function telaPensar() {
+  if (!pz) pz = { etapa: 0 };
+  return '<button class="voltar" data-a="voltar" data-p="hoje" type="button">← Hoje</button>' + (pz.etapa ? "" : '<p class="z-intro" style="margin-top:.6rem">Organize um assunto pelas peças do Zanshin: do que está na cabeça a um passo. Fica guardado no seu Diário.</p>') + etapaHTML(pz, "pensar");
+}
+function telaPensamento(id) {
+  const x = pensamentos(D()).find((p) => p.id === id);
+  if (!x) return '<button class="voltar" data-a="voltar" data-p="diario" type="button">← Diário</button><p class="nota">Esse pensamento não foi encontrado.</p>';
+  return '<button class="voltar" data-a="voltar" data-p="diario" type="button">← Voltar</button><p class="rotulo" style="margin-top:.8rem">Pensamento organizado · ' + esc(fmtLongo(x.em)) + '</p><h1 style="font-size:2rem">' + esc(x.texto.length > 70 ? x.texto.slice(0, 67) + "…" : x.texto) + "</h1>" + organizadoHTML(x) +
+    (pzLendo === id ? '<p class="estado" role="status">O Michi está organizando…</p>' : x.leitura ? '<div class="secao"><p class="rotulo">O que o Michi organizou</p><p class="leitura">' + esc(x.leitura) + "</p></div>" : "") +
+    '<div class="acoes" style="margin-top:1.6rem"><a class="btn leve" href="#pensar">Organizar outro</a><button class="link" data-a="pzApagar" data-id="' + esc(x.id) + '" type="button">Apagar este pensamento</button></div>';
+}
+let pzLendo = "";
+async function guardarPensamento() {
+  const st = $("estPz");
+  if (demo) { st.textContent = "No exemplo nada é guardado."; return; }
+  if (!(pz.texto || "").trim()) { pz.etapa = 0; guardarPz(); render(true); const s2 = $("estPz"); if (s2) s2.textContent = "Escreva primeiro o que está na sua cabeça."; return; }
+  const reg = { id: Date.now().toString(36), em: HOJE }; ROTEIRO_Z.forEach((E) => { const v = (pz[E.c] || "").trim().slice(0, 800); if (v) reg[E.c] = v; });
+  S.perfil.pensamentos = (S.perfil.pensamentos || []).concat([reg]).slice(-60);
+  const b = $("btnPz"); if (b) b.disabled = true; if (st) st.textContent = "Guardando…";
+  try { await gravar("perfil", S.perfil); } catch (e) { S.perfil.pensamentos = S.perfil.pensamentos.filter((x) => x !== reg); if (b) b.disabled = false; if (st) st.textContent = "Não consegui guardar. O texto continua aqui."; return; }
+  pz = null; guardarPz(); pzLendo = sample ? reg.id : ""; ir("pensamento-" + reg.id);
+  if (sample) {
+    try {
+      const r = await sample.json(BASE + "\n\n" + sobreTxt() + "\n\nA pessoa organizou um pensamento pelas peças do Protocolo Zanshin:\nO que está na cabeça: " + reg.texto + "\nO que não depende dela (soltar): " + (reg.solto || "(vazio)") + "\nO que flui ou está a favor: " + (reg.flui || "(vazio)") + "\nO menor passo: " + (reg.passo || "(vazio)") + "\nA frase que leva: " + (reg.frase || "(vazio)") +
+        "\n\nDevolva o pensamento organizado, como uma câmera, sem julgar e sem rotular. Só JSON: {\"leitura\":\"até 70 palavras, texto corrido: o fato em uma frase, o que pode ser solto, o que já está a favor e o passo, nessa ordem; se um campo ficou vazio, sugira com cuidado uma possibilidade pequena para ele\"}");
+      if (r && r.leitura) { reg.leitura = String(r.leitura).slice(0, 900); await gravar("perfil", S.perfil); }
+    } catch (e) { if (e && e.code === "not_granted") sample = null; }
+    pzLendo = ""; if (rota() === "pensamento-" + reg.id) render(true);
+  }
+}
+function pensamentosHTML(d) {
+  const l = pensamentos(d).slice(-10).reverse();
+  return '<div class="secao"><div class="cab"><h2>Pensamentos organizados</h2><a class="link" href="#pensar">Organizar um</a></div>' + (l.length ? '<ul class="pensamentos">' + l.map((x) => '<li><a href="#pensamento-' + esc(x.id) + '"><span class="nota">' + esc(fmt(x.em)) + "</span><b>" + esc(x.texto.length > 80 ? x.texto.slice(0, 77) + "…" : x.texto) + "</b>" + (x.passo ? '<span class="nota">Passo: ' + esc(x.passo) + "</span>" : "") + "</a></li>").join("") + "</ul>" : '<p class="nota" style="margin:.2rem 0 0">Um assunto, uma decisão ou uma preocupação, organizado do fato a um passo.</p>') + "</div>";
+}
+/* Espiral: o que se repete em cada peça nos últimos 30 registros */
+function cartaoPecas(d) {
+  const ks = feitos(d).slice(-30), com = (c) => ks.filter((k) => d.dias[k][c]), passos = com("passo");
+  if (!com("solto").length && !com("flui").length && !passos.length) return "";
+  const feitosP = passos.filter((k) => d.dias[k].passoFeito === "sim" || d.dias[k].passoFeito === "parte").length;
+  const bloco = (E, lst) => (lst.length ? '<li><span class="kj" lang="ja" aria-hidden="true">' + E.kj + '</span><div><p class="rotulo">' + esc(E.nome) + " · " + esc(E.peca) + "</p>" + lst.slice(-3).reverse().map((k) => "<p>" + esc(d.dias[k][E.c]) + ' <span class="nota">· ' + esc(fmt(k)) + "</span></p>").join("") + "</div></li>" : "");
+  return '<div class="secao"><h2>O que você organizou</h2><p class="nota" style="margin:.2rem 0 0">Dos seus últimos registros, pelas peças do Zanshin.</p><ol class="organizado">' + bloco(ROTEIRO_Z[1], com("solto")) + bloco(ROTEIRO_Z[2], com("flui")) +
+    (passos.length ? '<li><span class="kj" lang="ja" aria-hidden="true">改善</span><div><p class="rotulo">Um passo · Kaizen</p><p>' + passos.length + " " + plural(passos.length, "passo escolhido", "passos escolhidos") + ", " + feitosP + " " + plural(feitosP, "feito", "feitos") + ' (inteiro ou em parte).</p><p class="nota">Não fazer também ensina. Voltar ao passo já conta.</p></div></li>' : "") + "</ol></div>";
 }
 /* um passo só, o mais útil agora (pedido de 30/11/2026: "a pessoa que testou achou complicado") */
 function proximoPasso(d) {
@@ -906,7 +1012,8 @@ function cartaoPasso(d) {
 }
 function telaHoje() {
   const d = D(), ks = feitos(d), hoje = d.dias[HOJE], fr = fraseDoDia();
-  let h = bandaExemplo() + cabecaHoje(d) + cartaoAjuda(d);
+  if (!demo && (!hoje || !hoje.energia) && (garantirRascunho().etapa || 0) >= 1) return etapaHTML(rascunho, "dia");
+  let h = bandaExemplo() + cabecaHoje(d) + cartaoAjuda(d) + passoOntemHTML(d);
   if (ks.length >= 3 || demo) h += faixaJornada(d);
   if (!demo && (!hoje || !hoje.energia)) {
     const r = garantirRascunho();
@@ -914,17 +1021,21 @@ function telaHoje() {
     const antes = ks.filter((k) => k < HOJE), gap = antes.length ? entre(antes[antes.length - 1], HOJE) : 0;
     if (gap >= 4) h += '<div class="fukkatsu"><p class="rotulo">Fukkatsu · voltar</p><h3>Bem-vindo de volta.</h3><p style="margin:.3rem 0 0">Faz ' + gap + ' dias desde o último registro. Não há nada para recuperar: este dia é só este dia. Voltar já é a prática.</p></div>';
     if (ks.length) h += '<p class="rotulo semana-peca">Semana de ' + esc(faseAtual(d).nome) + " · " + esc(faseAtual(d).jp) + "</p>";
+    h += trilhaZ(0) + (ks.length < 5 ? '<p class="z-intro">Do fato a um passo, pelas peças do Zanshin. Só o primeiro é obrigatório.</p>' : "");
     h += '<h1 class="titulo-energia">Como está sua energia hoje?</h1>' + energiaHTML(r.energia) +
       '<label class="sr" for="textoHoje" id="rotHoje">' + esc(r.pergunta) + '</label><textarea id="textoHoje" class="campo" rows="1" data-campo="texto" placeholder="' + esc(r.pergunta) + '">' + esc(r.texto) + "</textarea>" +
       '<div class="mini"><button class="link" data-a="outra" type="button" id="btnOutra">Outra pergunta</button></div>' + blocoAmigo(r) + cuidadosHTML(r) +
-      '<button class="btn cheio" data-a="guardar" type="button" id="btnGuardar">Salvar meu registro</button><p class="estado" id="estCheck" role="status"></p>';
+      '<button class="btn cheio" data-a="zSeguir" data-m="dia" type="button">Seguir · Soltar</button><button class="link z-pular" data-a="guardar" type="button" id="btnGuardar">Salvar só isso</button><p class="estado" id="estCheck" role="status"></p>';
     if (!ks.length) h += '<p class="nota" style="margin-top:1.2rem">' + PARA_QUE + ' <button class="link" data-a="exemplo" type="button">Ver um exemplo</button></p>';
   } else {
     h += '<p class="rotulo" style="margin-top:1rem">Hoje · energia ' + hoje.energia + '</p><h1>Seu dia está guardado</h1>';
+    if (temOrganizado(hoje)) h += '<div class="dia-organizado"><p class="rotulo">Seu dia, organizado</p>' + organizadoHTML(hoje) + "</div>";
+    else if (!demo) h += '<a class="descobrir" href="#checkin"><span><span class="rotulo">Organizar pelo Zanshin · 1 minuto</span><b>O que soltar, o que flui e um passo</b><span class="nota">Seu dia está guardado. Se quiser, complete as outras peças.</span></span><span class="seta" aria-hidden="true">›</span></a>';
     if (lendo) h += '<p class="estado" role="status">O Michi está lendo o seu dia...</p>';
     else if (hoje.reflexao) h += '<div class="leitura-dia"><p class="rotulo">O que o Michi percebeu</p><p class="leitura">' + esc(hoje.reflexao) + "</p></div>";
     h += cartaoPasso(d);
     h += '<div class="mini" style="margin-top:1rem"><button class="link" data-a="relato" data-k="' + HOJE + '" type="button">Reler o dia</button>' + (demo ? "" : '<a class="link" href="#checkin">Editar</a>') + '<button class="link" data-a="respirar" type="button">Respirar 30 s</button><button class="link" data-a="respirar" data-modo="medita" type="button">Meditar 5 min</button></div>';
+    if (!demo) h += '<a class="descobrir" href="#pensar"><span><span class="rotulo">Uma coisa na cabeça?</span><b>Organize um assunto pelo Zanshin</b><span class="nota">Do que está na cabeça a um passo.</span></span><span class="seta" aria-hidden="true">›</span></a>';
     h += chipsChegada();
     if (!demo && usuario && avisoVisto && !avisoAtivo && suportaPush()) h += '<p class="nota" style="margin-top:1rem">Quer um lembrete por dia no celular? <button class="link" data-a="irAvisos" type="button">Ativar</button></p>';
   }
@@ -939,6 +1050,7 @@ function telaCheckin() {
     '<div class="passo"><p class="rotulo">Como está sua energia agora?</p>' + energiaHTML(r.energia) + "</div>" +
     '<div class="passo"><p class="rotulo">Pergunta do dia</p><h2 id="pergCheck" style="font-size:1.75rem">' + esc(r.pergunta) + '</h2><button class="link" data-a="outra" type="button" id="btnOutra">Outra pergunta</button>' +
     '<label for="texto">Sua resposta<small>Conte uma cena: onde você estava, com quem e o que aconteceu.</small></label><textarea id="texto" data-campo="texto">' + esc(r.texto) + "</textarea>" +
+    '<div class="z-edit">' + ROTEIRO_Z.slice(1).map((E) => '<label for="ze-' + E.c + '">' + esc(E.nome) + " · " + esc(E.peca) + "<small>" + esc(E.tit) + '</small></label><textarea id="ze-' + E.c + '" class="curto" data-campo="' + E.c + '">' + esc(r[E.c] || "") + "</textarea>").join("") + "</div>" +
     '<button class="respirar-btn" data-a="respirar" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5h10.5a2.8 2.8 0 1 0-2.8-2.8M3 14.5h14a2.8 2.8 0 1 1-2.8 2.8M3 12h6.5"/></svg><span>Fazer uma pausa para respirar<small class="ajuda">Opcional · cerca de 30 segundos</small></span></button><button class="link" data-a="respirar" data-modo="medita" type="button">Ou meditar 5 minutos</button>' + blocoAmigo(r) + cuidadosHTML(r) + "</div>" +
     '<div class="passo"><button class="btn cheio" data-a="guardar" type="button" id="btnGuardar">Salvar meu registro</button><p class="estado" id="estCheck" role="status">' + (demo ? "No exemplo nada é guardado. Toque em Começar minha jornada para usar o seu diário." : "O rascunho fica guardado enquanto você troca de tela.") + "</p></div>";
 }
@@ -953,7 +1065,7 @@ function telaCaminhos() {
     '<div class="peca-semana"><a href="#zanshin" class="pm" aria-label="Entender o Protocolo Zanshin">' + mandalaSVG(contagemVolta(d), 120, F.peca) + '</a><div><p class="rotulo">Semana ' + (f + 1) + " de 4 · " + esc(F.jp) + "</p><h2>" + esc(F.nome) + '</h2><p style="margin:.3rem 0 0">' + esc(F.faz) + '</p><p class="kj-grande" lang="ja" aria-hidden="true">' + esc(P ? P.kanji : "") + "</p></div></div>" +
     '<div class="trilha-fases"><img class="tinta caminho-img" src="caminho.webp" alt=""><ol class="fasesv" aria-label="As quatro semanas da volta">' + FASES.map((x, i) => '<li class="' + (i === f ? "atual" : i < f ? "feita" : "") + '"' + (i === f ? ' aria-current="step"' : "") + '><span class="ponto" aria-hidden="true"></span><h3>' + x.nome + ' <small class="jp">' + x.jp + "</small></h3><p>" + CURTO[i] + "</p></li>").join("") + '<li class="' + (n >= 30 ? "atual" : "") + '"><span class="ponto" aria-hidden="true"></span><h3>Voltar <small class="jp">Zanshin</small></h3><p>No fim da volta: o que permaneceu.</p></li></ol></div>' +
     (ks.length < 5 ? '<div class="marco"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-8M12 13c0-4 3-6.5 7-6.5 0 4-3 6.5-7 6.5zM12 15c0-3-2.5-5-6-5 0 3 2.5 5 6 5z"/></svg><div><h3>' + ks.length + ' de 5 registros</h3><p>No quinto registro, explore sua primeira possibilidade.</p></div></div>' : "");
-  h += cartaoPresenca(d);
+  h += cartaoPecas(d) + cartaoPresenca(d);
   const ps = contarPistas(d).sort((a, b) => (d.fb.pistas[a.id] === "nao") - (d.fb.pistas[b.id] === "nao") || b.dias.length - a.dias.length).slice(0, 8);
   h += '<div class="secao"><div class="cab"><h2>O que permanece</h2><span class="nota">o que volta nos seus dias</span></div>';
   if (!ps.length) h += '<p class="nota">As pistas aparecem conforme você registra os seus dias. Cada uma mostra de quais relatos ela veio.</p>';
@@ -1020,6 +1132,7 @@ function telaDiario() {
   h += doMes.length ? "" : '<p class="nota" style="margin-top:1rem">Nenhum registro neste mês ainda. O primeiro passo é o check-in de hoje.</p>';
   const sem = {}; doMes.forEach((k) => { const s2 = semanaDe(k); (sem[s2] = sem[s2] || []).push(k); });
   Object.keys(sem).sort().reverse().forEach((s2, i) => { const fim = new Date(dt(s2)); fim.setDate(fim.getDate() + 6); h += (Object.keys(sem).length > 1 ? '<p class="semana">Semana de ' + dt(s2).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + " a " + fim.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + "</p>" : "") + '<ul class="entradas">' + sem[s2].map((k) => entradaHTML(d, k)).join("") + "</ul>"; });
+  h += pensamentosHTML(d);
   const e14 = []; for (let i = 13; i >= 0; i--) { const k = diasAtras(i); e14.push({ k, e: d.dias[k] && d.dias[k].energia }); }
   const vals = e14.filter((x) => x.e).map((x) => x.e), ps = contarPistas(d);
   h += '<div class="secao"><div class="cab"><h2>Energia nos últimos 14 dias</h2></div><div class="grafico" role="img" aria-label="' + esc(e14.map((x) => fmt(x.k) + ": " + (x.e ? "energia " + x.e : "sem registro")).join("; ")) + '">' +
@@ -1476,13 +1589,13 @@ function telaComo() { return '<button class="voltar" data-a="voltar" data-p="per
 // ---------- roteador ----------
 const ABAS = ["hoje", "caminhos", "praticas", "diario", "perfil"];
 function ir(r) { origemInterna = true; location.hash = r; }
-function rota() { const h = location.hash.replace(/^#/, ""); return /^(hoje|caminhos|diario|perfil|checkin|teste|ajuda|espiral|volta|revisao|ajustes|como|manha|praticas|respirar|zanshin|aperta|presenca|presenca-resultado|estado-[a-e]|pratica-[a-z0-9]+|desafio-(?:respirar|zanshin|presenca7|trabalho21)|relato-\d{4}-\d{2}-\d{2}|lista-\d+)$/.test(h) ? h : "hoje"; }
+function rota() { const h = location.hash.replace(/^#/, ""); return /^(hoje|caminhos|diario|perfil|checkin|teste|ajuda|espiral|volta|revisao|ajustes|como|manha|praticas|respirar|zanshin|aperta|pensar|pensamento-[a-z0-9]+|presenca|presenca-resultado|estado-[a-e]|pratica-[a-z0-9]+|desafio-(?:respirar|zanshin|presenca7|trabalho21)|relato-\d{4}-\d{2}-\d{2}|lista-\d+)$/.test(h) ? h : "hoje"; }
 function render(manterScroll) {
   const r = rota();
   if (ABAS.includes(telaAtual) && telaAtual !== r) posicao[telaAtual] = window.scrollY;
   if (ABAS.includes(telaAtual) && !ABAS.includes(r)) telaAnterior = telaAtual;
-  const aba = ABAS.includes(r) ? r : r === "checkin" ? "hoje" : r === "teste" ? "caminhos" : r === "ajuda" ? "perfil" : r === "espiral" || r === "volta" || r === "manha" ? "hoje" : r === "respirar" || r === "zanshin" || r === "aperta" || r.startsWith("presenca") || r.startsWith("estado-") || r.startsWith("pratica-") || r.startsWith("desafio-") ? "praticas" : r === "revisao" ? "diario" : r === "ajustes" || r === "como" ? "perfil" : telaAnterior || "diario";
-  const html = r === "hoje" ? telaHoje() : r === "caminhos" ? telaCaminhos() : r === "diario" ? telaDiario() : r === "perfil" ? telaPerfil() : r === "checkin" ? telaCheckin() : r === "teste" ? telaTeste() : r === "ajuda" ? telaAjuda() : r === "espiral" ? telaEspiral() : r === "volta" ? telaVolta() : r === "revisao" ? telaRevisao() : r === "ajustes" ? telaAjustes() : r === "como" ? telaComo() : r === "manha" ? telaManha() : r === "praticas" ? telaPraticas() : r === "respirar" ? telaRespirar() : r === "zanshin" ? telaZanshin() : r === "aperta" ? telaAperta() : r === "presenca" ? telaPresenca() : r === "presenca-resultado" ? telaPresencaResultado() : r.startsWith("estado-") ? telaEstado(r.slice(7)) : r.startsWith("pratica-") ? telaPratica(r.slice(8)) : r.startsWith("desafio-") ? telaDesafio(r.slice(8)) : r.startsWith("relato-") ? telaRelato(r.slice(7)) : telaLista(r.slice(6));
+  const aba = ABAS.includes(r) ? r : r === "checkin" ? "hoje" : r === "teste" ? "caminhos" : r === "ajuda" ? "perfil" : r === "espiral" || r === "volta" || r === "manha" ? "hoje" : r === "pensar" ? "hoje" : r.startsWith("pensamento-") ? "diario" : r === "respirar" || r === "zanshin" || r === "aperta" || r.startsWith("presenca") || r.startsWith("estado-") || r.startsWith("pratica-") || r.startsWith("desafio-") ? "praticas" : r === "revisao" ? "diario" : r === "ajustes" || r === "como" ? "perfil" : telaAnterior || "diario";
+  const html = r === "hoje" ? telaHoje() : r === "caminhos" ? telaCaminhos() : r === "diario" ? telaDiario() : r === "perfil" ? telaPerfil() : r === "checkin" ? telaCheckin() : r === "teste" ? telaTeste() : r === "ajuda" ? telaAjuda() : r === "espiral" ? telaEspiral() : r === "volta" ? telaVolta() : r === "revisao" ? telaRevisao() : r === "ajustes" ? telaAjustes() : r === "como" ? telaComo() : r === "manha" ? telaManha() : r === "praticas" ? telaPraticas() : r === "respirar" ? telaRespirar() : r === "zanshin" ? telaZanshin() : r === "aperta" ? telaAperta() : r === "pensar" ? telaPensar() : r.startsWith("pensamento-") ? telaPensamento(r.slice(11)) : r === "presenca" ? telaPresenca() : r === "presenca-resultado" ? telaPresencaResultado() : r.startsWith("estado-") ? telaEstado(r.slice(7)) : r.startsWith("pratica-") ? telaPratica(r.slice(8)) : r.startsWith("desafio-") ? telaDesafio(r.slice(8)) : r.startsWith("relato-") ? telaRelato(r.slice(7)) : telaLista(r.slice(6));
   const mudou = telaAtual !== r; telaAtual = r;
   $("tela").innerHTML = html;
   document.querySelectorAll(".campo").forEach(crescer);
@@ -1511,6 +1624,18 @@ document.addEventListener("click", async (ev) => {
   if (a === "pRefazer") { tp = { resp: [], i: 0, comecou: true }; guardarTp(); if (rota() === "presenca") render(true); else ir("presenca"); return; }
   if (a === "pVoltar") { if (!tp) return; if (tp.i > 0) tp.i--; else tp.comecou = false; guardarTp(); render(true); const f = $("fraseT"); if (f) f.focus({ preventScroll: true }); return; }
   if (a === "pResp") { responderPresenca(b); return; }
+  if (a === "zSeguir" || a === "zVoltar") {
+    const pzm = b.dataset.m === "pensar", o = pzm ? (pz = pz || { etapa: 0 }) : garantirRascunho(), i = o.etapa || 0;
+    if (a === "zSeguir" && !pzm && i === 0 && !o.energia) { $("estCheck").textContent = "Marque como está sua energia, de 1 a 5."; document.querySelector('[data-a="energia"]').focus(); return; }
+    if (a === "zSeguir" && pzm && i === 0 && !(o.texto || "").trim()) { $("estPz").textContent = "Escreva primeiro o que está na sua cabeça."; $("z-texto").focus(); return; }
+    if (a === "zVoltar" && pzm && i === 0) { pz = null; guardarPz(); if (origemInterna && history.length > 1) history.back(); else location.hash = "hoje"; return; }
+    o.etapa = Math.max(0, Math.min(4, i + (a === "zSeguir" ? 1 : -1)));
+    if (pzm) guardarPz(); else guardarRascunho();
+    render(true); window.scrollTo(0, 0); const f = $("zTit"); if (f) f.focus({ preventScroll: true }); return;
+  }
+  if (a === "pzGuardar") { guardarPensamento(); return; }
+  if (a === "pzApagar") { if (!confirm("Apagar este pensamento? Não dá para desfazer.")) return; S.perfil.pensamentos = (S.perfil.pensamentos || []).filter((x) => x.id !== b.dataset.id); try { await gravar("perfil", S.perfil); } catch (e) {} location.hash = "diario"; return; }
+  if (a === "passoFeito") { const x = S.dias[b.dataset.k]; if (!x || demo) return; x.passoFeito = b.dataset.v; render(true); try { await gravar(b.dataset.k, x); } catch (e) {} const st = $("toastSelo"); st.innerHTML = '<span class="hanko" aria-hidden="true">改</span><span><b>' + (b.dataset.v === "nao" ? "Tudo bem. Amanhã é outro passo." : "Guardado. Um passo de cada vez.") + '</b><br><span class="nota">Kaizen</span></span>'; st.hidden = false; setTimeout(() => { st.hidden = true; }, 3500); return; }
   if (a === "fizDesafio") { const id = b.dataset.id, nota = (($("notaDesafio") || {}).value || "").trim().slice(0, 300); b.disabled = true; if (await marcarDesafio(id, nota ? { nota } : {})) { render(true); conferirSelos(); } else { b.disabled = false; $("estDesafio").textContent = "Não consegui guardar agora. Tente de novo."; } return; }
   if (a === "copiarManha") { try { await navigator.clipboard.writeText(URL_MANHA); $("estManha2").textContent = "Endereço copiado."; } catch (e) { $("estManha2").textContent = "Selecione o endereço e copie."; } return; }
   if (a === "intencao") { S.perfil.intencao = { n: +b.dataset.n, desde: semanaDe(HOJE) }; render(true); try { await gravar("perfil", S.perfil); } catch (e) {} return; }
@@ -1576,7 +1701,7 @@ document.addEventListener("click", async (ev) => {
   if (a === "sobre") { S.perfil.sobre = $("sobre").value.trim(); try { await gravar("perfil", S.perfil); $("estSobre").textContent = "Guardado."; } catch (e) { $("estSobre").textContent = "Não consegui guardar agora."; } return; }
   if (a === "pref") { if (demo) return; S.perfil.prefs = Object.assign(prefs(), { [b.dataset.c]: b.dataset.v }); await gravar("perfil", S.perfil); render(true); return; }
 });
-document.addEventListener("input", (ev) => { const c = ev.target.dataset && ev.target.dataset.campo; if (c && rascunho) { rascunho[c] = ev.target.value; guardarRascunho(); } });
+document.addEventListener("input", (ev) => { const c = ev.target.dataset && ev.target.dataset.campo; if (c && rascunho) { rascunho[c] = ev.target.value; guardarRascunho(); } const z = ev.target.dataset && ev.target.dataset.pz; if (z && pz) { pz[z] = ev.target.value; guardarPz(); } });
 const crescer = (t) => { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; };
 document.addEventListener("input", (ev) => { if (ev.target.classList && ev.target.classList.contains("campo")) crescer(ev.target); });
 document.addEventListener("change", (ev) => { if (ev.target.id === "mes") { mesSel = ev.target.value; render(true); } if (ev.target.id === "avisoHora") salvarPrefsAv({ hora: ev.target.value }); if (ev.target.id === "avisoManha") salvarPrefsAv({ horaManha: ev.target.value }); });
@@ -1788,7 +1913,8 @@ function contextoDatas() {
   if (gap > 1) t += " Entre ele e hoje ficaram " + (gap - 1) + " " + (gap - 1 === 1 ? "dia" : "dias") + " sem registro; isso é normal e não é falha.";
   return t + " Ao falar de outro dia, use a distância certa (ontem só se foi ontem; senão 'há N dias' ou o dia da semana).";
 }
-const historico = (n) => feitos(S).filter((k) => k !== HOJE).slice(-n).map((k) => { const x = S.dias[k]; return rotuloDia(k) + " | energia " + x.energia + "/5" + (x.movimento && x.movimento.min ? " | mexeu o corpo " + x.movimento.min + " min" + (x.movimento.tipo ? " (" + x.movimento.tipo + ")" : "") : "") + (x.pausa && x.pausa.min ? " | pausa " + x.pausa.min + " min" : "") + "\n  pergunta: " + (x.pergunta || "") + "\n  escreveu: " + (x.texto || ""); }).join("\n");
+const historico = (n) => feitos(S).filter((k) => k !== HOJE).slice(-n).map((k) => { const x = S.dias[k]; return rotuloDia(k) + " | energia " + x.energia + "/5" + (x.movimento && x.movimento.min ? " | mexeu o corpo " + x.movimento.min + " min" + (x.movimento.tipo ? " (" + x.movimento.tipo + ")" : "") : "") + (x.pausa && x.pausa.min ? " | pausa " + x.pausa.min + " min" : "") + "\n  pergunta: " + (x.pergunta || "") + "\n  escreveu: " + (x.texto || "") + zTxt(x).replace(/\n/g, "\n  ") + (x.passoFeito ? "\n  o passo: " + { sim: "fez", parte: "fez em parte", nao: "não fez" }[x.passoFeito] : ""); }).join("\n");
+const zTxt = (x) => (x.solto ? "\no que solta (Mujō): " + x.solto : "") + (x.flui ? "\no que flui (Mui Shizen): " + x.flui : "") + (x.passo ? "\no menor passo (Kaizen): " + x.passo : "") + (x.frase ? "\na frase que leva (Zanshin): " + x.frase : "");
 const sobreTxt = () => "Sobre a pessoa: " + (S.perfil.sobre || "(não informado)") + "\nVolta " + numVolta(S) + ", dia " + diaJornada(S) + " de 30, semana de " + faseAtual(S).nome + " (" + faseAtual(S).jp + "): " + faseAtual(S).faz + (S.perfil.foco ? ", foco desta volta: " + S.perfil.foco : "") + presencaTxt();
 async function novaPergunta() {
   const f = faseDe(diaJornada(S)), lista = FASES[f].perguntas, btn = $("btnOutra");
@@ -1811,6 +1937,7 @@ async function guardarDia() {
   if (demo) { st.textContent = "No exemplo nada é guardado. Toque em Começar minha jornada."; return; }
   if (!rascunho.energia) { st.textContent = "Marque como está sua energia, de 1 a 5."; document.querySelector('[data-a="energia"]').focus(); return; }
   const d = Object.assign({}, S.dias[HOJE] || {}, { energia: rascunho.energia, pergunta: rascunho.pergunta, texto: (rascunho.texto || "").trim(), amigo: rascunho.energia <= 2 ? (rascunho.amigo || "").trim() : "", movimento: rascunho.movimento && rascunho.movimento.min ? rascunho.movimento : null, pausa: rascunho.pausa && rascunho.pausa.min ? rascunho.pausa : null, em: new Date().toISOString() });
+  CAMPOS_Z.forEach((c) => { const v = (rascunho[c] || "").trim().slice(0, 600); if (v) d[c] = v; else delete d[c]; });
   $("btnGuardar").disabled = true; st.textContent = "Guardando...";
   try {
     if (!S.perfil.inicio) { S.perfil.inicio = HOJE; await gravar("perfil", S.perfil); }
@@ -1821,8 +1948,8 @@ async function guardarDia() {
         const ex = contarPistas(S).slice(0, 25).map((p) => p.tipo + ": " + p.texto).join("; ");
         const t = S.exp.ativo ? "\nTeste em andamento: " + S.exp.ativo.texto + " | plano se-então: " + ((S.exp.ativo.woop || {}).plano || "") : "";
         const r = await sample.json(BASE + "\n\n" + sobreTxt() + "\n" + contextoDatas() + "\nDias anteriores:\n" + (historico(14) || "(primeiro dia)") + "\nPistas já anotadas: " + (ex || "(nenhuma)") + t +
-          "\n\nHoje: energia " + d.energia + "/5" + (d.intencaoManha ? "\nintenção que escreveu de manhã: " + d.intencaoManha : "") + "\npergunta: " + d.pergunta + "\nescreveu: " + d.texto + (d.amigo ? "\no que diria a um amigo: " + d.amigo : "") +
-          "\n\nResponda só com JSON: {\"reflexao\":\"até 80 palavras, texto corrido: o que você percebe hoje, ligado a padrões de outros dias com fatos dos registros; se houver teste em andamento e o texto falar dele, comente o plano; termine com 'Para observar amanhã:' e uma coisa pequena\",\"pistas\":[{\"tipo\":\"energia|dreno|habilidade|valor\",\"texto\":\"2 a 5 palavras, minúsculas, descrevendo uma experiência reconhecível\"}]}. Até 3 pistas, só o que o texto mostra. Para o mesmo tema de uma pista já anotada, use exatamente o mesmo texto dela.");
+          "\n\nHoje: energia " + d.energia + "/5" + (d.intencaoManha ? "\nintenção que escreveu de manhã: " + d.intencaoManha : "") + "\npergunta: " + d.pergunta + "\nescreveu: " + d.texto + (d.amigo ? "\no que diria a um amigo: " + d.amigo : "") + zTxt(d) +
+          "\n\nResponda só com JSON: {\"reflexao\":\"até 80 palavras, texto corrido: o que você percebe hoje, ligado a padrões de outros dias com fatos dos registros; se houver teste em andamento e o texto falar dele, comente o plano; se a pessoa escolheu um passo, comente o passo em vez de propor outro e termine com ele; se não escolheu, termine com 'Para observar amanhã:' e uma coisa pequena\",\"pistas\":[{\"tipo\":\"energia|dreno|habilidade|valor\",\"texto\":\"2 a 5 palavras, minúsculas, descrevendo uma experiência reconhecível\"}]}. Até 3 pistas, só o que o texto mostra. Para o mesmo tema de uma pista já anotada, use exatamente o mesmo texto dela.");
         if (r) { d.reflexao = String(r.reflexao || "").slice(0, 1200); d.pistas = (Array.isArray(r.pistas) ? r.pistas : []).filter((p) => p && TIPOS[p.tipo] && p.texto).slice(0, 3).map((p) => ({ tipo: p.tipo, texto: String(p.texto).slice(0, 60) })); S.dias[HOJE] = d; await gravar(HOJE, d); }
       } catch (e) { if (e && e.code === "not_granted") sample = null; }
       lendo = false; if (rota() === "hoje" || rota() === "relato-" + HOJE) render(true);

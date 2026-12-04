@@ -292,6 +292,41 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
     ok(await q7.isVisible("svg.radar") && await q7.isVisible("text=Onde está a sua presença"), "Espiral: o radar do teste");
     await c7.close();
   }
+  /* direcional de pensamento pelo Zanshin: o check-in em cinco peças, o passo de ontem e uma coisa na cabeça */
+  {
+    const c8 = await b.newContext({ viewport: { width: 390, height: 844 } }), k = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+    const d8 = { perfil: { guiaVisto: true, inicio: k(3) } }; d8[k(1)] = { energia: 3, texto: "Reunião longa.", passo: "Caminhar 10 minutos" };
+    await c8.addInitScript(() => localStorage.setItem("fakeuser", "tsukada.richard@gmail.com"));
+    await c8.route("https://www.gstatic.com/firebasejs/**/firebase-app-compat.js", (r) => r.fulfill({ contentType: "text/javascript", body: FIREBASE_FALSO }));
+    await c8.route("https://www.gstatic.com/firebasejs/**/firebase-auth-compat.js", (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
+    await c8.route("**/api/michi", async (r) => { const q2 = r.request(); if (q2.method() === "GET") return r.fulfill({ contentType: "application/json", body: JSON.stringify({ docs: d8, ia: false, dono: true }) }); const c = JSON.parse(q2.postData() || "{}"); if (c.acao === "gravar") d8[c.id] = c.valor; return r.fulfill({ contentType: "application/json", body: '{"ok":true}' }); });
+    const q8 = await c8.newPage(); q8.on("pageerror", (e) => erros.push(e.message));
+    await q8.goto(base + "/#hoje"); await q8.waitForTimeout(900);
+    ok(await q8.isVisible("text=“Caminhar 10 minutos”") && await q8.isVisible("text=Deu para fazer?"), "Hoje lembra o passo de ontem");
+    await q8.click('[data-a=passoFeito][data-v="parte"]'); await q8.waitForTimeout(300);
+    ok(d8[k(1)].passoFeito === "parte" && !(await q8.isVisible("text=Deu para fazer?")), "o passo de ontem fica marcado como feito em parte");
+    ok((await q8.$$(".trilha-z li")).length === 5 && await q8.isVisible("text=Seguir · Soltar"), "o check-in mostra as cinco peças do Zanshin");
+    await q8.click("[data-a=zSeguir]"); ok(/energia/.test(await q8.textContent("#estCheck")), "seguir pede a energia primeiro");
+    await q8.click(".circulos button:nth-child(4)"); await q8.fill("#textoHoje", "Discuti o prazo com meu sócio."); await q8.click("[data-a=zSeguir]"); await q8.waitForTimeout(200);
+    ok(await q8.isVisible("h1 >> text=O que disso já passou ou não depende de você?") && await q8.isVisible(".z-antes >> text=Discuti o prazo com meu sócio.") && await q8.isVisible('a[href="#pratica-rio"]'), "Soltar · Mujō: a pergunta, o fato à vista e a prática de apoio");
+    await q8.fill("#z-solto", "O prazo veio do cliente."); await q8.click("[data-a=zSeguir]"); await q8.fill("#z-flui", "Desenhar a solução."); await q8.click("[data-a=zSeguir]"); await q8.fill("#z-passo", "Mandar uma mensagem amanhã cedo."); await q8.click("[data-a=zSeguir]");
+    await q8.reload(); await q8.waitForTimeout(900);
+    ok(await q8.isVisible("h1 >> text=Que frase você leva daqui?"), "o rascunho guarda a etapa ao recarregar");
+    await q8.fill("#z-frase", "A resposta é minha."); await q8.click("#btnGuardar"); await q8.waitForTimeout(800);
+    const dh = d8[k(0)] || {};
+    ok(dh.energia === 4 && dh.solto === "O prazo veio do cliente." && dh.flui === "Desenhar a solução." && dh.passo === "Mandar uma mensagem amanhã cedo." && dh.frase === "A resposta é minha.", "o dia guarda as cinco peças");
+    ok(await q8.isVisible("text=Seu dia, organizado") && (await q8.$$(".dia-organizado .organizado li")).length === 5, "o Hoje mostra o dia organizado");
+    await q8.goto(base + "/#pensar"); await q8.waitForTimeout(300);
+    await q8.click("[data-a=zSeguir]"); ok(/cabeça/.test(await q8.textContent("#estPz")), "uma coisa na cabeça: pede o assunto primeiro");
+    await q8.fill("#z-texto", "Aceito a proposta de mudar de área?"); await q8.click("[data-a=zSeguir]"); await q8.click("[data-a=zSeguir]"); await q8.click("[data-a=zSeguir]"); await q8.fill("#z-passo", "Perguntar a duas pessoas da área."); await q8.click("#btnPz"); await q8.waitForTimeout(500);
+    const pe = (d8.perfil.pensamentos || [])[0] || {};
+    ok(pe.texto === "Aceito a proposta de mudar de área?" && pe.passo === "Perguntar a duas pessoas da área." && /#pensamento-/.test(q8.url()) && await q8.isVisible("text=Pensamento organizado"), "o pensamento fica guardado e abre organizado");
+    await q8.goto(base + "/#diario"); await q8.waitForTimeout(300);
+    ok(await q8.isVisible("h2 >> text=Pensamentos organizados") && await q8.isVisible(".pensamentos >> text=Aceito a proposta de mudar de área?"), "o Diário lista os pensamentos organizados");
+    await q8.goto(base + "/#caminhos"); await q8.waitForTimeout(300);
+    ok(await q8.isVisible("h2 >> text=O que você organizou") && await q8.isVisible("text=O prazo veio do cliente."), "a Espiral mostra o que se repete nas peças");
+    await c8.close();
+  }
   await b.close(); srv.close();
   console.log(log.join("\n"));
   if (log.some((l) => l.startsWith("FALHA"))) process.exit(1);
