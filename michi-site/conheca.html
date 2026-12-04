@@ -89,6 +89,21 @@ footer a{font-weight:600}
 }
 @media(max-width:360px){.escala button{width:2.75rem;height:2.75rem;font-size:1.25rem}.registro h2{font-size:1.45rem}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+/* Liquid Glass (4/12/2026), o mesmo vidro do app */
+:root{--lg:rgba(255,255,255,.46);--lg-forte:rgba(255,255,255,.64);--lg-borda:rgba(255,255,255,.9);--lg-luz:rgba(255,255,255,.95);--lg-reflexo:rgba(255,255,255,.55);--lg-sombra:rgba(30,58,46,.10);--lg-blur:blur(18px) saturate(1.7)}
+body{position:relative}
+body::before{content:"";position:fixed;inset:-10vmax;z-index:-1;pointer-events:none;background:radial-gradient(38vmax 30vmax at 12% 8%,rgba(203,169,106,.26),transparent 70%),radial-gradient(42vmax 34vmax at 92% 30%,rgba(63,122,90,.20),transparent 70%),radial-gradient(40vmax 32vmax at 20% 88%,rgba(190,120,95,.16),transparent 70%)}
+.registro,.teste{background-color:var(--lg);background-image:linear-gradient(150deg,var(--lg-reflexo),transparent 42%);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);box-shadow:inset 0 1px 0 var(--lg-luz),inset 0 -1px 0 rgba(255,255,255,.35),0 12px 32px var(--lg-sombra)}
+.registro{border-color:var(--lg-borda)}
+.diario{background-color:var(--lg-forte);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);border-color:var(--lg-borda);box-shadow:inset 0 1px 0 var(--lg-luz),0 10px 28px var(--lg-sombra)}
+.escala button{background-color:var(--lg);box-shadow:inset 0 1px 0 var(--lg-luz),0 2px 8px var(--lg-sombra)}
+.escala button[aria-checked=true]{box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 0 0 3px var(--verde-claro),0 6px 16px rgba(30,58,46,.25)}
+.cena textarea{background:var(--lg-forte);border-color:var(--lg-borda);box-shadow:inset 0 1px 2px rgba(30,58,46,.06)}
+.btn{background-color:rgba(220,232,212,.6);background-image:linear-gradient(180deg,rgba(255,255,255,.5),transparent 60%);-webkit-backdrop-filter:blur(12px) saturate(1.5);backdrop-filter:blur(12px) saturate(1.5);box-shadow:inset 0 1px 0 var(--lg-luz),0 6px 18px rgba(30,58,46,.14);transition:transform .15s ease,background-color .15s ease}
+.btn:hover{background-color:rgba(203,222,192,.75)}
+.btn:active{transform:scale(.98)}
+.passos .n{box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 4px 12px rgba(30,58,46,.2)}
+@media(prefers-reduced-transparency:reduce){body::before{display:none}.registro,.teste,.diario{background-color:var(--papel);background-image:none;-webkit-backdrop-filter:none;backdrop-filter:none}.btn{background:var(--verde-claro);-webkit-backdrop-filter:none;backdrop-filter:none}.escala button{background:transparent}.cena textarea{background:#fff}}
 </style>
 </head>
 <body>
