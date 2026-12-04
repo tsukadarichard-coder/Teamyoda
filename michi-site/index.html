@@ -479,6 +479,25 @@ body.digitando .pill-aperta,body.guiando .pill-aperta{display:none}
 .entrar form{margin-top:1.4rem}
 .entrar .btn{margin-top:1.2rem}
 .carregando{color:var(--suave);margin-top:3rem;text-align:center}
+/* ---------- Liquid Glass (4/12/2026): vidro claro sobre papel e tinta ---------- */
+:root{--lg:light-dark(rgba(255,255,255,.46),rgba(34,48,40,.46));--lg-forte:light-dark(rgba(255,255,255,.62),rgba(30,43,36,.66));--lg-borda:light-dark(rgba(255,255,255,.9),rgba(255,255,255,.13));--lg-luz:light-dark(rgba(255,255,255,.95),rgba(255,255,255,.16));--lg-reflexo:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.06));--lg-sombra:light-dark(rgba(30,58,46,.10),rgba(0,0,0,.38));--lg-blur:blur(18px) saturate(1.7)}
+body::before{content:"";position:fixed;inset:-10vmax;z-index:-1;pointer-events:none;background:radial-gradient(38vmax 30vmax at 12% 8%,light-dark(rgba(203,169,106,.26),rgba(203,169,106,.10)),transparent 70%),radial-gradient(42vmax 34vmax at 92% 30%,light-dark(rgba(63,122,90,.20),rgba(80,140,105,.14)),transparent 70%),radial-gradient(40vmax 32vmax at 20% 88%,light-dark(rgba(190,120,95,.16),rgba(190,120,95,.08)),transparent 70%)}
+.cartao,.peca-semana,.desafio-card,.faixa-jornada,.passo-dia.claro,.linha-estado,.lista-prat,.dia-organizado,.passo-ontem{background-color:var(--lg);background-image:linear-gradient(150deg,var(--lg-reflexo),transparent 42%);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);box-shadow:inset 0 1px 0 var(--lg-luz),inset 0 -1px 0 light-dark(rgba(255,255,255,.35),rgba(255,255,255,.04)),0 8px 26px var(--lg-sombra)}
+.cartao,.faixa-jornada,.linha-estado,.lista-prat,.dia-organizado{border-color:var(--lg-borda)}
+.lista-prat .linha-prat+.linha-prat{border-top-color:light-dark(rgba(30,58,46,.08),rgba(255,255,255,.07))}
+.aperta-card{background-color:light-dark(rgba(246,228,220,.6),rgba(70,38,28,.45));background-image:linear-gradient(150deg,var(--lg-reflexo),transparent 42%);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);box-shadow:inset 0 1px 0 var(--lg-luz),0 8px 26px var(--lg-sombra)}
+.passo-dia:not(.claro){background-color:light-dark(rgba(30,58,46,.9),rgba(30,58,46,.82));background-image:linear-gradient(150deg,rgba(255,255,255,.16),transparent 45%);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 14px 32px light-dark(rgba(30,58,46,.24),rgba(0,0,0,.45))}
+.chip,.circulos button{background-color:var(--lg);border-color:var(--lg-borda);box-shadow:inset 0 1px 0 var(--lg-luz),0 2px 8px var(--lg-sombra)}
+.circulos button{border-color:var(--verde)}
+.circulos button[aria-checked=true],.chip[aria-pressed=true],.chip[aria-checked=true]{background-color:var(--verde);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 6px 16px light-dark(rgba(30,58,46,.25),rgba(0,0,0,.4))}
+.campo,textarea,input[type=text],input[type=email],input[type=password]{background-color:var(--lg-forte);border-color:var(--lg-borda);box-shadow:inset 0 1px 2px light-dark(rgba(30,58,46,.06),rgba(0,0,0,.25))}
+.btn{box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 6px 18px light-dark(rgba(30,58,46,.18),rgba(0,0,0,.35));transition:transform .15s ease,box-shadow .15s ease}
+.btn.sec,.btn.leve{background-color:var(--lg);-webkit-backdrop-filter:blur(12px) saturate(1.5);backdrop-filter:blur(12px) saturate(1.5);box-shadow:inset 0 1px 0 var(--lg-luz),0 4px 14px var(--lg-sombra)}
+.btn:active{transform:scale(.98)}
+.nav,.pill-aperta{background-color:var(--lg-forte);background-image:linear-gradient(180deg,var(--lg-reflexo),transparent 60%);border-color:var(--lg-borda);-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);box-shadow:inset 0 1px 0 var(--lg-luz),inset 0 -1px 0 light-dark(rgba(255,255,255,.4),rgba(255,255,255,.05)),0 12px 32px var(--lg-sombra)}
+.nav a[aria-current=page]{background:light-dark(rgba(255,255,255,.7),rgba(255,255,255,.1));box-shadow:inset 0 1px 0 var(--lg-luz),0 2px 8px var(--lg-sombra)}
+@media(prefers-reduced-motion:reduce){.btn{transition:none}.btn:active{transform:none}}
+@media(prefers-reduced-transparency:reduce){body::before{display:none}.cartao,.peca-semana,.desafio-card,.faixa-jornada,.passo-dia.claro,.linha-estado,.lista-prat,.dia-organizado,.passo-ontem,.chip,.circulos button,.btn.sec,.btn.leve,.nav,.pill-aperta{background-color:var(--papel);background-image:none;-webkit-backdrop-filter:none;backdrop-filter:none}.aperta-card{background:var(--barro2);-webkit-backdrop-filter:none;backdrop-filter:none}.passo-dia:not(.claro){background:var(--verde);-webkit-backdrop-filter:none;backdrop-filter:none}.campo,textarea,input[type=text]{background-color:var(--papel)}}
 </style>
 </head>
 <body>
