@@ -257,6 +257,41 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
     ok(await q6.isVisible("text=Bem-vindo de volta.") && /Faz 6 dias/.test(await q6.textContent(".fukkatsu")) && await q6.isVisible("text=Semana de Soltar · Mujō"), "Fukkatsu: quem volta depois de 6 dias é recebido sem culpa, na semana de Soltar");
     await c6.close();
   }
+  /* plataforma de presença: teste, resultado, prática guiada, Quando aperta e trilha */
+  {
+    const c7 = await b.newContext({ viewport: { width: 390, height: 844 } }), k = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+    const d7 = { perfil: { guiaVisto: true, inicio: k(3) } }; d7[k(1)] = { energia: 3, texto: "a" }; d7[k(0)] = { energia: 3, texto: "b" };
+    await c7.addInitScript(() => localStorage.setItem("fakeuser", "tsukada.richard@gmail.com"));
+    await c7.route("https://www.gstatic.com/firebasejs/**/firebase-app-compat.js", (r) => r.fulfill({ contentType: "text/javascript", body: FIREBASE_FALSO }));
+    await c7.route("https://www.gstatic.com/firebasejs/**/firebase-auth-compat.js", (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
+    await c7.route("**/api/michi", async (r) => { const q2 = r.request(); if (q2.method() === "GET") return r.fulfill({ contentType: "application/json", body: JSON.stringify({ docs: d7, ia: false, dono: true }) }); const c = JSON.parse(q2.postData() || "{}"); if (c.acao === "gravar") d7[c.id] = c.valor; return r.fulfill({ contentType: "application/json", body: '{"ok":true}' }); });
+    const q7 = await c7.newPage(); q7.on("pageerror", (e) => erros.push(e.message)); await q7.clock.install();
+    await q7.goto(base + "/#hoje"); await q7.waitForTimeout(900);
+    ok(await q7.isVisible("#pillAperta") && await q7.isVisible(".passo-dia >> text=Onde está a sua presença?"), "Hoje: a pílula Quando aperta e o teste como próximo passo");
+    await q7.goto(base + "/#praticas"); await q7.waitForTimeout(400);
+    ok(await q7.isVisible("text=Como você chega agora?") && (await q7.$$(".linha-estado")).length === 5 && await q7.isVisible(".aperta-card") && await q7.isVisible("text=Rotinas prontas") && await q7.isVisible(".desafio-card >> text=7 Dias de Presença"), "Práticas: os cinco momentos, o Quando aperta, as rotinas e as trilhas");
+    await q7.goto(base + "/#presenca"); await q7.click("[data-a=pComecar]"); await q7.waitForTimeout(200);
+    ok(/1 de 20/.test(await q7.textContent(".teste-topo")) && !(await q7.isVisible("#pillAperta")), "teste: uma frase por tela, sem a pílula por cima");
+    for (let i = 0; i < 20; i++) { await q7.click('[data-a=pResp][data-v="' + (i % 5 === 3 ? 3 : 1) + '"]'); await q7.clock.runFor(400); }
+    await q7.waitForTimeout(300);
+    ok(/Preso ao passado/.test(await q7.textContent("h1")) && await q7.isVisible("text=Começar os 7 dias") && d7.perfil.presenca && d7.perfil.presenca[0].p.D === 12, "resultado: o padrão dominante e o teste guardado no perfil");
+    await q7.click("text=Começar os 7 dias"); await q7.waitForTimeout(400);
+    ok(/#desafio-presenca7/.test(q7.url()) && await q7.isVisible("text=Pergunta da noite: Em qual das pausas foi mais difícil parar?"), "a trilha de 7 dias começa no dia 1, com a pergunta da noite");
+    await q7.goto(base + "/#pratica-tresrespiros"); await q7.waitForTimeout(300);
+    await q7.click('[data-a=guiar][data-voz="0"]'); await q7.waitForTimeout(300);
+    ok(await q7.isVisible("#guiado") && (await q7.textContent("#guiTxt")).length > 5, "a prática guiada abre em tela cheia");
+    await q7.clock.runFor(120000); await q7.waitForTimeout(300);
+    ok(await q7.isVisible("text=Como você está agora?"), "no fim, a pergunta de como a pessoa está");
+    await q7.click("[data-g=leve]"); await q7.waitForTimeout(400);
+    ok(await q7.isHidden("#guiado") && d7.perfil.praticasFeitas && d7.perfil.praticasFeitas[0].id === "tresrespiros" && d7.perfil.praticasFeitas[0].como === "leve", "a prática fica guardada com o como ficou");
+    await q7.click("#pillAperta"); await q7.waitForTimeout(300);
+    ok(await q7.isVisible("#guiado") && /Quando aperta/.test(await q7.textContent("#guiNome")), "a pílula começa o Quando aperta na hora");
+    await q7.clock.runFor(200000); await q7.waitForTimeout(300); await q7.click("[data-g=dificil]"); await q7.waitForTimeout(200);
+    ok(await q7.isVisible('#guiFimBox a[href="tel:188"]') && await q7.isVisible("text=Soltar o ar de novo · 1 min"), "ainda difícil: repetir o passo 1 e o CVV 188");
+    await q7.click("[data-g=fechar]"); await q7.goto(base + "/#caminhos"); await q7.waitForTimeout(400);
+    ok(await q7.isVisible("svg.radar") && await q7.isVisible("text=Onde está a sua presença"), "Espiral: o radar do teste");
+    await c7.close();
+  }
   await b.close(); srv.close();
   console.log(log.join("\n"));
   if (log.some((l) => l.startsWith("FALHA"))) process.exit(1);
