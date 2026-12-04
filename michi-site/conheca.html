@@ -89,6 +89,24 @@ footer a{font-weight:600}
 }
 @media(max-width:360px){.escala button{width:2.75rem;height:2.75rem;font-size:1.25rem}.registro h2{font-size:1.45rem}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+/* Liquid Glass (4/12/2026, v2), o mesmo vidro do app */
+:root{--lg:rgba(255,255,255,.30);--lg-forte:rgba(255,255,255,.55);--lg-borda:rgba(255,255,255,.55);--lg-aro1:#fff;--lg-aro2:rgba(255,255,255,.08);--lg-aro3:rgba(255,255,255,.7);--lg-reflexo:rgba(255,255,255,.65);--lg-brilho:rgba(255,255,255,.55);--lg-sombra:rgba(30,58,46,.13);--lg-blur:blur(16px) saturate(1.9) brightness(1.04)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(34vmax 24vmax at 18% 30%,rgba(214,168,82,.55),transparent 70%),radial-gradient(36vmax 26vmax at 86% 44%,rgba(58,140,100,.42),transparent 70%),radial-gradient(32vmax 22vmax at 24% 66%,rgba(206,112,82,.40),transparent 70%),radial-gradient(28vmax 20vmax at 80% 72%,rgba(110,150,190,.30),transparent 70%);animation:lgMove 38s ease-in-out infinite alternate}
+@keyframes lgMove{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(4vw,-1.5vh,0) scale(1.04)}100%{transform:translate3d(-4vw,1.5vh,0) scale(.98)}}
+.registro,.teste{position:relative;isolation:isolate;background-color:var(--lg);background-image:linear-gradient(160deg,var(--lg-reflexo) 0%,transparent 34%,transparent 70%,var(--lg-brilho) 100%);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);box-shadow:inset 0 0 22px rgba(255,255,255,.35),0 12px 32px var(--lg-sombra),0 1px 2px var(--lg-sombra)}
+.registro{border-color:var(--lg-borda)}
+.teste{border-color:rgba(203,169,106,.75)}
+.diario{isolation:isolate;background-color:var(--lg-forte);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);border-color:var(--lg-borda);box-shadow:inset 0 0 22px rgba(255,255,255,.35),0 10px 28px var(--lg-sombra)}
+.registro::after,.teste::after,.diario::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.2px;pointer-events:none;z-index:2;background:linear-gradient(145deg,var(--lg-aro1) 0%,var(--lg-aro2) 38%,var(--lg-aro2) 62%,var(--lg-aro3) 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.escala button{background-color:var(--lg);background-image:linear-gradient(180deg,var(--lg-reflexo),transparent 55%);-webkit-backdrop-filter:blur(10px) saturate(1.8);backdrop-filter:blur(10px) saturate(1.8);box-shadow:inset 0 1px 0 #fff,0 3px 10px var(--lg-sombra)}
+.escala button[aria-checked=true]{background-image:linear-gradient(180deg,rgba(255,255,255,.28),transparent 55%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 0 3px var(--verde-claro),0 6px 16px rgba(30,58,46,.3)}
+.cena textarea{background:var(--lg-forte);border-color:var(--lg-borda);-webkit-backdrop-filter:blur(10px) saturate(1.6);backdrop-filter:blur(10px) saturate(1.6);box-shadow:inset 0 1px 3px rgba(30,58,46,.08),inset 0 -1px 0 var(--lg-aro3)}
+.btn{background-color:rgba(220,232,212,.5);background-image:linear-gradient(180deg,rgba(255,255,255,.6),transparent 60%);-webkit-backdrop-filter:blur(12px) saturate(1.8);backdrop-filter:blur(12px) saturate(1.8);box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(30,58,46,.12),0 8px 20px rgba(30,58,46,.16);transition:transform .18s cubic-bezier(.3,1.6,.5,1),background-color .15s ease}
+.btn:hover{background-color:rgba(203,222,192,.7)}
+.btn:active,.escala button:active{transform:scale(.96)}
+.passos .n{background-image:linear-gradient(180deg,rgba(255,255,255,.28),transparent 55%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 12px rgba(30,58,46,.22)}
+@media(prefers-reduced-motion:reduce){body::before{animation:none}.btn:active,.escala button:active{transform:none}}
+@media(prefers-reduced-transparency:reduce){body::before,.registro::after,.teste::after,.diario::after{display:none}.registro,.teste,.diario{background-color:var(--papel);background-image:none;-webkit-backdrop-filter:none;backdrop-filter:none}.btn{background:var(--verde-claro);-webkit-backdrop-filter:none;backdrop-filter:none}.escala button{background:transparent}.cena textarea{background:#fff}}
 </style>
 </head>
 <body>
