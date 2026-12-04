@@ -968,6 +968,172 @@ function AbaViagens({ inicial, podeEditar }) {
   );
 }
 
+/* Falar com a Central (4/12/2026, "O que preciso na vdd é que na central eu consiga controlar minhas atividades por voz"; "Pode
+   fazer com os preços"). Botão de microfone fixo em todas as telas do Richard: ele fala (reconhecimento de voz do navegador; sem
+   ele, o microfone do teclado na caixa de texto), a Central entende em segundo plano (vozPedir → vozVer) e mostra a resposta e
+   as mudanças que vai fazer, cada uma com a sua caixa; só grava o que ele marcar e confirmar (vozConfirmar). */
+const VOZ_FALAR_CHAVE = "central:vozFalar";
+function lerPref(k, padrao) { try { const v = localStorage.getItem(k); return v == null ? padrao : v === "1"; } catch (e) { return padrao; } }
+function gravarPref(k, v) { try { localStorage.setItem(k, v ? "1" : "0"); } catch (e) { /* sem armazenamento: só não lembra */ } }
+function falarTexto(t) {
+  try { if (!window.speechSynthesis || !t) return; window.speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = "pt-BR"; window.speechSynthesis.speak(u); } catch (e) { /* sem voz no aparelho */ }
+}
+function FalarCentral({ ocupado, aoMudar }) {
+  const [aberto, setAberto] = useState(false);
+  const [texto, setTexto] = useState("");
+  const [ouvindo, setOuvindo] = useState(false);
+  const [fase, setFase] = useState("ouvir"); // ouvir | entendendo | pronto | fazendo | feito
+  const [pedido, setPedido] = useState(null);
+  const [marcadas, setMarcadas] = useState({});
+  const [erro, setErro] = useState("");
+  const [anterior, setAnterior] = useState(null);
+  const [lerAlto, setLerAlto] = useState(() => lerPref(VOZ_FALAR_CHAVE, false));
+  const recRef = useRef(null), textoRef = useRef(""), pollRef = useRef(null), vivoRef = useRef(true);
+  const Rec = typeof window !== "undefined" ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
+  useEffect(() => () => { vivoRef.current = false; clearTimeout(pollRef.current); try { recRef.current && recRef.current.abort(); } catch (e) { /* nada */ } }, []);
+  useEffect(() => { textoRef.current = texto; }, [texto]);
+  const sub = { ...prosa, fontSize: 12.5, color: C.grafite };
+
+  function abrir() { setAberto(true); setErro(""); if (fase === "feito") novo(); }
+  function fechar() { pararOuvir(); setAberto(false); try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) { /* nada */ } }
+  function novo(manterAnterior) { clearTimeout(pollRef.current); setFase("ouvir"); setPedido(null); setTexto(""); setMarcadas({}); setErro(""); if (!manterAnterior) setAnterior(null); }
+  function pararOuvir() { try { recRef.current && recRef.current.stop(); } catch (e) { /* nada */ } setOuvindo(false); }
+  function ouvir() {
+    if (!Rec) return;
+    setErro("");
+    const r = new Rec(); recRef.current = r;
+    r.lang = "pt-BR"; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+    const base = textoRef.current ? textoRef.current.trim() + " " : "";
+    r.onresult = (ev) => { let t = ""; for (let i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript; textoRef.current = base + t; setTexto(base + t); };
+    r.onerror = (ev) => { setOuvindo(false); if (ev.error === "not-allowed" || ev.error === "service-not-allowed") setErro("O navegador não deixou usar o microfone. Libere o microfone para este site ou use o microfone do teclado na caixa abaixo."); else if (ev.error !== "no-speech" && ev.error !== "aborted") setErro("Não consegui ouvir (" + ev.error + "). Tente de novo ou escreva."); };
+    r.onend = () => { setOuvindo(false); if (vivoRef.current && textoRef.current.trim().length >= 3) enviar(textoRef.current); };
+    try { r.start(); setOuvindo(true); } catch (e) { setOuvindo(false); }
+  }
+  async function enviar(t) {
+    const fala = String(t || "").trim(); if (fala.length < 3) { setErro("Fale ou escreva o pedido."); return; }
+    pararOuvir(); setErro(""); setFase("entendendo");
+    const completo = anterior ? "Pedido anterior: " + anterior.texto + (anterior.duvida ? " (você perguntou: " + anterior.duvida + ")" : "") + ". Agora: " + fala : fala;
+    try {
+      const r = await chamarCentral("POST", { acao: "vozPedir", texto: completo });
+      acompanhar(r.pedido.id, Date.now());
+    } catch (e) { setFase("ouvir"); setErro(String(e.message || e)); }
+  }
+  function acompanhar(id, inicio) {
+    clearTimeout(pollRef.current);
+    pollRef.current = setTimeout(async () => {
+      if (!vivoRef.current) return;
+      try {
+        const r = await chamarCentral("POST", { acao: "vozVer", id }), p = r.pedido;
+        if (p.estado === "gerando") { if (Date.now() - inicio > 120000) { setFase("ouvir"); setErro("Demorou demais para entender. Tente de novo."); return; } acompanhar(id, inicio); return; }
+        setPedido(p); setFase("pronto");
+        const m = {}; (p.acoes || []).forEach((a) => { m[a.id] = true; }); setMarcadas(m);
+        if (lerAlto) falarTexto([p.resposta, p.duvida].filter(Boolean).join(" "));
+      } catch (e) { if (Date.now() - inicio > 120000) { setFase("ouvir"); setErro(String(e.message || e)); } else acompanhar(id, inicio); }
+    }, 1500);
+  }
+  async function confirmar() {
+    const escolhidas = Object.keys(marcadas).filter((k) => marcadas[k]);
+    setFase("fazendo"); setErro("");
+    try {
+      const r = await chamarCentral("POST", { acao: "vozConfirmar", id: pedido.id, escolhidas });
+      setPedido(r.pedido); setFase("feito"); setAnterior(null);
+      if (aoMudar) aoMudar();
+      const ok = Object.values(r.pedido.resultados || {}).filter((x) => x === "ok").length;
+      if (lerAlto) falarTexto(ok ? "Pronto. " + (ok === 1 ? "Uma mudança feita." : ok + " mudanças feitas.") : "Nada foi feito.");
+    } catch (e) { setFase("pronto"); setErro(String(e.message || e)); }
+  }
+  async function descartar() {
+    try { if (pedido && pedido.estado === "pronto") await chamarCentral("POST", { acao: "vozDescartar", id: pedido.id }); } catch (e) { /* segue */ }
+    novo();
+  }
+  function responder() { setAnterior({ texto: pedido.texto, duvida: pedido.duvida }); novo(true); if (Rec) setTimeout(ouvir, 50); }
+
+  const nMarcadas = Object.keys(marcadas).filter((k) => marcadas[k]).length;
+  const botaoMic = { width: 58, height: 58, borderRadius: 29, border: "none", background: ouvindo ? "#B23A2E" : C.quadra, color: "#fff", fontSize: 24, cursor: "pointer", boxShadow: "0 4px 14px rgba(16,59,50,.35)" };
+  return (
+    <>
+      <button type="button" data-voz-abrir aria-label="Falar com a Central" title="Falar com a Central" onClick={abrir}
+        style={{ position: "fixed", right: 16, bottom: "calc(16px + env(safe-area-inset-bottom, 0px))", zIndex: 40, width: 56, height: 56, borderRadius: 28, border: "none", background: C.quadra, color: "#fff", fontSize: 22, cursor: "pointer", boxShadow: "0 6px 18px rgba(16,59,50,.35)" }}>🎤</button>
+      {aberto && (
+        <div data-voz role="dialog" aria-modal="true" aria-label="Falar com a Central" onClick={(e) => { if (e.target === e.currentTarget) fechar(); }}
+          style={{ position: "fixed", inset: 0, zIndex: 50, background: "rgba(23,37,31,.45)", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+          <div style={{ background: C.papel, width: "100%", maxWidth: 560, maxHeight: "88vh", overflowY: "auto", borderRadius: "18px 18px 0 0", padding: "16px 16px calc(18px + env(safe-area-inset-bottom, 0px))", boxSizing: "border-box" }}>
+            <div className="flex items-center gap-2" style={{ marginBottom: 8 }}>
+              <p style={{ fontFamily: ARCH, fontSize: 18, fontWeight: 700, flex: 1, margin: 0 }}>Falar com a Central</p>
+              <label className="flex items-center gap-1" style={{ fontFamily: ARCH, fontSize: 12.5, color: C.grafite }}><input type="checkbox" checked={lerAlto} onChange={(e) => { setLerAlto(e.target.checked); gravarPref(VOZ_FALAR_CHAVE, e.target.checked); }} data-voz-ler /> ler a resposta</label>
+              <button type="button" onClick={fechar} aria-label="Fechar" style={{ border: "none", background: "transparent", fontSize: 22, cursor: "pointer", color: C.grafite }}>×</button>
+            </div>
+
+            {(fase === "ouvir" || fase === "entendendo") && (
+              <div>
+                {anterior && <p style={{ ...sub, marginBottom: 6 }} data-voz-respondendo>Respondendo: {anterior.duvida}</p>}
+                {fase === "ouvir" && !anterior && <p style={{ ...sub, marginBottom: 8 }}>Ex.: “o que eu tenho hoje?”, “me lembra de ligar para o contador sexta”, “a tarefa do relatório está feita”, “o Professor X passa a ganhar 80 por hora no individual”, “a turma laranja passa para 450”, “o João paga 600 por mês no individual, 4 aulas”.</p>}
+                <div className="flex items-center gap-3" style={{ margin: "4px 0 10px" }}>
+                  {Rec && <button type="button" data-voz-mic style={botaoMic} disabled={fase !== "ouvir"} onClick={() => (ouvindo ? pararOuvir() : ouvir())} aria-label={ouvindo ? "Parar de ouvir" : "Falar"}>{ouvindo ? "■" : "🎤"}</button>}
+                  <p style={{ ...prosa, fontSize: 14 }}>{fase === "entendendo" ? "Entendendo…" : ouvindo ? "Ouvindo… fale e pare: eu envio sozinho." : Rec ? "Toque no microfone e fale." : "Escreva abaixo ou use o microfone do teclado."}</p>
+                </div>
+                <textarea rows={3} style={{ ...entrada, fontSize: 15 }} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="O que você quer fazer?" disabled={fase !== "ouvir"} data-voz-texto />
+                <div className="flex flex-wrap gap-2 mt-2">
+                  <Botao pequeno disabled={fase !== "ouvir" || texto.trim().length < 3} onClick={() => enviar(texto)}>{fase === "entendendo" ? "Entendendo…" : "Enviar"}</Botao>
+                  {anterior && fase === "ouvir" && <Botao pequeno variante="vazio" onClick={() => novo()}>Começar outro pedido</Botao>}
+                </div>
+              </div>
+            )}
+
+            {pedido && (fase === "pronto" || fase === "fazendo" || fase === "feito") && (
+              <div data-voz-pedido={pedido.id}>
+                <p style={{ ...sub, marginBottom: 8 }}>Você: “{pedido.texto.replace(/^Pedido anterior: .*\. Agora: /, "")}”</p>
+                {pedido.resposta && (
+                  <div style={{ background: C.cal, border: "1px solid #E6EBE8", borderRadius: 12, padding: "10px 12px", marginBottom: 10 }}>
+                    <p style={{ ...prosa, fontSize: 15 }} data-voz-resposta>{pedido.resposta}</p>
+                    {window.speechSynthesis && <button type="button" onClick={() => falarTexto([pedido.resposta, pedido.duvida].filter(Boolean).join(" "))} style={{ ...sub, border: "none", background: "transparent", padding: "6px 0 0", cursor: "pointer", textDecoration: "underline" }}>🔊 Ouvir</button>}
+                  </div>
+                )}
+                {pedido.semIA && pedido.motivoSemIA && <p style={{ ...sub, marginBottom: 8 }}>{pedido.motivoSemIA}</p>}
+                {pedido.duvida && fase === "pronto" && (
+                  <div style={{ borderLeft: "3px solid #C28A1E", background: C.cal, padding: "9px 12px", marginBottom: 10 }} data-voz-duvida>
+                    <p style={{ ...prosa, fontSize: 14.5 }}>{pedido.duvida}</p>
+                    <div className="mt-2"><Botao pequeno onClick={responder}>Responder</Botao></div>
+                  </div>
+                )}
+                {(pedido.acoes || []).length > 0 && (
+                  <div style={{ marginBottom: 8 }}>
+                    <p style={{ fontFamily: ARCH, fontSize: 14, fontWeight: 700, margin: "4px 0" }}>{fase === "feito" ? "O que foi feito" : "O que vou fazer (só depois de você confirmar)"}</p>
+                    {pedido.acoes.map((a) => {
+                      const res = pedido.resultados && pedido.resultados[a.id], escolhida = (pedido.escolhidas || []).indexOf(a.id) >= 0;
+                      return (
+                        <label key={a.id} data-voz-acao={a.id} data-voz-tipo={a.tipo} className="flex items-start gap-2" style={{ padding: "8px 0", borderTop: "1px solid #EEF1EF", fontFamily: ARCH, fontSize: 14, cursor: fase === "pronto" ? "pointer" : "default" }}>
+                          {fase === "feito" ? <span style={{ width: 18, color: res === "ok" ? C.saibro : "#B23A2E" }}>{res === "ok" ? "✓" : res ? "✗" : "–"}</span>
+                            : <input type="checkbox" checked={!!marcadas[a.id]} disabled={fase !== "pronto"} onChange={(e) => setMarcadas({ ...marcadas, [a.id]: e.target.checked })} style={{ marginTop: 3 }} />}
+                          <span style={{ flex: 1 }}>
+                            <span style={{ ...sub, display: "block", fontSize: 11.5, textTransform: "uppercase", letterSpacing: ".03em" }}>{a.rot}</span>
+                            {a.resumo}
+                            {fase === "feito" && res && res !== "ok" && <span style={{ ...sub, display: "block", color: "#B23A2E" }}>{res}</span>}
+                            {fase === "feito" && !res && !escolhida && <span style={{ ...sub, display: "block" }}>Desmarcada: não foi feita.</span>}
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                )}
+                {(pedido.ignoradas || []).length > 0 && <div style={{ marginBottom: 8 }} data-voz-ignoradas>{pedido.ignoradas.map((t, i) => <p key={i} style={sub}>Não vou fazer: {t}</p>)}</div>}
+                {ocupado && fase === "pronto" && (pedido.acoes || []).length > 0 && <p style={{ ...sub, marginBottom: 6 }}>Salvando as suas últimas mudanças… o Confirmar libera em seguida.</p>}
+                <div className="flex flex-wrap gap-2 mt-2">
+                  {fase !== "feito" && (pedido.acoes || []).length > 0 && <Botao pequeno disabled={fase !== "pronto" || !nMarcadas || ocupado} onClick={confirmar}>{fase === "fazendo" ? "Fazendo…" : "Confirmar (" + nMarcadas + ")"}</Botao>}
+                  {fase === "pronto" && <Botao pequeno variante="vazio" onClick={descartar}>{(pedido.acoes || []).length ? "Descartar" : "Falar de novo"}</Botao>}
+                  {fase === "feito" && <Botao pequeno onClick={() => { novo(); if (Rec) setTimeout(ouvir, 50); }}>Falar de novo</Botao>}
+                  {fase === "feito" && <Botao pequeno variante="vazio" onClick={fechar}>Fechar</Botao>}
+                </div>
+              </div>
+            )}
+            {erro && <p style={{ ...sub, color: "#B23A2E", marginTop: 8 }} data-voz-erro>{erro}</p>}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
 function TelaCentral() {
   const [resp, setResp] = useState(null);
   const [dados, setDados] = useState(null);
@@ -988,7 +1154,11 @@ function TelaCentral() {
   const [semanaRev, setSemanaRev] = useState(() => segundaDe(dataISO(new Date())));
   const [orgGrafico, setOrgGrafico] = useState("todas");
   const carregadoRef = useRef(false), timerRef = useRef(null);
+  const [versao, setVersao] = useState(0); /* depois de Falar com a Central: as abas que carregam sozinhas montam de novo */
   const hoje = (resp && resp.hoje) || dataISO(new Date());
+  function recarregar() {
+    chamarCentral("GET").then((r) => { setResp(r); setDados(r.dados || null); setImpl(r.implantacao || []); setVersao((v) => v + 1); }).catch(() => { /* fica o que está na tela */ });
+  }
 
   useEffect(() => {
     chamarCentral("GET").then((r) => { setResp(r); setDados(r.dados || null); setImpl(r.implantacao || []); carregadoRef.current = true; }).catch((e) => setErro(String(e.message || e)));
@@ -1363,11 +1533,12 @@ function TelaCentral() {
         );
       })()}
 
+      {resp && <FalarCentral ocupado={estadoSalvar === "pendente" || estadoSalvar === "salvando"} aoMudar={recarregar} />}
       {aba === "gravacoes" && <AbaGravacoes />}
-      {aba === "tarefasAdm" && <AbaTarefasAdm papel="richard" inicial={resp.tarefasAdm} />}
+      {aba === "tarefasAdm" && <AbaTarefasAdm key={"tf" + versao} papel="richard" inicial={resp.tarefasAdm} />}
       {aba === "implantacao" && impl && <AbaImplantacao lista={impl} mudar={mudarImpl} hoje={hoje} />}
-      {aba === "rotina" && resp.rotina && <AbaRotina inicial={{ rotina: resp.rotina, ritmos: resp.ritmos, professores: resp.professores }} />}
-      {aba === "agentes" && resp.agentesConfig && <AbaAgentes inicial={resp} defs={resp.agentesDef || []} papel="richard" />}
+      {aba === "rotina" && resp.rotina && <AbaRotina key={"ro" + versao} inicial={{ rotina: resp.rotina, ritmos: resp.ritmos, professores: resp.professores }} />}
+      {aba === "agentes" && resp.agentesConfig && <AbaAgentes key={"ag" + versao} inicial={resp} defs={resp.agentesDef || []} papel="richard" />}
       {aba === "administrativo" && resp.rotinaAdm && (
         <div>
           <AbaRotinaAdm inicial={{ rotinaAdm: resp.rotinaAdm, viagens: resp.viagens, torneios: resp.torneios }} podeEditar={false} />

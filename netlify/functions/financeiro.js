@@ -399,4 +399,5 @@ exports._visaoAdmin = visaoAdmin;
 exports._ErroPublico = ErroPublico;
 exports._lerAcademia = lerAcademia;
 exports._handlePlanoSalvar = handlePlanoSalvar;
+exports._gravarConfig = gravarConfig; // Central › Falar com a Central (4/12/2026): preços ditados e confirmados pelo Richard
 exports._alunosParaPlanos = alunosParaPlanos;

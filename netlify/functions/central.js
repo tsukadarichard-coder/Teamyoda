@@ -51,6 +51,9 @@ const M = require("./_central-agentes-motor");
 const ADM = require("./_central-adm");
 const GR = require("./_central-gravacoes");
 const TF = require("./_central-tarefas");
+const V = require("./_central-voz");
+const VM = require("./_central-voz-motor");
+const QP = require("./_planos-aluno");
 const QA = require("./_aulas-mes"); // marco zero da academia (2/12/2026: "na central ainda estava marcando as aulas antes de 1/12")
 
 const NEGOCIOS = ["team-yoda", "39-ranch", "quadralab", "alvor", "geral"];
@@ -349,8 +352,123 @@ async function acaoTarefasAdm(b, claims, papel) {
   return vistaTarefasAdm();
 }
 
+/* Falar com a Central (4/12/2026, "O que preciso na vdd é que na central eu consiga controlar minhas atividades por voz"; "Pode
+   fazer com os preços"). Só o Richard. O pedido (falado ou digitado) é interpretado em segundo plano (_central-voz-motor.js) e
+   volta como resposta + mudanças propostas; só grava o que ele marcar e confirmar. Regras em _central-voz.js.
+   POST { acao: "vozPedir", texto } → { pedido } (estado "gerando") | "vozVer" { id } | "vozListar" | "vozDescartar" { id }
+        | "vozConfirmar" { id, escolhidas: [ids das ações] } → { pedido } com o resultado de cada ação */
+const ID_VOZ = /^voz-[a-z0-9-]{3,60}$/;
+async function acaoVoz(b, claims, papel) {
+  if (papel !== "richard") throw new FIN._ErroPublico(403, "Falar com a Central é só do Richard.");
+  const ctx = { db: db(), agoraMs: Date.now(), enviar: (filtro, aviso) => P.avisar(admin, filtro, aviso) }, col = db().collection("centralVoz");
+  if (b.acao === "vozPedir") {
+    const texto = String(b.texto || "").replace(/\s+/g, " ").trim().slice(0, 2000);
+    if (texto.length < 3) throw new FIN._ErroPublico(400, "Não ouvi o pedido. Fale ou escreva de novo.");
+    const id = "voz-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6), item = { estado: "gerando", texto, criadoEm: new Date().toISOString() };
+    await col.doc(id).set(item);
+    await M.disparar(ctx, id);
+    return { pedido: V.publico(id, item) };
+  }
+  if (b.acao === "vozListar") {
+    const s = await col.orderBy("criadoEm", "desc").limit(8).get(), l = [];
+    s.forEach((d) => l.push(V.publico(d.id, d.data())));
+    return { pedidos: l };
+  }
+  const id = String(b.id || ""); if (!ID_VOZ.test(id)) throw new FIN._ErroPublico(400, "Pedido inválido.");
+  const ref = col.doc(id), d = await ref.get();
+  if (!d.exists) throw new FIN._ErroPublico(404, "Pedido não encontrado.");
+  const item = d.data();
+  if (b.acao === "vozVer") return { pedido: V.publico(id, item) };
+  if (item.estado !== "pronto") throw new FIN._ErroPublico(409, item.estado === "gerando" ? "Ainda estou entendendo o pedido." : "Este pedido já foi " + (item.estado === "executado" ? "feito." : "descartado."));
+  if (b.acao === "vozDescartar") { item.estado = "descartado"; await ref.set(item); return { pedido: V.publico(id, item) }; }
+  if (b.acao !== "vozConfirmar") throw new FIN._ErroPublico(400, "Ação desconhecida.");
+  const quero = new Set(Array.isArray(b.escolhidas) ? b.escolhidas.map(String) : []);
+  const acoes = (item.acoes || []).filter((a) => quero.has(a.id));
+  if (!acoes.length) throw new FIN._ErroPublico(400, "Marque pelo menos uma mudança.");
+  /* trava: o mesmo pedido não roda duas vezes (dois toques, duas abas) */
+  const travou = await db().runTransaction(async (tx) => { const x = await tx.get(ref); if (!x.exists || x.data().estado !== "pronto") return false; tx.update(ref, { estado: "executando" }); return true; });
+  if (!travou) throw new FIN._ErroPublico(409, "Este pedido já está sendo feito.");
+  let res = {};
+  try { res = await executarVoz(acoes, claims, ctx); }
+  catch (e) { await ref.set({ ...item, estado: "pronto" }); throw e; }
+  const feito = { ...item, estado: "executado", resultados: res, escolhidas: acoes.map((a) => a.id), executadoEm: new Date().toISOString() };
+  await ref.set(feito);
+  return { pedido: V.publico(id, feito) };
+}
+async function executarVoz(acoes, claims, ctx) {
+  const res = {}, hoje = hojeBR(), agora = new Date().toISOString(), grupo = (g) => acoes.filter((a) => a.grupo === g);
+  const erro = (l, e) => l.forEach((a) => { if (!res[a.id]) res[a.id] = (e && e.message) || "Não deu certo."; });
+  /* agenda, tarefas e notas */
+  const dono = grupo("dono");
+  if (dono.length) {
+    try {
+      const d = await db().collection("central").doc("dono").get(), dados = limpar(d.exists ? d.data().dados : null);
+      Object.assign(res, V.aplicarDono(dados, dono, hoje, Date.now().toString(36)));
+      await db().collection("central").doc("dono").set({ dados: limpar(dados), atualizado: Date.now(), por: claims.email });
+    } catch (e) { erro(dono, e); }
+  }
+  /* tarefas do administrativo (ele recebe o aviso da nova, como pela aba) */
+  const adm = grupo("adm");
+  if (adm.length) {
+    try {
+      let lista = await lerTarefasAdm(); const novas = [];
+      adm.forEach((a) => {
+        try {
+          if (a.tipo === "adm_criar") { const t = TF.nova({ titulo: a.titulo, detalhe: a.detalhe, prazo: a.data, prioridade: a.prioridade }, "Richard", agora); lista = [...lista, t]; novas.push(t); }
+          else if (a.tipo === "adm_comentar") lista = TF.mudarStatus(lista, a.ref, "", a.texto, "Richard", agora);
+          else lista = TF.editar(lista, a.ref, { prazo: a.data, ...(a.prioridade ? { prioridade: a.prioridade } : {}) }, "Richard", agora);
+          res[a.id] = "ok";
+        } catch (e) { res[a.id] = e.message || "Não deu certo."; }
+      });
+      await db().collection("central").doc("tarefasAdm").set({ tarefas: TF.limpar(lista, agora), atualizado: Date.now() });
+      for (const t of novas) await M.avisarPapel(ctx, "administrativo", { titulo: "Tarefa nova do Richard" + (t.prioridade === "alta" ? " (alta prioridade)" : ""), corpo: t.titulo + (t.prazo ? " · até " + t.prazo.split("-").reverse().join("/") : ""), url: "/#tarefas", tag: "central-tarefa-" + t.id }, "tarefasAdm").catch(() => {});
+    } catch (e) { erro(adm, e); }
+  }
+  /* rotina do Head Trainer */
+  const rotina = grupo("rotina");
+  if (rotina.length) {
+    try {
+      const rot = await lerRotinaOuPadrao();
+      rotina.forEach((a) => { try { R.marcarFeito(rot, a.semana, a.ref, a.tipo === "rotina_feito", hoje); res[a.id] = "ok"; } catch (e) { res[a.id] = e.message; } });
+      await db().collection("central").doc("rotina").set({ ...R.limparRotina(rot), atualizado: Date.now() });
+    } catch (e) { erro(rotina, e); }
+  }
+  /* rascunhos dos agentes: o mesmo caminho dos botões Aprovar e Descartar */
+  for (const a of grupo("agente")) {
+    try { await acaoAgentes({ acao: "agenteItem", id: a.ref, op: a.tipo === "agente_aprovar" ? "aprovar" : "descartar" }, claims, "richard"); res[a.id] = "ok"; }
+    catch (e) { res[a.id] = e.message || "Não deu certo."; }
+  }
+  /* preços do Team Yoda: professores, turmas e cobrança numa gravação; o plano de cada aluno pelo mesmo planoSalvar da Cobrança */
+  const precos = grupo("precos");
+  if (precos.length) {
+    try {
+      const cfgAcoes = precos.filter((a) => a.tipo !== "aluno_plano");
+      if (cfgAcoes.length) {
+        const { dados, config } = await FIN._lerAcademia(VM.ORG), c = JSON.parse(JSON.stringify(config || {}));
+        const ids = (l) => new Set((l || []).map((x) => x && x.id));
+        const turmas = ids(dados.turmas), alunos = ids(dados.alunos);
+        const r = V.aplicarConfig(c, cfgAcoes, { turma: (id) => turmas.has(id), aluno: (id) => alunos.has(id) });
+        if (Object.values(r).some((x) => x === "ok")) await FIN._gravarConfig(VM.ORG, c, claims.email);
+        Object.assign(res, r);
+      }
+      for (const a of precos.filter((x) => x.tipo === "aluno_plano")) {
+        try {
+          const { dados, config } = await FIN._lerAcademia(VM.ORG), al = (dados.alunos || []).find((x) => x && x.id === a.ref);
+          if (!al) { res[a.id] = "O aluno não existe mais."; continue; }
+          const planos = V.planosComAcao(QP.planosParaEditar(config, al, dados.turmas || []), a);
+          if (!planos) { res[a.id] = "Faltou o valor do plano."; continue; }
+          await FIN._handlePlanoSalvar({ org: VM.ORG, alunoId: a.ref, planos }, claims);
+          res[a.id] = "ok";
+        } catch (e) { res[a.id] = e.message || "Não deu certo."; }
+      }
+    } catch (e) { erro(precos, e); }
+  }
+  return res;
+}
+
 async function acao(b, claims, papel) {
   const uid = String(claims.uid || "");
+  if (/^voz[A-Z]/.test(String(b.acao || ""))) return acaoVoz(b, claims, papel);
   if (b.acao === "gravacoesVer" || b.acao === "gravacoesMarcar") return acaoGravacoes(b, claims);
   if (/^tarefa(s)?Adm/.test(String(b.acao || ""))) return acaoTarefasAdm(b, claims, papel);
   if (/^adm/.test(b.acao)) return acaoAdm(b, papel);

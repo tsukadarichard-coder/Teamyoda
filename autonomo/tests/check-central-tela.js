@@ -18,8 +18,8 @@ const banco = {
   "orgs/39-ranch/dados/mty:quadras:v1": [{ id: "q1", nome: "Central", faixasPreco: [{ inicio: "06:00", fim: "23:00", preco: "100" }] }],
 };
 const gravados = {};
-const doc = (c) => ({ get: async () => { if (/^(financeiro|central|centralAvisos|pushInscricoes|centralAgentes)\//.test(c)) { const v = gravados[c]; return { exists: !!v, data: () => v }; } const v = banco[c]; return { exists: !!v, data: () => ({ value: JSON.stringify(v) }) }; },
-  set: async (v) => { gravados[c] = JSON.parse(JSON.stringify(v)); }, create: async (v) => { if (gravados[c]) throw new Error("existe"); gravados[c] = JSON.parse(JSON.stringify(v)); }, delete: async () => { delete gravados[c]; }, collection: (x) => col(c + "/" + x) });
+const doc = (c) => ({ get: async () => { if (/^(financeiro|central|centralAvisos|pushInscricoes|centralAgentes|centralVoz)\//.test(c)) { const v = gravados[c]; return { exists: !!v, data: () => v }; } const v = banco[c]; return { exists: !!v, data: () => ({ value: JSON.stringify(v) }) }; },
+  set: async (v) => { gravados[c] = JSON.parse(JSON.stringify(v)); }, update: async (v) => { gravados[c] = { ...gravados[c], ...JSON.parse(JSON.stringify(v)) }; }, create: async (v) => { if (gravados[c]) throw new Error("existe"); gravados[c] = JSON.parse(JSON.stringify(v)); }, delete: async () => { delete gravados[c]; }, collection: (x) => col(c + "/" + x) });
 function consulta(c) {
   const f = [], st = {};
   const q = { where: (k, op, v) => { f.push([k, v]); return q; }, orderBy: (k, d) => { st.o = [k, d]; return q; }, limit: (n) => { st.n = n; return q; },
@@ -28,7 +28,7 @@ function consulta(c) {
   return q;
 }
 const col = (c) => ({ doc: (d) => doc(c + "/" + d), where: (k, op, v) => consulta(c).where(k, op, v), orderBy: (k, d) => consulta(c).orderBy(k, d), get: () => consulta(c).get() });
-const adminFalso = { auth: () => ({ verifyIdToken: async (t) => (t === "dono" ? { email: "tsukada.richard@gmail.com", uid: "u-ric" } : t === "adm" ? { email: "adm@x.com", uid: "u-adm" } : { email: "outro@x.com", uid: "u-outro" }) }), firestore: () => ({ collection: (c) => col(c) }) };
+const adminFalso = { auth: () => ({ verifyIdToken: async (t) => (t === "dono" ? { email: "tsukada.richard@gmail.com", uid: "u-ric" } : t === "adm" ? { email: "adm@x.com", uid: "u-adm" } : { email: "outro@x.com", uid: "u-outro" }) }), firestore: () => ({ collection: (c) => col(c), runTransaction: async (fn) => fn({ get: (ref) => ref.get(), update: (ref, v) => ref.update(v), set: (ref, v) => ref.set(v) }) }) };
 const carregar = Module._load;
 Module._load = function (pedido) { if (/_firebase-admin$/.test(pedido)) return { admin: adminFalso, app: () => {} }; return carregar.apply(this, arguments); };
 delete process.env.QUADRALAB_ADMIN_SECRET;
@@ -38,7 +38,13 @@ const PUSH = require(path.join(__dirname, "../../netlify/functions/_push.js")), 
 PUSH.enviarPara = async (a, filtro, aviso) => { const n = Object.keys(gravados).filter((k) => k.startsWith("pushInscricoes/") && gravados[k].uid === filtro.uid && gravados[k].app === filtro.app).length; if (n) testes.push({ filtro, aviso }); return { enviados: n, falhas: 0, removidos: 0 }; };
 const central = require(path.join(__dirname, "../../netlify/functions/central.js"));
 const BG = require(path.join(__dirname, "../../netlify/functions/central-agentes-background.js"));
-const iaFalsa = async (sist, msg) => (/Separe o texto/.test(msg) ? { texto: JSON.stringify({ tarefas: [{ titulo: "Ligar para o João", prazo: "", prioridade: "alta", negocio: "team-yoda" }], compromissos: [], observacao: "" }), usage: { input_tokens: 200, output_tokens: 60 } }
+/* Falar com a Central (4/12/2026): a IA de mentira devolve três mudanças (tarefa, compromisso e mensalidade da turma) */
+const amanha = new Date(Date.now() - 3 * 3600000 + 86400000).toISOString().slice(0, 10);
+const acaoVoz = (o) => ({ tipo: "", ref: "", titulo: "", data: "", hora: "", prioridade: "", negocio: "", texto: "", decisao: false, forma: "", porAulaIndividual: null, porAulaTurma: null, porHoraIndividual: null, porHoraTurma: null, fixo: null,
+  horasDoFixo: null, percentual: null, porHoraAuxiliar: null, valor: null, modalidade: "", turma: "", aulasMes: null, desde: "", vencimento: null, formaPagamento: "", pagador: "", ...o });
+const iaVozFalsa = () => ({ usage: { input_tokens: 3000, output_tokens: 300 }, texto: JSON.stringify({ resposta: "Vou criar a tarefa, marcar a reunião de amanhã e mudar a Sub-12 para 380 reais.", duvida: "", acoes: [
+  acaoVoz({ tipo: "tarefa_criar", titulo: "Ligar para o contador", prioridade: "alta", negocio: "geral" }), acaoVoz({ tipo: "compromisso_criar", titulo: "Reunião com os pais", data: amanha, hora: "19:00" }), acaoVoz({ tipo: "turma_preco", ref: "t1", valor: 380 })] }) });
+const iaFalsa = async (sist, msg) => (/Pedido do Richard \(falado\)/.test(msg) ? iaVozFalsa() : /Separe o texto/.test(msg) ? { texto: JSON.stringify({ tarefas: [{ titulo: "Ligar para o João", prazo: "", prioridade: "alta", negocio: "team-yoda" }], compromissos: [], observacao: "" }), usage: { input_tokens: 200, output_tokens: 60 } }
   : { texto: "Para fazer hoje:\n- Conversar com a professora sobre as aulas sem registro.", usage: { input_tokens: 4000, output_tokens: 500 } });
 global.fetch = async (url, o) => { setTimeout(() => BG._processar({ httpMethod: "POST", headers: o.headers, body: o.body }, { db: adminFalso.firestore(), agoraMs: Date.now(), ia: iaFalsa }).catch((e) => console.error(e)), 300); return { ok: true, status: 202 }; };
 let posts = 0;
@@ -62,6 +68,8 @@ window.__auth = { currentUser: null, cbs: [], onAuthStateChanged(cb) { this.cbs.
     p.on("pageerror", (e) => erros.push(e.message));
     await p.addInitScript(() => {
       window.PushManager = function () {};
+      /* reconhecimento de voz de mentira: ouve uma frase e termina (a Central envia sozinha) */
+      window.SpeechRecognition = function () { const r = this; r.start = () => setTimeout(() => { r.onresult && r.onresult({ results: [[{ transcript: "me lembra de ligar para o contador" }]] }); r.onend && r.onend(); }, 80); r.stop = () => {}; r.abort = () => {}; };
       window.Notification = { permission: "default", requestPermission: async () => { window.Notification.permission = "granted"; return "granted"; } };
       let inscrito = null;
       const sub = { endpoint: "https://fcm.googleapis.com/fcm/send/teste-central", toJSON() { return { endpoint: this.endpoint, keys: { p256dh: "B".repeat(87), auth: "a".repeat(22) } }; }, unsubscribe: async () => { inscrito = null; return true; } };
@@ -308,12 +316,38 @@ window.__auth = { currentUser: null, cbs: [], onAuthStateChanged(cb) { this.cbs.
       assert(/Sessão 1 · Fundo de quadra/.test(await p.innerText("[data-gravacoes]")) && /1 de 6 já gravadas/.test(await p.innerText('[data-sessao-grav="1"]')), "sessões");
       if (capturas) await p.screenshot({ path: path.join(capturas, "central-gravacoes.png"), fullPage: true });
       console.log("  Gravações: roteiro das aulas, status marcado e sessões");
+      /* Falar com a Central (4/12/2026): microfone fixo, ouve, entende em segundo plano, mostra antes e só grava o que ficou marcado */
+      const tarefasAntes = gravados["central/dono"].dados.tarefas.length;
+      await p.click("[data-voz-abrir]"); await p.waitForSelector("[data-voz-mic]");
+      await p.click("[data-voz-mic]");
+      await p.waitForSelector("[data-voz-resposta]", { timeout: 20000 });
+      assert(/Vou criar a tarefa/.test(await p.innerText("[data-voz-resposta]")));
+      assert(/Você: “me lembra de ligar para o contador”/.test(await p.innerText("[data-voz]")), "mostra o que ouviu");
+      const prev = await p.innerText("[data-voz]");
+      assert(/Nova tarefa: Ligar para o contador · prioridade alta/.test(prev) && /Compromisso: Reunião com os pais/.test(prev) && /Turma Sub-12: mensalidade R\$ 380/.test(prev), "prévia: " + prev);
+      assert.strictEqual(gravados["central/dono"].dados.tarefas.length, tarefasAntes, "nada gravado antes de confirmar");
+      await p.click('[data-voz-tipo="compromisso_criar"] input'); /* desmarca o compromisso */
+      await p.click('button:text-is("Confirmar (2)")');
+      await p.waitForSelector('[data-voz-acao] >> text=✓', { timeout: 15000 });
+      assert(/Desmarcada: não foi feita/.test(await p.innerText("[data-voz]")));
+      assert(gravados["central/dono"].dados.tarefas.some((t) => t.titulo === "Ligar para o contador" && t.prioridade === "alta"), "tarefa gravada");
+      assert(!gravados["central/dono"].dados.agenda.some((c) => c.titulo === "Reunião com os pais"), "o desmarcado não foi gravado");
+      assert.strictEqual(gravados["financeiro/team-yoda"].config.turmas.t1.preco, 380, "mensalidade da turma no Financeiro");
+      if (capturas) await p.screenshot({ path: path.join(capturas, "central-voz.png") });
+      await p.click('button:text-is("Fechar")');
+      await p.click('[data-aba-central="tarefas"]');
+      await p.waitForFunction(() => /Ligar para o contador/.test(document.body.innerText), null, { timeout: 10000 });
+      console.log("  Falar com a Central: ouviu, mostrou 3 mudanças, gravou só as 2 marcadas e a tela recarregou");
     } else {
       for (const aba of ["Hoje", "Rotina", "Agenda", "Tarefas", "Implantação", "Agentes", "Administrativo", "Tarefas do adm.", "Gravações", "Negócios", "Revisão semanal", "Notas e decisões", "Avisos"]) {
         await p.click('button:text-is("' + aba + '")');
         const w = await p.evaluate(() => document.documentElement.scrollWidth);
         assert(w <= 392, "celular sem rolagem lateral em " + aba + " (" + w + ")");
       }
+      await p.click("[data-voz-abrir]"); await p.waitForSelector("[data-voz-mic]");
+      assert((await p.evaluate(() => document.documentElement.scrollWidth)) <= 392, "Falar com a Central cabe no celular");
+      if (capturas) await p.screenshot({ path: path.join(capturas, "central-voz-390.png") });
+      await p.click('button[aria-label="Fechar"]');
       await p.click('button:text-is("Hoje")');
       assert(/Prioridades da semana|Precisa de você/.test(await p.evaluate(() => document.body.innerText)));
       if (capturas) await p.screenshot({ path: path.join(capturas, "central-390.png"), fullPage: true });
