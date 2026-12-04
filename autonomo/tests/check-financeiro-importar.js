@@ -106,6 +106,16 @@ assert.strictEqual(C.meses["2026-11"].recebidos["p:a1"], true, "pacote pago em n
 /* professores e despesas */
 assert.deepStrictEqual(C.professores["u:p1"], { forma: "aula", individual: 90, turma: 120, fixo: 0, pct: 0 });
 assert.strictEqual(C.professores["n:Marta Fixa"].fixo, 3000, "professor sem conta fica pelo nome");
+/* formas por hora e fixo + horas extras, com auxiliar por hora (3/12/2026) */
+{
+  const P2 = IMP.lerPlanilha({ Professores: [
+    { "Nome do professor": "Hora Silva", "Forma de pagamento": "Por hora", "Valor por hora individual": "80", "Valor por hora de turma": "R$ 55,50", "Valor por hora de auxiliar": "30" },
+    { "Nome do professor": "Fixo Extra", "Forma de pagamento": "Fixo + horas extras", "Valor fixo": "2000", "Horas que o fixo cobre": "40", "Valor por hora individual": "70", "Valor por hora de turma": "50" },
+  ] });
+  const C2 = IMP.planejar(P2, { "team-yoda": { alunos: [], turmas: [], professores: [], config: {} }, "39-ranch": { alunos: [], turmas: [], professores: [], config: {} } }, { inicio: "2026-12" }).estado["team-yoda"].config.professores;
+  assert.deepStrictEqual(C2["n:Hora Silva"], { forma: "hora", individual: 0, turma: 0, fixo: 0, pct: 0, horaIndividual: 80, horaTurma: 55.5, auxiliarHora: 30 });
+  assert.deepStrictEqual(C2["n:Fixo Extra"], { forma: "fixoExtra", individual: 0, turma: 0, fixo: 2000, pct: 0, horaIndividual: 70, horaTurma: 50, fixoHoras: 40 });
+}
 assert(plano.avisos.some((a) => /Marta Fixa/.test(a)), "aviso do professor sem conta");
 assert(C.despesas.some((d) => d.nome === "Luz" && d.valor === 300), "despesa que já existia continua");
 assert(C.despesas.some((d) => d.nome === "Aluguel do clube" && d.valor === 7500));
