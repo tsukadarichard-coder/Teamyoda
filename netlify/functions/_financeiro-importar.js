@@ -28,7 +28,9 @@ const COLUNAS = {
     venc: ["vencimento"], situacao: ["situacao", "status"], pagoEm: ["data do pagamento", "pago em"], obs: ["observ"] },
   professores: { nome: ["nome do professor", "professor", "nome"], email: ["e mail", "email"], unidade: ["unidade"], forma: ["forma de pagamento", "forma"],
     individual: ["valor por aula individual", "aula individual"], turma: ["valor por aula de turma", "aula de turma"], fixo: ["valor fixo", "fixo"],
-    pct: ["percentual", "%"], dia: ["dia do pagamento", "dia"], obs: ["observ"] },
+    pct: ["percentual", "%"], horaIndividual: ["valor por hora individual", "hora individual"], horaTurma: ["valor por hora de turma", "hora de turma"],
+    fixoHoras: ["horas que o fixo cobre", "horas do fixo"], auxiliarHora: ["valor por hora de auxiliar", "hora de auxiliar", "auxiliar"],
+    dia: ["dia do pagamento", "dia"], obs: ["observ"] },
   despesas: { nome: ["despesa", "nome"], unidade: ["unidade"], categoria: ["categoria"], valor: ["valor"], dia: ["dia"], obs: ["observ"] },
 };
 /* nome das abas da planilha-modelo → chave da planilha */
@@ -260,13 +262,17 @@ function planejar(planilha, estado, opcoes) {
   P.professores.forEach((l) => {
     const nome = txt(l.nome, 60);
     if (!nome) return;
-    const f = norm(l.forma), forma = /fix/.test(f) ? "fixo" : /percent|%|pct/.test(f) ? "pct" : "aula";
+    /* formas por hora e fixo + horas extras (3/12/2026); "Por aula" continua o padrão */
+    const f = norm(l.forma), forma = /fix/.test(f) && /extra|hora/.test(f) ? "fixoExtra" : /fix/.test(f) ? "fixo" : /percent|%|pct/.test(f) ? "pct" : /hora/.test(f) ? "hora" : "aula";
+    const porHora = {};
+    [["horaIndividual", dinheiro(l.horaIndividual)], ["horaTurma", dinheiro(l.horaTurma)], ["fixoHoras", dinheiro(l.fixoHoras)], ["auxiliarHora", dinheiro(l.auxiliarHora)]]
+      .forEach(([k, v]) => { if (v) porHora[k] = k === "fixoHoras" ? Math.min(744, v) : v; });
     let achou = false;
     orgsDaUnidade(txt(l.unidade) ? l.unidade : "As duas").forEach((org) => {
       const prof = acharProfessor(org, nome, l.email);
       if (prof) achou = true;
       const chave = prof ? "u:" + prof.uid : "n:" + nome;
-      S[org].config.professores[chave] = { forma, individual: dinheiro(l.individual) || 0, turma: dinheiro(l.turma) || 0, fixo: dinheiro(l.fixo) || 0, pct: percentual(l.pct) || 0 };
+      S[org].config.professores[chave] = { forma, individual: dinheiro(l.individual) || 0, turma: dinheiro(l.turma) || 0, fixo: dinheiro(l.fixo) || 0, pct: percentual(l.pct) || 0, ...porHora };
       R[org].professores++;
     });
     if (!achou) avisos.push("Professor \"" + nome + "\" ainda não tem conta aprovada no app. A forma de pagamento fica guardada pelo nome e passa a valer quando as aulas dele forem registradas com esse nome.");
