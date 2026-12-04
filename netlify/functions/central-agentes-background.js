@@ -3,6 +3,7 @@
 const crypto = require("crypto");
 const { admin, app } = require("./_firebase-admin");
 const M = require("./_central-agentes-motor");
+const VM = require("./_central-voz-motor"); // Falar com a Central (4/12/2026): pedidos "voz-…"
 const P = require("./_push");
 
 function igual(a, b) { const x = Buffer.from(String(a || "")), y = Buffer.from(String(b || "")); return x.length === y.length && x.length > 0 && crypto.timingSafeEqual(x, y); }
@@ -13,7 +14,7 @@ async function processar(event, ctx) {
   if (!igual(cab["x-central-segredo"] || cab["X-Central-Segredo"], cfg.segredo)) return { statusCode: 403, body: "" };
   let b = {}; try { b = JSON.parse(event.body || "{}"); } catch (e) { b = {}; }
   if (!/^[A-Za-z0-9_-]{3,80}$/.test(String(b.id || ""))) return { statusCode: 400, body: "" };
-  const r = await M.gerar(ctx, b.id);
+  const r = /^voz-/.test(b.id) ? await VM.gerar(ctx, b.id) : await M.gerar(ctx, b.id);
   return { statusCode: 200, body: JSON.stringify(r) };
 }
 
