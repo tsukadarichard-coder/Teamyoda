@@ -25252,6 +25252,16 @@ function aprovarPlanoAR(doc) {
   if (!c) return null;
   return { plano: { ...c, versao: p ? (p.versao || 1) + 1 : 1 }, planoCandidato: null, planoHistorico: p ? [...(doc.planoHistorico || []), p].slice(-5) : (doc && doc.planoHistorico) || [] };
 }
+/* atleta sem plano na hora da sessão (pedido do Richard em 4/12/2026: na turma do alto rendimento, quem não tinha plano ficava de
+   fora da montagem e o planejamento não aparecia): monta o plano do modelo (sem IA, na hora, pelo calendário e pela ficha) e já o
+   usa; depois o professor pode gerar com a IA na ficha do atleta. Não mexe em quem já tem plano ou plano para aprovar. */
+function planoModeloAR(A, aluno, doc, hoje, catalogo) {
+  if (!aluno || (doc && (doc.plano || doc.planoCandidato))) return null;
+  const novo = A.gerarPlano({ calendario: (doc && doc.calendario) || [], inicio: hoje, semanas: 16, minutosSemana: 600,
+    prioridades: aluno.prioridades, estagio: aluno.estagio || "C", catalogo });
+  novo.origem = "modelo"; novo.versao = 1; novo.montadoNaSessao = true;
+  return { ativo: true, plano: novo };
+}
 async function arGravarSessao(sessao) {
   const r = await arRaiz();
   if (!r) { arLocal.gravar("sessoes", [...(arLocal.ler("sessoes", []) || []).filter((x) => x.id !== sessao.id), sessao]); return; }
@@ -25809,6 +25819,16 @@ function TelaAltoRendimento({ alunos, setAlunos, uidAtual, papelAtual, identidad
   if (modo.v === "sessao") {
     return <SessaoAltoRendimento atletas={atletas} ars={ars} regs={regs} sessaoInicial={modo.sessao || null} turma={modo.turma || null} uidAtual={uidAtual} nomeProfessor={eu.nome || ""}
       aoAprovarPlano={async (id) => { const patch = aprovarPlanoAR(ars[id]); if (!patch) return; await arGravar(id, patch); setArs((x) => ({ ...x, [id]: { ...(x[id] || {}), ...patch } })); }}
+      aoMontarPlanos={async (ids) => {
+        const feitos = {};
+        for (const id of ids) {
+          const aluno = atletas.find((x) => x.id === id), patch = planoModeloAR(A, aluno, ars[id], hoje, TODOS_EXERCICIOS());
+          if (!patch) continue;
+          await arGravar(id, patch); feitos[id] = patch;
+        }
+        setArs((x) => { const n = { ...x }; Object.keys(feitos).forEach((id) => { n[id] = { ...(n[id] || {}), ...feitos[id] }; }); return n; });
+        return Object.keys(feitos);
+      }}
       exerciciosCustom={exerciciosCustom} setExerciciosCustom={setExerciciosCustom}
       aoVoltar={async () => { setModo({ v: "lista" }); await carregar(); }} />;
   }
@@ -26012,10 +26032,16 @@ function ExercicioSessaoAR({ codigo, tema, editado, fechada, aoTrocar, aoRemover
     </div>
   );
 }
-function SessaoAltoRendimento({ atletas, ars, regs, sessaoInicial, turma, uidAtual, nomeProfessor, aoVoltar, aoAprovarPlano, exerciciosCustom, setExerciciosCustom }) {
+function SessaoAltoRendimento({ atletas, ars, regs, sessaoInicial, turma, uidAtual, nomeProfessor, aoVoltar, aoAprovarPlano, aoMontarPlanos, exerciciosCustom, setExerciciosCustom }) {
   const A = ARM(), hoje = hojeEq();
   const [avisoOutro, setAvisoOutro] = useState("");
-  const [aprovando, setAprovando] = useState("");
+  const [aprovando, setAprovando] = useState(""), [montandoPlano, setMontandoPlano] = useState("");
+  /* monta o plano do modelo de quem está sem plano e já marca a presença dele (entra na montagem) */
+  const montarPlanos = async (ids) => {
+    if (!aoMontarPlanos || !ids.length) return;
+    setMontandoPlano(ids.length > 1 ? "todos" : ids[0]);
+    try { const ok = await aoMontarPlanos(ids); setPresentes((l) => [...new Set([...l, ...(ok || [])])]); } finally { setMontandoPlano(""); }
+  };
   /* sessão de uma turma: começa com os atletas da turma (quem está em torneio vem desmarcado); os outros ficam à mão, desmarcados */
   const daTurma = (id) => !turma || (turma.membros || []).includes(id);
   const [sessao, setSessao] = useState(sessaoInicial), [presentes, setPresentes] = useState(() => atletas.filter((a) => daTurma(a.id) && A.statusAtleta(ars[a.id] || {}, hoje).v !== "torneio").map((a) => a.id));
@@ -26118,7 +26144,12 @@ function SessaoAltoRendimento({ atletas, ars, regs, sessaoInicial, turma, uidAtu
             return (
               <label key={a.id} data-presenca={a.id} style={{ ...cartaoAR, display: "flex", gap: 10, alignItems: "center", opacity: semPlano && !soPresenca ? 0.6 : 1 }}>
                 <input type="checkbox" disabled={semPlano && !soPresenca} checked={presentes.includes(a.id) && (!semPlano || soPresenca)} onChange={(e) => setPresentes(e.target.checked ? [...presentes, a.id] : presentes.filter((x) => x !== a.id))} style={{ width: 20, height: 20 }} />
-                <span style={{ flex: 1 }}><b style={{ fontFamily: ARCH }}>{a.nome}</b><br /><span style={{ ...prosa, fontSize: 12.5, color: semPlano && d.planoCandidato ? C.saibro : C.grafite }}>{semPlano ? (d.planoCandidato ? "Plano montado, falta aprovar para entrar na sessão" : soPresenca ? "Sem plano individual: conta a presença, mas não entra na montagem" : "Sem plano individual") : st.r + " · " + A.tetoDoDia(d, regs[a.id], hoje).r}</span></span>
+                <span style={{ flex: 1 }}><b style={{ fontFamily: ARCH }}>{a.nome}</b><br /><span style={{ ...prosa, fontSize: 12.5, color: semPlano ? C.saibro : C.grafite }}>{semPlano ? (d.planoCandidato ? "Plano montado, falta aprovar para entrar na sessão" : "Sem plano individual: monte o plano para ele entrar na sessão") : st.r + " · " + A.tetoDoDia(d, regs[a.id], hoje).r}</span></span>
+                {semPlano && !d.planoCandidato && aoMontarPlanos && (
+                  <Botao pequeno variante="vazio" disabled={!!montandoPlano} onClick={(ev) => { ev.preventDefault(); montarPlanos([a.id]); }}>
+                    {montandoPlano === a.id || montandoPlano === "todos" ? "Montando…" : "Montar o plano"}
+                  </Botao>
+                )}
                 {semPlano && d.planoCandidato && aoAprovarPlano && (
                   <Botao pequeno variante="vazio" disabled={aprovando === a.id} onClick={async (ev) => { ev.preventDefault(); setAprovando(a.id); try { await aoAprovarPlano(a.id); if (!presentes.includes(a.id)) setPresentes((l) => [...l, a.id]); } finally { setAprovando(""); } }}>
                     {aprovando === a.id ? "Aprovando…" : "Usar o plano"}
@@ -26128,8 +26159,15 @@ function SessaoAltoRendimento({ atletas, ars, regs, sessaoInicial, turma, uidAtu
             );
           };
           const outros = atletas.filter((a) => !daTurma(a.id));
+          const faltaPlano = atletas.filter((a) => daTurma(a.id) && !(ars[a.id] || {}).plano && !(ars[a.id] || {}).planoCandidato).map((a) => a.id);
           return (
             <>
+              {faltaPlano.length > 0 && aoMontarPlanos && (
+                <div data-falta-plano style={{ ...cartaoAR, borderLeft: "3px solid " + C.saibro }}>
+                  <p style={{ ...prosa, fontSize: 13.5 }}><b>{faltaPlano.length === 1 ? "1 atleta está" : faltaPlano.length + " atletas estão"} sem plano individual</b> e {faltaPlano.length === 1 ? "fica" : "ficam"} fora do planejamento da sessão. O plano sai na hora, pelo calendário de torneios e pela ficha (sem IA); depois dá para gerar com a IA na ficha do atleta.</p>
+                  <div style={{ marginTop: 8 }}><Botao pequeno disabled={!!montandoPlano} onClick={() => montarPlanos(faltaPlano)}>{montandoPlano === "todos" ? "Montando os planos…" : faltaPlano.length === 1 ? "Montar o plano" : "Montar os " + faltaPlano.length + " planos"}</Botao></div>
+                </div>
+              )}
               {atletas.filter((a) => daTurma(a.id)).map(linha)}
               {turma && outros.length > 0 && (
                 <details data-outros-atletas style={{ marginTop: 12 }}>
@@ -26148,7 +26186,7 @@ function SessaoAltoRendimento({ atletas, ars, regs, sessaoInicial, turma, uidAtu
           <p data-sem-plano-aprovado style={{ ...prosa, fontSize: 13, color: C.saibro, marginTop: 8 }}>
             {atletas.some((a) => presentes.includes(a.id) && (ars[a.id] || {}).planoCandidato)
               ? "Para montar a sessão, pelo menos um atleta presente precisa do plano aprovado: toque em Usar o plano ao lado do nome (ou revise na ficha do atleta)."
-              : "Para montar a sessão, pelo menos um atleta presente precisa ter o plano individual: abra o atleta no Alto rendimento e gere o plano."}
+              : "Para montar a sessão, pelo menos um atleta presente precisa ter o plano individual: toque em Montar o plano ao lado do nome."}
           </p>
         )}
       </div>
@@ -26186,7 +26224,7 @@ function SessaoAltoRendimento({ atletas, ars, regs, sessaoInicial, turma, uidAtu
       <Botao pequeno variante="vazio" onClick={aoVoltar}>← Alto rendimento</Botao>
       <h1 style={{ fontFamily: ARCH, fontSize: 22, fontWeight: 700, marginTop: 10 }}>{sessao.turmaNome ? "Turma " + sessao.turmaNome + " · " : "Sessão de "}{dataBR(sessao.data)} · {sessao.duracaoMin} min</h1>
       {avisoOutro && <p data-aviso-outro role="status" style={{ ...prosa, fontSize: 13, fontWeight: 600, color: C.quadra, marginTop: 4 }}>{avisoOutro}</p>}
-      {(sessao.semPlano || []).length > 0 && <p style={{ ...prosa, fontSize: 12.5, color: C.grafite }}>Presença contada, sem plano individual: {sessao.semPlano.map(nome).join(", ")}.</p>}
+      {(sessao.semPlano || []).length > 0 && <p style={{ ...prosa, fontSize: 12.5, color: C.grafite }}>Presença contada, sem plano individual: {sessao.semPlano.map(nome).join(", ")}. Para {sessao.semPlano.length === 1 ? "ele entrar" : "eles entrarem"} no planejamento, toque em Montar de novo e em Montar o plano.</p>}
       {fechada && <p style={{ ...prosa, fontSize: 13.5, color: C.quadra }}>Sessão fechada: os registros já entraram no marcador e na carga de cada atleta.</p>}
       <div style={{ ...cartaoAR }}>
         {(sessao.atletas || []).map((x) => <p key={x.id} style={{ ...prosa, fontSize: 13 }}><b>{(x.nome || "").split(" ")[0]}</b>{x.semana ? " · " + x.semana.bloco + ", semana " + x.semana.n : ""} · {x.teto.r} · {x.pendentes} pendente(s)</p>)}
@@ -26363,16 +26401,17 @@ function TelaEquipes({ alunos, setAlunos, uidAtual, papelAtual, identidade, aoAb
   );
 }
 /* Novidades do Team Yoda (abre ao entrar; nova versão da lista volta a aparecer) */
-const NOVIDADES_TY_VERSAO = "ty-2026-12-prof-horas";
+const NOVIDADES_TY_VERSAO = "ty-2026-12-ar-plano";
 /* Itens com `so: "financeiro"` só aparecem para o dono e para a parte administrativa. Enquanto o item novo do topo for um
    desses, quem não o vê continua na versão da equipe abaixo (a janela não reabre vazia para os professores). */
-const NOVIDADES_TY_VERSAO_EQUIPE = "ty-2026-12-ux";
+const NOVIDADES_TY_VERSAO_EQUIPE = "ty-2026-12-ar-plano";
 function novidadesTYPara(veFinanceiro) {
   const itens = NOVIDADES_TY.filter((x) => !x.so || (x.so === "financeiro" && veFinanceiro));
   return { itens, versao: itens.some((x) => x.novo) ? NOVIDADES_TY_VERSAO : NOVIDADES_TY_VERSAO_EQUIPE };
 }
 const NOVIDADES_TY = [
-  { novo: true, so: "financeiro", t: "Professores por hora, fixo + extra e auxiliar", d: "No Financeiro, em Preços › Professores, cada professor ganhou duas formas novas de pagamento: Por hora (um valor por hora de aula individual e outro de turma, pela duração de cada aula dada na Agenda: 1h30 conta 1,5 h) e Fixo + horas extras (o fixo cobre as horas que você puser no mês; o que passar vai pelo valor por hora). E um campo R$/h auxiliar, que vale em qualquer forma: as horas em que ele foi auxiliar numa aula dada entram à parte. A reposição de 30 min a mais conta como tempo; a reposição feita junto na mesma aula, não. No mês, a tabela dos professores mostra as horas (individual, turma, além do fixo e como auxiliar) e quanto é do auxiliar. A planilha de migração (Importar planilha) também aceita: na aba Professores, as colunas Valor por hora individual, Valor por hora de turma, Horas que o fixo cobre e Valor por hora de auxiliar. Nada muda no que os alunos pagam.", onde: "Central › Gestão do Team Yoda › Financeiro › Preços", aba: "financeiro" },
+  { novo: true, t: "Alto rendimento: montar o plano na hora da sessão", d: "Na sessão da turma (ou na Sessão do dia) do alto rendimento, quem estava sem plano individual ficava de fora da montagem, e a sessão saía sem o planejamento dele. Agora aparece o botão Montar o plano ao lado do nome (e Montar os planos, quando são vários): o plano sai na hora, pelo calendário de torneios e pela ficha do atleta, sem IA, já vale e o atleta entra na sessão. Depois, se quiser, gere o plano com a IA na ficha do atleta (Alto rendimento › Plano individual).", onde: "Mais › Grupos › Alto rendimento › Sessão da turma", aba: "equipes" },
+  { so: "financeiro", t: "Professores por hora, fixo + extra e auxiliar", d: "No Financeiro, em Preços › Professores, cada professor ganhou duas formas novas de pagamento: Por hora (um valor por hora de aula individual e outro de turma, pela duração de cada aula dada na Agenda: 1h30 conta 1,5 h) e Fixo + horas extras (o fixo cobre as horas que você puser no mês; o que passar vai pelo valor por hora). E um campo R$/h auxiliar, que vale em qualquer forma: as horas em que ele foi auxiliar numa aula dada entram à parte. A reposição de 30 min a mais conta como tempo; a reposição feita junto na mesma aula, não. No mês, a tabela dos professores mostra as horas (individual, turma, além do fixo e como auxiliar) e quanto é do auxiliar. A planilha de migração (Importar planilha) também aceita: na aba Professores, as colunas Valor por hora individual, Valor por hora de turma, Horas que o fixo cobre e Valor por hora de auxiliar. Nada muda no que os alunos pagam.", onde: "Central › Gestão do Team Yoda › Financeiro › Preços", aba: "financeiro" },
   { t: "App mais simples: busca, página do jogador e menu", d: "Em Jogadores, a busca no topo acha o jogador pelo nome na academia toda (com o professor de cada um). A página do jogador ficou mais curta: embaixo do nome, o nível e três números (para repor, crédito e próxima aula) e as seções logo abaixo; os cartões completos do saldo e das aulas de antes de 1/12 estão na aba Aulas. O menu Mais já abre com tudo à vista, o método virou uma tela só (Método, com as abas Técnica, Táticas, Condução, Públicos, Aulas do método e Como decide) e os atalhos do Manual viraram um link discreto. Em Aulas de hoje, cada aula tem um botão principal, Registrar aula, e o Só marcar presença fica a um toque; o aviso de conflito aparece uma vez só.", onde: "Jogadores · Mais · Aulas de hoje", aba: "alunos" },
   { t: "Fechar a aula num lugar só", d: "Ao tocar em Finalizar e registrar aula na sessão (individual ou turma), o app mostra no topo qual aula da Agenda você está fechando: a de hoje ou, se o registro é de uma aula de dias antes, essa aula (por exemplo, a de quarta às 18h registrada na quinta). Ao confirmar, a aula fica dada na Agenda com a presença de cada um, sai de Aulas de hoje e das pendências e o plano avança: não precisa marcar de novo na Agenda. Aula que já tinha registro no caderno e ficou sem marcar na Agenda é fechada sozinha. E o registro feito no dia seguinte não conta mais como uma segunda aula para o aluno.", onde: "Sessão › Finalizar e registrar aula", aba: "aulas-hoje" },
   { t: "Aulas a repor de antes de 1/12 na ficha do aluno", d: "Para os alunos que chegam da migração com aulas para repor de antes de 1/12: na página do jogador, abaixo do saldo de aulas, toque em + Acrescentar aulas a repor, ponha quantas (de meia em meia, 0,5 = 30 min), a modalidade quando ele tem mais de um plano e uma observação. Cada aula entra em Reposições e na escolha da falta da Reposição a mais; cada reposição feita abate (duas de 30 min pagam uma aula). Nos planos de 3 ou 4 aulas, elas entram como aulas para repor daquela modalidade. O aluno vê na página dele, na aba Aulas. Na planilha de migração (Financeiro › Importar planilha), a coluna Aulas a repor da aba Alunos lança o número; importar de novo troca, não soma.", onde: "Jogadores › página do jogador › Aulas a repor de antes", aba: "alunos" },

@@ -328,6 +328,26 @@ const base = "http://localhost:" + srv.address().port;
     await p.evaluate((id) => { window.__alvo({ id, modo: "lista" }); window.__tela({ v: "ar" }); }, turmasSalvas[0].id);
     await p.waitForSelector("[data-presenca-turma]");
   } else { await p.evaluate(() => window.__tela({ v: "ar" })); await espera(/Sessões no CT/); }
+  /* atleta sem plano (4/12/2026): na sessão, "Montar o plano" monta o plano do modelo na hora e ele entra na montagem */
+  await p.selectOption('select[aria-label="Atleta para o alto rendimento"]', "j4");
+  await p.getByRole("button", { name: "Colocar", exact: true }).click();
+  await p.waitForSelector('[data-atleta-ar="j4"]');
+  await p.getByRole("button", { name: "Sessão do dia", exact: true }).click();
+  await p.waitForSelector('[data-presenca="j4"]');
+  assert(/Sem plano individual: monte o plano para ele entrar na sessão/.test(await p.innerText('[data-presenca="j4"]')));
+  assert(/1 atleta está sem plano individual/.test(await p.locator("[data-falta-plano]").innerText()));
+  assert.strictEqual(await p.locator('[data-presenca="j4"] input').isDisabled(), true, "sem plano, não marca");
+  await p.locator('[data-presenca="j4"]').getByRole("button", { name: "Montar o plano", exact: true }).click();
+  await p.waitForFunction(() => document.querySelector('[data-presenca="j4"] input').checked);
+  assert.strictEqual(await p.locator("[data-falta-plano]").count(), 0, "o aviso some quando todos têm plano");
+  const docDuda = await p.evaluate(() => JSON.parse(localStorage.getItem("mty:ar:doc:j4")));
+  assert(docDuda.plano && docDuda.plano.origem === "modelo" && docDuda.plano.blocos.length && !docDuda.planoCandidato, "o plano do modelo já vale");
+  await p.getByRole("button", { name: "Montar a sessão", exact: true }).click();
+  await p.waitForSelector("[data-sessao-blocos]");
+  const sesDuda = await p.evaluate(() => JSON.parse(localStorage.getItem("mty:ar:sessoes")).find((x) => !x.turmaId && x.presentes.includes("j4")));
+  assert(sesDuda && sesDuda.blocos.some((b) => (b.atletas || []).includes("j4") && b.tema !== "entrada"), "a Duda entra no planejamento da sessão");
+  await p.locator("text=← Alto rendimento").click();
+  await p.waitForSelector('[data-atleta-ar="j4"]');
   /* calendário: editar um torneio já lançado (muda o término, mantém o id) */
   await p.locator('[data-atleta-ar="j1"] >> text=Abrir').click();
   await p.getByRole("button", { name: "Calendário", exact: true }).click();
@@ -339,7 +359,7 @@ const base = "http://localhost:" + srv.address().port;
   await espera(/Novo torneio/);
   const calAna = (await p.evaluate(() => JSON.parse(localStorage.getItem("mty:ar:doc:j1")))).calendario.find((x) => x.nome === "Brasileiro");
   assert.deepStrictEqual([calAna.id, calAna.inicio, calAna.fim, calAna.prioridade], [idBr, AR.somaDias(hoje, 35), AR.somaDias(hoje, 45), "principal"], "torneio editado no lugar");
-  console.log("  A2 · turmas: montar, editar, sessão da turma, presença; torneio editado com início e término");
+  console.log("  A2 · turmas: montar, editar, sessão da turma, presença; atleta sem plano monta o plano na sessão; torneio editado com início e término");
 
   /* ── B · Meu plano do atleta ── */
   await p.goto(base + "/aluno.html?org=team-yoda&id=a1&t=tA#plano"); /* painel do aluno em abas (26/11/2026): o alto rendimento fica na aba Plano */
