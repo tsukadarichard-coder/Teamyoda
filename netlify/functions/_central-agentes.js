@@ -14,13 +14,13 @@ const TETO_PADRAO_USD = 10;
 
 /* quando: dow (0 = domingo … 6 = sábado, como sp().dow) e hora cheia de São Paulo; diaMes para os mensais */
 const AGENTES = {
-  painelSegunda: { rot: "Painel de segunda", etapa: 2, quando: { dow: 1, hora: 7 }, para: "richard",
+  painelSegunda: { rot: "Painel de segunda", etapa: 2, quando: { dow: 1, hora: 7 }, para: "head",
     desc: "Só as exceções da semana, em ordem de prioridade: aulas sem registro, checklist incompleto por professor, faltas e alunos sem marco." },
-  conversas: { rot: "Conversas com professores", etapa: 2, quando: { dow: 1, hora: 7 }, para: "richard",
+  conversas: { rot: "Conversas com professores", etapa: 2, quando: { dow: 1, hora: 7 }, para: "head",
     desc: "Uma pauta por professor: os números da semana, um ponto forte, um ponto para conversar e de quem é a vez na observação." },
-  presenca: { rot: "Presença à distância", etapa: 2, quando: { dow: 4, hora: 20 }, para: "richard",
+  presenca: { rot: "Presença à distância", etapa: 2, quando: { dow: 4, hora: 20 }, para: "head",
     desc: "Alunos que bateram marco e alunos que precisam de incentivo, com um roteiro curto de áudio para cada um." },
-  mensagemCiclo: { rot: "Mensagem do ciclo", etapa: 2, quando: { diaMes: 25, hora: 8 }, para: "richard",
+  mensagemCiclo: { rot: "Mensagem do ciclo", etapa: 2, quando: { diaMes: 25, hora: 8 }, para: "head",
     desc: "Rascunho da sua mensagem pessoal do mês para os relatórios de ciclo, com base nas conquistas registradas." },
   caixaEntrada: { rot: "Caixa de entrada", etapa: 2, quando: null, para: "richard",
     desc: "Você escreve solto e o agente separa em tarefas e compromissos para você confirmar." },
@@ -30,12 +30,15 @@ const AGENTES = {
   /* 3/12/2026 ("Faça o 2 e o 3 os agentes me envie"): os dois do dia a dia, de segunda a sábado; o de hoje substitui o de ontem */
   resumoManha: { rot: "Resumo da manhã", etapa: 3, quando: { dows: [1, 2, 3, 4, 5, 6], hora: 7 }, para: "richard", substitui: true,
     desc: "Uma tela com o que está esperando por você: aulas sem registro, reposições, mensalidades atrasadas, pedidos dos alunos, inscrições de evento sem pagamento, tarefas do administrativo e a sua agenda do dia." },
-  reposicoes: { rot: "Reposições", etapa: 3, quando: { dows: [1, 2, 3, 4, 5, 6], hora: 7 }, para: "richard", substitui: true, semIA: true,
+  /* 5/12/2026 (saúde mental do Richard): as Reposições passaram para o administrativo, que fala com as famílias; o Richard continua vendo */
+  reposicoes: { rot: "Reposições", etapa: 3, quando: { dows: [1, 2, 3, 4, 5, 6], hora: 7 }, para: "administrativo", substitui: true, semIA: true,
     desc: "Para cada jogador com aula a repor, até 3 horários livres da Agenda nos próximos 7 dias e a mensagem pronta para o WhatsApp. Você escolhe e manda. Sem IA (não gasta o teto)." },
 };
 const ETAPA_AGENTES = 3; // Etapa 3 (13/11/2026): os três agentes do administrativo
 const ativo = (id) => !!AGENTES[id] && AGENTES[id].etapa <= ETAPA_AGENTES;
-/* os agentes do administrativo também vão para o Richard (3/12/2026, "os agentes me envie"): ele vê, gera e mexe em todos */
+/* os agentes do administrativo também vão para o Richard (3/12/2026, "os agentes me envie"): ele vê, gera e mexe em todos.
+   5/12/2026: os pedagógicos (Painel de segunda, Conversas, Presença à distância, Mensagem do ciclo) são do Head Trainer ("head");
+   sem Head Trainer escolhido na Central, o aviso vai para o Richard. O Richard continua vendo e mexendo em todos. */
 const podeMexer = (papel, agente) => papel === "richard" || paraDe(agente) === papel;
 
 function configPadrao() { const ligados = {}; Object.keys(AGENTES).forEach((k) => { ligados[k] = true; }); return { ligados, tetoUSD: TETO_PADRAO_USD, gasto: {} }; }
@@ -76,6 +79,7 @@ function devidos(agoraMs, cfg) {
    fontes: { hoje, painel (MTYAtendimento.painel), faltas: [{nome, faltas, professor}], marcosSemana: [{nome, texto, data, professor}],
              conquistasMes: [{nome, texto, marco}], rotina (semana de _central-rotina), professores: [nomes da rotina] } */
 const curto = (l, n) => (l || []).slice(0, n);
+const primeiroNome = (n) => String(n || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().split(/\s+/)[0].toLowerCase();
 function contexto(id, f, extra) {
   const P = f.painel || { totais: {}, professores: [], atrasadas: [], alunosSemMarco: [] };
   if (id === "painelSegunda") return {
@@ -85,15 +89,16 @@ function contexto(id, f, extra) {
     faltas: curto(f.faltas, 12), semMarco: curto(P.alunosSemMarco, 12).map((x) => ({ nome: x.nome, dias: x.dias, professor: x.professor })),
   };
   if (id === "conversas") return {
-    observacaoDaSemana: f.rotina ? f.rotina.observacao : null,
-    professores: (f.professores && f.professores.length ? f.professores : P.professores.map((p) => p.nome)).map((nome) => {
+    headTrainer: f.headTrainer || "", observacaoDaSemana: f.rotina ? f.rotina.observacao : null,
+    /* o Head Trainer não conversa com ele mesmo (5/12/2026) */
+    professores: (f.professores && f.professores.length ? f.professores : P.professores.map((p) => p.nome)).filter((nome) => !f.headTrainer || primeiroNome(nome) !== primeiroNome(f.headTrainer)).map((nome) => {
       const p = P.professores.find((x) => x.nome === nome) || {};
       return { nome, aulas: p.aulas || 0, checklistCompleto: p.pctCompleto == null ? null : p.pctCompleto, aulasSemRegistro: p.atrasadas || 0,
         itemMaisEsquecido: p.itemMaisEsquecido && p.itemMaisEsquecido.r, fichasParaConversar: curto(p.conversa, 6).map((c) => ({ aluno: c.nome, motivo: c.motivo })) };
     }),
   };
-  if (id === "presenca") return { marcosDaSemana: curto(f.marcosSemana, 15), precisamDeIncentivo: curto(f.faltas, 8).concat(curto(P.alunosSemMarco, 8).map((x) => ({ nome: x.nome, motivo: x.dias + " dias sem marco", professor: x.professor }))) };
-  if (id === "mensagemCiclo") return { mes: f.hoje.slice(0, 7), conquistasDoMes: curto(f.conquistasMes, 25), checklistGeral: P.totais && P.totais.pctCompleto };
+  if (id === "presenca") return { headTrainer: f.headTrainer || "", marcosDaSemana: curto(f.marcosSemana, 15), precisamDeIncentivo: curto(f.faltas, 8).concat(curto(P.alunosSemMarco, 8).map((x) => ({ nome: x.nome, motivo: x.dias + " dias sem marco", professor: x.professor }))) };
+  if (id === "mensagemCiclo") return { headTrainer: f.headTrainer || "", mes: f.hoje.slice(0, 7), conquistasDoMes: curto(f.conquistasMes, 25), checklistGeral: P.totais && P.totais.pctCompleto };
   if (id === "caixaEntrada") return { hoje: f.hoje, texto: String((extra && extra.texto) || "").slice(0, 4000) };
   /* ── administrativo (Etapa 3) ── */
   if (id === "resumoAdm") return {
@@ -127,9 +132,9 @@ function contexto(id, f, extra) {
   return {};
 }
 
-const SISTEMA = "Você é um assistente do Team Yoda (academia de tênis do Richard Tsukada, Head Trainer), trabalhando para o Richard ou para o administrativo da academia. "
+const SISTEMA = "Você é um assistente do Team Yoda (academia de tênis do Richard Tsukada), trabalhando para o Richard, para o Head Trainer da academia (o nome vem em headTrainer, quando houver) ou para o administrativo. "
   + "Escreva em português do Brasil, direto e curto, no tom da casa: próximo, cordial, prático. Use só os dados fornecidos; não invente aluno, número nem fato. O que você escreve é um rascunho que o "
-  + "Richard (ou o administrativo) revisa antes de usar: nunca fale como se a mensagem já tivesse sido enviada. Sem markdown pesado: use títulos curtos em linha própria e listas com hífen.";
+  + "Richard, o Head Trainer ou o administrativo revisa antes de usar: nunca fale como se a mensagem já tivesse sido enviada. Sem markdown pesado: use títulos curtos em linha própria e listas com hífen.";
 const PEDIDOS = {
   painelSegunda: "Monte o painel de segunda: só as exceções que pedem ação nesta semana, em ordem de prioridade (o mais urgente primeiro), cada uma com o porquê em uma linha e a ação sugerida. "
     + "Agrupe por: aulas sem registro, checklist por professor, faltas, alunos sem marco. Se uma lista estiver vazia, não a mencione. Termine com 'Para fazer hoje:' e no máximo 3 itens. Cabe em 20 minutos de leitura e ação.",
@@ -137,8 +142,8 @@ const PEDIDOS = {
     + "um ponto para conversar (com o aluno citado, se houver) e uma pergunta aberta para fazer. No fim, diga de quem é a vez na observação de aula desta semana.",
   presenca: "Prepare a presença à distância de sexta: para cada aluno que bateu marco, um roteiro de áudio de 20 a 30 segundos parabenizando pela conquista específica; "
     + "para cada aluno que precisa de incentivo, um roteiro de áudio curto e acolhedor, sem citar faltas como cobrança. Use o primeiro nome do aluno. Máximo de 10 roteiros, os marcos primeiro.",
-  mensagemCiclo: "Escreva o rascunho da mensagem pessoal do Richard que vai em todos os relatórios de ciclo deste mês (de 60 a 100 palavras): tom caloroso, reconheça o esforço, "
-    + "cite de forma geral o tipo de conquista que mais apareceu no mês (sem nomes de alunos) e termine olhando para o próximo ciclo. Depois, em 'Destaques do mês', liste até 5 conquistas com o nome do aluno, para o Richard escolher se cita alguma.",
+  mensagemCiclo: "Escreva o rascunho da mensagem pessoal do Head Trainer (headTrainer; sem ele, do Richard) que vai em todos os relatórios de ciclo deste mês (de 60 a 100 palavras): tom caloroso, reconheça o esforço, "
+    + "cite de forma geral o tipo de conquista que mais apareceu no mês (sem nomes de alunos) e termine olhando para o próximo ciclo. Depois, em 'Destaques do mês', liste até 5 conquistas com o nome do aluno, para quem assina escolher se cita alguma.",
   resumoAdm: "Escreva o resumo da semana anterior que o administrativo vai revisar e enviar ao Richard. Seções curtas, nesta ordem: Pagamentos (situação do mês: recebido, em aberto, atrasados, "
     + "e quem está atrasado), Alunos novos, Saídas (se a lista vier nula, diga que a contagem começa a partir desta semana), Reposições pendentes. Termine com 'Pontos de atenção:' (no máximo 3). "
     + "Fale como o administrativo falando com o Richard, na primeira pessoa do plural.",

@@ -55,6 +55,7 @@ const V = require("./_central-voz");
 const VM = require("./_central-voz-motor");
 const QP = require("./_planos-aluno");
 const AM = require("./_ajuda-motor"); // chamados da Ajuda do app do Team Yoda (5/12/2026)
+const EQ = require("./_central-equipe"); // Head Trainer (o Davi), pausa do Richard e "Quem decide o quê" (5/12/2026)
 const QA = require("./_aulas-mes"); // marco zero da academia (2/12/2026: "na central ainda estava marcando as aulas antes de 1/12")
 
 const NEGOCIOS = ["team-yoda", "39-ranch", "quadralab", "alvor", "geral"];
@@ -470,33 +471,86 @@ async function executarVoz(acoes, claims, ctx) {
 /* Chamados da Ajuda do app do Team Yoda (5/12/2026, "chamados só para mim"): só o Richard lê e responde. Regras em _ajuda-motor.js.
    POST { acao: "chamadosVer" } → { chamados, perguntas, gastoMes, tetoUSD, abertos } | "chamadoPrint" { id } → { print }
         | "chamadoResponder" { id, texto?, status? } → { chamado } (com texto, o professor recebe o aviso) | "chamadoVisto" { id } */
-async function acaoChamados(b, papel) {
-  if (papel !== "richard") throw new FIN._ErroPublico(403, "Os chamados dos professores são só do Richard.");
+async function acaoChamados(b, papel, eq) {
+  if (papel !== "richard" && papel !== "head") throw new FIN._ErroPublico(403, "Os chamados dos professores são do Head Trainer e do Richard.");
   const ctx = { db: db(), agoraMs: Date.now(), enviar: (filtro, aviso) => P.avisar(admin, filtro, aviso) };
   if (b.acao === "chamadosVer") return AM.chamadosDoRichard(ctx);
   if (b.acao === "chamadoPrint") return { print: await AM.printDoChamado(ctx, b.id) };
   if (b.acao === "chamadoVisto") return AM.vistoPeloRichard(ctx, b.id);
-  if (b.acao === "chamadoResponder") {
-    const r = await AM.responderChamado(ctx, b.id, b.texto, b.status ? String(b.status) : "");
+  if (b.acao === "chamadoResponder" || b.acao === "chamadoEncaminhar") {
+    const por = papel === "head" ? EQ.nomeHead(eq) || "Head Trainer" : "Richard";
+    if (b.acao === "chamadoEncaminhar" && papel !== "head") throw new FIN._ErroPublico(403, "Só o Head Trainer encaminha chamados ao Richard.");
+    const r = b.acao === "chamadoEncaminhar" ? await AM.encaminharChamado(ctx, b.id, b.nota, por) : await AM.responderChamado(ctx, b.id, b.texto, b.status ? String(b.status) : "", por);
     if (r.erro) throw new FIN._ErroPublico(400, r.erro);
     return r;
   }
   throw new FIN._ErroPublico(400, "Ação desconhecida.");
 }
-async function chamadosAbertos() {
-  try { const s = await db().collection("ajudaChamados").where("status", "==", "aberto").get(); let n = 0; s.forEach(() => { n++; }); return n; } catch (e) { return 0; }
+/* abertos; com Head Trainer escolhido, o Richard conta só os que foram encaminhados a ele */
+async function chamadosAbertos(soEncaminhados) {
+  try { const s = await db().collection("ajudaChamados").where("status", "==", "aberto").get(); let n = 0; s.forEach((d) => { if (!soEncaminhados || d.data().encaminhado) n++; }); return n; } catch (e) { return 0; }
 }
 
-async function acao(b, claims, papel) {
+/* Equipe (5/12/2026): o Richard escolhe o Head Trainer, liga a pausa e edita o "Quem decide o quê". Regras em _central-equipe.js.
+   POST { acao: "equipeVer" } → { equipe, professores, sugestao } | "equipeHead" { email } (vazio tira) | "equipePausa" { ate, recado }
+        | "equipePausaFim" | "equipeCombinados" { combinados } → { equipe } */
+async function professoresTY() {
+  try {
+    const s = await db().collection("orgs").doc("team-yoda").collection("solicitacoes").where("status", "==", "aprovada").get(), l = [];
+    s.forEach((d) => { const x = d.data(); if (x.email) l.push({ uid: d.id, nome: x.nome || x.email, email: String(x.email).toLowerCase() }); });
+    return l.sort((a, b) => String(a.nome).localeCompare(String(b.nome), "pt"));
+  } catch (e) { return []; }
+}
+/* a pausa vai também para as preferências de avisos de cada aparelho do Richard (cala todos os avisos, de qualquer function) */
+async function marcarPausaNosAvisos(uidAtual, ate) {
+  const uids = { [uidAtual]: 1 };
+  try { const s = await db().collection(P.COLECAO).where("app", "==", "central").get(); s.forEach((d) => { const x = d.data(); if (x.uid && x.papel === "richard") uids[x.uid] = 1; }); } catch (e) { /* segue com a conta atual */ }
+  for (const uid of Object.keys(uids)) {
+    if (!uid) continue;
+    const ref = db().collection("centralAvisos").doc(uid), d = await ref.get(), atual = d.exists ? { ...d.data() } : A.prefsPadrao("richard");
+    if (ate) atual.pausaAte = ate; else delete atual.pausaAte;
+    await ref.set({ ...atual, atualizado: Date.now() });
+  }
+}
+async function acaoEquipe(b, claims, papel) {
+  if (papel !== "richard") throw new FIN._ErroPublico(403, "A equipe é organizada pelo Richard.");
+  const hoje = hojeBR(), ref = db().collection("central").doc("equipe"), eq = await EQ.ler(db(), hoje);
+  const gravar = async (novo) => { const l = EQ.limpar(novo, hoje); await ref.set({ ...l, atualizado: Date.now() }); return { equipe: EQ.publico(l, hoje, "richard") }; };
+  try {
+    if (b.acao === "equipeVer") { const profs = await professoresTY(); return { equipe: EQ.publico(eq, hoje, "richard"), professores: profs, sugestao: EQ.sugestaoHead(profs, "davi") }; }
+    if (b.acao === "equipeHead") {
+      if (!String(b.email || "").trim()) return gravar({ ...eq, head: null });
+      const head = EQ.validarHead({ email: b.email }, await professoresTY());
+      return gravar({ ...eq, head: { ...head, desde: eq.head && eq.head.email === head.email ? eq.head.desde : hoje } });
+    }
+    if (b.acao === "equipePausa") { const pausa = EQ.validarPausa(b, hoje); const r = await gravar({ ...eq, pausa }); await marcarPausaNosAvisos(String(claims.uid || ""), pausa.ate); return r; }
+    if (b.acao === "equipePausaFim") { const r = await gravar({ ...eq, pausa: null }); await marcarPausaNosAvisos(String(claims.uid || ""), null); return r; }
+    if (b.acao === "equipeCombinados") return gravar({ ...eq, combinados: EQ.limparCombinados(b.combinados) });
+  } catch (e) { if (e instanceof FIN._ErroPublico) throw e; throw new FIN._ErroPublico(400, e.message); }
+  throw new FIN._ErroPublico(400, "Ação desconhecida.");
+}
+/* o que o Head Trainer recebe ao abrir a Central: a rotina, os agentes dele, os chamados e o combinado (nada de dinheiro) */
+async function extrasHead() {
+  const hoje = hojeBR(), [rot, cfg, agentes, abertos] = await Promise.all([lerRotinaOuPadrao(), M.lerConfig(db()), M.listar(db(), 40, "head").catch(() => []), chamadosAbertos(false)]);
+  return { ...vistaRotina(rot, A.segundaDe(hoje)), proximoBloco: R.proximoBloco(rot, Date.now()), agentes, agentesConfig: AG.publicoConfig(cfg, hoje),
+    agentesDef: defsAgentes().filter((d) => d.para === "head"), chamadosAbertos: abertos };
+}
+
+async function acao(b, claims, papel, eq) {
   const uid = String(claims.uid || "");
-  if (/^chamado/.test(String(b.acao || ""))) return acaoChamados(b, papel);
+  if (b.acao === "quemSou") return { papel, nome: papel === "head" ? EQ.nomeHead(eq) : "" }; // o painel (/ty/gestao) pergunta se a conta é do Head Trainer (5/12/2026)
+  if (/^equipe/.test(String(b.acao || ""))) return acaoEquipe(b, claims, papel);
+  if (/^chamado/.test(String(b.acao || ""))) return acaoChamados(b, papel, eq);
   if (/^voz[A-Z]/.test(String(b.acao || ""))) return acaoVoz(b, claims, papel);
   if (b.acao === "gravacoesVer" || b.acao === "gravacoesMarcar") return acaoGravacoes(b, claims);
+  /* o Head Trainer (5/12/2026) não vê a rotina, as viagens nem as tarefas do administrativo */
+  if (papel === "head" && (/^tarefa(s)?Adm/.test(String(b.acao || "")) || /^adm/.test(b.acao))) throw new FIN._ErroPublico(403, "Isso é do administrativo.");
   if (/^tarefa(s)?Adm/.test(String(b.acao || ""))) return acaoTarefasAdm(b, claims, papel);
   if (/^adm/.test(b.acao)) return acaoAdm(b, papel);
   if (b.acao === "agenteGerar" || b.acao === "agenteItem" || b.acao === "agentesListar") return acaoAgentes(b, claims, papel);
   if (/^(rotina|agente|caixaEntrada)/.test(b.acao)) {
-    if (papel !== "richard") throw new FIN._ErroPublico(403, "A rotina do Head Trainer e os agentes são só do Richard.");
+    /* 5/12/2026: a rotina é do Head Trainer (o Richard continua podendo ver e mexer); teto dos agentes e Caixa de entrada, só o Richard */
+    if (!(papel === "richard" || (papel === "head" && /^rotina/.test(b.acao)))) throw new FIN._ErroPublico(403, papel === "head" ? "O teto e a lista de agentes ligados são do Richard." : "A rotina do Head Trainer e os agentes são do Richard e do Head Trainer.");
     const r = await acaoEtapa2(b, claims); if (r) return r;
   }
   if (b.acao === "implantacaoSalvar") {
@@ -507,8 +561,9 @@ async function acao(b, claims, papel) {
   }
   if (!uid) throw new FIN._ErroPublico(401, "Entre de novo para mexer nos avisos.");
   if (b.acao === "avisosSalvar") {
-    const prefs = A.limparPrefs(b.prefs, papel);
-    await db().collection("centralAvisos").doc(uid).set({ ...prefs, atualizado: Date.now() });
+    const prefs = A.limparPrefs(b.prefs, papel), ref = db().collection("centralAvisos").doc(uid), antes = await ref.get();
+    const pausaAte = antes.exists && antes.data().pausaAte ? { pausaAte: antes.data().pausaAte } : {}; // a pausa só muda pela aba Equipe
+    await ref.set({ ...prefs, ...pausaAte, atualizado: Date.now() });
     return { avisos: prefs };
   }
   if (b.acao === "avisosInscrever") {
@@ -537,18 +592,23 @@ async function acao(b, claims, papel) {
 exports.handler = async function (event) {
   try {
     app();
-    const claims = await FIN._login(event), p = await FIN._papelDe(claims);
-    const papel = p === "dono" ? "richard" : p === "admin" ? "administrativo" : null;
-    if (!papel) throw new FIN._ErroPublico(403, "A Central é só do Richard e do administrativo.");
+    const claims = await FIN._login(event), p = await FIN._papelDe(claims), hoje = hojeBR();
+    let papel = p === "dono" ? "richard" : p === "admin" ? "administrativo" : null;
+    /* 5/12/2026: o Head Trainer escolhido pelo Richard (aba Equipe) entra com a conta do app */
+    const eq = await EQ.ler(db(), hoje);
+    if (!papel && EQ.ehHead(eq, claims.email)) papel = "head";
+    if (!papel) throw new FIN._ErroPublico(403, "A Central é só do Richard, do Head Trainer e do administrativo.");
+    const equipe = EQ.publico(eq, hoje, papel);
     if (event.httpMethod === "GET") {
-      if (papel === "administrativo") return resposta(200, { hoje: hojeBR(), ...(await extrasEtapa1(claims, papel)), ...(await extrasAdm()) });
+      if (papel === "administrativo") return resposta(200, { hoje, ...(await extrasEtapa1(claims, papel)), ...(await extrasAdm()), equipe });
+      if (papel === "head") return resposta(200, { hoje, ...(await extrasEtapa1(claims, papel)), ...(await extrasHead()), equipe });
       const r = await handleGet(), corpo = JSON.parse(r.body);
-      const [extras, implantacao, e2, abertos] = await Promise.all([extrasEtapa1(claims, papel), lerImplantacao(), extrasEtapa2(), chamadosAbertos()]);
-      return resposta(200, { ...corpo, ...extras, implantacao, ...e2, chamadosAbertos: abertos });
+      const [extras, implantacao, e2, abertos] = await Promise.all([extrasEtapa1(claims, papel), lerImplantacao(), extrasEtapa2(), chamadosAbertos(EQ.temHead(eq))]);
+      return resposta(200, { ...corpo, ...extras, implantacao, ...e2, chamadosAbertos: abertos, equipe });
     }
     if (event.httpMethod === "POST") {
       let b = null; try { b = JSON.parse(event.body || "{}"); } catch (e) { b = null; }
-      if (b && typeof b.acao === "string") return resposta(200, await acao(b, claims, papel));
+      if (b && typeof b.acao === "string") return resposta(200, await acao(b, claims, papel, eq));
       if (papel !== "richard") throw new FIN._ErroPublico(403, "Só o Richard mexe na agenda e nos negócios.");
       return await handlePost(event, claims);
     }

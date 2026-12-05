@@ -14,6 +14,7 @@ const P = require("./_push");
 const ADM = require("./_central-adm");
 const F = require("./_financeiro-calc");
 const RP = require("./_central-reposicoes");
+const EQ = require("./_central-equipe"); // Head Trainer e pausa do Richard (5/12/2026)
 
 const col = (db, c) => db.collection(c);
 const agoraISO = (ms) => new Date(ms).toISOString();
@@ -111,6 +112,7 @@ async function lerFontes(ctx, agente) {
     const ag = agendaDoDono(dono && dono.exists ? dono.data() : null, hoje); extra.agendaHoje = ag.agenda; extra.tarefasVencidas = ag.tarefas;
     let n = 0; if (novos) novos.forEach((d) => { const x = d.data(); if (x.agente !== "resumoManha" && x.agente !== "caixaEntrada") n++; }); extra.rascunhosNovos = n;
   }
+  const eq = await EQ.ler(ctx.db, hoje); extra.headTrainer = EQ.nomeHead(eq); /* 5/12/2026: quem conduz as conversas e assina a mensagem do ciclo */
   return { ...extra, hoje, painel, faltas: faltasDe(aulas, alunos, turmas, hoje), marcosSemana, conquistasMes,
     rotina: rot ? R.semana(rot, AV.segundaDe(hoje)) : null, professores: rot ? rot.professores : [],
     alunos, semanaAnterior: { de: segAnt, ate: domAnt }, pagamentos, alunosNovos, saidas: ADM.saidas(adm), reposicoes, torneiosProximos, viagens: adm.viagens };
@@ -132,8 +134,11 @@ function iaPadrao() { return process.env.ANTHROPIC_API_KEY ? iaClaude : null; }
 /* avisa os aparelhos de um perfil (Richard: tipo "agentes"; administrativo: tipo "rotinaAdm"), respeitando o que a pessoa ligou e o silêncio */
 async function avisarPapel(ctx, papel, aviso, tipoAviso) {
   const tipo = tipoAviso || (papel === "administrativo" ? "rotinaAdm" : "agentes");
+  /* Head Trainer: só o aparelho da conta de quem está no papel agora (quem saiu do papel não recebe mais) */
+  const eq = papel === "head" ? await EQ.ler(ctx.db, AV.sp(ctx.agoraMs).data) : null;
+  if (papel === "head" && !EQ.temHead(eq)) return;
   const snap = await col(ctx.db, P.COLECAO).where("app", "==", "central").get(), uids = {};
-  snap.forEach((d) => { const x = d.data(); if (x.uid && x.papel === papel) uids[x.uid] = 1; });
+  snap.forEach((d) => { const x = d.data(); if (x.uid && x.papel === papel && (papel !== "head" || !eq.head.uid || x.uid === eq.head.uid)) uids[x.uid] = 1; });
   for (const uid of Object.keys(uids)) {
     const pd = await col(ctx.db, "centralAvisos").doc(uid).get(), prefs = AV.prefsDe(pd.exists ? pd.data() : null, papel);
     if (!prefs.tipos[tipo] || AV.emSilencio(prefs, ctx.agoraMs)) continue;
@@ -186,9 +191,12 @@ async function gerar(ctx, id) {
   if (custo) { cfg.gasto[mes] = (cfg.gasto[mes] || 0) + custo; await col(ctx.db, "central").doc("agentesConfig").set(cfg); }
   if (item.agente !== "caixaEntrada" && ctx.enviar && !(AG.vazio(item.agente, contexto))) {
     const aviso = { titulo: "Agente: " + (AG.AGENTES[item.agente] || {}).rot, corpo: "Rascunho pronto para você revisar.", url: "/#agentes", tag: "central-agente-" + item.agente };
-    await avisarPapel(ctx, AG.paraDe(item.agente), aviso).catch(() => {});
-    /* os do administrativo também vão para o Richard (3/12/2026) */
-    if (AG.paraDe(item.agente) !== "richard") await avisarPapel(ctx, "richard", { ...aviso, corpo: "Rascunho do administrativo pronto." }).catch(() => {});
+    const para = AG.paraDe(item.agente);
+    /* 5/12/2026: os pedagógicos vão para o Head Trainer (sem ele escolhido, para o Richard, como antes) */
+    if (para === "head") await avisarPapel(ctx, EQ.papelPedagogico(await EQ.ler(ctx.db, hoje)), aviso).catch(() => {});
+    else await avisarPapel(ctx, para, aviso).catch(() => {});
+    /* os do administrativo seguem visíveis para o Richard (3/12/2026); desde 5/12/2026 só o Resumo da semana chega no celular dele */
+    if (para === "administrativo" && item.agente === "resumoAdm") await avisarPapel(ctx, "richard", { ...aviso, corpo: "Rascunho do administrativo pronto." }).catch(() => {});
   }
   return { ok: true, custo, semIA };
 }
@@ -210,7 +218,7 @@ async function disparar(ctx, id) {
 async function listar(db, n, papel) {
   const s = await col(db, "centralAgentes").orderBy("criadoEm", "desc").limit(120).get(), out = [];
   s.forEach((d) => out.push(AG.itemPublico(d.id, d.data())));
-  return out.filter((x) => (papel === "administrativo" ? x.para === "administrativo" : true)).slice(0, n || 40);
+  return out.filter((x) => (papel === "administrativo" || papel === "head" ? x.para === papel : true)).slice(0, n || 40);
 }
 
 module.exports = { lerConfig, lerRotina, lerRotinaAdm, avisarPapel, lerFontes, faltasDe, gerar, criar, disparar, listar, iaClaude, avisarRichard };

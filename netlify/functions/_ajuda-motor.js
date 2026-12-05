@@ -12,6 +12,7 @@ const crypto = require("crypto");
 const AJ = require("./_ajuda-treinador");
 const AG = require("./_central-agentes");
 const AV = require("./_central-avisos");
+const EQ = require("./_central-equipe"); // Head Trainer e pausa do Richard (5/12/2026)
 
 const LIMITE_DIA = { perguntas: 40, chamados: 15 };
 const tetoUSD = () => { const t = Number(process.env.AJUDA_TETO_USD); return isFinite(t) && t >= 0 ? t : 10; };
@@ -78,21 +79,28 @@ function publico(id, c, paraRichard) {
   const x = { id, texto: c.texto, automatico: !!c.automatico, status: c.status, criadoEm: c.criadoEm, atualizadoEm: c.atualizadoEm || c.criadoEm,
     respostas: (c.respostas || []).map((r) => ({ por: r.por, texto: r.texto, em: r.em })), tela: (c.contexto || {}).tela || "", temPrint: !!c.temPrint,
     novaResposta: !!c.novaResposta };
-  if (paraRichard) Object.assign(x, { nome: c.nome, email: c.email, orgId: c.orgId, papel: c.papel, contexto: c.contexto || {}, novoParaRichard: !!c.novoParaRichard });
+  if (paraRichard) Object.assign(x, { nome: c.nome, email: c.email, orgId: c.orgId, papel: c.papel, contexto: c.contexto || {}, novoParaRichard: !!c.novoParaRichard,
+    encaminhado: !!c.encaminhado, encaminhadoEm: c.encaminhadoEm || "", encaminhadoPor: c.encaminhadoPor || "", notaEncaminhar: c.notaEncaminhar || "" });
   return x;
 }
 /* aviso no celular do Richard, pelas preferências da Central (tipo "chamados") */
-async function avisarRichard(ctx, aviso) {
+/* destino: "richard" ou "head" (o Head Trainer escolhido na Central, 5/12/2026); só o aparelho da conta dele, se ainda for ele */
+async function avisarCentral(ctx, aviso, destino) {
   try {
+    const papel = destino === "head" ? "head" : "richard";
+    const eq = papel === "head" ? await EQ.ler(ctx.db, AV.sp(ctx.agoraMs).data) : null;
+    if (papel === "head" && !EQ.temHead(eq)) return avisarCentral(ctx, aviso, "richard");
     const snap = await ctx.db.collection("pushInscricoes").where("app", "==", "central").get(), uids = {};
-    snap.forEach((d) => { const x = d.data(); if (x.uid && x.papel === "richard") uids[x.uid] = 1; });
+    snap.forEach((d) => { const x = d.data(); if (x.uid && x.papel === papel && (papel !== "head" || !eq.head.uid || x.uid === eq.head.uid)) uids[x.uid] = 1; });
     for (const uid of Object.keys(uids)) {
-      const pd = await ctx.db.collection("centralAvisos").doc(uid).get(), prefs = AV.prefsDe(pd.exists ? pd.data() : null, "richard");
+      const pd = await ctx.db.collection("centralAvisos").doc(uid).get(), prefs = AV.prefsDe(pd.exists ? pd.data() : null, papel);
       if (!prefs.tipos.chamados || AV.emSilencio(prefs, ctx.agoraMs)) continue;
       await ctx.enviar({ app: "central", uid }, aviso);
     }
   } catch (e) { console.error("aviso do chamado:", e && e.message); }
 }
+const avisarRichard = (ctx, aviso) => avisarCentral(ctx, aviso, "richard");
+async function destinoDe(ctx, chamado) { return EQ.destinoChamado(await EQ.ler(ctx.db, AV.sp(ctx.agoraMs).data), chamado); }
 const resumo = (t, n) => { const s = String(t || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
 
 /* quem: { uid, nome, email, orgId, papel } */
@@ -100,14 +108,14 @@ async function criarChamado(ctx, quem, corpo) {
   const c = AJ.limparChamado(corpo);
   if (!c) return { erro: "Conte o que aconteceu." };
   const hoje = AV.sp(ctx.agoraMs).data;
-  if (!(await usar(ctx.db, quem.uid, "chamados", hoje))) return { erro: "Você já mandou " + LIMITE_DIA.chamados + " chamados hoje. Fale com o Richard pelo WhatsApp." };
+  if (!(await usar(ctx.db, quem.uid, "chamados", hoje))) return { erro: "Você já mandou " + LIMITE_DIA.chamados + " chamados hoje. Fale pelo WhatsApp com o Head Trainer." };
   const id = novoId("c"), agora = new Date(ctx.agoraMs).toISOString();
   const doc = { uid: quem.uid, nome: quem.nome || "", email: quem.email || "", orgId: quem.orgId || "", papel: quem.papel || "",
     texto: c.texto, automatico: c.automatico, contexto: c.contexto, temPrint: !!c.print, status: "aberto", respostas: [], criadoEm: agora, atualizadoEm: agora,
     novoParaRichard: true, novaResposta: false };
   await ctx.db.collection("ajudaChamados").doc(id).set(doc);
   if (c.print) await ctx.db.collection("ajudaChamadosPrint").doc(id).set({ print: c.print });
-  await avisarRichard(ctx, { titulo: (c.automatico ? "Erro no app · " : "Chamado · ") + (quem.nome || "professor"), corpo: resumo(c.texto, 160), url: "/#chamados", tag: "central-chamado-" + id });
+  await avisarCentral(ctx, { titulo: (c.automatico ? "Erro no app · " : "Chamado · ") + (quem.nome || "professor"), corpo: resumo(c.texto, 160), url: "/#chamados", tag: "central-chamado-" + id }, await destinoDe(ctx, null));
   return { chamado: publico(id, doc) };
 }
 async function meusChamados(ctx, uid) {
@@ -126,11 +134,11 @@ async function comentarChamado(ctx, quem, id, texto, soVisto) {
   const agora = new Date(ctx.agoraMs).toISOString();
   const novo = { ...c, respostas: [...(c.respostas || []), { por: "professor", texto: t, em: agora }].slice(-30), status: "aberto", atualizadoEm: agora, novaResposta: false, novoParaRichard: true };
   await ref.set(novo);
-  await avisarRichard(ctx, { titulo: "Chamado · " + (c.nome || "professor") + " respondeu", corpo: resumo(t, 160), url: "/#chamados", tag: "central-chamado-" + d.id });
+  await avisarCentral(ctx, { titulo: "Chamado · " + (c.nome || "professor") + " respondeu", corpo: resumo(t, 160), url: "/#chamados", tag: "central-chamado-" + d.id }, await destinoDe(ctx, c));
   return { chamado: publico(d.id, novo) };
 }
 
-/* ── lado da Central (só o Richard) ── */
+/* ── lado da Central (o Richard e, desde 5/12/2026, o Head Trainer, que encaminha ao Richard o que for dele) ── */
 async function chamadosDoRichard(ctx) {
   const s = await ctx.db.collection("ajudaChamados").orderBy("atualizadoEm", "desc").limit(80).get(), chamados = [];
   s.forEach((d) => chamados.push(publico(d.id, d.data(), true)));
@@ -144,8 +152,9 @@ async function printDoChamado(ctx, id) {
   const d = await ctx.db.collection("ajudaChamadosPrint").doc(String(id || "")).get();
   return d.exists ? d.data().print || "" : "";
 }
-/* resposta do Richard (texto opcional) e/ou status; com texto, o professor recebe o aviso */
-async function responderChamado(ctx, id, texto, status) {
+/* resposta de quem cuida (texto opcional) e/ou status; com texto, o professor recebe o aviso. por: "Richard" ou o nome do Head Trainer */
+async function responderChamado(ctx, id, texto, status, por) {
+  const quem = String(por || "Richard").slice(0, 60);
   const ref = ctx.db.collection("ajudaChamados").doc(String(id || "")), d = await ref.get();
   if (!d.exists) return { erro: "Chamado não encontrado." };
   const c = d.data(), t = String(texto || "").replace(/\r/g, "").trim().slice(0, AJ.LIMITE_TEXTO);
@@ -153,9 +162,20 @@ async function responderChamado(ctx, id, texto, status) {
   if (!t && st === c.status) return { erro: "Escreva a resposta ou mude a situação." };
   const agora = new Date(ctx.agoraMs).toISOString();
   const novo = { ...c, status: st, atualizadoEm: agora, novoParaRichard: false,
-    respostas: t ? [...(c.respostas || []), { por: "Richard", texto: t, em: agora }].slice(-30) : c.respostas || [], novaResposta: t ? true : !!c.novaResposta };
+    respostas: t ? [...(c.respostas || []), { por: quem, texto: t, em: agora }].slice(-30) : c.respostas || [], novaResposta: t ? true : !!c.novaResposta };
   await ref.set(novo);
-  if (t) { try { await ctx.enviar({ app: "treinador", uid: c.uid }, { titulo: "O Richard respondeu seu chamado", corpo: resumo(t, 160), url: "@app", tag: "chamado-" + d.id }); } catch (e) { /* sem aviso, segue */ } }
+  if (t) { try { await ctx.enviar({ app: "treinador", uid: c.uid }, { titulo: (quem === "Richard" ? "O Richard" : quem) + " respondeu seu chamado", corpo: resumo(t, 160), url: "@app", tag: "chamado-" + d.id }); } catch (e) { /* sem aviso, segue */ } }
+  return { chamado: publico(d.id, novo, true) };
+}
+/* o Head Trainer passa ao Richard o que é erro do app ou decisão dele (com uma nota); o Richard recebe o aviso */
+async function encaminharChamado(ctx, id, nota, por) {
+  const ref = ctx.db.collection("ajudaChamados").doc(String(id || "")), d = await ref.get();
+  if (!d.exists) return { erro: "Chamado não encontrado." };
+  const c = d.data(); if (c.encaminhado) return { erro: "Esse chamado já está com o Richard." };
+  const agora = new Date(ctx.agoraMs).toISOString(), n = String(nota || "").replace(/\r/g, "").trim().slice(0, 600);
+  const novo = { ...c, encaminhado: true, encaminhadoEm: agora, encaminhadoPor: String(por || "Head Trainer").slice(0, 60), notaEncaminhar: n, status: "aberto", atualizadoEm: agora, novoParaRichard: true };
+  await ref.set(novo);
+  await avisarCentral(ctx, { titulo: "Chamado encaminhado por " + novo.encaminhadoPor, corpo: resumo(n || c.texto, 160), url: "/#chamados", tag: "central-chamado-" + d.id }, "richard");
   return { chamado: publico(d.id, novo, true) };
 }
 async function vistoPeloRichard(ctx, id) {
@@ -165,4 +185,4 @@ async function vistoPeloRichard(ctx, id) {
 }
 
 module.exports = { LIMITE_DIA, tetoUSD, usar, limparNovidades, iaAjuda, perguntar, publico, criarChamado, meusChamados, comentarChamado,
-  chamadosDoRichard, printDoChamado, responderChamado, vistoPeloRichard, avisarRichard };
+  chamadosDoRichard, printDoChamado, responderChamado, encaminharChamado, vistoPeloRichard, avisarRichard, avisarCentral };

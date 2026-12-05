@@ -10,8 +10,9 @@ const TZ_MS = 3 * 3600000;
 const TIPOS = {
   tarefas: { rot: "Tarefas da Implantação com data", papeis: ["richard"], etapa: 1 },
   resumo: { rot: "Resumo da semana (segunda, 8h)", papeis: ["richard"], etapa: 1 },
-  blocos: { rot: "Blocos da rotina do Head Trainer (15 min antes)", papeis: ["richard"], etapa: 2 },
-  agentes: { rot: "Agentes com rascunho novo", papeis: ["richard"], etapa: 2 },
+  /* 5/12/2026: com o Head Trainer escolhido na Central (aba Equipe), os blocos, os agentes pedagógicos e os chamados vão para ele */
+  blocos: { rot: "Blocos da rotina do Head Trainer (15 min antes)", papeis: ["richard", "head"], etapa: 2 },
+  agentes: { rot: "Agentes com rascunho novo", papeis: ["richard", "head"], etapa: 2 },
   pagamentosAlerta: { rot: "Pagamentos com 10 e 30 dias de atraso", papeis: ["richard"], etapa: 4 },
   rotinaAdm: { rot: "Rotina do administrativo", papeis: ["administrativo"], etapa: 3 },
   /* 25/11/2026: tarefas que o Richard manda ao administrativo (ele recebe a nova; o Richard recebe a concluída) */
@@ -20,10 +21,10 @@ const TIPOS = {
   tarefasAdm: { rot: "Tarefas do administrativo (nova para ele, concluída para o Richard)", papeis: ["richard", "administrativo"], etapa: 3 },
   lembretesPagamento: { rot: "Lembretes de pagamento do dia", papeis: ["administrativo"], etapa: 4 },
   /* 5/12/2026: chamados da Ajuda do app do Team Yoda (problema relatado por um professor ou erro do app), só para o Richard */
-  chamados: { rot: "Chamados dos professores (Ajuda do app)", papeis: ["richard"], etapa: 1 },
+  chamados: { rot: "Chamados dos professores (Ajuda do app)", papeis: ["richard", "head"], etapa: 1 },
 };
 const ETAPA_ATUAL = 3; // Etapa 2: blocos da rotina e agentes; Etapa 3 (13/11/2026): rotina do administrativo
-const PAPEIS = ["richard", "administrativo"];
+const PAPEIS = ["richard", "administrativo", "head"]; // head = Head Trainer (5/12/2026)
 
 function tiposDoPapel(papel) { return Object.keys(TIPOS).filter((t) => TIPOS[t].papeis.indexOf(papel) >= 0); }
 function ativo(tipo) { return !!TIPOS[tipo] && TIPOS[tipo].etapa <= ETAPA_ATUAL; }
@@ -46,7 +47,12 @@ function limparPrefs(b, papel) {
   return p;
 }
 /* preferências gravadas antes podem ter tipos de outro perfil (se a pessoa mudou de papel): vale sempre o perfil de agora */
-function prefsDe(gravado, papel) { return limparPrefs(gravado || {}, papel); }
+/* pausaAte (5/12/2026): a pausa do Richard (aba Equipe) fica gravada junto das preferências dele e cala todos os avisos até o dia */
+function prefsDe(gravado, papel) {
+  const p = limparPrefs(gravado || {}, papel);
+  if (gravado && DATA.test(String(gravado.pausaAte || ""))) p.pausaAte = gravado.pausaAte;
+  return p;
+}
 
 /* ── horário de São Paulo ── */
 function sp(ms) {
@@ -58,6 +64,7 @@ function momentoSP(data, hhmm) { return Date.parse(data + "T" + (hhmm || "00:00"
 const minutos = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 /* silêncio de "22:00" a "07:00" atravessa a meia-noite; de "13:00" a "14:00" não */
 function emSilencio(prefs, ms) {
+  if (prefs && prefs.pausaAte && sp(ms).data <= prefs.pausaAte) return true; // pausa do Richard (5/12/2026)
   const s = prefs && prefs.silencio; if (!s || !s.ativo || s.de === s.ate) return false;
   const m = minutos(sp(ms).hhmm), de = minutos(s.de), ate = minutos(s.ate);
   return de < ate ? m >= de && m < ate : m >= de || m < ate;

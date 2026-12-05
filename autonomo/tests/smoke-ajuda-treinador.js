@@ -1,9 +1,9 @@
 /* Ajuda do treinador (mty/index.html inteiro, modo local, 390 px e 1280 px), com o servidor de mentira (fetch interceptado):
    · Mais › Ajuda: busca sem acento acha o guia; "Me leve lá" abre Jogadores, o passo a passo fica flutuando e o botão
      "Novo jogador" acende; fechar o guia some com ele;
-   · Pergunte à Ajuda: a resposta da IA (falsa) traz o guia; "problema" oferece "Enviar para o Richard", que leva o texto ao relato;
+   · Pergunte à Ajuda: a resposta da IA (falsa) traz o guia; "problema" oferece "Enviar ao Head Trainer", que leva o texto ao relato;
    · Relatar um problema: o chamado vai com a tela de antes e os erros anotados; aparece em Meus chamados com a resposta do Richard;
-   · uma tela que quebra mostra "Algo deu errado nesta tela", com "Enviar para o Richard" e "Voltar para Hoje", e o resto do app segue.
+   · uma tela que quebra mostra "Algo deu errado nesta tela", com "Enviar ao Head Trainer" e "Voltar para Hoje", e o resto do app segue.
    Usa React/Babel locais (defina CDN_DIR). Rode: node tests/smoke-ajuda-treinador.js [pasta-das-capturas] */
 const fs = require("fs"), path = require("path"), http = require("http"), assert = require("assert");
 const CDN = process.env.CDN_DIR || "/tmp/claude-0/-home-user-Teamyoda/f36f7b1a-5380-5cd8-93be-4b9b8aa1980b/scratchpad/cdn";
@@ -120,12 +120,12 @@ const base = "http://localhost:" + srv.address().port + "/";
   await p.fill('[data-ajuda-perguntar] textarea', "o aluno novo sumiu ao reabrir");
   await p.locator('[data-ajuda-perguntar] button:has-text("Perguntar")').click();
   await p.waitForFunction(() => /Parece um erro/.test((document.querySelector("[data-ajuda-resposta]") || {}).innerText || ""));
-  await p.locator('[data-ajuda-resposta] button:has-text("Enviar para o Richard")').click();
+  await p.locator('[data-ajuda-resposta] button:has-text("Enviar ao Head Trainer")').click();
   assert.strictEqual(await p.locator("[data-ajuda-relatar] textarea").inputValue(), "o aluno novo sumiu ao reabrir", "o texto vai para o relato");
 
   /* relatar: o chamado leva o contexto e aparece em Meus chamados */
   await p.evaluate(() => window.dispatchEvent(new CustomEvent("mty-erro-nuvem", { detail: { chave: "mty:alunos:v2", msg: "quota" } })));
-  await p.locator('[data-ajuda-relatar] button:has-text("Enviar para o Richard")').click();
+  await p.locator('[data-ajuda-relatar] button:has-text("Enviar ao Head Trainer")').click();
   await p.waitForSelector('[data-ajuda-relatar] [role="status"]');
   const ch = (await p.evaluate(() => window.__chamados))[0];
   assert.strictEqual(ch.texto, "o aluno novo sumiu ao reabrir");
@@ -153,7 +153,7 @@ const base = "http://localhost:" + srv.address().port + "/";
   await p.waitForSelector("[data-tela-erro]");
   assert(/Algo deu errado nesta tela/.test(await p.locator("[data-tela-erro]").innerText()));
   await cap(p, "ajuda-erro");
-  await p.locator('[data-tela-erro] button:has-text("Enviar para o Richard")').click();
+  await p.locator('[data-tela-erro] button:has-text("Enviar ao Head Trainer")').click();
   await p.waitForSelector("[data-tela-erro] >> text=Enviado");
   const auto = (await p.evaluate(() => window.__chamados)).slice(-1)[0];
   assert(auto.automatico && /quadro/.test(auto.texto) && auto.contexto.erros.some((e) => /quebrou de propósito/.test(e)), JSON.stringify(auto));

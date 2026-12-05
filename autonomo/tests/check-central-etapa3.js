@@ -114,7 +114,7 @@ const ctxG = (ia) => ({ db: adminFalso.firestore(), agoraMs: ms(hoje, "12:00"), 
   assert.strictEqual(r.status, 200); assert.strictEqual(r.corpo.rotinaAdm.pendencias, "Ligar para a mãe da Bia", "o Richard vê");
   r = await chamar("ric", null, "GET"); assert.ok(r.corpo.rotinaAdm && Array.isArray(r.corpo.viagens), "GET do Richard traz a rotina do administrativo");
   r = await chamar("adm", null, "GET");
-  assert.ok(r.corpo.rotinaAdm && r.corpo.agentesDef.map((x) => x.id).join() === "resumoAdm,faltasAdm,viagens" && !("rotina" in r.corpo), "GET do administrativo: a rotina dele e os 3 agentes dele");
+  assert.ok(r.corpo.rotinaAdm && r.corpo.agentesDef.map((x) => x.id).join() === "resumoAdm,faltasAdm,viagens,reposicoes" && !("rotina" in r.corpo), "GET do administrativo: a rotina dele, os 3 agentes dele e as Reposições (5/12/2026)");
   assert.strictEqual((await chamar("adm", { acao: "agenteGerar", agente: "painelSegunda" })).status, 400, "o administrativo não gera agente do Richard");
   /* desde 3/12/2026 os agentes do administrativo também vão para o Richard: ele pode gerar (o rascunho continua do administrativo) */
   r = await chamar("ric", { acao: "agenteGerar", agente: "viagens" }); assert.strictEqual(r.status, 200, "o Richard gera os do administrativo");

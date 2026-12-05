@@ -114,7 +114,7 @@ const base = "http://localhost:" + srv.address().port;
   await p.close();
   p = await abrir("coordenador", "coord@teste.com", "/ty/gestao");
   await p.waitForSelector("[data-gestao-sem-acesso]", { timeout: 120000 });
-  assert(/fica na Central, só para o Richard e o administrativo/.test(await p.innerText("[data-gestao-sem-acesso]")), "coordenação do Team Yoda sem a gestão");
+  assert(/fica na Central, só para o Richard, o Head Trainer e o administrativo/.test(await p.innerText("[data-gestao-sem-acesso]")), "coordenação do Team Yoda sem a gestão");
   await p.close();
 
   /* 2b. coordenação de outra academia (39 Ranch) segue com o painel no próprio endereço */
