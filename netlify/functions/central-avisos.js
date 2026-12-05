@@ -12,6 +12,7 @@ const A = require("./_central-avisos");
 const P = require("./_push");
 const R = require("./_central-rotina");
 const ADM = require("./_central-adm");
+const EQ = require("./_central-equipe");
 
 const idEnvio = (uid, chave) => crypto.createHash("sha256").update(uid + "|" + chave).digest("hex").slice(0, 40);
 
@@ -22,6 +23,7 @@ async function rodar(ctx) {
   snap.forEach((d) => { const x = d.data(); if (x.uid && A.PAPEIS.indexOf(x.papel) >= 0) pessoas[x.uid] = x.papel; });
   const out = { pessoas: Object.keys(pessoas).length, enviados: 0, silencio: 0, repetidos: 0 };
   if (!out.pessoas) return out;
+  const eq = await EQ.ler(db, A.sp(agoraMs).data), comHead = EQ.temHead(eq); /* 5/12/2026: os blocos da rotina vão para o Head Trainer */
   const [impDoc, donoDoc, rotDoc, admDoc] = await Promise.all([db.collection("central").doc("implantacao").get(), db.collection("central").doc("dono").get(), db.collection("central").doc("rotina").get(), db.collection("central").doc("rotinaAdm").get()]);
   const rotinaAdm = ADM.limpar(admDoc.exists ? admDoc.data() : null);
   const rotina = R.limparRotina(rotDoc.exists ? rotDoc.data() : null);
@@ -33,10 +35,11 @@ async function rodar(ctx) {
     const itens = [];
     if (papel === "richard") {
       itens.push(...A.tarefasDevidas(implantacao, agoraMs));
-      itens.push(...R.blocosDevidos(rotina, agoraMs));
+      if (!comHead) itens.push(...R.blocosDevidos(rotina, agoraMs));
       const r = A.resumoDevido(implantacao, agenda, agoraMs, R.semana(rotina, A.segundaDe(A.sp(agoraMs).data))); if (r) itens.push(r);
     }
     if (papel === "administrativo") itens.push(...ADM.avisosDevidos(rotinaAdm, agoraMs));
+    if (papel === "head" && comHead && (!eq.head.uid || eq.head.uid === uid)) itens.push(...R.blocosDevidos(rotina, agoraMs));
     const valem = itens.filter((i) => A.ativo(i.tipo) && prefs.tipos[i.tipo] && A.TIPOS[i.tipo].papeis.indexOf(papel) >= 0);
     if (!valem.length) continue;
     if (A.emSilencio(prefs, agoraMs)) { out.silencio += valem.length; continue; }

@@ -94,7 +94,7 @@ const lerAcademia = async () => ({ dados: { alunos, turmas: [], ocorrencias, qua
   const cfg = AG.configPadrao();
   assert.deepStrictEqual(AG.devidos(ms("2026-12-09", "07:03"), cfg).map((d) => d.id), ["resumoManha-2026-12-09", "reposicoes-2026-12-09"]);
   assert.deepStrictEqual(AG.devidos(ms("2026-12-13", "07:03"), cfg).map((d) => d.id), [], "domingo");
-  assert.ok(AG.podeMexer("richard", "resumoAdm") && AG.podeMexer("administrativo", "faltasAdm") && !AG.podeMexer("administrativo", "reposicoes"));
+  assert.ok(AG.podeMexer("richard", "resumoAdm") && AG.podeMexer("administrativo", "faltasAdm") && AG.podeMexer("administrativo", "reposicoes") && !AG.podeMexer("administrativo", "resumoManha"), "5/12/2026: as Reposições são do administrativo");
 
   /* ── motor: Reposições sem IA, com os cartões, e o de hoje substitui o de ontem ── */
   banco["pushInscricoes/r"] = { app: "central", uid: "u-ric", papel: "richard", endpoint: "https://fcm.googleapis.com/r", keys: {} };
@@ -116,7 +116,7 @@ const lerAcademia = async () => ({ dados: { alunos, turmas: [], ocorrencias, qua
   assert.strictEqual(it.estado, "novo"); assert.ok(/Lia Souza/.test(it.texto) && /qui 10\/12, 16:00–17:00 · Quadra 1/.test(it.texto), it.texto);
   assert.strictEqual(it.dados.jogadores[0].opcoes[0].hora, "16:00", "os cartões vão junto");
   assert.strictEqual(banco["centralAgentes/reposicoes-2026-12-08"].estado, "descartado", "o de ontem saiu"); assert.ok(banco["centralAgentes/reposicoes-2026-12-08"].substituido);
-  assert.ok(enviados.length === 1 && enviados[0].filtro.uid === "u-ric" && /Reposições/.test(enviados[0].aviso.titulo), "aviso só para o Richard");
+  assert.ok(enviados.length === 1 && enviados[0].filtro.uid === "u-adm" && /Reposições/.test(enviados[0].aviso.titulo), "5/12/2026: aviso só para o administrativo (o Richard só recebe o do Resumo da semana)");
   assert.strictEqual(AG.itemPublico("x", it).dados.jogadores.length, 1);
 
   /* ── Resumo da manhã ── */
@@ -152,13 +152,14 @@ const lerAcademia = async () => ({ dados: { alunos, turmas: [], ocorrencias, qua
   const central = require(FN + "central.js");
   const chamar = (quem, corpo, m) => central.handler({ httpMethod: m || "POST", headers: { authorization: "Bearer " + quem }, body: corpo ? JSON.stringify(corpo) : undefined }).then((r) => ({ status: r.statusCode, corpo: JSON.parse(r.body) }));
   let r = await chamar("ric", { acao: "agenteGerar", agente: "reposicoes" }); assert.strictEqual(r.status, 200);
-  r = await chamar("adm", { acao: "agenteGerar", agente: "reposicoes" }); assert.strictEqual(r.status, 400, "o administrativo não gera os do Richard");
+  r = await chamar("adm", { acao: "agenteGerar", agente: "resumoManha" }); assert.strictEqual(r.status, 400, "o administrativo não gera os do Richard");
+  r = await chamar("adm", { acao: "agenteGerar", agente: "reposicoes" }); assert.strictEqual(r.status, 200, "as Reposições são do administrativo (5/12/2026)");
   r = await chamar("ric", { acao: "agenteGerar", agente: "faltasAdm" }); assert.strictEqual(r.status, 200, "o Richard gera os do administrativo");
   const idF = r.corpo.id;
   r = await chamar("ric", { acao: "agenteItem", id: "reposicoes-" + HOJE, op: "aprovar" }); assert.strictEqual(r.corpo.item.estado, "aprovado", "Feito");
   banco["centralAgentes/" + idF].estado = "novo"; banco["centralAgentes/" + idF].texto = "Para Ana: ...";
   r = await chamar("ric", { acao: "agenteItem", id: idF, op: "editar", texto: "Para Ana: revisado" }); assert.strictEqual(r.status, 200, "o Richard edita o do administrativo");
   r = await chamar("ric", null, "GET"); assert.ok(["resumoManha", "reposicoes", "resumoAdm", "faltasAdm", "viagens"].every((id) => r.corpo.agentesDef.some((d) => d.id === id && d.ativo)), "o Richard vê todos os agentes");
-  r = await chamar("adm", null, "GET"); assert.deepStrictEqual(r.corpo.agentesDef.map((d) => d.id), ["resumoAdm", "faltasAdm", "viagens"], "o administrativo continua com os 3 dele");
+  r = await chamar("adm", null, "GET"); assert.deepStrictEqual(r.corpo.agentesDef.map((d) => d.id), ["resumoAdm", "faltasAdm", "viagens", "reposicoes"], "o administrativo com os 3 dele e as Reposições");
   console.log("check-central-agentes-dia: ok");
 })().catch((e) => { console.error(e); process.exit(1); });

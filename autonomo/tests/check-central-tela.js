@@ -94,7 +94,7 @@ window.__auth = { currentUser: null, cbs: [], onAuthStateChanged(cb) { this.cbs.
       await entrar("tsukada.richard@gmail.com", "errada");
       await p.waitForFunction(() => /E-mail ou senha não conferem/.test(document.body.innerText), null, { timeout: 5000 });
       await entrar("prof@x.com", "certa");
-      await p.waitForFunction(() => /só do Richard e do administrativo/.test(document.body.innerText), null, { timeout: 5000 });
+      await p.waitForFunction(() => /só do Richard, do Head Trainer e do administrativo/.test(document.body.innerText), null, { timeout: 5000 });
       assert(!/Precisa de você|Implantação/.test(await p.evaluate(() => document.body.innerText)), "outra conta não vê nada");
       await p.click('button:text-is("Sair")'); await p.waitForSelector('input[type="password"]', { timeout: 5000 });
       /* administrativo: a rotina dele (Hoje), viagens, os agentes dele e os avisos; nada da agenda, negócios ou Implantação do Richard */

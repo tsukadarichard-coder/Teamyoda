@@ -101,7 +101,7 @@
       passos: ["Abra Mais › Ajuda.", "No cartão Notificações no celular, toque no botão para ligar.", "No iPhone, o app precisa estar na Tela de Início."],
       ir: { aba: "ajuda", destaque: "" } },
     { id: "nuvem", t: "Aviso de \"não foi salva na nuvem\"", palavras: "nuvem não salvou salvar erro sumiu perdi dados sincronizar",
-      passos: ["O aviso no topo diz o que não foi salvo e o motivo.", "Confira a internet e toque em Tentar de novo.", "Se continuar, relate o problema aqui na Ajuda: chega direto para o Richard."],
+      passos: ["O aviso no topo diz o que não foi salvo e o motivo.", "Confira a internet e toque em Tentar de novo.", "Se continuar, relate o problema aqui na Ajuda: chega direto para o Head Trainer, que passa ao Richard."],
       ir: { aba: "dashboard", destaque: "" } },
   ];
   const porId = {}; GUIAS.forEach((g) => { porId[g.id] = g; });
@@ -142,7 +142,7 @@
       "Responda em português do Brasil, curto e direto (até 6 frases ou passos numerados), dizendo ONDE tocar no app com os nomes exatos dos botões e telas.\n" +
       "Menu principal do app: Hoje (Resumo, Aulas de hoje), Jogadores (página do jogador com as abas Perfil, Avaliação, Planejamento, Aulas, Evolução, Relatório, Canal; e Mais: Sessão de hoje, Análise de partida, Caderno, Alto rendimento…), Agenda (Calendário, Reposições, Relatório de aulas) e Mais (Planejamentos, Catálogo de exercícios, Quadro tático, Observar jogos, Turmas, Alto rendimento, Método, Casos, Formação, Ajuda).\n" +
       "A gestão (financeiro, cobrança, preços, quadras, horários recorrentes, eventos, equipe) NÃO fica no app dos professores: é da coordenação pela Central. Valores de mensalidade não aparecem para professor.\n" +
-      "Use só o que está nos guias e nas novidades abaixo. Se não souber, diga que não encontrou e sugira relatar ao Richard pelo botão Relatar um problema; não invente botões.\n" +
+      "Use só o que está nos guias e nas novidades abaixo. Se não souber, diga que não encontrou e sugira relatar ao Head Trainer pelo botão Relatar um problema; não invente botões.\n" +
       "Em \"guias\", devolva os ids (até 3) dos guias que ajudam. Marque \"problema\": true quando a mensagem descreve um erro do app (algo que não salva, trava, some, mostra errado, dá mensagem de erro), para o app oferecer enviar ao Richard.\n\n" +
       "GUIAS:\n" + textoDosGuias() + (nov ? "\n\nNOVIDADES RECENTES DO APP:\n" + nov : "");
   }
@@ -157,7 +157,7 @@
   /* sem IA (sem chave, teto, falha): os guias da busca */
   function semIA(pergunta, motivo) {
     const gs = buscar(pergunta, 3);
-    return { resposta: (motivo ? motivo + " " : "") + (gs.length ? "Veja os guias abaixo." : "Não achei um guia para isso. Se for um erro do app, relate o problema para o Richard."),
+    return { resposta: (motivo ? motivo + " " : "") + (gs.length ? "Veja os guias abaixo." : "Não achei um guia para isso. Se for um erro do app, relate o problema para o Head Trainer."),
       guias: gs.map((g) => g.id), problema: false, semIA: true };
   }
 

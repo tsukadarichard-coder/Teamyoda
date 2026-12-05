@@ -459,12 +459,17 @@ function AbaGravacoes() {
    Ajuda › Meus chamados. Embaixo, as perguntas recentes feitas à Ajuda (o que os professores não acham). ── */
 const STATUS_CH = { aberto: ["Aberto", "#FBF1D9", "#8A5A00"], respondido: ["Respondido", "#E7F1FB", "#1F5C99"], resolvido: ["Resolvido", "#E5F4E4", "#2E6B2B"] };
 const quandoCh = (iso) => { try { const d = new Date(iso); return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + " " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); } catch (e) { return ""; } };
-function AbaChamados({ aoMudar }) {
-  const [v, setV] = useState(null), [erro, setErro] = useState(""), [filtro, setFiltro] = useState("abertos"), [aberto, setAberto] = useState("");
+/* 5/12/2026: com o Head Trainer escolhido (aba Equipe), os chamados chegam para ele, que responde e encaminha ao Richard o que é erro do
+   app ou decisão do dono; o Richard abre em "Para você" (só os encaminhados). papel: "richard" | "head"; head: nome do Head Trainer ou "" */
+function AbaChamados({ aoMudar, papel, head }) {
+  const ehHead = papel === "head", eu = ehHead ? head || "Head Trainer" : "Richard";
+  const [v, setV] = useState(null), [erro, setErro] = useState(""), [filtro, setFiltro] = useState(!ehHead && head ? "paraMim" : "abertos"), [aberto, setAberto] = useState("");
   const [texto, setTexto] = useState(""), [ocupado, setOcupado] = useState(""), [prints, setPrints] = useState({});
+  /* o número da aba: para o Richard com Head Trainer, só os encaminhados a ele */
+  const contar = (l) => (l || []).filter((c) => c.status === "aberto" && (ehHead || !head || c.encaminhado)).length;
   async function carregar() {
     setErro("");
-    try { const r = await chamarCentral("POST", { acao: "chamadosVer" }); setV(r); if (aoMudar) aoMudar(r.abertos); } catch (e) { setErro(String(e.message || e)); }
+    try { const r = await chamarCentral("POST", { acao: "chamadosVer" }); setV(r); if (aoMudar) aoMudar(contar(r.chamados)); } catch (e) { setErro(String(e.message || e)); }
   }
   useEffect(() => { carregar(); }, []);
   async function abrir(c) {
@@ -476,8 +481,8 @@ function AbaChamados({ aoMudar }) {
   async function responder(c, status) {
     setOcupado(c.id + (status || "")); setErro("");
     try {
-      const r = await chamarCentral("POST", { acao: "chamadoResponder", id: c.id, texto, status });
-      setV((x) => { const chamados = x.chamados.map((y) => (y.id === c.id ? r.chamado : y)), abertos = chamados.filter((y) => y.status === "aberto").length; if (aoMudar) aoMudar(abertos); return { ...x, chamados, abertos }; });
+      const r = await chamarCentral("POST", status === "encaminhar" ? { acao: "chamadoEncaminhar", id: c.id, nota: texto } : { acao: "chamadoResponder", id: c.id, texto, status });
+      setV((x) => { const chamados = x.chamados.map((y) => (y.id === c.id ? r.chamado : y)), abertos = chamados.filter((y) => y.status === "aberto").length; if (aoMudar) aoMudar(contar(chamados)); return { ...x, chamados, abertos }; });
       setTexto("");
     } catch (e) { setErro(String(e.message || e)); }
     setOcupado("");
@@ -488,28 +493,31 @@ function AbaChamados({ aoMudar }) {
   const selo = (st) => { const [r, bg, cor] = STATUS_CH[st] || STATUS_CH.aberto; return <span data-status-chamado={st} style={{ fontFamily: ARCH, fontSize: 11.5, fontWeight: 700, padding: "3px 9px", borderRadius: 999, background: bg, color: cor, whiteSpace: "nowrap" }}>{r}</span>; };
   if (erro && !v) return <p style={{ ...prosa, color: "#B23A2E" }}>{erro}</p>;
   if (!v) return <p style={sub}>Carregando os chamados…</p>;
-  const lista = v.chamados.filter((c) => (filtro === "abertos" ? c.status !== "resolvido" : filtro === "resolvidos" ? c.status === "resolvido" : true));
+  const lista = v.chamados.filter((c) => (filtro === "paraMim" ? c.encaminhado && c.status !== "resolvido" : filtro === "abertos" ? c.status !== "resolvido" : filtro === "resolvidos" ? c.status === "resolvido" : true));
+  const paraMim = v.chamados.filter((c) => c.encaminhado && c.status !== "resolvido").length;
   const ctxLinha = (k, val) => (val || val === false ? <p style={{ ...sub, margin: "1px 0", wordBreak: "break-word" }}><b>{k}:</b> {String(val)}</p> : null);
   return (
     <div data-chamados>
       <div style={cartaoC}>
         <p style={{ fontFamily: ARCH, fontSize: 15, fontWeight: 700, margin: "0 0 2px" }}>Chamados dos professores</p>
         <p style={sub}>O que os professores relatam na Ajuda do app (Mais › Ajuda) e os erros que o app pega. A sua resposta chega no celular deles e fica em Ajuda › Meus chamados.</p>
+        {ehHead && <p style={{ ...sub, marginTop: 6 }} data-chamados-head>Você responde o que é dúvida de uso ou de aula. O que for erro do app (não salva, trava, some) ou decisão do Richard, toque em <b>Encaminhar ao Richard</b> com uma nota curta.</p>}
+        {!ehHead && head && <p style={{ ...sub, marginTop: 6 }} data-chamados-com-head>O {head} cuida dos chamados. Em "Para você" ficam só os que ele encaminhou; o aviso no celular chega só desses.</p>}
         <p style={{ ...sub, marginTop: 6 }} data-gasto-ajuda>IA da Ajuda este mês: US$ {v.gastoMes.toFixed(2).replace(".", ",")} de US$ {v.tetoUSD.toFixed(2).replace(".", ",")}. No teto, a Ajuda segue só com os guias.</p>
       </div>
       {erro && <p style={{ ...prosa, fontSize: 13, color: "#B23A2E", marginBottom: 8 }}>{erro}</p>}
       <div className="flex gap-2 flex-wrap" style={{ marginBottom: 12 }}>
-        {[["abertos", "Em aberto" + (v.abertos ? " (" + v.abertos + ")" : "")], ["resolvidos", "Resolvidos"], ["todos", "Todos"]].map(([k, r]) => <button key={k} type="button" data-filtro-chamado={k} style={chipM(filtro === k)} onClick={() => setFiltro(k)}>{r}</button>)}
+        {[...(!ehHead && head ? [["paraMim", "Para você" + (paraMim ? " (" + paraMim + ")" : "")]] : []), ["abertos", "Em aberto" + (v.abertos ? " (" + v.abertos + ")" : "")], ["resolvidos", "Resolvidos"], ["todos", "Todos"]].map(([k, r]) => <button key={k} type="button" data-filtro-chamado={k} style={chipM(filtro === k)} onClick={() => setFiltro(k)}>{r}</button>)}
         <button type="button" style={chipM(false)} onClick={carregar}>Atualizar</button>
       </div>
       <div style={cartaoC}>
-        {!lista.length && <p style={sub}>{filtro === "abertos" ? "Nenhum chamado em aberto." : "Nada por aqui."}</p>}
+        {!lista.length && <p style={sub}>{filtro === "paraMim" ? "Nada encaminhado para você." : filtro === "abertos" ? "Nenhum chamado em aberto." : "Nada por aqui."}</p>}
         {lista.map((c) => {
           const ab = aberto === c.id, cx = c.contexto || {};
           return (
             <div key={c.id} data-chamado-central={c.id} style={{ borderTop: "1px solid #EEF1EF", padding: "9px 0" }}>
               <button type="button" onClick={() => abrir(c)} aria-expanded={ab} style={{ width: "100%", textAlign: "left", border: "none", background: "none", padding: 0, cursor: "pointer", display: "flex", gap: 8, alignItems: "flex-start" }}>
-                {selo(c.status)}
+                {selo(c.status)}{c.encaminhado && c.status !== "resolvido" ? <span data-encaminhado style={{ fontFamily: ARCH, fontSize: 11.5, fontWeight: 700, padding: "3px 9px", borderRadius: 999, background: "#FCEBD9", color: "#8A4B12", whiteSpace: "nowrap" }}>Com o Richard</span> : null}
                 <span style={{ ...prosa, fontSize: 14, flex: 1, minWidth: 0 }}>
                   {c.novoParaRichard && <b style={{ color: "#B23A2E" }}>● </b>}{c.automatico ? <b>Erro do app · </b> : null}{ab || c.texto.length <= 110 ? c.texto : c.texto.slice(0, 109) + "…"}
                   <span style={{ display: "block", fontSize: 12, color: C.grafite }}>{c.nome || "professor"} · {quandoCh(c.criadoEm)}{c.tela ? " · tela " + c.tela : ""}{c.temPrint ? " · com print" : ""}{c.respostas.length ? " · " + c.respostas.length + (c.respostas.length === 1 ? " mensagem" : " mensagens") : ""}</span>
@@ -524,9 +532,10 @@ function AbaChamados({ aoMudar }) {
                     {ctxLinha("Aviso da nuvem", cx.nuvem)}{ctxLinha("Pergunta feita à Ajuda", cx.pergunta)}{ctxLinha("Resposta da Ajuda", cx.respostaIA)}
                     {(cx.erros || []).length > 0 && <><p style={{ ...sub, margin: "4px 0 1px" }}><b>Erros anotados pelo app:</b></p><ul style={{ ...sub, margin: 0, paddingLeft: 18 }}>{cx.erros.map((e, i) => <li key={i} style={{ wordBreak: "break-word" }}>{e}</li>)}</ul></>}
                   </div>
+                  {c.encaminhado && <p style={{ ...sub, background: "#FCEBD9", borderRadius: 10, padding: "8px 10px", margin: "0 0 6px" }} data-nota-encaminhar><b>Encaminhado por {c.encaminhadoPor || "Head Trainer"}</b> · {quandoCh(c.encaminhadoEm)}{c.notaEncaminhar ? ": " + c.notaEncaminhar : ""}</p>}
                   {c.respostas.map((r, i) => (
-                    <div key={i} style={{ background: r.por === "Richard" ? "#E5F4E4" : "#F6F8F7", borderRadius: 10, padding: "8px 10px", margin: "6px 0" }}>
-                      <p style={{ ...sub, fontWeight: 700 }}>{r.por === "Richard" ? "Você" : c.nome || "Professor"} · {quandoCh(r.em)}</p>
+                    <div key={i} style={{ background: r.por !== "professor" ? "#E5F4E4" : "#F6F8F7", borderRadius: 10, padding: "8px 10px", margin: "6px 0" }}>
+                      <p style={{ ...sub, fontWeight: 700 }}>{r.por === "professor" ? c.nome || "Professor" : r.por === eu ? "Você" : r.por} · {quandoCh(r.em)}</p>
                       <p style={{ ...prosa, fontSize: 14, whiteSpace: "pre-wrap" }}>{r.texto}</p>
                     </div>
                   ))}
@@ -537,6 +546,7 @@ function AbaChamados({ aoMudar }) {
                     {c.status !== "resolvido"
                       ? <button type="button" data-resolver-chamado disabled={!!ocupado} onClick={() => responder(c, "resolvido")} style={chipM(false)}>{texto.trim() ? "Responder e resolver" : "Marcar como resolvido"}</button>
                       : <button type="button" disabled={!!ocupado} onClick={() => responder(c, "aberto")} style={chipM(false)}>Reabrir</button>}
+                    {ehHead && !c.encaminhado && c.status !== "resolvido" && <button type="button" data-encaminhar-chamado disabled={!!ocupado} onClick={() => responder(c, "encaminhar")} style={chipM(false)}>{texto.trim() ? "Encaminhar ao Richard com esta nota" : "Encaminhar ao Richard"}</button>}
                   </div>
                 </div>
               )}
@@ -644,9 +654,146 @@ function AbaTarefasAdm({ papel, inicial, aoMudar }) {
     </div>
   );
 }
+/* ── Equipe (5/12/2026, "Faça como for melhor p minha saúde mental... o head trainer fica com o Davi"): o Richard escolhe o Head
+   Trainer, liga a pausa e edita o "Quem decide o quê"; o Head Trainer e o administrativo veem a pausa e o combinado. Regras em
+   netlify/functions/_central-equipe.js; dados em central/equipe (só pela function). ── */
+const QUEM_ROT = { head: "Head Trainer", administrativo: "Administrativo", richard: "Richard", professor: "O professor da aula", todos: "Quem estiver na academia" };
+function quemTxt(q, equipe) { return q === "head" && equipe && equipe.head ? "Head Trainer (" + equipe.head.nome + ")" : QUEM_ROT[q] || q; }
+function FaixaPausa({ equipe }) {
+  if (!equipe || !equipe.pausa) return null;
+  return (
+    <div data-faixa-pausa style={{ background: "#FCEBD9", border: "1px solid #F1D2AE", borderRadius: 16, padding: "12px 14px", marginBottom: 12 }}>
+      <p style={{ fontFamily: ARCH, fontSize: 15, fontWeight: 700, margin: "0 0 2px", color: "#6B3A0E" }}>O Richard está em pausa até {dataCurta(equipe.pausa.ate)}</p>
+      {equipe.pausa.recado && <p style={{ ...prosa, fontSize: 14, color: "#6B3A0E", whiteSpace: "pre-wrap" }}>{equipe.pausa.recado}</p>}
+      <p style={{ ...prosa, fontSize: 13, color: "#6B3A0E", marginTop: 4 }}>Decidam pelo "Quem decide o quê". Só procurem o Richard em emergência; o resto espera a volta dele.</p>
+    </div>
+  );
+}
+function QuemDecide({ equipe, podeEditar, aoSalvar }) {
+  const [lista, setLista] = useState(equipe.combinados || []), [ocupado, setOcupado] = useState(false), [msg, setMsg] = useState("");
+  const sub = { ...prosa, fontSize: 12.5, color: C.grafite }, inp = { ...entrada, fontSize: 14, padding: "6px 9px" };
+  async function salvar() {
+    setOcupado(true); setMsg("");
+    try { const r = await chamarCentral("POST", { acao: "equipeCombinados", combinados: lista }); setLista(r.equipe.combinados); setMsg("Salvo."); if (aoSalvar) aoSalvar(r.equipe); }
+    catch (e) { setMsg(String(e.message || e)); }
+    setOcupado(false);
+  }
+  return (
+    <div data-quem-decide style={{ background: "#FFFFFF", border: "1px solid #E6EBE8", borderRadius: 16, padding: "14px 16px", marginBottom: 12 }}>
+      <p style={{ fontFamily: ARCH, fontSize: 16, fontWeight: 700, margin: "0 0 2px" }}>Quem decide o quê</p>
+      <p style={{ ...sub, marginBottom: 8 }}>{podeEditar ? "O combinado que o Head Trainer e o administrativo veem na Central. Quanto mais fica com eles, menos chega em você." : "O combinado com o Richard: na dúvida, siga esta lista."}</p>
+      {lista.map((c, i) => podeEditar ? (
+        <div key={c.id} data-combinado={c.id} style={{ borderTop: "1px solid #EEF1EF", padding: "8px 0", display: "grid", gap: 6 }}>
+          <input style={inp} value={c.assunto} aria-label="Assunto" onChange={(e) => setLista(lista.map((x, j) => (j === i ? { ...x, assunto: e.target.value } : x)))} />
+          <div className="flex gap-2 items-center">
+            <select style={{ ...inp, width: "auto", flex: 1 }} value={c.quem} aria-label="Quem decide" onChange={(e) => setLista(lista.map((x, j) => (j === i ? { ...x, quem: e.target.value } : x)))}>
+              {Object.keys(QUEM_ROT).map((q) => <option key={q} value={q}>{quemTxt(q, equipe)}</option>)}
+            </select>
+            <Botao pequeno variante="vazio" onClick={() => setLista(lista.filter((_, j) => j !== i))}>Tirar</Botao>
+          </div>
+        </div>
+      ) : (
+        <div key={c.id} data-combinado={c.id} style={{ borderTop: "1px solid #EEF1EF", padding: "8px 0" }}>
+          <p style={{ ...prosa, fontSize: 14 }}>{c.assunto}</p>
+          <p style={{ fontFamily: ARCH, fontSize: 12.5, fontWeight: 700, color: c.quem === "richard" ? "#8A4B12" : C.quadra, margin: "2px 0 0" }}>→ {quemTxt(c.quem, equipe)}</p>
+        </div>
+      ))}
+      {podeEditar && <div className="flex gap-2 flex-wrap items-center" style={{ marginTop: 8 }}>
+        <Botao pequeno variante="vazio" disabled={lista.length >= 20} onClick={() => setLista([...lista, { id: "c" + Date.now().toString(36), assunto: "", quem: "head" }])}>+ Assunto</Botao>
+        <Botao pequeno disabled={ocupado} onClick={salvar}>{ocupado ? "Salvando…" : "Salvar o combinado"}</Botao>
+        {msg && <span style={sub}>{msg}</span>}
+      </div>}
+    </div>
+  );
+}
+function AbaEquipe({ aoMudar }) {
+  const [v, setV] = useState(null), [erro, setErro] = useState(""), [ocupado, setOcupado] = useState(""), [escolha, setEscolha] = useState("");
+  const [ate, setAte] = useState(""), [recado, setRecado] = useState("");
+  const sub = { ...prosa, fontSize: 12.5, color: C.grafite };
+  const cartaoE = { background: "#FFFFFF", border: "1px solid #E6EBE8", borderRadius: 16, padding: "14px 16px", marginBottom: 12 };
+  useEffect(() => { chamarCentral("POST", { acao: "equipeVer" }).then((r) => { setV(r); setEscolha(r.equipe.head ? r.equipe.head.email : r.sugestao ? r.sugestao.email : ""); }).catch((e) => setErro(String(e.message || e))); }, []);
+  async function fazer(chave, corpo) {
+    setOcupado(chave); setErro("");
+    try { const r = await chamarCentral("POST", corpo); setV((x) => ({ ...x, equipe: r.equipe })); if (aoMudar) aoMudar(r.equipe); return r; }
+    catch (e) { setErro(String(e.message || e)); }
+    finally { setOcupado(""); }
+  }
+  if (erro && !v) return <p style={{ ...prosa, color: "#B23A2E" }}>{erro}</p>;
+  if (!v) return <p style={sub}>Carregando a equipe…</p>;
+  const eq = v.equipe, hoje = dataISO(new Date(Date.now() - 3 * 3600000));
+  const atalho = (dias) => { const d = new Date(hoje + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + dias); return d.toISOString().slice(0, 10); };
+  return (
+    <div data-equipe>
+      {erro && <p style={{ ...prosa, fontSize: 13, color: "#B23A2E", marginBottom: 8 }}>{erro}</p>}
+      <div style={cartaoE} data-head-trainer>
+        <p style={{ fontFamily: ARCH, fontSize: 16, fontWeight: 700, margin: "0 0 2px" }}>Head Trainer</p>
+        {eq.head
+          ? <p style={{ ...prosa, fontSize: 14.5 }} data-head-atual><b>{eq.head.nome}</b> <span style={{ color: C.grafite }}>· {eq.head.email}{eq.head.desde ? " · desde " + dataCurta(eq.head.desde) : ""}</span></p>
+          : <p style={{ ...prosa, fontSize: 14.5 }}>Ninguém ainda: a rotina, os agentes de aula e os chamados chegam para você.</p>}
+        <p style={{ ...sub, margin: "6px 0 8px" }}>Ele entra na Central com a conta do app e fica com a Rotina do Head Trainer, os agentes de aula (Painel de segunda, Conversas, Presença à distância, Mensagem do ciclo), os chamados dos professores (encaminha a você só erro do app ou decisão sua) e o Padrão de atendimento. Não vê Financeiro, Cobrança, a sua agenda nem os negócios.</p>
+        {!eq.head && v.sugestao && (
+          <div style={{ marginBottom: 8 }}><Botao disabled={!!ocupado} onClick={() => fazer("head", { acao: "equipeHead", email: v.sugestao.email })}>{ocupado === "head" ? "Salvando…" : "Confirmar " + v.sugestao.nome + " como Head Trainer"}</Botao></div>
+        )}
+        <div className="flex gap-2 flex-wrap items-center">
+          <select style={{ ...entrada, fontSize: 14, padding: "6px 9px", width: "auto", maxWidth: "100%" }} value={escolha} onChange={(e) => setEscolha(e.target.value)} aria-label="Professor">
+            <option value="">Escolha o professor</option>
+            {v.professores.map((p) => <option key={p.email} value={p.email}>{p.nome}</option>)}
+          </select>
+          <Botao pequeno variante="vazio" disabled={!!ocupado || !escolha || (eq.head && eq.head.email === escolha)} onClick={() => fazer("head", { acao: "equipeHead", email: escolha })}>{eq.head ? "Trocar" : "Salvar"}</Botao>
+          {eq.head && <Botao pequeno variante="vazio" disabled={!!ocupado} onClick={() => { if (confirm("Tirar " + eq.head.nome + " do papel de Head Trainer? Tudo volta a chegar para você.")) fazer("head", { acao: "equipeHead", email: "" }); }}>Tirar</Botao>}
+        </div>
+        {!v.professores.length && <p style={{ ...sub, marginTop: 6 }}>Nenhum professor aprovado com e-mail no Team Yoda.</p>}
+      </div>
+      <div style={cartaoE} data-pausa>
+        <p style={{ fontFamily: ARCH, fontSize: 16, fontWeight: 700, margin: "0 0 2px" }}>Pausa</p>
+        {eq.pausa ? (
+          <>
+            <p style={{ ...prosa, fontSize: 14.5 }} data-pausa-ativa>Você está em pausa até <b>{dataCurta(eq.pausa.ate)}</b>.{eq.pausa.recado ? " Recado: " + eq.pausa.recado : ""}</p>
+            <div className="flex gap-2 flex-wrap" style={{ marginTop: 8 }}><Botao pequeno disabled={!!ocupado} onClick={() => fazer("pausa", { acao: "equipePausaFim" })}>Encerrar a pausa</Botao></div>
+          </>
+        ) : (
+          <>
+            <p style={{ ...sub, margin: "2px 0 8px" }}>Até a data, nenhum aviso chega no seu celular, o Resumo da manhã não roda e o Head Trainer e o administrativo veem que você está fora, com o recado e o "Quem decide o quê". Nada para de funcionar.</p>
+            <div className="flex gap-2 flex-wrap items-center" style={{ marginBottom: 6 }}>
+              {[[7, "1 semana"], [14, "2 semanas"], [30, "1 mês"]].map(([d, r]) => <button key={d} type="button" onClick={() => setAte(atalho(d))} style={{ fontFamily: ARCH, fontSize: 13, fontWeight: 700, padding: "6px 12px", borderRadius: 999, cursor: "pointer", border: "1px solid " + (ate === atalho(d) ? "#0E1F17" : "#E0E6E3"), background: ate === atalho(d) ? "#0E1F17" : "#FFFFFF", color: ate === atalho(d) ? "#FFFFFF" : C.tinta }}>{r}</button>)}
+              <label style={sub}>até <input type="date" min={hoje} value={ate} onChange={(e) => setAte(e.target.value)} aria-label="Pausa até" style={{ ...entrada, fontSize: 14, padding: "5px 8px", width: "auto", display: "inline-block" }} /></label>
+            </div>
+            <textarea rows={2} value={recado} onChange={(e) => setRecado(e.target.value)} maxLength={300} placeholder="Recado para a equipe (opcional)" aria-label="Recado" style={{ ...entrada, fontSize: 14, resize: "vertical", marginBottom: 8 }} />
+            <Botao disabled={!!ocupado || !ate} onClick={() => fazer("pausa", { acao: "equipePausa", ate, recado })}>{ocupado === "pausa" ? "Salvando…" : "Entrar em pausa"}</Botao>
+          </>
+        )}
+      </div>
+      <QuemDecide equipe={eq} podeEditar aoSalvar={(e) => { setV((x) => ({ ...x, equipe: e })); if (aoMudar) aoMudar(e); }} />
+    </div>
+  );
+}
+function TelaHeadTrainer({ resp }) {
+  const ABAS_HT = [["rotina", "Rotina"], ["agentes", "Agentes"], ["chamados", "Chamados"], ["combinado", "Quem decide"], ["avisos", "Avisos"]];
+  const [aba, setAba] = useState(() => { const h = String(location.hash || "").replace("#", ""); return ABAS_HT.some(([v]) => v === h) ? h : "rotina"; });
+  const [abertos, setAbertos] = useState(resp.chamadosAbertos || 0);
+  useEffect(() => { const f = () => { const h = String(location.hash || "").replace("#", ""); if (ABAS_HT.some(([v]) => v === h)) setAba(h); }; window.addEventListener("hashchange", f); return () => window.removeEventListener("hashchange", f); }, []);
+  const chip = (on) => ({ fontFamily: ARCH, fontSize: 13, fontWeight: 700, padding: "8px 14px", borderRadius: 999, cursor: "pointer", border: "1px solid " + (on ? "#0E1F17" : "#E0E6E3"), background: on ? "#0E1F17" : "#FFFFFF", color: on ? "#FFFFFF" : C.tinta, whiteSpace: "nowrap", flex: "none" });
+  const novos = (resp.agentes || []).filter((x) => x.estado === "novo").length, nome = resp.equipe && resp.equipe.head ? resp.equipe.head.nome : "";
+  return (
+    <div data-tela-head>
+      <h1 style={{ fontFamily: ARCH, fontSize: 28, fontWeight: 700, letterSpacing: "-0.02em", margin: "0 0 4px" }}>Central · Head Trainer</h1>
+      <p style={{ ...prosa, fontSize: 13.5, color: C.grafite, marginBottom: 10 }}>{nome ? nome + ", aqui" : "Aqui"} ficam a sua rotina da semana, os rascunhos que a Central prepara para você, os chamados dos professores e os avisos no celular.</p>
+      <FaixaPausa equipe={resp.equipe} />
+      <div style={{ display: "flex", gap: 8, overflowX: "auto", margin: "0 -16px 12px", padding: "2px 16px 4px" }}>
+        {ABAS_HT.map(([v, r]) => <button key={v} data-aba-head={v} style={chip(aba === v)} onClick={() => { setAba(v); try { history.replaceState(null, "", "#" + v); } catch (e) { /* sem histórico */ } }}>{r}{v === "agentes" && novos ? " (" + novos + ")" : ""}{v === "chamados" && abertos ? " (" + abertos + ")" : ""}</button>)}
+        <a href={GESTAO_TY + "?aba=atendimento"} data-atendimento-ty style={{ ...chip(false), textDecoration: "none", display: "inline-flex", alignItems: "center" }}>Padrão de atendimento</a>
+      </div>
+      {aba === "rotina" && resp.rotina && <AbaRotina inicial={{ rotina: resp.rotina, ritmos: resp.ritmos, professores: resp.professores }} />}
+      {aba === "agentes" && resp.agentesConfig && <AbaAgentes inicial={resp} defs={resp.agentesDef || []} papel="head" />}
+      {aba === "chamados" && <AbaChamados aoMudar={setAbertos} papel="head" head={nome} />}
+      {aba === "combinado" && resp.equipe && <QuemDecide equipe={resp.equipe} />}
+      {aba === "avisos" && <PainelAvisos papel="head" avisosIni={resp.avisos} tipos={resp.tipos || []} chavePush={resp.chavePush} />}
+    </div>
+  );
+}
 function TelaAdministrativo({ resp }) {
   const [novasTf, setNovasTf] = useState(resp.tarefasAdm ? resp.tarefasAdm.contagem.novas || 0 : 0);
-  const ABAS_ADM = [["rotina-adm", "Hoje"], ["tarefas", "Tarefas"], ["viagens", "Viagens"], ["gravacoes", "Gravações"], ["agentes", "Agentes"], ["avisos", "Avisos"]];
+  const ABAS_ADM = [["rotina-adm", "Hoje"], ["tarefas", "Tarefas"], ["viagens", "Viagens"], ["gravacoes", "Gravações"], ["agentes", "Agentes"], ["combinado", "Quem decide"], ["avisos", "Avisos"]];
   const [aba, setAba] = useState(() => { const h = String(location.hash || "").replace("#", ""); return ABAS_ADM.some(([v]) => v === h) ? h : "rotina-adm"; });
   useEffect(() => { const f = () => { const h = String(location.hash || "").replace("#", ""); if (ABAS_ADM.some(([v]) => v === h)) setAba(h); }; window.addEventListener("hashchange", f); return () => window.removeEventListener("hashchange", f); }, []);
   const chip = (on) => ({ fontFamily: ARCH, fontSize: 13, fontWeight: 700, padding: "8px 14px", borderRadius: 999, cursor: "pointer", border: "1px solid " + (on ? "#0E1F17" : "#E0E6E3"), background: on ? "#0E1F17" : "#FFFFFF", color: on ? "#FFFFFF" : C.tinta, whiteSpace: "nowrap", flex: "none" });
@@ -655,6 +802,7 @@ function TelaAdministrativo({ resp }) {
     <div>
       <h1 style={{ fontFamily: ARCH, fontSize: 28, fontWeight: 700, letterSpacing: "-0.02em", margin: "0 0 4px" }}>Central · Administrativo</h1>
       <p style={{ ...prosa, fontSize: 13.5, color: C.grafite, marginBottom: 10 }}>A sua rotina, as viagens dos atletas, os rascunhos que a Central prepara para você e os avisos no celular.</p>
+      <FaixaPausa equipe={resp.equipe} />
       <div style={{ display: "flex", gap: 8, overflowX: "auto", margin: "0 -16px 12px", padding: "2px 16px 4px" }}>
         {ABAS_ADM.map(([v, r]) => <button key={v} data-aba-adm={v} style={chip(aba === v)} onClick={() => setAba(v)}>{r}{v === "agentes" && novos ? " (" + novos + ")" : ""}{v === "tarefas" && novasTf ? " (" + novasTf + ")" : ""}</button>)}
         <a href={GESTAO_TY + "?aba=cobranca"} data-cobranca-ty style={{ ...chip(false), textDecoration: "none", display: "inline-flex", alignItems: "center", whiteSpace: "nowrap" }}>Cobrança e planos dos alunos</a>
@@ -664,6 +812,7 @@ function TelaAdministrativo({ resp }) {
       {aba === "viagens" && <AbaViagens inicial={{ rotinaAdm: resp.rotinaAdm, viagens: resp.viagens || [], torneios: resp.torneios || [] }} podeEditar />}
       {aba === "agentes" && resp.agentesConfig && <AbaAgentes inicial={resp} defs={resp.agentesDef || []} papel="administrativo" />}
       {aba === "gravacoes" && <AbaGravacoes />}
+      {aba === "combinado" && resp.equipe && <QuemDecide equipe={resp.equipe} />}
       {aba === "tarefas" && <AbaTarefasAdm papel="administrativo" inicial={resp.tarefasAdm} aoMudar={(c) => setNovasTf(c.novas || 0)} />}
       {aba === "avisos" && <PainelAvisos papel="administrativo" avisosIni={resp.avisos} tipos={resp.tipos || []} chavePush={resp.chavePush} />}
     </div>
@@ -851,7 +1000,7 @@ function AbaRotina({ inicial }) {
   );
 }
 function AbaAgentes({ inicial, defs, papel }) {
-  const adm = papel === "administrativo";
+  const adm = papel !== "richard"; /* o administrativo e o Head Trainer (5/12/2026) mexem só nos deles, sem teto nem Caixa de entrada */
   const [itens, setItens] = useState(inicial.agentes || []), [cfg, setCfg] = useState(inicial.agentesConfig);
   const [texto, setTexto] = useState(""), [msg, setMsg] = useState(""), [ocupado, setOcupado] = useState(""), [editando, setEditando] = useState(null), [verTodos, setVerTodos] = useState(false), [teto, setTeto] = useState(String(inicial.agentesConfig.tetoUSD));
   const sub = { ...prosa, fontSize: 12.5, color: C.grafite };
@@ -887,7 +1036,7 @@ function AbaAgentes({ inicial, defs, papel }) {
       {lista.map((it) => (
         <div key={it.id} style={{ ...cartaoR, borderLeft: it.estado === "novo" ? "4px solid " + C.saibro : "1px solid #E6EBE8" }} data-item-agente={it.id}>
           <div className="flex flex-wrap items-center gap-2">
-            <span style={{ fontFamily: ARCH, fontSize: 15, fontWeight: 700, flex: 1 }}>{it.rot}{!adm && it.para === "administrativo" ? " · do administrativo" : ""}</span>
+            <span style={{ fontFamily: ARCH, fontSize: 15, fontWeight: 700, flex: 1 }}>{it.rot}{!adm && it.para !== "richard" ? (it.para === "head" ? " · do Head Trainer" : " · do administrativo") : ""}</span>
             <span style={sub}>{it.criadoEm ? new Date(it.criadoEm).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : ""}</span>
             <ChipP>{{ gerando: "preparando", novo: "novo", aprovado: "aprovado", descartado: "descartado", enviado: adm ? "enviado ao Richard" : "recebido" }[it.estado] || it.estado}</ChipP>
           </div>
@@ -925,7 +1074,7 @@ function AbaAgentes({ inicial, defs, papel }) {
           <div key={d.id} data-def-agente={d.id} style={{ padding: "8px 0", borderBottom: "1px solid #EEF1EF", opacity: d.ativo ? 1 : 0.6 }}>
             <div className="flex flex-wrap items-center gap-2">
               <label className="flex items-center gap-2" style={{ fontFamily: ARCH, fontSize: 14, fontWeight: 600, flex: 1, minWidth: 180 }}>
-                <input type="checkbox" data-ligado={d.id} checked={!!cfg.ligados[d.id]} disabled={!d.ativo || !!ocupado || adm} onChange={(e) => fazer("cfg", { acao: "agentesConfig", ligados: { [d.id]: e.target.checked } }, (x) => setCfg(x.agentesConfig))} />{d.rot}{!adm && d.para === "administrativo" ? <span style={{ ...sub, fontWeight: 400 }}> · do administrativo</span> : ""}
+                <input type="checkbox" data-ligado={d.id} checked={!!cfg.ligados[d.id]} disabled={!d.ativo || !!ocupado || adm} onChange={(e) => fazer("cfg", { acao: "agentesConfig", ligados: { [d.id]: e.target.checked } }, (x) => setCfg(x.agentesConfig))} />{d.rot}{!adm && d.para !== "richard" ? <span style={{ ...sub, fontWeight: 400 }}> · do {d.para === "head" ? "Head Trainer" : "administrativo"}</span> : ""}
               </label>
               {d.ativo ? <Botao pequeno variante="vazio" disabled={!!ocupado} onClick={() => fazer("g" + d.id, { acao: "agenteGerar", agente: d.id }, (x) => setItens(x.agentes))}>{ocupado === "g" + d.id ? "Pedindo…" : "Gerar agora"}</Botao> : <span style={sub}>chega na Etapa {d.etapa}</span>}
             </div>
@@ -1245,7 +1394,7 @@ function TelaCentral() {
   const [dados, setDados] = useState(null);
   const [erro, setErro] = useState("");
   const [estadoSalvar, setEstadoSalvar] = useState("");
-  const ABAS_HASH = ["hoje", "rotina", "agenda", "tarefas", "implantacao", "agentes", "administrativo", "tarefasAdm", "chamados", "gravacoes", "negocios", "revisao", "notas", "avisos"];
+  const ABAS_HASH = ["hoje", "rotina", "agenda", "tarefas", "implantacao", "agentes", "administrativo", "tarefasAdm", "chamados", "equipe", "gravacoes", "negocios", "revisao", "notas", "avisos"];
   const [aba, setAba] = useState(() => { const h = String(location.hash || "").replace("#", ""); return ABAS_HASH.indexOf(h) >= 0 ? h : "hoje"; });
   const [impl, setImpl] = useState(null);
   const [estadoImpl, setEstadoImpl] = useState("");
@@ -1299,6 +1448,7 @@ function TelaCentral() {
 
   if (erro) return <div><h1 style={{ fontFamily: ARCH, fontSize: 22, fontWeight: 700 }}>Central</h1><Aviso>{erro}</Aviso></div>;
   if (resp && resp.papel === "administrativo") return <TelaAdministrativo resp={resp} />;
+  if (resp && resp.papel === "head") return <TelaHeadTrainer resp={resp} />;
   if (!dados) return <p style={{ ...prosa, color: C.grafite }}>Abrindo a Central…</p>;
 
   const auto = resp.auto || {}, ty = auto["team-yoda"] || {}, rc = auto["39-ranch"] || {}, ql = auto.quadralab || {};
@@ -1435,7 +1585,7 @@ function TelaCentral() {
       </div>
       <p style={{ ...sub, fontSize: 13.5, marginBottom: 10 }}>Central · {new Date(hoje + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })} · só você vê</p>
       <div data-abas style={{ display: "flex", gap: 8, overflowX: "auto", WebkitOverflowScrolling: "touch", scrollbarWidth: "none", margin: "0 -16px 12px", padding: "2px 16px 4px" }}>
-        {[["hoje", "Hoje"], ["rotina", "Rotina"], ["agenda", "Agenda"], ["tarefas", "Tarefas"], ["implantacao", "Implantação"], ["agentes", "Agentes"], ["administrativo", "Administrativo"], ["tarefasAdm", "Tarefas do adm." + (resp && resp.tarefasAdm && resp.tarefasAdm.contagem.atrasadas ? " (" + resp.tarefasAdm.contagem.atrasadas + " atrasadas)" : "")], ["chamados", "Chamados" + (chamadosAbertos ? " (" + chamadosAbertos + ")" : "")], ["gravacoes", "Gravações"], ["negocios", "Negócios"], ["revisao", "Revisão semanal"], ["notas", "Notas e decisões"], ["avisos", "Avisos"]].map(([v, r]) => <button key={v} data-aba-central={v} style={{ ...chipA(aba === v), whiteSpace: "nowrap", flex: "none" }} onClick={() => setAba(v)}>{r}</button>)}
+        {[["hoje", "Hoje"], ["rotina", "Rotina"], ["agenda", "Agenda"], ["tarefas", "Tarefas"], ["implantacao", "Implantação"], ["agentes", "Agentes"], ["administrativo", "Administrativo"], ["tarefasAdm", "Tarefas do adm." + (resp && resp.tarefasAdm && resp.tarefasAdm.contagem.atrasadas ? " (" + resp.tarefasAdm.contagem.atrasadas + " atrasadas)" : "")], ["chamados", "Chamados" + (chamadosAbertos ? " (" + chamadosAbertos + ")" : "")], ["equipe", "Equipe" + (resp && resp.equipe && resp.equipe.pausa ? " · em pausa" : "")], ["gravacoes", "Gravações"], ["negocios", "Negócios"], ["revisao", "Revisão semanal"], ["notas", "Notas e decisões"], ["avisos", "Avisos"]].map(([v, r]) => <button key={v} data-aba-central={v} style={{ ...chipA(aba === v), whiteSpace: "nowrap", flex: "none" }} onClick={() => setAba(v)}>{r}</button>)}
         {/* painel de gestão do Team Yoda (18/11/2026): saiu do app dos professores e abre daqui, em outra aba */}
         {/* 2/12/2026 ("o cadastro de valor por aula de cada aluno... pela central não consigo fazer?"): direto na Cobrança › Plano do aluno */}
         <a href={GESTAO_TY + "?aba=cobranca"} data-cobranca-ty style={{ ...chipA(false), whiteSpace: "nowrap", flex: "none", textDecoration: "none", display: "inline-flex", alignItems: "center" }}>Cobrança e planos dos alunos</a>
@@ -1642,7 +1792,8 @@ function TelaCentral() {
       {resp && <FalarCentral ocupado={estadoSalvar === "pendente" || estadoSalvar === "salvando"} aoMudar={recarregar} />}
       {aba === "gravacoes" && <AbaGravacoes />}
       {aba === "tarefasAdm" && <AbaTarefasAdm key={"tf" + versao} papel="richard" inicial={resp.tarefasAdm} />}
-      {aba === "chamados" && <AbaChamados key={"ch" + versao} aoMudar={setChamadosAbertos} />}
+      {aba === "equipe" && <AbaEquipe aoMudar={(e) => setResp((r) => ({ ...r, equipe: e }))} />}
+      {aba === "chamados" && <AbaChamados key={"ch" + versao} aoMudar={setChamadosAbertos} papel="richard" head={resp.equipe && resp.equipe.head ? resp.equipe.head.nome : ""} />}
       {aba === "implantacao" && impl && <AbaImplantacao lista={impl} mudar={mudarImpl} hoje={hoje} />}
       {aba === "rotina" && resp.rotina && <AbaRotina key={"ro" + versao} inicial={{ rotina: resp.rotina, ritmos: resp.ritmos, professores: resp.professores }} />}
       {aba === "agentes" && resp.agentesConfig && <AbaAgentes key={"ag" + versao} inicial={resp} defs={resp.agentesDef || []} papel="richard" />}

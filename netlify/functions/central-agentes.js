@@ -4,10 +4,17 @@
 const { admin, app } = require("./_firebase-admin");
 const AG = require("./_central-agentes");
 const M = require("./_central-agentes-motor");
+const EQ = require("./_central-equipe");
+const AV = require("./_central-avisos");
 
 async function rodar(ctx) {
   const cfg = await M.lerConfig(ctx.db), out = { criados: [], redisparados: [] };
-  for (const d of AG.devidos(ctx.agoraMs, cfg)) if (await M.criar(ctx, d.id, d.agente, { periodo: d.periodo })) out.criados.push(d.id);
+  /* pausa do Richard (5/12/2026): os agentes só dele (Resumo da manhã) não rodam até o fim da pausa */
+  const pausa = EQ.pausaAtiva(await EQ.ler(ctx.db, AV.sp(ctx.agoraMs).data), AV.sp(ctx.agoraMs).data);
+  for (const d of AG.devidos(ctx.agoraMs, cfg)) {
+    if (pausa && AG.paraDe(d.agente) === "richard") continue;
+    if (await M.criar(ctx, d.id, d.agente, { periodo: d.periodo })) out.criados.push(d.id);
+  }
   const presos = await ctx.db.collection("centralAgentes").where("estado", "==", "gerando").get(), lista = [];
   presos.forEach((d) => lista.push({ id: d.id, ...d.data() }));
   for (const x of lista) {
