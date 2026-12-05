@@ -34,6 +34,7 @@ if (window.NA_CENTRAL && window.fetch) {
 <script src="imprimir.js"></script>
 <script src="push-cliente.js"></script>
 <script src="turmas-lixeira.js"></script>
+<script src="ajuda-treinador.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-auth-compat.js"></script>
@@ -26401,16 +26402,17 @@ function TelaEquipes({ alunos, setAlunos, uidAtual, papelAtual, identidade, aoAb
   );
 }
 /* Novidades do Team Yoda (abre ao entrar; nova versão da lista volta a aparecer) */
-const NOVIDADES_TY_VERSAO = "ty-2026-12-ar-plano";
+const NOVIDADES_TY_VERSAO = "ty-2026-12-ajuda";
 /* Itens com `so: "financeiro"` só aparecem para o dono e para a parte administrativa. Enquanto o item novo do topo for um
    desses, quem não o vê continua na versão da equipe abaixo (a janela não reabre vazia para os professores). */
-const NOVIDADES_TY_VERSAO_EQUIPE = "ty-2026-12-ar-plano";
+const NOVIDADES_TY_VERSAO_EQUIPE = "ty-2026-12-ajuda";
 function novidadesTYPara(veFinanceiro) {
   const itens = NOVIDADES_TY.filter((x) => !x.so || (x.so === "financeiro" && veFinanceiro));
   return { itens, versao: itens.some((x) => x.novo) ? NOVIDADES_TY_VERSAO : NOVIDADES_TY_VERSAO_EQUIPE };
 }
 const NOVIDADES_TY = [
-  { novo: true, t: "Alto rendimento: montar o plano na hora da sessão", d: "Na sessão da turma (ou na Sessão do dia) do alto rendimento, quem estava sem plano individual ficava de fora da montagem, e a sessão saía sem o planejamento dele. Agora aparece o botão Montar o plano ao lado do nome (e Montar os planos, quando são vários): o plano sai na hora, pelo calendário de torneios e pela ficha do atleta, sem IA, já vale e o atleta entra na sessão. Depois, se quiser, gere o plano com a IA na ficha do atleta (Alto rendimento › Plano individual).", onde: "Mais › Grupos › Alto rendimento › Sessão da turma", aba: "equipes" },
+  { novo: true, t: "Ajuda nova: como fazer, perguntas e problemas", d: "Em Mais › Ajuda, procure o que você quer fazer (por exemplo, cadastrar aluno, fechar aula, marcar reposição): cada guia mostra os passos e, com Me leve lá, o app abre a tela certa, acende o botão e deixa o passo a passo na tela. Em Pergunte à Ajuda, escreva a dúvida do seu jeito e a resposta diz onde tocar. Se algo não salvou, travou ou apareceu errado, use Relatar um problema (dá para anexar um print): vai direto para o Richard, e a resposta dele chega no celular e fica em Meus chamados. Se uma tela der erro, o app mostra Algo deu errado nesta tela com o botão para mandar ao Richard, e o resto do app continua funcionando.", onde: "Mais › Ajuda", aba: "ajuda" },
+  { t: "Alto rendimento: montar o plano na hora da sessão", d: "Na sessão da turma (ou na Sessão do dia) do alto rendimento, quem estava sem plano individual ficava de fora da montagem, e a sessão saía sem o planejamento dele. Agora aparece o botão Montar o plano ao lado do nome (e Montar os planos, quando são vários): o plano sai na hora, pelo calendário de torneios e pela ficha do atleta, sem IA, já vale e o atleta entra na sessão. Depois, se quiser, gere o plano com a IA na ficha do atleta (Alto rendimento › Plano individual).", onde: "Mais › Grupos › Alto rendimento › Sessão da turma", aba: "equipes" },
   { so: "financeiro", t: "Professores por hora, fixo + extra e auxiliar", d: "No Financeiro, em Preços › Professores, cada professor ganhou duas formas novas de pagamento: Por hora (um valor por hora de aula individual e outro de turma, pela duração de cada aula dada na Agenda: 1h30 conta 1,5 h) e Fixo + horas extras (o fixo cobre as horas que você puser no mês; o que passar vai pelo valor por hora). E um campo R$/h auxiliar, que vale em qualquer forma: as horas em que ele foi auxiliar numa aula dada entram à parte. A reposição de 30 min a mais conta como tempo; a reposição feita junto na mesma aula, não. No mês, a tabela dos professores mostra as horas (individual, turma, além do fixo e como auxiliar) e quanto é do auxiliar. A planilha de migração (Importar planilha) também aceita: na aba Professores, as colunas Valor por hora individual, Valor por hora de turma, Horas que o fixo cobre e Valor por hora de auxiliar. Nada muda no que os alunos pagam.", onde: "Central › Gestão do Team Yoda › Financeiro › Preços", aba: "financeiro" },
   { t: "App mais simples: busca, página do jogador e menu", d: "Em Jogadores, a busca no topo acha o jogador pelo nome na academia toda (com o professor de cada um). A página do jogador ficou mais curta: embaixo do nome, o nível e três números (para repor, crédito e próxima aula) e as seções logo abaixo; os cartões completos do saldo e das aulas de antes de 1/12 estão na aba Aulas. O menu Mais já abre com tudo à vista, o método virou uma tela só (Método, com as abas Técnica, Táticas, Condução, Públicos, Aulas do método e Como decide) e os atalhos do Manual viraram um link discreto. Em Aulas de hoje, cada aula tem um botão principal, Registrar aula, e o Só marcar presença fica a um toque; o aviso de conflito aparece uma vez só.", onde: "Jogadores · Mais · Aulas de hoje", aba: "alunos" },
   { t: "Fechar a aula num lugar só", d: "Ao tocar em Finalizar e registrar aula na sessão (individual ou turma), o app mostra no topo qual aula da Agenda você está fechando: a de hoje ou, se o registro é de uma aula de dias antes, essa aula (por exemplo, a de quarta às 18h registrada na quinta). Ao confirmar, a aula fica dada na Agenda com a presença de cada um, sai de Aulas de hoje e das pendências e o plano avança: não precisa marcar de novo na Agenda. Aula que já tinha registro no caderno e ficou sem marcar na Agenda é fechada sozinha. E o registro feito no dia seguinte não conta mais como uma segunda aula para o aluno.", onde: "Sessão › Finalizar e registrar aula", aba: "aulas-hoje" },
@@ -27253,37 +27255,408 @@ function AvisoNotificacoes() {
     </div>
   );
 }
-function TelaAjuda({ mostraManual, aoPrimeirosPassos, aoNovidades, aoIr }) {
+/* ── Ajuda do treinador (5/12/2026, pedido do Richard: "uma área de ajuda para o treinador, que ele possa mostrar aonde estão as
+   coisas no app e tire dúvidas... qq bug que der ela envie na central para mim"; "Pode fazer, com IA, chamados só para mim").
+   Guias "como fazer" (ajuda-treinador.js, sem IA), "Me leve lá" (abre a tela e acende o botão, com o passo a passo flutuando),
+   "Pergunte à Ajuda" (IA em segundo plano, ajuda-treinador-background, com teto no servidor), "Relatar um problema" (chamado
+   que chega só para o Richard, na Central) e "Meus chamados" com a resposta dele. Erro de tela: a tela mostra "Algo deu errado"
+   com "Enviar para o Richard"; erro solto do app: um aviso oferece o mesmo. ── */
+const ajudaMod = () => (typeof window !== "undefined" && window.MTYAjuda) || null;
+/* os 5 últimos erros do app, para o chamado levar junto (nada sai do aparelho sem o professor tocar em enviar) */
+const ERROS_APP = [];
+function anotarErroApp(msg) {
+  const t = String(msg || "").replace(/\s+/g, " ").trim().slice(0, 300); if (!t) return;
+  let h = ""; try { h = new Date().toTimeString().slice(0, 8) + " "; } catch (e) { /* sem hora */ }
+  ERROS_APP.push(h + t); if (ERROS_APP.length > 5) ERROS_APP.shift();
+}
+/* erros que não são do app (rede, extensão do navegador, script de outro site): ficam anotados, sem aviso */
+function erroDeFora(msg, arquivo) {
+  const m = String(msg || "");
+  if (!m || /^Script error\.?$/i.test(m) || /ResizeObserver loop|Load failed|NetworkError|Failed to fetch|AbortError|aborted|ChunkLoadError/i.test(m)) return true;
+  if (arquivo && typeof location !== "undefined" && /^https?:/.test(arquivo) && arquivo.indexOf(location.origin) !== 0) return true;
+  return false;
+}
+if (typeof window !== "undefined" && !window.__mtyAjudaErros) {
+  window.__mtyAjudaErros = true;
+  window.addEventListener("error", (e) => {
+    const msg = e.message || (e.error && e.error.message) || "";
+    anotarErroApp(msg);
+    if (!erroDeFora(msg, e.filename)) { try { window.dispatchEvent(new CustomEvent("mty-erro-app", { detail: { msg: String(msg).slice(0, 300) } })); } catch (x) { /* sem evento */ } }
+  });
+  window.addEventListener("unhandledrejection", (e) => { const r = e.reason; anotarErroApp("promessa: " + ((r && r.message) || r || "")); });
+  window.addEventListener("mty-erro-nuvem", (e) => { const d = e.detail || {}; anotarErroApp("nuvem " + d.chave + ": " + d.msg); });
+}
+function contextoDoApp(extra) {
+  const n = typeof window !== "undefined" && window.__erroNuvem;
+  return { versao: NOVIDADES_TY_VERSAO, aparelho: typeof navigator !== "undefined" ? navigator.userAgent : "", largura: typeof window !== "undefined" ? window.innerWidth : null,
+    online: typeof navigator !== "undefined" ? navigator.onLine : null, nuvem: n ? n.chave + ": " + n.msg : "", erros: ERROS_APP.slice(), ...(extra || {}) };
+}
+async function chamarAjuda(corpo) {
+  if (!window.mtyAuth || !window.mtyAuth.usuario()) throw new Error("Entre com sua conta para falar com a Ajuda.");
+  const enviar = async (renovar) => fetch("/.netlify/functions/ajuda-treinador", { method: "POST",
+    headers: { "content-type": "application/json", authorization: "Bearer " + (await window.mtyAuth.tokenId(renovar)) }, body: JSON.stringify(corpo) });
+  let r = await enviar(false);
+  if (r.status === 401) r = await enviar(true);
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.erro || "Não deu para enviar agora. Tente de novo em instantes.");
+  return d;
+}
+async function perguntarAjuda(pergunta, tela) {
+  if (!window.mtyAuth || !window.mtyAuth.usuario()) throw new Error("Entre com sua conta para perguntar.");
+  let org = await organizacao(); if (!org) org = await organizacao(true);
+  if (!org) throw new Error("Sua conta ainda não está ligada a uma academia.");
+  const jobId = MTY.id("ajuda");
+  const novidades = novidadesTYPara(false).itens.slice(0, 20).map((n) => ({ t: n.t, d: n.d, onde: n.onde }));
+  const enviar = async (renovar) => fetch("/.netlify/functions/ajuda-treinador-background", { method: "POST",
+    headers: { "content-type": "application/json", authorization: "Bearer " + (await window.mtyAuth.tokenId(renovar)) }, body: JSON.stringify({ jobId, pergunta, tela, novidades }) });
+  let r = await enviar(false);
+  if (r.status === 401) r = await enviar(true);
+  if (!r.ok && r.status !== 202) throw new Error("A Ajuda não respondeu agora. Use a busca acima.");
+  const limite = Date.now() + 120000;
+  while (Date.now() < limite) {
+    await new Promise((ok) => setTimeout(ok, 1500));
+    const x = await consultarJobIA(jobId, org);
+    if (x && x.status === "pronto") { try { return JSON.parse(x.texto); } catch (e) { throw new Error("A resposta veio incompleta. Pergunte de novo."); } }
+    if (x && x.status === "erro") throw new Error(x.erro);
+  }
+  throw new Error("A Ajuda demorou demais. Tente de novo ou use a busca acima.");
+}
+/* print anexado: reduzido no aparelho (JPEG, até ~1100 px) para caber no chamado */
+function reduzirPrint(arquivo) {
+  return new Promise((ok, falha) => {
+    const url = URL.createObjectURL(arquivo), img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const tentar = (lado, q) => {
+        const e = Math.min(1, lado / Math.max(img.width, img.height)), cv = document.createElement("canvas");
+        cv.width = Math.round(img.width * e); cv.height = Math.round(img.height * e);
+        cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+        return cv.toDataURL("image/jpeg", q);
+      };
+      let d = tentar(1100, 0.7); if (d.length > 380000) d = tentar(800, 0.55); if (d.length > 380000) d = tentar(600, 0.45);
+      d.length > 390000 ? falha(new Error("A imagem ficou grande demais.")) : ok(d);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); falha(new Error("Não deu para abrir a imagem.")); };
+    img.src = url;
+  });
+}
+const quandoChamado = (iso) => { try { const d = new Date(iso); return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + " " + d.toTimeString().slice(0, 5); } catch (e) { return ""; } };
+const STATUS_CHAMADO = { aberto: ["Aberto", "#B7791F"], respondido: ["Respondido", "#1D4E89"], resolvido: ["Resolvido", "#2F6B1A"] };
+
+/* um guia: título; ao tocar, os passos e "Me leve lá" */
+function GuiaAjuda({ g, aberto, aoAlternar, aoGuia }) {
+  return (
+    <div data-guia={g.id} style={{ borderTop: "1px solid " + C.linha }}>
+      <button type="button" onClick={aoAlternar} aria-expanded={aberto}
+        style={{ width: "100%", textAlign: "left", display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center", background: "none", border: "none", cursor: "pointer", padding: "11px 2px", minHeight: 44, fontFamily: ARCH, fontSize: 14.5, fontWeight: 600, color: C.tinta }}>
+        <span>{g.t}</span><span aria-hidden="true" style={{ color: C.grafite }}>{aberto ? "−" : "+"}</span>
+      </button>
+      {aberto && (
+        <div style={{ padding: "0 2px 12px" }}>
+          <ol style={{ ...prosa, fontSize: 14, margin: "0 0 10px", paddingLeft: 20 }}>{g.passos.map((p, i) => <li key={i} style={{ marginBottom: 3 }}>{p}</li>)}</ol>
+          {aoGuia && <Botao pequeno variante="saibro" onClick={() => aoGuia(g)}>Me leve lá →</Botao>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* o passo a passo flutuando sobre a tela de destino; acende o botão do guia */
+function GuiaFlutuante({ guia, aoFechar, celular }) {
+  const [aberto, setAberto] = useState(true);
+  useEffect(() => { setAberto(true); }, [guia]);
+  useEffect(() => {
+    if (!guia || !guia.ir || !guia.ir.destaque) return undefined;
+    let n = 0, el = null, parar = false, t2 = null;
+    const achar = () => {
+      if (parar) return;
+      el = Array.from(document.querySelectorAll("main button, main a")).find((b) => (b.textContent || "").trim().indexOf(guia.ir.destaque) === 0 && b.offsetParent !== null) || null;
+      if (el) {
+        try { el.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) { /* navegador antigo */ }
+        el.classList.add("mty-acender"); el.setAttribute("data-acendido", guia.id);
+        if (celular) setAberto(false); /* no celular o passo a passo recolhe no título, para não cobrir o botão aceso */
+        t2 = setTimeout(() => { if (el) { el.classList.remove("mty-acender"); el.removeAttribute("data-acendido"); } }, 7000);
+      } else if (++n < 24) setTimeout(achar, 250);
+    };
+    const t = setTimeout(achar, 150);
+    return () => { parar = true; clearTimeout(t); clearTimeout(t2); if (el) { el.classList.remove("mty-acender"); el.removeAttribute("data-acendido"); } };
+  }, [guia, celular]);
+  if (!guia) return null;
+  return (
+    <div data-guia-flutuante={guia.id} role="region" aria-label={"Guia: " + guia.t}
+      style={{ position: "fixed", right: 12, left: celular ? 12 : "auto", bottom: celular ? "calc(80px + env(safe-area-inset-bottom))" : 16, maxWidth: 380, marginLeft: "auto", zIndex: 45,
+        background: VERDE_ESCURO, color: "#fff", borderRadius: 14, boxShadow: SOMBRA_ALTA, padding: "10px 12px" }}>
+      <style>{".mty-acender{outline:3px solid #E07A2E!important;outline-offset:3px;border-radius:10px;animation:mtyAcender 1.1s ease-in-out 5}@keyframes mtyAcender{50%{outline-color:rgba(224,122,46,.25)}}@media (prefers-reduced-motion:reduce){.mty-acender{animation:none}}"}</style>
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <button type="button" onClick={() => setAberto(!aberto)} aria-expanded={aberto}
+          style={{ flex: 1, textAlign: "left", background: "none", border: "none", color: "#fff", cursor: "pointer", fontFamily: ARCH, fontSize: 14, fontWeight: 700, minHeight: 36, padding: 0 }}>
+          {guia.t} <span aria-hidden="true" style={{ opacity: 0.7 }}>{aberto ? "▾" : "▴"}</span>
+        </button>
+        <button type="button" onClick={aoFechar} aria-label="Fechar o guia"
+          style={{ background: "rgba(255,255,255,.12)", border: "none", color: "#fff", borderRadius: 8, width: 36, height: 36, cursor: "pointer", fontSize: 16 }}>×</button>
+      </div>
+      {aberto && <ol style={{ fontFamily: SERIF, fontSize: 13.5, lineHeight: 1.5, margin: "6px 0 2px", paddingLeft: 20, maxHeight: "40vh", overflowY: "auto" }}>
+        {guia.passos.map((p, i) => <li key={i} style={{ marginBottom: 3 }}>{p}</li>)}</ol>}
+    </div>
+  );
+}
+
+/* tela que quebrou: o resto do app segue; o professor manda para o Richard com um toque */
+class LimiteDeErro extends React.Component {
+  constructor(p) { super(p); this.state = { erro: null, chave: p.chave }; }
+  static getDerivedStateFromError(erro) { return { erro }; }
+  static getDerivedStateFromProps(p, s) { return p.chave !== s.chave ? { erro: null, chave: p.chave } : null; }
+  componentDidCatch(erro, info) {
+    anotarErroApp("tela " + this.props.tela + ": " + ((erro && erro.message) || erro) + " | " + String((info && info.componentStack) || "").trim().split("\n").slice(0, 3).map((s) => s.trim()).join(" < "));
+  }
+  render() {
+    if (!this.state.erro) return this.props.children;
+    return <TelaErroApp erro={this.state.erro} tela={this.props.tela} alunoId={this.props.alunoId} podeEnviar={this.props.podeEnviar} aoVoltar={this.props.aoVoltar} />;
+  }
+}
+function TelaErroApp({ erro, tela, alunoId, podeEnviar, aoVoltar }) {
+  const [estado, setEstado] = useState(""), [msg, setMsg] = useState("");
+  async function enviar() {
+    setEstado("enviando");
+    try {
+      await chamarAjuda({ acao: "chamadoCriar", automatico: true, texto: "A tela " + (tela || "?") + " deu erro" + (msg.trim() ? ": " + msg.trim() : "."),
+        contexto: contextoDoApp({ tela, alunoId }) });
+      setEstado("ok");
+    } catch (e) { setEstado("erro:" + e.message); }
+  }
+  return (
+    <div data-tela-erro role="alert" style={{ background: C.cal, border: "1px solid " + C.linha, borderLeft: "3px solid " + C.saibro, borderRadius: 12, padding: "16px 18px" }}>
+      <h1 style={{ fontFamily: ARCH, fontSize: 20, fontWeight: 700 }}>Algo deu errado nesta tela</h1>
+      <p style={{ ...prosa, fontSize: 14, color: C.grafite, margin: "4px 0 10px" }}>O resto do app continua funcionando e nada do que já estava salvo se perdeu. {podeEnviar ? "Mande para o Richard ver o que aconteceu." : ""}</p>
+      {podeEnviar && estado !== "ok" && <>
+        <textarea rows={2} value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="O que você estava fazendo? (opcional)" aria-label="O que você estava fazendo" style={{ ...entrada, resize: "vertical", marginBottom: 8 }} />
+        <div className="flex gap-2 flex-wrap"><Botao variante="saibro" disabled={estado === "enviando"} onClick={enviar}>{estado === "enviando" ? "Enviando…" : "Enviar para o Richard"}</Botao>
+          <Botao variante="vazio" onClick={aoVoltar}>Voltar para Hoje</Botao></div>
+      </>}
+      {estado === "ok" && <><p role="status" style={{ ...prosa, fontSize: 14, color: VERDE_TEXTO, marginBottom: 8 }}>Enviado. O Richard recebe na Central e a resposta aparece em Ajuda › Meus chamados.</p><Botao onClick={aoVoltar}>Voltar para Hoje</Botao></>}
+      {!podeEnviar && <Botao onClick={aoVoltar}>Voltar para Hoje</Botao>}
+      {estado.indexOf("erro:") === 0 && <p style={{ ...prosa, fontSize: 13, color: "#B42318", marginTop: 6 }}>{estado.slice(5)}</p>}
+      <p style={{ ...prosa, fontSize: 11.5, color: C.grafite, marginTop: 10, wordBreak: "break-word" }}>{String((erro && erro.message) || erro || "").slice(0, 160)}</p>
+    </div>
+  );
+}
+/* erro solto do app (fora de uma tela): um aviso, no máximo um a cada 10 minutos */
+function AvisoErroApp({ podeEnviar, tela, alunoId, celular }) {
+  const [erro, setErro] = useState(null), [estado, setEstado] = useState("");
+  useEffect(() => {
+    if (!podeEnviar) return undefined;
+    const f = (e) => {
+      let ultimo = 0; try { ultimo = Number(sessionStorage.getItem("mty-ajuda-erro-aviso") || 0); } catch (x) { /* sem sessão */ }
+      if (Date.now() - ultimo < 600000) return;
+      try { sessionStorage.setItem("mty-ajuda-erro-aviso", String(Date.now())); } catch (x) { /* sem sessão */ }
+      setEstado(""); setErro((e.detail && e.detail.msg) || "erro");
+    };
+    window.addEventListener("mty-erro-app", f);
+    return () => window.removeEventListener("mty-erro-app", f);
+  }, [podeEnviar]);
+  if (!erro) return null;
+  async function enviar() {
+    setEstado("enviando");
+    try { await chamarAjuda({ acao: "chamadoCriar", automatico: true, texto: "Erro no app (" + (tela || "?") + "): " + erro, contexto: contextoDoApp({ tela, alunoId }) }); setEstado("ok"); setTimeout(() => setErro(null), 2500); }
+    catch (e) { setEstado("erro:" + e.message); }
+  }
+  return (
+    <div data-aviso-erro-app role="alert" style={{ position: "fixed", left: 12, right: 12, bottom: celular ? "calc(80px + env(safe-area-inset-bottom))" : 16, maxWidth: 420, margin: "0 auto", zIndex: 46,
+      background: C.cal, border: "1px solid " + C.linha, borderLeft: "3px solid " + C.saibro, borderRadius: 12, boxShadow: SOMBRA_ALTA, padding: "12px 14px" }}>
+      {estado === "ok" ? <p role="status" style={{ ...prosa, fontSize: 14 }}>Enviado para o Richard. Obrigado!</p> : <>
+        <p style={{ ...prosa, fontSize: 14, marginBottom: 8 }}><b>Algo deu errado no app.</b> Quer mandar para o Richard ver?</p>
+        <div className="flex gap-2 flex-wrap"><Botao pequeno variante="saibro" disabled={estado === "enviando"} onClick={enviar}>{estado === "enviando" ? "Enviando…" : "Enviar"}</Botao>
+          <Botao pequeno variante="vazio" onClick={() => setErro(null)}>Agora não</Botao></div>
+        {estado.indexOf("erro:") === 0 && <p style={{ ...prosa, fontSize: 12.5, color: "#B42318", marginTop: 6 }}>{estado.slice(5)}</p>}
+      </>}
+    </div>
+  );
+}
+/* resposta nova do Richard: um aviso no alto do app, uma vez por abertura */
+function AvisoRespostaChamado({ podeEnviar, aoVer }) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!podeEnviar) return undefined;
+    let vivo = true;
+    const t = setTimeout(() => { chamarAjuda({ acao: "meusChamados" }).then((d) => { if (vivo) setN((d.chamados || []).filter((c) => c.novaResposta).length); }).catch(() => {}); }, 4000);
+    const f = () => setN(0); window.addEventListener("mty-chamados-vistos", f);
+    return () => { vivo = false; clearTimeout(t); window.removeEventListener("mty-chamados-vistos", f); };
+  }, [podeEnviar]);
+  if (!n) return null;
+  return (
+    <button type="button" data-aviso-resposta-chamado onClick={() => { setN(0); aoVer(); }}
+      style={{ width: "100%", textAlign: "left", display: "flex", gap: 10, alignItems: "center", background: VERDE_CLARO, border: "1px solid " + C.linha, borderRadius: 12, padding: "10px 14px", marginBottom: 12, cursor: "pointer", minHeight: 44, fontFamily: ARCH, fontSize: 14, color: VERDE_ESCURO }}>
+      <span aria-hidden="true">💬</span><span style={{ flex: 1 }}><b>O Richard respondeu {n === 1 ? "seu chamado" : n + " chamados seus"}.</b> Toque para ver.</span>
+    </button>
+  );
+}
+
+/* lista "Meus chamados", com as respostas e um campo para responder */
+function MeusChamados({ recarregar }) {
+  const [lista, setLista] = useState(null), [erro, setErro] = useState(""), [aberto, setAberto] = useState(null), [texto, setTexto] = useState(""), [ocupado, setOcupado] = useState(false);
+  async function carregar() {
+    try {
+      const d = await chamarAjuda({ acao: "meusChamados" }); setLista(d.chamados || []); setErro("");
+      const novas = (d.chamados || []).filter((c) => c.novaResposta);
+      if (novas.length) { setAberto(novas[0].id); novas.forEach((c) => chamarAjuda({ acao: "chamadoVisto", id: c.id }).catch(() => {})); try { window.dispatchEvent(new Event("mty-chamados-vistos")); } catch (e) { /* sem evento */ } }
+    } catch (e) { setErro(e.message); setLista([]); }
+  }
+  useEffect(() => { carregar(); }, [recarregar]);
+  async function responder(id) {
+    if (!texto.trim()) return;
+    setOcupado(true);
+    try { const d = await chamarAjuda({ acao: "chamadoComentar", id, texto }); setLista((l) => l.map((c) => (c.id === id ? d.chamado : c))); setTexto(""); }
+    catch (e) { setErro(e.message); }
+    setOcupado(false);
+  }
+  if (lista === null) return <p style={{ ...prosa, fontSize: 13.5, color: C.grafite }}>Carregando…</p>;
+  return (
+    <div data-meus-chamados>
+      {erro && <p style={{ ...prosa, fontSize: 13, color: "#B42318", marginBottom: 6 }}>{erro}</p>}
+      {!lista.length && !erro && <p style={{ ...prosa, fontSize: 13.5, color: C.grafite }}>Nenhum chamado ainda.</p>}
+      {lista.map((c) => {
+        const st = STATUS_CHAMADO[c.status] || STATUS_CHAMADO.aberto, ab = aberto === c.id;
+        return (
+          <div key={c.id} data-chamado={c.id} style={{ borderTop: "1px solid " + C.linha, padding: "8px 0" }}>
+            <button type="button" onClick={() => setAberto(ab ? null : c.id)} aria-expanded={ab}
+              style={{ width: "100%", textAlign: "left", background: "none", border: "none", cursor: "pointer", padding: "4px 0", minHeight: 44, display: "flex", gap: 8, alignItems: "flex-start" }}>
+              <span style={{ fontFamily: ARCH, fontSize: 11.5, fontWeight: 700, color: st[1], border: "1px solid " + st[1], borderRadius: 999, padding: "2px 8px", flexShrink: 0, marginTop: 2 }}>{st[0]}</span>
+              <span style={{ ...prosa, fontSize: 14, flex: 1, minWidth: 0 }}>{c.texto.length > 90 && !ab ? c.texto.slice(0, 89) + "…" : c.texto}
+                <span style={{ display: "block", fontSize: 12, color: C.grafite }}>{quandoChamado(c.criadoEm)}{c.respostas.length ? " · " + c.respostas.length + (c.respostas.length === 1 ? " mensagem" : " mensagens") : ""}</span></span>
+            </button>
+            {ab && <div style={{ paddingLeft: 4 }}>
+              {c.respostas.map((r, i) => (
+                <div key={i} style={{ background: r.por === "Richard" ? VERDE_CLARO : C.papel, borderRadius: 10, padding: "8px 10px", margin: "6px 0" }}>
+                  <p style={{ fontFamily: ARCH, fontSize: 12, fontWeight: 700, color: C.grafite }}>{r.por === "Richard" ? "Richard" : "Você"} · {quandoChamado(r.em)}</p>
+                  <p style={{ ...prosa, fontSize: 14, whiteSpace: "pre-wrap" }}>{r.texto}</p>
+                </div>))}
+              {c.status !== "resolvido" && <div style={{ marginTop: 6 }}>
+                <textarea rows={2} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Responder ao Richard" aria-label="Responder ao Richard" style={{ ...entrada, resize: "vertical", marginBottom: 6 }} />
+                <Botao pequeno variante="vazio" disabled={ocupado || !texto.trim()} onClick={() => responder(c.id)}>{ocupado ? "Enviando…" : "Enviar resposta"}</Botao>
+              </div>}
+            </div>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function TelaAjuda({ mostraManual, aoPrimeirosPassos, aoNovidades, aoIr, aoGuia, podeEnviar, telaAnterior, alunoAnterior }) {
   const card = { background: C.cal, border: "1px solid " + C.linha, borderRadius: 12, padding: "12px 14px", marginBottom: 10 };
+  const AJ = ajudaMod();
+  const [busca, setBusca] = useState(""), [guiaAberto, setGuiaAberto] = useState(null);
+  const [pergunta, setPergunta] = useState(""), [pensando, setPensando] = useState(false), [resposta, setResposta] = useState(null), [erroIA, setErroIA] = useState("");
+  const [relato, setRelato] = useState(""), [print, setPrint] = useState(""), [enviando, setEnviando] = useState(false), [avisoRelato, setAvisoRelato] = useState(null), [recarregar, setRecarregar] = useState(0);
+  const relatoRef = useRef(null);
+  const achados = AJ ? (busca.trim() ? AJ.buscar(busca, 6) : AJ.GUIAS.slice(0, 8)) : [];
+  async function perguntar() {
+    const q = pergunta.trim(); if (q.length < 3) return;
+    setPensando(true); setErroIA(""); setResposta(null);
+    try { setResposta(await perguntarAjuda(q, telaAnterior)); }
+    catch (e) { setErroIA(e.message); if (AJ) setResposta(AJ.semIA(q, "")); }
+    setPensando(false);
+  }
+  function levarParaRelato(texto) {
+    setRelato((r) => r || texto);
+    setTimeout(() => { if (relatoRef.current) { relatoRef.current.scrollIntoView({ block: "center", behavior: "smooth" }); relatoRef.current.focus(); } }, 50);
+  }
+  async function anexar(e) {
+    const f = e.target.files && e.target.files[0]; e.target.value = "";
+    if (!f) return;
+    try { setPrint(await reduzirPrint(f)); } catch (x) { setAvisoRelato({ erro: true, t: x.message }); }
+  }
+  async function enviarRelato() {
+    if (!relato.trim()) return;
+    setEnviando(true); setAvisoRelato(null);
+    try {
+      await chamarAjuda({ acao: "chamadoCriar", texto: relato, print: print || undefined,
+        contexto: contextoDoApp({ tela: telaAnterior, alunoId: alunoAnterior, pergunta: resposta ? pergunta : "", respostaIA: resposta ? resposta.resposta : "" }) });
+      setRelato(""); setPrint(""); setAvisoRelato({ t: "Enviado. O Richard recebe na Central e a resposta aparece aqui em Meus chamados." }); setRecarregar((k) => k + 1);
+    } catch (e) { setAvisoRelato({ erro: true, t: e.message }); }
+    setEnviando(false);
+  }
+  const titulo = { fontFamily: ARCH, fontSize: 15, fontWeight: 700 };
   return (
     <div data-tela-ajuda>
       <h1 style={{ fontFamily: ARCH, fontSize: 22, fontWeight: 700, marginBottom: 10 }}>Ajuda</h1>
+      {AJ && (
+        <div style={card} data-ajuda-guias>
+          <p style={titulo}>Como fazer</p>
+          <input type="search" value={busca} onChange={(e) => { setBusca(e.target.value); setGuiaAberto(null); }} placeholder="O que você quer fazer? Ex.: cadastrar aluno"
+            aria-label="Buscar na Ajuda" data-ajuda-busca style={{ ...entrada, margin: "8px 0 4px" }} />
+          {!busca.trim() && <p style={{ ...prosa, fontSize: 12.5, color: C.grafite, margin: "2px 0 4px" }}>Os mais procurados:</p>}
+          {achados.map((g) => <GuiaAjuda key={g.id} g={g} aberto={guiaAberto === g.id} aoAlternar={() => setGuiaAberto(guiaAberto === g.id ? null : g.id)} aoGuia={aoGuia} />)}
+          {busca.trim() && !achados.length && <p style={{ ...prosa, fontSize: 13.5, color: C.grafite, marginTop: 6 }}>Nenhum guia com essas palavras. Pergunte abaixo{podeEnviar ? " ou relate o problema" : ""}.</p>}
+        </div>
+      )}
+      {podeEnviar && (
+        <div style={card} data-ajuda-perguntar>
+          <p style={titulo}>Pergunte à Ajuda</p>
+          <p style={{ ...prosa, fontSize: 13, color: C.grafite, margin: "2px 0 8px" }}>Escreva a dúvida do seu jeito. A resposta diz onde tocar no app.</p>
+          <textarea rows={2} value={pergunta} onChange={(e) => setPergunta(e.target.value)} placeholder="Ex.: como marco a reposição de uma aula que o aluno faltou?" aria-label="Sua dúvida"
+            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); perguntar(); } }} style={{ ...entrada, resize: "vertical", marginBottom: 8 }} />
+          <Botao pequeno variante="saibro" disabled={pensando || pergunta.trim().length < 3} onClick={perguntar}>{pensando ? "Pensando…" : "Perguntar"}</Botao>
+          {erroIA && <p style={{ ...prosa, fontSize: 13, color: C.grafite, marginTop: 8 }}>{erroIA}</p>}
+          {resposta && (
+            <div data-ajuda-resposta style={{ background: C.papel, borderRadius: 10, padding: "10px 12px", marginTop: 10 }}>
+              <p style={{ ...prosa, fontSize: 14.5, whiteSpace: "pre-wrap" }}>{resposta.resposta}</p>
+              {AJ && (resposta.guias || []).map((id) => AJ.porId[id]).filter(Boolean).map((g) => (
+                <GuiaAjuda key={g.id} g={g} aberto={guiaAberto === "r:" + g.id} aoAlternar={() => setGuiaAberto(guiaAberto === "r:" + g.id ? null : "r:" + g.id)} aoGuia={aoGuia} />))}
+              {resposta.problema
+                ? <div style={{ marginTop: 8 }}><Botao pequeno onClick={() => levarParaRelato(pergunta)}>Enviar para o Richard</Botao></div>
+                : <button type="button" onClick={() => levarParaRelato(pergunta)} style={{ ...prosa, fontSize: 13, color: C.grafite, background: "none", border: "none", textDecoration: "underline", cursor: "pointer", marginTop: 8, minHeight: 36, padding: 0 }}>Não resolveu? Relatar ao Richard</button>}
+            </div>
+          )}
+        </div>
+      )}
+      {podeEnviar && (
+        <div style={card} data-ajuda-relatar>
+          <p style={titulo}>Relatar um problema</p>
+          <p style={{ ...prosa, fontSize: 13, color: C.grafite, margin: "2px 0 8px" }}>Algo não salvou, travou ou apareceu errado? Conte aqui: vai direto para o Richard, com a tela em que você estava e os erros que o app anotou.</p>
+          <textarea ref={relatoRef} rows={3} value={relato} onChange={(e) => setRelato(e.target.value)} placeholder="O que aconteceu? Em que tela? Com qual aluno ou aula?" aria-label="O que aconteceu" style={{ ...entrada, resize: "vertical", marginBottom: 8 }} />
+          <div className="flex gap-2 flex-wrap items-center">
+            <label style={{ fontFamily: ARCH, fontSize: 12.5, fontWeight: 600, color: C.quadra, border: "1px solid " + C.linha, borderRadius: 10, padding: "7px 12px", cursor: "pointer", minHeight: 36, display: "inline-flex", alignItems: "center" }}>
+              {print ? "Trocar o print" : "Anexar print"}<input type="file" accept="image/*" onChange={anexar} data-ajuda-print style={{ display: "none" }} />
+            </label>
+            {print && <><img src={print} alt="Print anexado" style={{ height: 44, borderRadius: 6, border: "1px solid " + C.linha }} /><button type="button" onClick={() => setPrint("")} style={{ ...prosa, fontSize: 12.5, background: "none", border: "none", textDecoration: "underline", cursor: "pointer", color: C.grafite }}>tirar</button></>}
+            <Botao pequeno variante="saibro" disabled={enviando || !relato.trim()} onClick={enviarRelato}>{enviando ? "Enviando…" : "Enviar para o Richard"}</Botao>
+          </div>
+          {avisoRelato && <p role="status" style={{ ...prosa, fontSize: 13.5, color: avisoRelato.erro ? "#B42318" : VERDE_TEXTO, marginTop: 8 }}>{avisoRelato.t}</p>}
+        </div>
+      )}
+      {podeEnviar && (
+        <div style={card}>
+          <p style={{ ...titulo, marginBottom: 4 }}>Meus chamados</p>
+          <MeusChamados recarregar={recarregar} />
+        </div>
+      )}
       <CartaoNotificacoes />
       <div style={card}>
-        <p style={{ fontFamily: ARCH, fontSize: 15, fontWeight: 700 }}>Primeiros passos</p>
+        <p style={titulo}>Primeiros passos</p>
         <p style={{ ...prosa, fontSize: 13.5, color: C.grafite, margin: "2px 0 8px" }}>O guia de início (cadastrar um jogador, completar os dados e montar o primeiro planejamento) volta a aparecer em Hoje.</p>
         <Botao pequeno variante="vazio" onClick={aoPrimeirosPassos}>Mostrar primeiros passos</Botao>
       </div>
       <div style={card}>
-        <p style={{ fontFamily: ARCH, fontSize: 15, fontWeight: 700 }}>Novidades</p>
+        <p style={titulo}>Novidades</p>
         <p style={{ ...prosa, fontSize: 13.5, color: C.grafite, margin: "2px 0 8px" }}>Os recursos instalados recentemente, com onde encontrar cada um.</p>
         <Botao pequeno variante="vazio" onClick={aoNovidades}>Ver novidades</Botao>
       </div>
       {mostraManual && (
         <div style={card}>
-          <p style={{ fontFamily: ARCH, fontSize: 15, fontWeight: 700 }}>Manual do método</p>
+          <p style={titulo}>Manual do método</p>
           <div className="flex flex-wrap" style={{ gap: 6, marginTop: 8 }}>
             {[["tecnica", "Técnica"], ["taticas", "Táticas"], ["conducao", "Condução"], ["publicos", "Públicos"], ["aulas", "Aulas do método"], ["metodo", "Como decide"]].map(([v, r]) => <Botao key={v} pequeno variante="vazio" onClick={() => aoIr(v)}>{r}</Botao>)}
           </div>
         </div>
       )}
       <div style={card}>
-        <p style={{ fontFamily: ARCH, fontSize: 15, fontWeight: 700 }}>Onde fica cada coisa</p>
+        <p style={titulo}>Onde fica cada coisa</p>
         <ul style={{ ...prosa, fontSize: 13.5, margin: "4px 0 0", paddingLeft: 18 }}>
           <li><b>Hoje</b>: próxima aula, aulas do dia e pendências (as antigas “Aulas de hoje” e “Pendências do dia” são seções dela).</li>
           <li><b>Jogadores</b>: acompanhamento esportivo de cada um (perfil, planejamento, aulas, evolução e registros).</li>
           <li><b>Agenda</b>: calendário, agendamentos e reposições.</li>
-          <li><b>Mais</b>: treino e análise, grupos, gestão da academia, método e formação, configurações e ajuda.</li>
+          <li><b>Mais</b>: treino e análise, grupos, método e formação, configurações e ajuda.</li>
           <li>No computador, o botão no topo do menu recolhe a lateral numa faixa de ícones; a escolha fica salva neste aparelho.</li>
         </ul>
       </div>
@@ -30403,6 +30776,13 @@ function App() {
     for (const g of gruposNav) { const t = g.itens.find((x) => x.v === v); if (t) return t.r; } return ""; };
   const topoMetodo = <SecoesPagina rotulo="Seções do Método" atual={aba} aoTrocar={(v) => setAba(v)} itens={ABAS_METODO} />;
   const topoAgenda = <SecoesPagina rotulo="Seções da Agenda" atual={aba} aoTrocar={(v) => setAba(v)} itens={[{ v: "agenda", r: "Calendário" }, { v: "reposicoes", r: "Reposições" }, { v: "relatorio", r: "Relatório de aulas" }]} />;
+  /* Ajuda do treinador (5/12/2026): "Me leve lá" abre a tela do guia e deixa o passo a passo flutuando; os chamados precisam
+     da conta (o servidor confere o token) */
+  const [guiaAtivo, setGuiaAtivo] = useState(null);
+  const podeChamado = !!(exigeLogin && uidAtual);
+  const telaAntesDaAjuda = useRef({ aba: "", alunoId: "" });
+  useEffect(() => { if (aba !== "ajuda") telaAntesDaAjuda.current = { aba: aba + (abertoId ? ":" + subaba : ""), alunoId: abertoId || "" }; }, [aba, abertoId, subaba]);
+  function irGuia(g) { setManualAberto(false); setAbertoId(null); setAba(g.ir.aba); setGuiaAtivo(g); if (painelNav) fecharPainelNav(false); try { window.scrollTo(0, 0); } catch (e) { /* sem rolagem */ } }
   /* ficha rápida (25/11/2026): cria o aluno, põe na turma escolhida e dispara o plano por IA */
   const [fichaRapidaAberta, setFichaRapidaAberta] = useState(false);
   const [avisoFichaRapida, setAvisoFichaRapida] = useState("");
@@ -30824,6 +31204,9 @@ function App() {
           tentar={() => { const k = erroNuvem && erroNuvem.chave;
             if (k === "mty:turmas:v1") gravarLista(k, turmas, true); else if (k === "mty:ocorrencias:v1") gravarLista(k, ocorrencias, true);
             else if (k === "mty:eventos:v1") gravarLista(k, eventos, true); else gravarLista("mty:alunos:v2", alunos); }} />
+        {!PAINEL_GESTAO && aba !== "ajuda" && <AvisoRespostaChamado podeEnviar={podeChamado} aoVer={() => irNav("ajuda")} />}
+        <LimiteDeErro chave={aba + ":" + (abertoId || "") + ":" + subaba} tela={aba + (abertoId ? ":" + subaba : "")} alunoId={abertoId || ""} podeEnviar={podeChamado}
+          aoVoltar={() => { setAbertoId(null); setAba(PAINEL_GESTAO ? "gestao-inicio" : "dashboard"); }}>
         {carregando ? <p style={{ ...prosa, color: C.grafite }}>Carregando…</p> :
          PAINEL_GESTAO && !podeGestao ? (
            uidAtual && (!orgAtual || (!papelFinPronto && !ehDonoFinanceiro())) ? <p style={{ ...prosa, color: C.grafite }}>Carregando…</p> : (
@@ -30836,7 +31219,8 @@ function App() {
          aba === "gestao-inicio" ? (PAINEL_GESTAO ? <GestaoInicio itens={itensGestao} aoIr={irNav} alunos={alunos} turmas={turmas} ocorrencias={ocorrencias} eventos={eventos} quadras={quadras} orgAtual={orgAtual} papelFin={papelFin} uidAtual={uidAtual} /> : null) :
          aba === "planejamentos" ? <TelaPlanejamentos alunos={alunos} turmas={turmas} aoAbrirJogador={(id) => { setAba("alunos"); setAbertoId(id); setSubaba("plano"); }}
            aoAbrirTurma={(id) => { setTurmaAbertaAlvo(id); setAba("turmas"); }} aoAdicionarJogador={() => { criar(); setAba("alunos"); }} /> :
-         aba === "ajuda" ? <TelaAjuda mostraManual={mostraManual} aoIr={irNav}
+         aba === "ajuda" ? <TelaAjuda mostraManual={mostraManual} aoIr={irNav} aoGuia={irGuia} podeEnviar={podeChamado}
+           telaAnterior={telaAntesDaAjuda.current.aba} alunoAnterior={telaAntesDaAjuda.current.alunoId}
            aoPrimeirosPassos={() => { setOnboardingDispensado(false); irNav("dashboard"); }}
            aoNovidades={() => { try { localStorage.removeItem("ql-novidades:" + novidadesTYPara(ehDonoFinanceiro() || papelFin === "admin").versao); } catch { /* sem armazenamento */ } setNovidadesChave((k) => k + 1); }} /> :
          aba === "equipes" ? <TelaAltoRendimento exerciciosCustom={exerciciosCustom} setExerciciosCustom={setExerciciosCustom} alunos={alunos} setAlunos={setAlunos} uidAtual={uidAtual} papelAtual={papelAtual} identidade={identidade} aoAbrirJogador={(id, sub) => { setAba("alunos"); setAbertoId(id); setSubaba(sub || "ficha"); }}
@@ -31206,7 +31590,10 @@ function App() {
             {rapidoAberto && <CadastroRapido uidAtual={uidAtual} aoCriar={criarRapido} aoCancelar={() => setRapidoAberto(false)} />}
           </div>
         )}
+        </LimiteDeErro>
       </main>
+      {guiaAtivo && aba !== "ajuda" && <GuiaFlutuante guia={guiaAtivo} celular={modoTela === "celular"} aoFechar={() => setGuiaAtivo(null)} />}
+      <AvisoErroApp podeEnviar={podeChamado} tela={aba + (abertoId ? ":" + subaba : "")} alunoId={abertoId || ""} celular={modoTela === "celular"} />
 
       {acaoSaidaPendente && (
         <>
