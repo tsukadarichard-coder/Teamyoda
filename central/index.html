@@ -454,6 +454,111 @@ function AbaGravacoes() {
     </div>
   );
 }
+/* ── Chamados (5/12/2026, "qq bug que der ela envie na central para mim"; "chamados só para mim"): o que os professores relatam
+   na Ajuda do app do Team Yoda (e os erros que o app pega). Só o Richard. Responder avisa o professor no celular e aparece em
+   Ajuda › Meus chamados. Embaixo, as perguntas recentes feitas à Ajuda (o que os professores não acham). ── */
+const STATUS_CH = { aberto: ["Aberto", "#FBF1D9", "#8A5A00"], respondido: ["Respondido", "#E7F1FB", "#1F5C99"], resolvido: ["Resolvido", "#E5F4E4", "#2E6B2B"] };
+const quandoCh = (iso) => { try { const d = new Date(iso); return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + " " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); } catch (e) { return ""; } };
+function AbaChamados({ aoMudar }) {
+  const [v, setV] = useState(null), [erro, setErro] = useState(""), [filtro, setFiltro] = useState("abertos"), [aberto, setAberto] = useState("");
+  const [texto, setTexto] = useState(""), [ocupado, setOcupado] = useState(""), [prints, setPrints] = useState({});
+  async function carregar() {
+    setErro("");
+    try { const r = await chamarCentral("POST", { acao: "chamadosVer" }); setV(r); if (aoMudar) aoMudar(r.abertos); } catch (e) { setErro(String(e.message || e)); }
+  }
+  useEffect(() => { carregar(); }, []);
+  async function abrir(c) {
+    const ab = aberto === c.id; setAberto(ab ? "" : c.id); setTexto("");
+    if (ab) return;
+    if (c.novoParaRichard) { chamarCentral("POST", { acao: "chamadoVisto", id: c.id }).catch(() => {}); setV((x) => ({ ...x, chamados: x.chamados.map((y) => (y.id === c.id ? { ...y, novoParaRichard: false } : y)) })); }
+    if (c.temPrint && !prints[c.id]) { try { const r = await chamarCentral("POST", { acao: "chamadoPrint", id: c.id }); setPrints((p) => ({ ...p, [c.id]: r.print })); } catch (e) { /* sem print */ } }
+  }
+  async function responder(c, status) {
+    setOcupado(c.id + (status || "")); setErro("");
+    try {
+      const r = await chamarCentral("POST", { acao: "chamadoResponder", id: c.id, texto, status });
+      setV((x) => { const chamados = x.chamados.map((y) => (y.id === c.id ? r.chamado : y)), abertos = chamados.filter((y) => y.status === "aberto").length; if (aoMudar) aoMudar(abertos); return { ...x, chamados, abertos }; });
+      setTexto("");
+    } catch (e) { setErro(String(e.message || e)); }
+    setOcupado("");
+  }
+  const cartaoC = { background: "#FFFFFF", border: "1px solid #E6EBE8", borderRadius: 16, padding: "14px 16px", marginBottom: 12 };
+  const sub = { ...prosa, fontSize: 12.5, color: C.grafite };
+  const chipM = (on) => ({ fontFamily: ARCH, fontSize: 12.5, fontWeight: 700, padding: "6px 12px", borderRadius: 999, cursor: "pointer", border: "1px solid " + (on ? "#0E1F17" : "#E0E6E3"), background: on ? "#0E1F17" : "#FFFFFF", color: on ? "#FFFFFF" : C.tinta });
+  const selo = (st) => { const [r, bg, cor] = STATUS_CH[st] || STATUS_CH.aberto; return <span data-status-chamado={st} style={{ fontFamily: ARCH, fontSize: 11.5, fontWeight: 700, padding: "3px 9px", borderRadius: 999, background: bg, color: cor, whiteSpace: "nowrap" }}>{r}</span>; };
+  if (erro && !v) return <p style={{ ...prosa, color: "#B23A2E" }}>{erro}</p>;
+  if (!v) return <p style={sub}>Carregando os chamados…</p>;
+  const lista = v.chamados.filter((c) => (filtro === "abertos" ? c.status !== "resolvido" : filtro === "resolvidos" ? c.status === "resolvido" : true));
+  const ctxLinha = (k, val) => (val || val === false ? <p style={{ ...sub, margin: "1px 0", wordBreak: "break-word" }}><b>{k}:</b> {String(val)}</p> : null);
+  return (
+    <div data-chamados>
+      <div style={cartaoC}>
+        <p style={{ fontFamily: ARCH, fontSize: 15, fontWeight: 700, margin: "0 0 2px" }}>Chamados dos professores</p>
+        <p style={sub}>O que os professores relatam na Ajuda do app (Mais › Ajuda) e os erros que o app pega. A sua resposta chega no celular deles e fica em Ajuda › Meus chamados.</p>
+        <p style={{ ...sub, marginTop: 6 }} data-gasto-ajuda>IA da Ajuda este mês: US$ {v.gastoMes.toFixed(2).replace(".", ",")} de US$ {v.tetoUSD.toFixed(2).replace(".", ",")}. No teto, a Ajuda segue só com os guias.</p>
+      </div>
+      {erro && <p style={{ ...prosa, fontSize: 13, color: "#B23A2E", marginBottom: 8 }}>{erro}</p>}
+      <div className="flex gap-2 flex-wrap" style={{ marginBottom: 12 }}>
+        {[["abertos", "Em aberto" + (v.abertos ? " (" + v.abertos + ")" : "")], ["resolvidos", "Resolvidos"], ["todos", "Todos"]].map(([k, r]) => <button key={k} type="button" data-filtro-chamado={k} style={chipM(filtro === k)} onClick={() => setFiltro(k)}>{r}</button>)}
+        <button type="button" style={chipM(false)} onClick={carregar}>Atualizar</button>
+      </div>
+      <div style={cartaoC}>
+        {!lista.length && <p style={sub}>{filtro === "abertos" ? "Nenhum chamado em aberto." : "Nada por aqui."}</p>}
+        {lista.map((c) => {
+          const ab = aberto === c.id, cx = c.contexto || {};
+          return (
+            <div key={c.id} data-chamado-central={c.id} style={{ borderTop: "1px solid #EEF1EF", padding: "9px 0" }}>
+              <button type="button" onClick={() => abrir(c)} aria-expanded={ab} style={{ width: "100%", textAlign: "left", border: "none", background: "none", padding: 0, cursor: "pointer", display: "flex", gap: 8, alignItems: "flex-start" }}>
+                {selo(c.status)}
+                <span style={{ ...prosa, fontSize: 14, flex: 1, minWidth: 0 }}>
+                  {c.novoParaRichard && <b style={{ color: "#B23A2E" }}>● </b>}{c.automatico ? <b>Erro do app · </b> : null}{ab || c.texto.length <= 110 ? c.texto : c.texto.slice(0, 109) + "…"}
+                  <span style={{ display: "block", fontSize: 12, color: C.grafite }}>{c.nome || "professor"} · {quandoCh(c.criadoEm)}{c.tela ? " · tela " + c.tela : ""}{c.temPrint ? " · com print" : ""}{c.respostas.length ? " · " + c.respostas.length + (c.respostas.length === 1 ? " mensagem" : " mensagens") : ""}</span>
+                </span>
+              </button>
+              {ab && (
+                <div style={{ marginTop: 8, paddingLeft: 2 }}>
+                  {prints[c.id] && <a href={prints[c.id]} target="_blank" rel="noopener"><img src={prints[c.id]} alt="Print enviado pelo professor" data-print-chamado style={{ maxWidth: "100%", maxHeight: 360, borderRadius: 10, border: "1px solid #E0E6E3", marginBottom: 8 }} /></a>}
+                  <div style={{ background: "#F6F8F7", borderRadius: 10, padding: "8px 10px", marginBottom: 8 }} data-contexto-chamado>
+                    {ctxLinha("E-mail", c.email)}{ctxLinha("Tela", cx.tela)}{ctxLinha("Aluno aberto (id)", cx.alunoId)}{ctxLinha("Versão do app", cx.versao)}
+                    {ctxLinha("Aparelho", cx.aparelho)}{ctxLinha("Largura da tela", cx.largura ? cx.largura + " px" : "")}{cx.online === false ? ctxLinha("Internet", "sem internet") : null}
+                    {ctxLinha("Aviso da nuvem", cx.nuvem)}{ctxLinha("Pergunta feita à Ajuda", cx.pergunta)}{ctxLinha("Resposta da Ajuda", cx.respostaIA)}
+                    {(cx.erros || []).length > 0 && <><p style={{ ...sub, margin: "4px 0 1px" }}><b>Erros anotados pelo app:</b></p><ul style={{ ...sub, margin: 0, paddingLeft: 18 }}>{cx.erros.map((e, i) => <li key={i} style={{ wordBreak: "break-word" }}>{e}</li>)}</ul></>}
+                  </div>
+                  {c.respostas.map((r, i) => (
+                    <div key={i} style={{ background: r.por === "Richard" ? "#E5F4E4" : "#F6F8F7", borderRadius: 10, padding: "8px 10px", margin: "6px 0" }}>
+                      <p style={{ ...sub, fontWeight: 700 }}>{r.por === "Richard" ? "Você" : c.nome || "Professor"} · {quandoCh(r.em)}</p>
+                      <p style={{ ...prosa, fontSize: 14, whiteSpace: "pre-wrap" }}>{r.texto}</p>
+                    </div>
+                  ))}
+                  <textarea rows={3} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={"Responder para " + (c.nome || "o professor")} aria-label="Resposta ao professor" data-resposta-chamado
+                    style={{ width: "100%", boxSizing: "border-box", fontFamily: ARCH, fontSize: 15, padding: "9px 11px", border: "1px solid #E0E6E3", borderRadius: 10, resize: "vertical", margin: "6px 0" }} />
+                  <div className="flex gap-2 flex-wrap">
+                    <button type="button" data-responder-chamado disabled={!texto.trim() || !!ocupado} onClick={() => responder(c, "")} style={{ ...chipM(true), opacity: !texto.trim() || ocupado ? 0.5 : 1 }}>{ocupado === c.id ? "Enviando…" : "Responder"}</button>
+                    {c.status !== "resolvido"
+                      ? <button type="button" data-resolver-chamado disabled={!!ocupado} onClick={() => responder(c, "resolvido")} style={chipM(false)}>{texto.trim() ? "Responder e resolver" : "Marcar como resolvido"}</button>
+                      : <button type="button" disabled={!!ocupado} onClick={() => responder(c, "aberto")} style={chipM(false)}>Reabrir</button>}
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      {v.perguntas.length > 0 && (
+        <div style={cartaoC} data-perguntas-ajuda>
+          <p style={{ fontFamily: ARCH, fontSize: 15, fontWeight: 700, margin: "0 0 2px" }}>Perguntas recentes à Ajuda</p>
+          <p style={{ ...sub, marginBottom: 6 }}>O que os professores perguntam: mostra onde o app não está claro.</p>
+          {v.perguntas.map((q) => (
+            <div key={q.id} style={{ borderTop: "1px solid #EEF1EF", padding: "7px 0" }}>
+              <p style={{ ...prosa, fontSize: 14 }}><b>{q.nome || "professor"}:</b> {q.pergunta}{q.problema ? <span style={{ color: "#B23A2E" }}> · parece erro</span> : null}{q.semIA ? <span style={{ color: C.grafite }}> · sem IA</span> : null}</p>
+              <p style={{ ...sub }}>{quandoCh(q.criadoEm)} · {q.resposta.length > 160 ? q.resposta.slice(0, 159) + "…" : q.resposta}</p>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 /* ── Tarefas do administrativo (25/11/2026): o Richard envia; o administrativo começa, conclui e comenta; os dois veem o que está
    novo, em andamento e concluído. Dados pela function (central/tarefasAdm). ── */
 function AbaTarefasAdm({ papel, inicial, aoMudar }) {
@@ -1136,10 +1241,11 @@ function FalarCentral({ ocupado, aoMudar }) {
 
 function TelaCentral() {
   const [resp, setResp] = useState(null);
+  const [chamadosAbertos, setChamadosAbertos] = useState(0); /* aba Chamados (5/12/2026): o número em aberto vem no GET */
   const [dados, setDados] = useState(null);
   const [erro, setErro] = useState("");
   const [estadoSalvar, setEstadoSalvar] = useState("");
-  const ABAS_HASH = ["hoje", "rotina", "agenda", "tarefas", "implantacao", "agentes", "administrativo", "tarefasAdm", "gravacoes", "negocios", "revisao", "notas", "avisos"];
+  const ABAS_HASH = ["hoje", "rotina", "agenda", "tarefas", "implantacao", "agentes", "administrativo", "tarefasAdm", "chamados", "gravacoes", "negocios", "revisao", "notas", "avisos"];
   const [aba, setAba] = useState(() => { const h = String(location.hash || "").replace("#", ""); return ABAS_HASH.indexOf(h) >= 0 ? h : "hoje"; });
   const [impl, setImpl] = useState(null);
   const [estadoImpl, setEstadoImpl] = useState("");
@@ -1161,7 +1267,7 @@ function TelaCentral() {
   }
 
   useEffect(() => {
-    chamarCentral("GET").then((r) => { setResp(r); setDados(r.dados || null); setImpl(r.implantacao || []); carregadoRef.current = true; }).catch((e) => setErro(String(e.message || e)));
+    chamarCentral("GET").then((r) => { setResp(r); setDados(r.dados || null); setImpl(r.implantacao || []); setChamadosAbertos(r.chamadosAbertos || 0); carregadoRef.current = true; }).catch((e) => setErro(String(e.message || e)));
   }, []);
   /* o toque num aviso abre a aba certa (/#implantacao, /#avisos) */
   useEffect(() => { const f = () => { const h = String(location.hash || "").replace("#", ""); if (ABAS_HASH.indexOf(h) >= 0) setAba(h); }; window.addEventListener("hashchange", f); return () => window.removeEventListener("hashchange", f); }, []);
@@ -1329,7 +1435,7 @@ function TelaCentral() {
       </div>
       <p style={{ ...sub, fontSize: 13.5, marginBottom: 10 }}>Central · {new Date(hoje + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })} · só você vê</p>
       <div data-abas style={{ display: "flex", gap: 8, overflowX: "auto", WebkitOverflowScrolling: "touch", scrollbarWidth: "none", margin: "0 -16px 12px", padding: "2px 16px 4px" }}>
-        {[["hoje", "Hoje"], ["rotina", "Rotina"], ["agenda", "Agenda"], ["tarefas", "Tarefas"], ["implantacao", "Implantação"], ["agentes", "Agentes"], ["administrativo", "Administrativo"], ["tarefasAdm", "Tarefas do adm." + (resp && resp.tarefasAdm && resp.tarefasAdm.contagem.atrasadas ? " (" + resp.tarefasAdm.contagem.atrasadas + " atrasadas)" : "")], ["gravacoes", "Gravações"], ["negocios", "Negócios"], ["revisao", "Revisão semanal"], ["notas", "Notas e decisões"], ["avisos", "Avisos"]].map(([v, r]) => <button key={v} data-aba-central={v} style={{ ...chipA(aba === v), whiteSpace: "nowrap", flex: "none" }} onClick={() => setAba(v)}>{r}</button>)}
+        {[["hoje", "Hoje"], ["rotina", "Rotina"], ["agenda", "Agenda"], ["tarefas", "Tarefas"], ["implantacao", "Implantação"], ["agentes", "Agentes"], ["administrativo", "Administrativo"], ["tarefasAdm", "Tarefas do adm." + (resp && resp.tarefasAdm && resp.tarefasAdm.contagem.atrasadas ? " (" + resp.tarefasAdm.contagem.atrasadas + " atrasadas)" : "")], ["chamados", "Chamados" + (chamadosAbertos ? " (" + chamadosAbertos + ")" : "")], ["gravacoes", "Gravações"], ["negocios", "Negócios"], ["revisao", "Revisão semanal"], ["notas", "Notas e decisões"], ["avisos", "Avisos"]].map(([v, r]) => <button key={v} data-aba-central={v} style={{ ...chipA(aba === v), whiteSpace: "nowrap", flex: "none" }} onClick={() => setAba(v)}>{r}</button>)}
         {/* painel de gestão do Team Yoda (18/11/2026): saiu do app dos professores e abre daqui, em outra aba */}
         {/* 2/12/2026 ("o cadastro de valor por aula de cada aluno... pela central não consigo fazer?"): direto na Cobrança › Plano do aluno */}
         <a href={GESTAO_TY + "?aba=cobranca"} data-cobranca-ty style={{ ...chipA(false), whiteSpace: "nowrap", flex: "none", textDecoration: "none", display: "inline-flex", alignItems: "center" }}>Cobrança e planos dos alunos</a>
@@ -1536,6 +1642,7 @@ function TelaCentral() {
       {resp && <FalarCentral ocupado={estadoSalvar === "pendente" || estadoSalvar === "salvando"} aoMudar={recarregar} />}
       {aba === "gravacoes" && <AbaGravacoes />}
       {aba === "tarefasAdm" && <AbaTarefasAdm key={"tf" + versao} papel="richard" inicial={resp.tarefasAdm} />}
+      {aba === "chamados" && <AbaChamados key={"ch" + versao} aoMudar={setChamadosAbertos} />}
       {aba === "implantacao" && impl && <AbaImplantacao lista={impl} mudar={mudarImpl} hoje={hoje} />}
       {aba === "rotina" && resp.rotina && <AbaRotina key={"ro" + versao} inicial={{ rotina: resp.rotina, ritmos: resp.ritmos, professores: resp.professores }} />}
       {aba === "agentes" && resp.agentesConfig && <AbaAgentes key={"ag" + versao} inicial={resp} defs={resp.agentesDef || []} papel="richard" />}

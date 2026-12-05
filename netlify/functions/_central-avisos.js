@@ -19,6 +19,8 @@ const TIPOS = {
   inscricoes: { rot: "Inscrições novas nos eventos do site", papeis: ["richard", "administrativo"], etapa: 3 },
   tarefasAdm: { rot: "Tarefas do administrativo (nova para ele, concluída para o Richard)", papeis: ["richard", "administrativo"], etapa: 3 },
   lembretesPagamento: { rot: "Lembretes de pagamento do dia", papeis: ["administrativo"], etapa: 4 },
+  /* 5/12/2026: chamados da Ajuda do app do Team Yoda (problema relatado por um professor ou erro do app), só para o Richard */
+  chamados: { rot: "Chamados dos professores (Ajuda do app)", papeis: ["richard"], etapa: 1 },
 };
 const ETAPA_ATUAL = 3; // Etapa 2: blocos da rotina e agentes; Etapa 3 (13/11/2026): rotina do administrativo
 const PAPEIS = ["richard", "administrativo"];

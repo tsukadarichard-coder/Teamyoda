@@ -54,6 +54,7 @@ const TF = require("./_central-tarefas");
 const V = require("./_central-voz");
 const VM = require("./_central-voz-motor");
 const QP = require("./_planos-aluno");
+const AM = require("./_ajuda-motor"); // chamados da Ajuda do app do Team Yoda (5/12/2026)
 const QA = require("./_aulas-mes"); // marco zero da academia (2/12/2026: "na central ainda estava marcando as aulas antes de 1/12")
 
 const NEGOCIOS = ["team-yoda", "39-ranch", "quadralab", "alvor", "geral"];
@@ -466,8 +467,29 @@ async function executarVoz(acoes, claims, ctx) {
   return res;
 }
 
+/* Chamados da Ajuda do app do Team Yoda (5/12/2026, "chamados só para mim"): só o Richard lê e responde. Regras em _ajuda-motor.js.
+   POST { acao: "chamadosVer" } → { chamados, perguntas, gastoMes, tetoUSD, abertos } | "chamadoPrint" { id } → { print }
+        | "chamadoResponder" { id, texto?, status? } → { chamado } (com texto, o professor recebe o aviso) | "chamadoVisto" { id } */
+async function acaoChamados(b, papel) {
+  if (papel !== "richard") throw new FIN._ErroPublico(403, "Os chamados dos professores são só do Richard.");
+  const ctx = { db: db(), agoraMs: Date.now(), enviar: (filtro, aviso) => P.avisar(admin, filtro, aviso) };
+  if (b.acao === "chamadosVer") return AM.chamadosDoRichard(ctx);
+  if (b.acao === "chamadoPrint") return { print: await AM.printDoChamado(ctx, b.id) };
+  if (b.acao === "chamadoVisto") return AM.vistoPeloRichard(ctx, b.id);
+  if (b.acao === "chamadoResponder") {
+    const r = await AM.responderChamado(ctx, b.id, b.texto, b.status ? String(b.status) : "");
+    if (r.erro) throw new FIN._ErroPublico(400, r.erro);
+    return r;
+  }
+  throw new FIN._ErroPublico(400, "Ação desconhecida.");
+}
+async function chamadosAbertos() {
+  try { const s = await db().collection("ajudaChamados").where("status", "==", "aberto").get(); let n = 0; s.forEach(() => { n++; }); return n; } catch (e) { return 0; }
+}
+
 async function acao(b, claims, papel) {
   const uid = String(claims.uid || "");
+  if (/^chamado/.test(String(b.acao || ""))) return acaoChamados(b, papel);
   if (/^voz[A-Z]/.test(String(b.acao || ""))) return acaoVoz(b, claims, papel);
   if (b.acao === "gravacoesVer" || b.acao === "gravacoesMarcar") return acaoGravacoes(b, claims);
   if (/^tarefa(s)?Adm/.test(String(b.acao || ""))) return acaoTarefasAdm(b, claims, papel);
@@ -521,8 +543,8 @@ exports.handler = async function (event) {
     if (event.httpMethod === "GET") {
       if (papel === "administrativo") return resposta(200, { hoje: hojeBR(), ...(await extrasEtapa1(claims, papel)), ...(await extrasAdm()) });
       const r = await handleGet(), corpo = JSON.parse(r.body);
-      const [extras, implantacao, e2] = await Promise.all([extrasEtapa1(claims, papel), lerImplantacao(), extrasEtapa2()]);
-      return resposta(200, { ...corpo, ...extras, implantacao, ...e2 });
+      const [extras, implantacao, e2, abertos] = await Promise.all([extrasEtapa1(claims, papel), lerImplantacao(), extrasEtapa2(), chamadosAbertos()]);
+      return resposta(200, { ...corpo, ...extras, implantacao, ...e2, chamadosAbertos: abertos });
     }
     if (event.httpMethod === "POST") {
       let b = null; try { b = JSON.parse(event.body || "{}"); } catch (e) { b = null; }
