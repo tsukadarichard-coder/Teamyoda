@@ -16,7 +16,7 @@
    Na Eduzz: produto de assinatura mensal de R$ 100; o código do produto vai em CONSULTORIA_EDUZZ_PRODUTOS (vários separados por
    vírgula) e a chave do webhook em CONSULTORIA_EDUZZ_SECRET, as duas nas variáveis do site do Team Yoda no Netlify. */
 
-const PLANO = { id: "comunidade", nome: "Comunidade Treino com Direção", precoMes: 100, diasPorPagamento: 32, olharDias: 42 };
+const PLANO = { id: "comunidade", nome: "Team Yoda Academy", precoMes: 100, diasPorPagamento: 32, olharDias: 42 };
 const EVENTOS_APROVADO = ["myeduzz.invoice_paid"];
 const EVENTOS_REVOGAR = ["myeduzz.invoice_canceled", "myeduzz.invoice_refunded", "myeduzz.invoice_chargeback"];
 const DIA = 86400000;
@@ -90,7 +90,7 @@ function motivoComunidade(cliente, extra) {
   const x = extra || {}, agora = x.agora || new Date().toISOString();
   if (!assinaturaAtiva(cliente, agora)) {
     const a = cliente.assinatura;
-    return a && a.ate ? "A sua assinatura da comunidade venceu em " + dataBR(a.ate) + ". Renove para voltar a mandar vídeos e dúvidas." : "A sua assinatura da comunidade ainda não foi confirmada. Assim que a Eduzz confirmar o pagamento, o acesso abre sozinho.";
+    return a && a.ate ? "A sua assinatura da Team Yoda Academy venceu em " + dataBR(a.ate) + ". Renove para voltar a mandar vídeos e dúvidas." : "A sua assinatura da Team Yoda Academy ainda não foi confirmada. Assim que a Eduzz confirmar o pagamento, o acesso abre sozinho.";
   }
   if (x.video) {
     const o = olhar(cliente, x.envios, agora);

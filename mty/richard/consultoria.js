@@ -120,18 +120,18 @@
     }).catch(function () {});
   }
   function telaHome() {
-    var zap = typeof MTY_WHATSAPP !== "undefined" && MTY_WHATSAPP ? "https://wa.me/" + MTY_WHATSAPP + "?text=" + encodeURIComponent("Oi, Richard! Quero saber da comunidade de tênis.") : "";
+    var zap = typeof MTY_WHATSAPP !== "undefined" && MTY_WHATSAPP ? "https://wa.me/" + MTY_WHATSAPP + "?text=" + encodeURIComponent("Oi, Richard! Quero saber da Team Yoda Academy.") : "";
     var vd = venda();
     var btZap = function (cls) { return zap ? '<a class="btn ' + cls + '" href="' + zap + '" target="_blank" rel="noopener" data-cta="whatsapp">Falar com o Richard</a>' : ""; };
     /* com o link da Eduzz: assinar; sem ele: o caminho antigo (criar conta e o Richard libera) */
-    var btAssinar = function (onde) { return vd.link ? '<a class="btn btn-verm" href="' + esc(vd.link) + '" rel="noopener" data-cta="assinar-' + onde + '" data-assinar>Assinar a comunidade</a>' : '<button class="btn btn-verm" type="button" data-modo-ent="criar" data-cta="comecar-' + onde + '">Quero começar</button>'; };
+    var btAssinar = function (onde) { return vd.link ? '<a class="btn btn-verm" href="' + esc(vd.link) + '" rel="noopener" data-cta="assinar-' + onde + '" data-assinar>Assinar a Team Yoda Academy</a>' : '<button class="btn btn-verm" type="button" data-modo-ent="criar" data-cta="comecar-' + onde + '">Quero começar</button>'; };
     var preco = '<div class="h-preco" data-preco>' + (vd.link ? "<b>" + esc(vd.preco) + "</b><span>" + esc(vd.periodo) + " · pela Eduzz · cancele quando quiser</span>" : "<b>Em breve</b><span>As assinaturas abrem em breve. Fale com o Richard para entrar antes.</span>") + "</div>";
     var avisoEmail = vd.link ? '<p class="det" style="margin-top:10px">Compre com o e-mail que você vai usar para entrar. Depois do pagamento, toque em <b>Primeiro acesso</b> e crie a sua senha.</p>' : "";
     tela('<section class="h-heroi" data-home><img src="/assets/foto-forehand.jpg" alt="" width="1179" height="804"><div class="in">' +
-      '<span class="olho">Comunidade de tênis com Richard Tsukada</span><h1>Você treina. Eu vejo. Você evolui.</h1>' +
-      '<p class="lead">A maior parte da evolução acontece quando você está em quadra sem treinador. Na comunidade, você recebe a direção: uma trilha em fases, o exercício da semana e, a cada 6 semanas, o meu olhar no seu vídeo.</p>' +
+      '<span class="olho">Team Yoda Academy · com Richard Tsukada</span><h1>Você treina. Eu vejo. Você evolui.</h1>' +
+      '<p class="lead">A maior parte da evolução acontece quando você está em quadra sem treinador. Na Team Yoda Academy, você recebe a direção: uma trilha em fases, o exercício da semana e, a cada 6 semanas, o meu olhar no seu vídeo.</p>' +
       preco + '<div class="acoes">' + btAssinar("topo") + btZap("btn-linha") + "</div>" + avisoEmail +
-      '<p class="entrar">Já é da comunidade? <button class="link" type="button" data-modo-ent="entrar">Entrar</button> · Acabou de assinar? <button class="link" type="button" data-modo-ent="primeiro">Primeiro acesso</button></p></div></section>' +
+      '<p class="entrar">Já é da Team Yoda Academy? <button class="link" type="button" data-modo-ent="entrar">Entrar</button> · Acabou de assinar? <button class="link" type="button" data-modo-ent="primeiro">Primeiro acesso</button></p></div></section>' +
 
       '<section class="h-sec" data-argumento><span class="olho">Por que funciona</span><h2>Basta eu ver. Você não precisa de alguém corrigindo cada bola.</h2>' +
       '<p class="lead" style="margin-top:8px">Aula particular toda semana é cara, e quase todo o tempo dela é você repetindo. O que faz diferença é saber o que está certo, o que mudar e qual exercício fazer. O resto é você, a quadra e a repetição.</p>' +
@@ -194,7 +194,7 @@
     var voltar = '<p style="margin-top:22px"><button class="link" type="button" data-modo-ent="entrar">‹ Voltar para entrar</button></p>';
     var h;
     if (modo === "primeiro") {
-      h = topo + voltar + '<section class="cartao" data-primeiro><h2>Primeiro acesso</h2><p class="det" style="margin-top:4px">Para quem assinou a comunidade ou recebeu o convite do Richard. Digite o e-mail da compra (ou o que você passou para ele): chega um e-mail para você criar a sua senha.</p>' +
+      h = topo + voltar + '<section class="cartao" data-primeiro><h2>Primeiro acesso</h2><p class="det" style="margin-top:4px">Para quem assinou a Team Yoda Academy ou recebeu o convite do Richard. Digite o e-mail da compra (ou o que você passou para ele): chega um e-mail para você criar a sua senha.</p>' +
         '<form id="fPrim" novalidate><label class="campo">E-mail<input name="email" type="email" autocomplete="email" inputmode="email"></label><p id="mPrim" class="msg" role="status" hidden></p>' +
         '<div class="acoes"><button class="btn btn-verm" type="submit" id="btPrim">Receber o e-mail para criar a senha</button></div></form>' +
         '<p class="det" style="margin-top:12px">Depois de criar a senha, volte aqui e toque em Entrar. Não chegou? Olhe a caixa de spam.</p></section>';
@@ -211,7 +211,7 @@
         '<p id="mEnt" class="msg" role="status" hidden></p><div class="acoes"><button class="btn btn-verm" type="submit" id="btEnt">Entrar</button><button class="link" type="button" id="btEsqueci">Esqueci a senha</button></div></form>' +
         '<p class="det" style="margin-top:12px">Já tem conta no Team Yoda (Área do aluno ou Academia Digital)? Use o mesmo e-mail e senha.</p></section>' +
         '<button type="button" class="cartao item" data-modo-ent="primeiro" style="width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer"><div><p class="t">Já assinei ou recebi o convite</p><p class="s">Primeiro acesso: crie a sua senha</p></div><span class="ir">›</span></button>' +
-        (venda().link ? '<a class="cartao item" href="' + esc(venda().link) + '" rel="noopener" data-assinar><div><p class="t">Ainda não sou da comunidade</p><p class="s">Assinar por ' + esc(venda().preco) + " " + esc(venda().periodo) + '</p></div><span class="ir">›</span></a>' :
+        (venda().link ? '<a class="cartao item" href="' + esc(venda().link) + '" rel="noopener" data-assinar><div><p class="t">Ainda não sou da Team Yoda Academy</p><p class="s">Assinar por ' + esc(venda().preco) + " " + esc(venda().periodo) + '</p></div><span class="ir">›</span></a>' :
           '<button type="button" class="cartao item" data-modo-ent="criar" style="width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer"><div><p class="t">Ainda não sou cliente</p><p class="s">Quero começar a consultoria</p></div><span class="ir">›</span></button>');
     }
     tela(h);
@@ -1473,7 +1473,7 @@
     var a = d.cliente && d.cliente.assinatura, o = d.olhar, vd = venda(); if (!a) return "";
     if (!a.ativa) return '<section class="cartao destaque" data-assinatura-vencida><h3>Sua assinatura venceu</h3><p class="det" style="margin-top:4px">' + (a.ate ? "Ela valeu até " + dataLonga(a.ate) + ". " : "") + "Renove para voltar a mandar vídeos e seguir a trilha. O que você já tem continua aqui.</p>" +
       (vd.link ? '<div class="acoes"><a class="btn btn-verm" href="' + esc(vd.link) + '" rel="noopener">Renovar</a></div>' : "") + "</section>";
-    return '<div class="cartao item" data-assinatura><div><p class="t">Comunidade · em dia até ' + esc(dataLonga(a.ate)) + '</p><p class="s">' +
+    return '<div class="cartao item" data-assinatura><div><p class="t">Team Yoda Academy · em dia até ' + esc(dataLonga(a.ate)) + '</p><p class="s">' +
       (o ? (o.disponivel ? "Seu olhar individual está liberado: mande um vídeo." : "Próximo olhar individual em " + dataLonga(o.proximoEm) + ".") : "") + "</p></div>" + (o && o.disponivel ? '<a class="selo novo" href="#/enviar">Enviar</a>' : '<span class="selo">' + (o ? "a cada " + o.dias / 7 + " semanas" : "") + "</span>") + "</div>";
   }
 
