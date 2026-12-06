@@ -302,8 +302,34 @@ window.firebase={apps:[],initializeApp:function(){this.apps.push({})},auth:funct
   await r.fill('#fCiclo [name="p0"]', "Lançamento"); await r.fill('#fCiclo [name="p1"]', "Rotina entre pontos");
   await r.selectOption('#fCiclo [name="formato"]', { label: "Trimestral · 6 encontros · 3 análises" });
   await r.fill('[data-meta] [name="texto"]', "1º saque dentro"); await r.fill('[data-meta] [name="inicial"]', "48"); await r.fill('[data-meta] [name="atual"]', "48"); await r.fill('[data-meta] [name="alvo"]', "65"); await r.fill('[data-meta] [name="unidade"]', "%");
+  /* relatório nos quatro pilares e plano em fases (6/12/2026) */
+  await r.click('[data-pilar-ed="tecnico"] summary');
+  await r.fill('[data-pilar-ed="tecnico"] [name="bom"]', "Boa base e boa preparação."); await r.fill('[data-pilar-ed="tecnico"] [name="muda"]', "Lançamento mais à frente.");
+  await r.fill('[data-pilar-ed="tecnico"] [name="porque"]', "Hoje a bola cai atrás e o saque perde altura.");
+  await r.click('[data-pilar-ed="mental"] summary'); await r.fill('[data-pilar-ed="mental"] [name="muda"]', "Rotina antes do 2º saque.");
+  for (let k = 0; k < 3; k++) await r.click("#btMaisEtapa");
+  const fase = async (k, nome, ex, crit) => { const d = '[data-etapa-ed="' + k + '"] '; await r.fill(d + '[name="e_nome"]', nome); await r.fill(d + '[name="e_exercicios"]', ex); await r.fill(d + '[name="e_criterio"]', crit); };
+  await fase(0, "Lançamento", "Lançamento sem bater 3x20\nSaque de joelhos 2x15", "15 lançamentos seguidos no alvo");
+  await fase(1, "Ritmo", "Saque com alvo 50 bolas", "60% dentro no alvo");
+  await fase(2, "Jogo", "Pontos começando no 2º saque", "Usa a rotina no torneio");
   await semRolagem(r, "ficha ciclo"); await foto(r, "consultoria-14-ciclo");
   await r.click("#btCiclo"); await r.waitForSelector("#btRascunho");
+  await r.waitForSelector("[data-fase-atual]");
+  { const c0 = doStore("consultoriaCiclos/")[0]; assert.ok(c0.objetivo === "Segundo saque confiável para o estadual." && c0.etapas.length === 3 && c0.pilares.tecnico.muda === "Lançamento mais à frente." && c0.etapaAtual === 0, JSON.stringify(c0)); }
+  await r.click("#btEtapaTarefas"); await r.waitForFunction(() => /tarefas novas na semana/.test(document.body.innerText));
+  assert.strictEqual(doStore("consultoriaTarefas/").filter((t) => /^etapa:/.test(t.origem || "")).length, 2, "exercícios da fase viraram tarefas");
+  await r.waitForSelector("[data-fase-atual]");
+  await r.click('[data-etapa-mudar="avancar"]'); await r.waitForSelector('[data-fase-atual] [data-etapa-sit="vencida"]');
+  assert.ok(/Fase 2 de 3/.test(await texto(r)));
+  assert.ok(avisos.some((a) => a.filtro.uid === uid && a.aviso.titulo === "Nova fase: Ritmo"));
+  await semRolagem(r, "ficha ciclo com fases"); await foto(r, "consultoria-14b-fase-atual");
+  for (const t of doStore("consultoriaTarefas/").filter((t) => /^etapa:/.test(t.origem || ""))) delete store[Object.keys(store).filter((k) => store[k] === t)[0]];
+  /* o cliente vê as fases e o relatório nos pilares no Plano */
+  await p.goto(base + "#/plano"); await p.waitForSelector("[data-plano-fases]"); await p.waitForSelector('[data-pilar="tecnico"]');
+  { const tp0 = await texto(p); assert.ok(/Fase 2 de 3/.test(tp0) && /Para passar de fase/.test(tp0) && /60% dentro no alvo/.test(tp0) && /Relatório do Richard/.test(tp0) && /Lançamento mais à frente/.test(tp0), tp0.slice(0, 900)); }
+  assert.strictEqual(await p.$('[data-pilar="tatico"]'), null, "pilar vazio não aparece");
+  await semRolagem(p, "plano com fases"); await foto(p, "consultoria-14c-plano-fases");
+
   const ciclo = doStore("consultoriaCiclos/")[0];
   assert.ok(ciclo && ciclo.uid === uid && ciclo.semanas === 12 && ciclo.metas[0].alvo === 65 && ciclo.formato.nome === "Trimestral", JSON.stringify(ciclo));
   assert.ok(avisos.some((a) => a.filtro.uid === uid && /plano/i.test(a.aviso.titulo + a.aviso.corpo)), "cliente avisado do plano");

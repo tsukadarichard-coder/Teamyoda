@@ -8,7 +8,10 @@
 
    Firestore (só pelas functions):
    · consultoriaCiclos/{id}     → { uid, numero, inicio (segunda-feira), semanas, objetivo, prioridades[], metas[], diagnostico,
-                                    formato?, estado: "ativo" | "encerrado", relatorio?, criadoEm, encerradoEm? }
+                                    formato?, estado: "ativo" | "encerrado", relatorio?, criadoEm, encerradoEm?,
+                                    pilares? { tecnico|tatico|fisico|mental: { bom, muda, porque } }  (relatório nos quatro pilares do MTY),
+                                    etapas? [{ id, nome, objetivo, exercicios[], criterio }], etapaAtual, etapasPassadas [{ id, nome, em }],
+                                    planoConcluido  (plano de reconstrução em fases, 6/12/2026) }
    · consultoriaTarefas/{id}    → { uid, cicloId, semana, titulo, tipo, detalhe, estado: "aberta" | "feita", comentario?, feitaEm?, origem?, criadoEm }
    · consultoriaEncontros/{id}  → { uid, cicloId, quando, duracaoMin, link, pauta, estado: "marcado" | "feito" | "cancelado",
                                     notas, combinados[], notaPrivada (só o Richard), avisos{}, criadoEm }
@@ -21,7 +24,11 @@ const TIPOS_TAREFA = [["treino", "Treino"], ["mental", "Mental"], ["video", "Man
 const TIPOS_ANALISE = [["scout", "Scout de jogo"], ["video", "Análise de vídeo"], ["movimento", "Análise de movimento"], ["torneio", "Torneio"], ["outro", "Outra"]];
 const PRIORIDADES_TORNEIO = [["A", "Principal"], ["B", "Importante"], ["C", "Preparação"]];
 const FASES = { base: "Base", especifica: "Específica", pre: "Pré-competitiva", competicao: "Competição", transicao: "Transição" };
-const L = { semanasPadrao: 12, semanasMin: 4, semanasMax: 52, prioridades: 3, metasMax: 6, tituloMax: 120, textoMax: 4000, curtoMax: 300,
+/* relatório nos quatro pilares do MTY e plano de reconstrução em fases (6/12/2026: "um relatório curto e um plano em fases com
+   critério para passar de uma para a outra"). "etapas" para não confundir com FASES do alto rendimento. */
+const PILARES = [["tecnico", "Técnico"], ["tatico", "Tático"], ["fisico", "Físico"], ["mental", "Mental"]];
+const CAMPOS_PILAR = [["bom", "O que está bom"], ["muda", "O que muda"], ["porque", "Por quê"]];
+const L = { pilarMax: 2000, etapasMax: 6, exerciciosMax: 10, semanasPadrao: 12, semanasMin: 4, semanasMax: 52, prioridades: 3, metasMax: 6, tituloMax: 120, textoMax: 4000, curtoMax: 300,
   tarefasSemanaMax: 15, combinadosMax: 10, numerosMax: 8, torneiosMax: 40, registrosMax: 400, modelosMax: 60, formatosMax: 10 };
 const DATA = /^\d{4}-\d{2}-\d{2}$/, ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/;
 
@@ -50,6 +57,36 @@ function limparMetas(lista) {
     return { id: /^[a-z0-9]{6,20}$/.test(String(m.id || "")) ? m.id : idCurto(), texto, inicial: num(m.inicial), alvo: num(m.alvo), atual: num(m.atual), unidade: linha(m.unidade, 12) };
   }).filter(Boolean);
 }
+function limparPilares(p) {
+  if (!p || typeof p !== "object") return null;
+  const out = {}; let algum = false;
+  PILARES.forEach(([k]) => {
+    const x = p[k] && typeof p[k] === "object" ? p[k] : {}, o = {};
+    CAMPOS_PILAR.forEach(([c]) => { o[c] = txt(x[c], L.pilarMax); if (o[c]) algum = true; });
+    out[k] = o;
+  });
+  return algum ? out : null;
+}
+function limparEtapas(lista) {
+  const ids = {};
+  return (Array.isArray(lista) ? lista : []).map((e) => {
+    if (!e || typeof e !== "object") return null;
+    const nome = linha(e.nome, L.tituloMax); if (!nome) return null;
+    let id = /^[a-z0-9]{6,20}$/.test(String(e.id || "")) ? e.id : idCurto(); while (ids[id]) id = idCurto(); ids[id] = 1;
+    const ex = (Array.isArray(e.exercicios) ? e.exercicios : String(e.exercicios || "").split("\n")).map((x) => linha(x, L.curtoMax)).filter(Boolean).slice(0, L.exerciciosMax);
+    return { id, nome, objetivo: txt(e.objetivo, L.textoMax), exercicios: ex, criterio: txt(e.criterio, L.textoMax) };
+  }).filter(Boolean).slice(0, L.etapasMax);
+}
+/* posição no plano em fases quando a lista muda: a fase atual fica dentro da lista; plano concluído que ganha fase nova reabre nela */
+function ajustarPosicao(etapas, atual) {
+  const a = atual || {}, antes = (a.etapas || []).length, n = etapas.length;
+  let etapaAtual = Math.max(0, Math.min(n ? n - 1 : 0, Math.round(Number(a.etapaAtual) || 0)));
+  let planoConcluido = !!a.planoConcluido && n > 0;
+  if (planoConcluido && n > antes) { planoConcluido = false; etapaAtual = Math.min(antes, n - 1); }
+  const vivas = {}; etapas.forEach((e) => { vivas[e.id] = 1; });
+  const etapasPassadas = (a.etapasPassadas || []).filter((x) => x && vivas[x.id]);
+  return { etapaAtual, planoConcluido, etapasPassadas };
+}
 function limparCiclo(b, atual, hoje) {
   const inicio = DATA.test(String(b.inicio || "")) ? segunda(b.inicio) : atual ? atual.inicio : semanaDe();
   const sem = Math.round(Number(b.semanas || (atual && atual.semanas) || L.semanasPadrao));
@@ -57,14 +94,49 @@ function limparCiclo(b, atual, hoje) {
   const prioridades = (Array.isArray(b.prioridades) ? b.prioridades : []).map((x) => linha(x, L.curtoMax)).filter((x) => x.length >= 2).slice(0, L.prioridades);
   const objetivo = txt(b.objetivo, L.textoMax);
   return { inicio, semanas: sem, objetivo, prioridades, metas: limparMetas(b.metas), diagnostico: txt(b.diagnostico, L.textoMax),
-    formato: b.formato && typeof b.formato === "object" ? limparFormato(b.formato) : (atual && atual.formato) || null };
+    formato: b.formato && typeof b.formato === "object" ? limparFormato(b.formato) : (atual && atual.formato) || null, ...pilaresEEtapas(b, atual) };
+}
+/* quem não manda pilares/etapas (tela antiga, testes) não apaga o que já estava */
+function pilaresEEtapas(b, atual) {
+  const a = atual || {};
+  const pilares = b.pilares !== undefined ? limparPilares(b.pilares) : a.pilares || null;
+  const etapas = b.etapas !== undefined ? limparEtapas(b.etapas) : a.etapas || [];
+  return { pilares, etapas, ...ajustarPosicao(etapas, a) };
+}
+/* "avancar": a fase atual fica vencida (com a data) e vai para a próxima; na última, plano concluído. "voltar" desfaz. */
+function mudarEtapa(ciclo, direcao, agora) {
+  const etapas = ciclo.etapas || [], n = etapas.length;
+  if (!n) throw new Erro(400, "Monte o plano em fases primeiro.");
+  let { etapaAtual, planoConcluido, etapasPassadas } = ajustarPosicao(etapas, ciclo);
+  etapasPassadas = etapasPassadas.slice();
+  if (direcao === "avancar") {
+    if (planoConcluido) throw new Erro(409, "O plano em fases já foi concluído.");
+    const e = etapas[etapaAtual];
+    etapasPassadas = etapasPassadas.filter((x) => x.id !== e.id).concat([{ id: e.id, nome: e.nome, em: agora }]);
+    if (etapaAtual < n - 1) etapaAtual++; else planoConcluido = true;
+  } else if (direcao === "voltar") {
+    if (planoConcluido) planoConcluido = false;
+    else if (etapaAtual > 0) etapaAtual--;
+    else throw new Erro(409, "Já está na primeira fase.");
+    const id = etapas[etapaAtual].id; etapasPassadas = etapasPassadas.filter((x) => x.id !== id);
+  } else throw new Erro(400, "Direção inválida.");
+  return { etapaAtual, planoConcluido, etapasPassadas };
+}
+/* situação de cada fase para as telas e o relatório: vencida (com a data), atual ou próxima */
+function situacaoEtapas(ciclo) {
+  const etapas = ciclo.etapas || [], { etapaAtual, planoConcluido, etapasPassadas } = ajustarPosicao(etapas, ciclo);
+  return etapas.map((e, i) => {
+    const p = etapasPassadas.filter((x) => x.id === e.id)[0];
+    return { ...e, situacao: planoConcluido || i < etapaAtual ? "vencida" : i === etapaAtual ? "atual" : "proxima", vencidaEm: p ? p.em : null };
+  });
 }
 function cicloPublico(id, c, hoje) {
   if (!c) return null;
   const sem = semanaDe(hoje ? Date.parse(hoje + "T15:00:00Z") : undefined), n = numeroDaSemana(c, sem);
   return { id, numero: c.numero || 1, inicio: c.inicio, fim: fimDoCiclo(c), semanas: c.semanas, semanaAtual: Math.max(1, Math.min(c.semanas, n)), passou: n > c.semanas,
     objetivo: c.objetivo || "", prioridades: c.prioridades || [], metas: c.metas || [], diagnostico: c.diagnostico || "", formato: c.formato || null,
-    estado: c.estado, relatorio: c.relatorio && c.relatorio.publicadoEm ? c.relatorio : null, criadoEm: c.criadoEm, encerradoEm: c.encerradoEm || null };
+    estado: c.estado, relatorio: c.relatorio && c.relatorio.publicadoEm ? c.relatorio : null, criadoEm: c.criadoEm, encerradoEm: c.encerradoEm || null,
+    pilares: c.pilares || null, etapas: situacaoEtapas(c), ...ajustarPosicao(c.etapas || [], c) };
 }
 /* progresso de uma meta: 0–100, sabendo se maior ou menor é melhor (pelo alvo em relação ao inicial) */
 function progressoMeta(m) {
@@ -193,6 +265,7 @@ function usoDoFormato(formato, encontros, analises) {
   return { encontros: { feitos: encontros.filter((e) => e.estado === "feito").length, total: formato.encontros }, analises: { feitas: analises.length, total: formato.analises } };
 }
 
+const dataCurta = (iso) => { const d = hojeBR(Date.parse(iso)); return d.slice(8, 10) + "/" + d.slice(5, 7); };
 /* ── relatório do ciclo: rascunho montado com os dados (o Richard revisa e publica) ── */
 function rascunhoRelatorio(ciclo, d) {
   const metas = (ciclo.metas || []).map((m) => {
@@ -205,11 +278,14 @@ function rascunhoRelatorio(ciclo, d) {
   partes.push("O que fizemos\n• " + d.encontrosFeitos + (d.encontrosFeitos === 1 ? " encontro" : " encontros") + "\n• " + d.devolutivas + (d.devolutivas === 1 ? " devolutiva de vídeo" : " devolutivas de vídeo") +
     "\n• " + d.analises + (d.analises === 1 ? " análise" : " análises") + "\n• Tarefas: " + d.tarefasFeitas + " de " + d.tarefas + " feitas" + (d.adesao != null ? " (" + d.adesao + "%)" : "") +
     "\n• Check-ins: " + d.checkins + " de " + d.semanas + " semanas" + (d.notaMedia != null ? " · nota média da semana " + String(d.notaMedia).replace(".", ",") : ""));
+  const et = situacaoEtapas(ciclo);
+  if (et.length) partes.push("Plano em fases · " + et.filter((e) => e.situacao === "vencida").length + " de " + et.length + " vencidas\n" +
+    et.map((e) => "• " + e.nome + " — " + (e.situacao === "vencida" ? "vencida" + (e.vencidaEm ? " em " + dataCurta(e.vencidaEm) : "") : e.situacao === "atual" ? "em andamento" : "a fazer")).join("\n"));
   if (ciclo.prioridades && ciclo.prioridades.length) partes.push("Prioridades do ciclo\n" + ciclo.prioridades.map((p) => "• " + p).join("\n"));
   partes.push("Próximo passo\n(escreva aqui o foco do próximo ciclo)");
   return partes.join("\n\n");
 }
 
-module.exports = { TIPOS_TAREFA, TIPOS_ANALISE, PRIORIDADES_TORNEIO, FASES, L, Erro, txt, hojeBR, somaDias, segunda, semanaDe, diasEntre, numeroDaSemana, fimDoCiclo,
+module.exports = { PILARES, CAMPOS_PILAR, limparPilares, limparEtapas, ajustarPosicao, mudarEtapa, situacaoEtapas, TIPOS_TAREFA, TIPOS_ANALISE, PRIORIDADES_TORNEIO, FASES, L, Erro, txt, hojeBR, somaDias, segunda, semanaDe, diasEntre, numeroDaSemana, fimDoCiclo,
   limparMetas, limparCiclo, cicloPublico, progressoMeta, limparTarefa, tarefaPublica, adesao, limparEncontro, encontroPublico, avisosDevidos, limparCheckin, idCheckin,
   limparAnalise, analisePublica, limparTorneio, limparRegistro, faseAtual, cargaSemanal, limparFormato, limparConfig, usoDoFormato, rascunhoRelatorio };

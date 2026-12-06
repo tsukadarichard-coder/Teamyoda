@@ -301,6 +301,54 @@ const videoOk = { tema: "saque", duvida: "Perco força no segundo saque quando e
     assert.strictEqual(r.ciclo.estado, "encerrado");
     dc = (await chama("tk-caio")).acomp;
     assert.strictEqual(dc.ciclo, null); assert.ok(/devolução/.test(dc.ciclosAnteriores[0].relatorio.texto), "o cliente vê o relatório do ciclo encerrado");
+    /* relatório nos quatro pilares e plano de reconstrução em fases (6/12/2026): no ciclo seguinte do Caio */
+    assert.strictEqual(K.limparPilares({ tecnico: { bom: " ", muda: "" } }), null, "pilares vazios = null");
+    assert.strictEqual(K.limparEtapas([{ nome: "" }, { nome: "A", exercicios: "x\n\ny" }]).length, 1, "fase sem nome sai");
+    assert.deepStrictEqual(K.limparEtapas([{ nome: "A", exercicios: "x\n\ny" }])[0].exercicios, ["x", "y"], "exercícios um por linha");
+    const etapas = [{ nome: "Empunhadura e preparação", objetivo: "Trocar para a semi-western", exercicios: ["Sombra 3x20", "Bola na mão 3x15"], criterio: "20 bolas seguidas na empunhadura nova" },
+      { nome: "Ritmo no cesto", exercicios: "Cesto parado 4x12\nCesto com deslocamento 3x10", criterio: "70% no fundo" }, { nome: "Jogo", exercicios: ["Pontos jogados 3x10"], criterio: "Usa no jogo" }];
+    r = await chama("tk-richard", { acao: "cicloSalvar", uid: "uCaio00001", objetivo: "Refazer o forehand",
+      pilares: { tecnico: { bom: "Boa base", muda: "Empunhadura", porque: "Bate atrasado" }, mental: { muda: "Paciência" }, tatico: {} }, etapas });
+    assert.strictEqual(r.s, 200); assert.strictEqual(r.ciclo.numero, 2);
+    assert.strictEqual(r.ciclo.etapas.length, 3); assert.strictEqual(r.ciclo.etapaAtual, 0); assert.strictEqual(r.ciclo.etapas[0].situacao, "atual");
+    assert.strictEqual(r.ciclo.pilares.tecnico.muda, "Empunhadura"); assert.strictEqual(r.ciclo.pilares.tatico.bom, "");
+    r = await chama("tk-richard", { acao: "cicloSalvar", uid: "uCaio00001", objetivo: "Refazer o forehand (12 semanas)" });
+    assert.strictEqual(r.ciclo.etapas.length, 3, "salvar sem as fases não apaga"); assert.strictEqual(r.ciclo.pilares.tecnico.bom, "Boa base", "salvar sem os pilares não apaga");
+    /* as tarefas da fase atual vão para a semana, sem duplicar */
+    r = await chama("tk-richard", { acao: "etapaTarefas", uid: "uCaio00001" });
+    assert.strictEqual(r.criadas, 2);
+    r = await chama("tk-richard", { acao: "etapaTarefas", uid: "uCaio00001" });
+    assert.strictEqual(r.criadas, 0); assert.strictEqual(r.jaNaSemana, 2, "não duplica");
+    dc = (await chama("tk-caio")).acomp;
+    const daFase = dc.tarefas.filter((x) => /^etapa:/.test(x.origem || ""));
+    assert.strictEqual(daFase.length, 2); assert.ok(/Fase 1 · Empunhadura/.test(daFase[0].detalhe) && /20 bolas seguidas/.test(daFase[0].detalhe), daFase[0].detalhe);
+    assert.strictEqual(dc.ciclo.pilares.mental.muda, "Paciência", "o cliente vê os pilares"); assert.strictEqual(dc.ciclo.etapas[1].nome, "Ritmo no cesto", "o cliente vê as fases");
+    /* passar de fase: avisa o cliente; voltar desfaz; na última, plano concluído */
+    assert.strictEqual((await chama("tk-caio", { acao: "etapaMudar", uid: "uCaio00001", direcao: "avancar" })).s, 403, "o cliente não muda a fase");
+    assert.strictEqual((await chama("tk-richard", { acao: "etapaMudar", uid: "uCaio00001", direcao: "voltar" })).s, 409, "já está na primeira");
+    r = await chama("tk-richard", { acao: "etapaMudar", uid: "uCaio00001", direcao: "avancar" });
+    assert.strictEqual(r.ciclo.etapaAtual, 1); assert.strictEqual(r.ciclo.etapas[0].situacao, "vencida"); assert.ok(r.ciclo.etapas[0].vencidaEm);
+    assert.ok(avisos.some((x) => x.filtro.uid === "uCaio00001" && x.aviso.titulo === "Nova fase: Ritmo no cesto"));
+    r = await chama("tk-richard", { acao: "etapaMudar", uid: "uCaio00001", direcao: "voltar" });
+    assert.strictEqual(r.ciclo.etapaAtual, 0); assert.strictEqual(r.ciclo.etapasPassadas.length, 0, "voltar desfaz");
+    await chama("tk-richard", { acao: "etapaMudar", uid: "uCaio00001", direcao: "avancar" });
+    await chama("tk-richard", { acao: "etapaMudar", uid: "uCaio00001", direcao: "avancar" });
+    r = await chama("tk-richard", { acao: "etapaMudar", uid: "uCaio00001", direcao: "avancar" });
+    assert.strictEqual(r.ciclo.planoConcluido, true); assert.ok(r.ciclo.etapas.every((e) => e.situacao === "vencida"));
+    assert.ok(avisos.some((x) => x.filtro.uid === "uCaio00001" && x.aviso.titulo === "Plano concluído"));
+    assert.strictEqual((await chama("tk-richard", { acao: "etapaMudar", uid: "uCaio00001", direcao: "avancar" })).s, 409);
+    assert.strictEqual((await chama("tk-richard", { acao: "etapaTarefas", uid: "uCaio00001" })).s, 409, "plano concluído não manda tarefas");
+    r = await chama("tk-richard", { acao: "etapaMudar", uid: "uCaio00001", direcao: "voltar" });
+    assert.strictEqual(r.ciclo.planoConcluido, false); assert.strictEqual(r.ciclo.etapaAtual, 2, "voltar depois de concluir reabre a última");
+    r = await chama("tk-richard", { acao: "cicloSalvar", uid: "uCaio00001", etapas: r.ciclo.etapas.slice(0, 2) });
+    assert.strictEqual(r.ciclo.etapaAtual, 1, "a fase atual fica dentro da lista");
+    r = await chama("tk-richard", { acao: "relatorioRascunho", uid: "uCaio00001" });
+    assert.ok(/Plano em fases · 1 de 2 vencidas/.test(r.texto) && /Empunhadura e preparação — vencida em \d\d\/\d\d/.test(r.texto) && /Ritmo no cesto — em andamento/.test(r.texto), r.texto);
+    /* limite de tarefas na semana: cria só o que cabe */
+    const semFase = K.somaDias(sem, 7);
+    for (let k = 0; k < 14; k++) await chama("tk-richard", { acao: "tarefaSalvar", uid: "uCaio00001", titulo: "Tarefa " + k, semana: semFase });
+    r = await chama("tk-richard", { acao: "etapaTarefas", uid: "uCaio00001", semana: semFase });
+    assert.strictEqual(r.criadas, 1); assert.strictEqual(r.foraDoLimite, 1);
     /* ficha do Richard traz tudo; avisos agendados (véspera) */
     const ficha = await chama("tk-richard", { acao: "cliente", uid: "uCaio00001" });
     assert.ok(ficha.acomp.encontros[0].notaPrivada === "Pai ansioso" && ficha.acomp.ar.torneios.length === 1);

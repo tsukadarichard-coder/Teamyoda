@@ -161,3 +161,21 @@ audio { background: none; }
 .linha-campos .campo { margin-top: 8px; }
 .meta-ed { border: 1px solid var(--linha); border-radius: 10px; padding: 10px; margin-top: 10px; }
 .campo select { appearance: auto; }
+
+/* relatório nos quatro pilares e plano em fases (6/12/2026) */
+.pilar .pilar-t { font-size: 14.5px; margin-top: 12px; } .pilar .pilar-t:first-of-type { margin-top: 0; }
+.pilar .pilar-p { margin-top: 4px; white-space: pre-wrap; color: var(--grafite); overflow-wrap: anywhere; }
+.etapas { list-style: none; margin: 14px 0 0; padding: 0; }
+.etapa { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; padding: 10px 0; border-top: 1px solid var(--linha); }
+.etapa:first-child { border-top: 0; }
+.etapa-n { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font: 700 13px var(--texto); background: var(--suave); color: var(--cinza); }
+.etapa.vencida .etapa-n { background: var(--ok-fundo); color: var(--ok); }
+.etapa.atual .etapa-n { background: var(--verm); color: #fff; }
+.etapa.atual { background: #FBF0F0; border-radius: 10px; padding: 10px; border-top-color: transparent; margin: 4px 0; }
+.etapa.atual + .etapa { border-top-color: transparent; }
+.etapa.proxima { color: var(--cinza); }
+.etapa-nome { overflow-wrap: anywhere; }
+.etapa-obj { margin-top: 4px; font-size: 14.5px; color: var(--grafite); white-space: pre-wrap; overflow-wrap: anywhere; }
+.etapa-crit { margin-top: 8px; font-size: 14.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pilar-ed, .etapa-ed { border: 1px solid var(--linha); border-radius: 10px; padding: 10px; margin-top: 10px; }
+.pilar-ed summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; gap: 6px; }

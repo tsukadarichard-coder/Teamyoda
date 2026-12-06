@@ -402,6 +402,36 @@
       (a.numeros.length ? '<div class="numeros">' + a.numeros.map(function (n) { return "<div><b>" + esc(n.valor) + "</b><span>" + esc(n.rotulo) + "</span></div>"; }).join("") + "</div>" : "") +
       (a.resumo ? '<p style="white-space:pre-wrap;margin-top:10px">' + esc(a.resumo) + "</p>" : "") + (a.link ? '<p style="margin-top:8px"><a href="' + esc(a.link) + '" target="_blank" rel="noopener">Abrir o material</a></p>' : "") + (botoes || "") + "</section>";
   }
+  /* relatório nos quatro pilares do MTY e plano de reconstrução em fases (6/12/2026) */
+  var PILARES = [["tecnico", "Técnico"], ["tatico", "Tático"], ["fisico", "Físico"], ["mental", "Mental"]];
+  var CAMPOS_PILAR = [["bom", "O que está bom"], ["muda", "O que muda"], ["porque", "Por quê"]];
+  function pilarPreenchido(x) { return !!(x && (x.bom || x.muda || x.porque)); }
+  function pilaresHtml(pil) {
+    var l = PILARES.filter(function (p) { return pil && pilarPreenchido(pil[p[0]]); });
+    if (!l.length) return "";
+    return '<section class="secao" data-pilares><h2>Relatório do Richard</h2><p class="det">Os quatro pilares do MTY: onde você está e o que muda.</p>' + l.map(function (p) {
+      var x = pil[p[0]];
+      return '<section class="cartao pilar" data-pilar="' + p[0] + '"><p class="olho" style="margin-bottom:6px">' + p[1] + "</p>" + CAMPOS_PILAR.filter(function (k) { return x[k[0]]; }).map(function (k) {
+        return '<h3 class="pilar-t">' + k[1] + '</h3><p class="pilar-p">' + esc(x[k[0]]) + "</p>";
+      }).join("") + "</section>";
+    }).join("") + "</section>";
+  }
+  /* linha do tempo das fases: vencidas com ✓ e data, a atual destacada (exercícios e critério), as próximas em cinza */
+  function etapasLinhaHtml(c, compacta) {
+    return '<ol class="etapas">' + (c.etapas || []).map(function (e, i) {
+      var marca = e.situacao === "vencida" ? "✓" : String(i + 1), atual = e.situacao === "atual";
+      return '<li class="etapa ' + e.situacao + '" data-etapa-sit="' + e.situacao + '"' + (atual ? ' aria-current="step"' : "") + '><span class="etapa-n" aria-hidden="true">' + marca + "</span><div>" +
+        '<p class="etapa-nome"><b>' + esc(e.nome) + "</b>" + (e.situacao === "vencida" ? ' <span class="det">· vencida' + (e.vencidaEm ? " em " + dataBR(e.vencidaEm) : "") + "</span>" : atual ? ' <span class="selo novo">agora</span>' : "") + "</p>" +
+        (atual || !compacta ? (e.objetivo ? '<p class="etapa-obj">' + esc(e.objetivo) + "</p>" : "") : "") +
+        (atual && e.exercicios.length ? '<ul class="treinar">' + e.exercicios.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : "") +
+        (atual && e.criterio ? '<p class="etapa-crit"><b>Para passar de fase:</b> ' + esc(e.criterio) + "</p>" : "") +
+        "</div></li>";
+    }).join("") + "</ol>";
+  }
+  function etapasResumo(c) {
+    var n = c.etapas.length, v = c.etapas.filter(function (e) { return e.situacao === "vencida"; }).length;
+    return { n: n, vencidas: v, texto: c.planoConcluido ? "Plano concluído · " + n + " de " + n + " fases" : "Fase " + (c.etapaAtual + 1) + " de " + n, pct: Math.round((v / n) * 100) };
+  }
   function telaPlano() {
     var ac = st.dados.acomp || {}, c = ac.ciclo;
     var h = '<span class="olho">Plano</span><h1>' + (c ? "Ciclo " + c.numero : "Seu plano") + "</h1>";
@@ -409,9 +439,12 @@
     else {
       h += '<p class="lead">Semana ' + c.semanaAtual + " de " + c.semanas + " · " + dataCurta(c.inicio) + " a " + dataCurta(c.fim) + "</p>" + barraProgresso(Math.round((c.semanaAtual / c.semanas) * 100));
       if (c.objetivo) h += '<section class="cartao"><p class="olho" style="margin-bottom:4px">Objetivo</p><p style="white-space:pre-wrap">' + esc(c.objetivo) + "</p></section>";
+      if ((c.etapas || []).length) { var re = etapasResumo(c);
+        h += '<section class="cartao" data-plano-fases><p class="olho" style="margin-bottom:4px">Plano em fases</p><h3>' + esc(re.texto) + "</h3>" + barraProgresso(re.pct) + etapasLinhaHtml(c, true) + "</section>"; }
       if (c.prioridades.length) h += '<section class="cartao"><p class="olho" style="margin-bottom:4px">Prioridades</p><ol class="treinar">' + c.prioridades.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ol></section>";
       if (c.metas.length) h += '<section class="cartao" data-metas><p class="olho" style="margin-bottom:4px">Metas</p><ul class="lista metas">' + c.metas.map(metaHtml).join("") + "</ul></section>";
       if (ac.uso) h += '<p class="det" style="margin-top:12px" data-uso>' + esc(c.formato ? c.formato.nome + ": " : "") + "encontros " + ac.uso.encontros.feitos + " de " + ac.uso.encontros.total + " · análises " + ac.uso.analises.feitas + " de " + ac.uso.analises.total + "</p>";
+      h += pilaresHtml(c.pilares);
       if (c.diagnostico) h += '<details class="cartao"><summary><b>Diagnóstico do Richard</b></summary><p style="white-space:pre-wrap;margin-top:8px">' + esc(c.diagnostico) + "</p></details>";
     }
     if ((ac.analises || []).length) h += '<section class="secao"><h2>Análises</h2>' + ac.analises.map(function (a) { return analiseHtml(a); }).join("") + "</section>";
@@ -768,27 +801,63 @@
         '<label class="campo">Alvo<input name="alvo" inputmode="decimal" value="' + esc(m.alvo == null ? "" : m.alvo) + '"></label><label class="campo">Unidade<input name="unidade" maxlength="12" value="' + esc(m.unidade || "") + '" placeholder="%"></label></div>' +
         (m.id ? '<input type="hidden" name="id" value="' + esc(m.id) + '">' : "") + "</div>";
     }
+    function pilarEd(p) {
+      var x = (c && c.pilares && c.pilares[p[0]]) || {};
+      return '<details class="pilar-ed" data-pilar-ed="' + p[0] + '"' + (pilarPreenchido(x) ? " open" : "") + "><summary><b>" + p[1] + "</b>" + (pilarPreenchido(x) ? ' <span class="det">· preenchido</span>' : "") + "</summary>" +
+        CAMPOS_PILAR.map(function (k) { return '<label class="campo">' + k[1] + '<textarea name="' + k[0] + '" maxlength="2000" rows="3">' + esc(x[k[0]] || "") + "</textarea></label>"; }).join("") + "</details>";
+    }
+    function etapaEd(e, k) {
+      e = e || {};
+      return '<div class="etapa-ed" data-etapa-ed="' + k + '"><p class="olho" style="margin:0 0 4px">Fase <span data-num>' + (k + 1) + "</span></p>" +
+        '<label class="campo" style="margin-top:0">Nome da fase<input name="e_nome" maxlength="120" value="' + esc(e.nome || "") + '" placeholder="Ex.: Empunhadura e preparação"></label>' +
+        '<label class="campo">Objetivo<textarea name="e_objetivo" maxlength="4000" rows="2">' + esc(e.objetivo || "") + "</textarea></label>" +
+        '<label class="campo">Exercícios<small>Um por linha (até 10).</small><textarea name="e_exercicios" maxlength="3000" rows="4">' + esc((e.exercicios || []).join("\n")) + "</textarea></label>" +
+        '<label class="campo">Critério para passar de fase<textarea name="e_criterio" maxlength="4000" rows="2" placeholder="O que precisa acontecer para ir para a próxima.">' + esc(e.criterio || "") + "</textarea></label>" +
+        (e.id ? '<input type="hidden" name="e_id" value="' + esc(e.id) + '">' : "") + '<div class="acoes" style="margin-top:8px"><button class="link" type="button" data-tirar-etapa>Tirar esta fase</button></div></div>';
+    }
     var h = (c ? "" : '<div class="msg msg-aviso">Este cliente ainda não tem ciclo. Preencha o diagnóstico e o plano e salve: o ciclo começa e o cliente recebe um aviso.</div>') +
       '<form id="fCiclo" class="cartao" novalidate><h2>' + (c ? "Ciclo " + c.numero : "Novo ciclo") + "</h2>" +
       '<div class="linha-campos"><label class="campo">Começa na semana de<input type="date" name="inicio" value="' + esc(c ? c.inicio : segundaDe(hojeLocal())) + '"></label><label class="campo">Semanas<input type="number" name="semanas" min="4" max="52" value="' + (c ? c.semanas : 12) + '"></label></div>' +
       (formatos.length ? '<label class="campo">Formato<select name="formato"><option value="">Sem formato</option>' + formatos.map(function (f) { return '<option value="' + esc(f.id) + '"' + (c && c.formato && c.formato.id === f.id ? " selected" : "") + ">" + esc(f.nome) + " · " + f.encontros + " encontros · " + f.analises + " análises</option>"; }).join("") + "</select></label>" : "") +
       '<label class="campo">Diagnóstico<textarea name="diagnostico" maxlength="4000" placeholder="Onde o atleta está hoje: golpes, jogo, físico, mental.">' + esc(c ? c.diagnostico : "") + "</textarea></label>" +
+      '<p class="campo">Relatório nos quatro pilares</p><p class="det">O que está bom, o que muda e por quê. O cliente vê no Plano os pilares preenchidos.</p><div id="pilaresEd">' + PILARES.map(pilarEd).join("") + "</div>" +
       '<label class="campo">Objetivo do ciclo<textarea name="objetivo" maxlength="4000">' + esc(c ? c.objetivo : "") + "</textarea></label>" +
       '<p class="campo">Prioridades (até 3)</p>' + [0, 1, 2].map(function (k) { return '<input class="campo-p" name="p' + k + '" maxlength="300" value="' + esc(c && c.prioridades[k] ? c.prioridades[k] : "") + '" style="display:block;width:100%;min-height:44px;margin-top:6px;padding:8px 12px;border:1.5px solid #BDBAB4;border-radius:6px;font:16px var(--texto)">'; }).join("") +
+      '<p class="campo">Plano em fases</p><p class="det">Até 6 fases, cada uma com o critério para passar para a próxima.</p><div id="etapasEd">' + (c && c.etapas.length ? c.etapas : []).map(etapaEd).join("") + "</div>" +
+      '<div class="acoes"><button class="link" type="button" id="btMaisEtapa">+ outra fase</button></div>' +
       '<p class="campo">Metas medidas</p><div id="metasEd">' + (metas.length ? metas : [{}]).map(metaEd).join("") + "</div>" +
       '<div class="acoes"><button class="link" type="button" id="btMaisMeta">+ outra meta</button></div>' +
       '<p id="mCiclo" class="msg" role="status" hidden></p><div class="acoes"><button class="btn btn-verm" type="submit" id="btCiclo">' + (c ? "Salvar o ciclo" : "Começar o ciclo") + "</button></div></form>";
+    if (c && c.etapas.length) { var re = etapasResumo(c), ult = !c.planoConcluido && c.etapaAtual === c.etapas.length - 1;
+      h += '<section class="cartao" data-fase-atual><p class="olho" style="margin-bottom:4px">Fase atual</p><h2>' + esc(re.texto) + "</h2>" + barraProgresso(re.pct) + etapasLinhaHtml(c, false) +
+        '<p id="mEtapa" class="msg" role="status" hidden></p><div class="acoes">' +
+        (c.planoConcluido ? "" : '<button class="btn btn-verm btn-pq" type="button" data-etapa-mudar="avancar">' + (ult ? "Passou de fase · concluir o plano" : "Passou de fase") + "</button>") +
+        (c.planoConcluido || c.etapaAtual > 0 ? '<button class="btn btn-linha btn-pq" type="button" data-etapa-mudar="voltar">Voltar uma fase</button>' : "") +
+        (c.planoConcluido ? "" : '<button class="btn btn-linha btn-pq" type="button" id="btEtapaTarefas">Mandar os exercícios desta fase para a semana</button>') + "</div></section>"; }
     if (c) h += '<section class="cartao" data-relatorio><h2>Relatório do ciclo</h2><p class="det" style="margin-top:4px">Monte o rascunho com os números do ciclo, ajuste o texto e publique. Publicar encerra o ciclo; depois é só começar o próximo.</p>' +
       '<div class="acoes"><button class="btn btn-linha btn-pq" type="button" id="btRascunho">Montar o rascunho</button></div><label class="campo"><span class="sr">Relatório</span><textarea id="txRelatorio" rows="12" style="min-height:240px" maxlength="12000"></textarea></label>' +
       '<p id="mRel" class="msg" role="status" hidden></p><div class="acoes"><button class="btn btn-verm" type="button" id="btEncerrar">Publicar e encerrar o ciclo</button></div></section>';
     if ((ac.ciclosAnteriores || []).length) h += '<section class="secao"><h2>Ciclos anteriores</h2>' + ac.ciclosAnteriores.map(function (x) { return '<details class="cartao"><summary><b>Ciclo ' + x.numero + "</b> · " + dataCurta(x.inicio) + " a " + dataCurta(x.fim) + '</summary><p style="white-space:pre-wrap;margin-top:8px">' + esc(x.relatorio ? x.relatorio.texto : "") + "</p></details>"; }).join("") + "</section>";
     alvo.innerHTML = h;
+    function numerarEtapas() { cada("[data-etapa-ed]", function (d, i) { d.querySelector("[data-num]").textContent = i + 1; }); $("#btMaisEtapa").hidden = document.querySelectorAll("[data-etapa-ed]").length >= 6; }
+    function ligarTirar() { cada("[data-tirar-etapa]", function (b) { b.onclick = function () { var d = b.closest("[data-etapa-ed]"); d.parentNode.removeChild(d); numerarEtapas(); }; }); }
+    $("#btMaisEtapa").onclick = function () { var k = document.querySelectorAll("[data-etapa-ed]").length; if (k >= 6) return; var div = document.createElement("div"); div.innerHTML = etapaEd({}, k); $("#etapasEd").appendChild(div.firstChild); numerarEtapas(); ligarTirar(); };
+    numerarEtapas(); ligarTirar();
+    cada("[data-etapa-mudar]", function (b) { b.onclick = function () { var d = b.getAttribute("data-etapa-mudar");
+      enviarForm(b, { acao: "etapaMudar", uid: uid, direcao: d }, d === "voltar" ? "Voltou uma fase." : "Fase vencida. O cliente recebeu um aviso.", recarregar, $("#mEtapa")); }; });
+    var bt = $("#btEtapaTarefas");
+    if (bt) bt.onclick = function () { ocupado(bt, true, "Mandando…"); api("POST", { acao: "etapaTarefas", uid: uid }).then(function (x) {
+      toast(x.criadas ? x.criadas + (x.criadas === 1 ? " tarefa nova na semana." : " tarefas novas na semana.") + (x.foraDoLimite ? " " + x.foraDoLimite + " não couberam (limite da semana)." : "") : x.foraDoLimite ? "A semana já está no limite de tarefas." : "Os exercícios desta fase já estão na semana.");
+      return recarregar(); }).catch(function (x) { ocupado(bt, false); msg($("#mEtapa"), "erro", x.message); }); };
     $("#btMaisMeta").onclick = function () { var k = document.querySelectorAll("[data-meta]").length; var div = document.createElement("div"); div.innerHTML = metaEd({}, k); $("#metasEd").appendChild(div.firstChild); };
     $("#fCiclo").onsubmit = function (ev) {
       ev.preventDefault();
       var f = $("#fCiclo"), fid = f.formato ? f.formato.value : "", formato = formatos.filter(function (x) { return x.id === fid; })[0] || null;
       var ms = []; cada("[data-meta]", function (m) { var g = function (n) { var e = m.querySelector('[name="' + n + '"]'); return e ? e.value.trim() : ""; }; if (g("texto")) ms.push({ id: g("id"), texto: g("texto"), inicial: g("inicial").replace(",", "."), atual: g("atual").replace(",", "."), alvo: g("alvo").replace(",", "."), unidade: g("unidade") }); });
-      enviarForm($("#btCiclo"), { acao: "cicloSalvar", uid: uid, inicio: f.inicio.value, semanas: f.semanas.value, diagnostico: f.diagnostico.value, objetivo: f.objetivo.value, prioridades: [f.p0.value, f.p1.value, f.p2.value], metas: ms, formato: formato },
+      var pil = {}; cada("[data-pilar-ed]", function (d) { var o = {}; CAMPOS_PILAR.forEach(function (k) { o[k[0]] = d.querySelector('[name="' + k[0] + '"]').value.trim(); }); pil[d.getAttribute("data-pilar-ed")] = o; });
+      var ets = []; cada("[data-etapa-ed]", function (d) { var g = function (n) { var e = d.querySelector('[name="' + n + '"]'); return e ? e.value.trim() : ""; };
+        if (g("e_nome")) ets.push({ id: g("e_id"), nome: g("e_nome"), objetivo: g("e_objetivo"), exercicios: g("e_exercicios").split("\n").map(function (x) { return x.trim(); }).filter(Boolean), criterio: g("e_criterio") }); });
+      enviarForm($("#btCiclo"), { acao: "cicloSalvar", uid: uid, inicio: f.inicio.value, semanas: f.semanas.value, diagnostico: f.diagnostico.value, objetivo: f.objetivo.value, prioridades: [f.p0.value, f.p1.value, f.p2.value], metas: ms, formato: formato, pilares: pil, etapas: ets },
         c ? "Ciclo salvo." : "Ciclo começou. O cliente recebeu um aviso.", recarregar, $("#mCiclo"));
     };
     var br = $("#btRascunho");
