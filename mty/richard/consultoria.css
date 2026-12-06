@@ -179,3 +179,16 @@ audio { background: none; }
 .etapa-crit { margin-top: 8px; font-size: 14.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .pilar-ed, .etapa-ed { border: 1px solid var(--linha); border-radius: 10px; padding: 10px; margin-top: 10px; }
 .pilar-ed summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; gap: 6px; }
+
+/* ── comunidade, venda, IA e tática (6/12/2026) ── */
+.h-preco { margin-top: 16px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.h-preco b { font: 800 32px/1 var(--titulo); color: #fff; }
+.h-preco span { font-size: 14px; color: rgba(255, 255, 255, .85); }
+.ditado { background: var(--suave); border-radius: 10px; padding: 12px; margin-top: 12px; }
+.ditado textarea { background: var(--branco); }
+.situacao { border: 1px solid var(--linha); border-left: 3px solid var(--tinta); border-radius: 8px; padding: 10px 12px; margin-top: 10px; background: var(--branco); }
+.situacao summary { cursor: pointer; }
+.situacao p { margin: 8px 0 0; font-size: 15px; }
+.post h3 { margin-top: 2px; }
+.post-aovivo { border: 2px solid var(--verm); }
+.linha-campos.ponto-ed { grid-template-columns: 92px 1fr; align-items: end; }

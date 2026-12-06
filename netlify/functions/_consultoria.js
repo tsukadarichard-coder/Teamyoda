@@ -14,7 +14,7 @@
    Decisões do Richard (12/11/2026, aprovando o plano): começa com clientes de fora; só ele responde; sem cobrança no app (ele combina
    por fora e libera o cliente à mão); vídeo de até 3 minutos, apagado 90 dias depois da devolutiva (a devolutiva fica). */
 
-const TEMAS = [["saque", "Saque"], ["forehand", "Forehand"], ["backhand", "Backhand"], ["rede", "Rede e voleio"], ["devolucao", "Devolução"], ["jogo", "Jogo"], ["outro", "Outro"]];
+const TEMAS = [["saque", "Saque"], ["forehand", "Forehand"], ["backhand", "Backhand"], ["rede", "Rede e voleio"], ["devolucao", "Devolução"], ["jogo", "Jogo"], ["tatica", "Tática · 3 pontos"], ["outro", "Outro"]];
 const TIPOS_VIDEO = { "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm", "video/x-m4v": "m4v" };
 const TIPOS_RESPOSTA = { "audio/mpeg": ["mp3", "audio"], "audio/mp4": ["m4a", "audio"], "audio/x-m4a": ["m4a", "audio"], "audio/aac": ["aac", "audio"], "audio/webm": ["webm", "audio"], "audio/ogg": ["ogg", "audio"],
   "video/mp4": ["mp4", "video"], "video/quicktime": ["mov", "video"], "video/webm": ["webm", "video"], "video/x-m4v": ["m4v", "video"] };
@@ -33,6 +33,7 @@ const CAMINHO = /^consultoria\/[A-Za-z0-9_-]{6,128}\/[A-Za-z0-9]{12,40}\/(v|r)-[
 /* endereços que podem enviar direto ao Storage (sessão de envio presa à origem) */
 const ORIGENS = [/^https:\/\/(www\.)?teamyoda\.com\.br$/, /^https:\/\/([a-z0-9-]+--)?teamyoda\.netlify\.app$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 
+const V = require("./_consultoria-venda"); // plano comunidade (venda pela Eduzz, 6/12/2026)
 class Erro extends Error { constructor(status, msg) { super(msg); this.status = status; } }
 const txt = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, " ").trim().slice(0, n);
 const linha = (v, n) => txt(v, n).replace(/\s+/g, " ");
@@ -72,16 +73,38 @@ function limparCadastro(b, hoje) {
 function temaValido(t) { return TEMAS.some((x) => x[0] === t); }
 function rotuloTema(t) { const x = TEMAS.filter((y) => y[0] === t)[0]; return x ? x[1] : "Vídeo"; }
 
-/* pode mandar mais um vídeo? (devolve o motivo quando não pode) */
-function motivoSemEnvio(cliente, aguardando) {
+/* pode mandar mais um vídeo? (devolve o motivo quando não pode). extra (plano comunidade): { agora, envios, video } —
+   assinatura em dia e, para vídeo novo, o olhar individual a cada 6 semanas. Clientes sem plano seguem como sempre. */
+function motivoSemEnvio(cliente, aguardando, extra) {
   if (!cliente || cliente.cadastroPendente) return "Complete o cadastro antes de enviar.";
   if (cliente.estado === "pendente") return "O Richard ainda vai liberar a sua consultoria. Você recebe um aviso quando estiver pronta.";
   if (cliente.estado !== "ativo") return "A sua consultoria está pausada. Fale com o Richard para retomar.";
   if (cliente.menor && !(cliente.responsavel && cliente.responsavel.aceiteEm)) return "Falta a autorização do responsável.";
+  const mc = V.motivoComunidade(cliente, extra); if (mc) return mc;
   if (aguardando >= LIMITES.aguardandoMax) return "Você já tem " + LIMITES.aguardandoMax + " envios esperando a devolutiva. Assim que o Richard responder, você manda o próximo.";
   return "";
 }
 
+/* tática (6/12/2026, "quero sanar problemas táticos tb"): até 3 pontos do jogo, cada um com o minuto no vídeo e o que o jogador
+   pensou na hora. Obrigatório no tema "tatica" (ao menos 1); nos outros temas é opcional. */
+function segundosDe(t) {
+  const m = /^\s*(?:(\d{1,2}):)?(\d{1,3}):(\d{2})\s*$/.exec(String(t || ""));
+  if (!m) return null;
+  const s = (Number(m[1] || 0) * 3600) + Number(m[2]) * 60 + Number(m[3]);
+  return Number(m[3]) < 60 && s <= 36000 ? s : null;
+}
+function limparPontos(lista, tema) {
+  const out = (Array.isArray(lista) ? lista : []).slice(0, 3).map((p) => {
+    if (!p || typeof p !== "object") return null;
+    const nota = txt(p.nota, 300), tempo = String(p.tempo || "").trim();
+    if (!nota && !tempo) return null;
+    const seg = segundosDe(tempo);
+    if (seg == null) throw new Erro(400, "Escreva o minuto de cada ponto como 1:20 (minuto:segundo).");
+    return { seg, nota };
+  }).filter(Boolean);
+  if (tema === "tatica" && !out.length) throw new Erro(400, "Marque pelo menos 1 ponto: o minuto no vídeo e o que você pensou na hora.");
+  return out;
+}
 function validarVideo(b) {
   const tema = String(b.tema || ""), duvida = txt(b.duvida, LIMITES.duvidaMax), ct = tipoBase(b.contentType), tamanho = Number(b.tamanho), dur = Number(b.duracaoSeg);
   if (!temaValido(tema)) throw new Erro(400, "Escolha sobre o que é o vídeo.");
@@ -93,7 +116,8 @@ function validarVideo(b) {
   const desconhecida = b.duracaoDesconhecida === true && !(dur > 0);
   if (!desconhecida && (!Number.isFinite(dur) || dur <= 0)) throw new Erro(400, "Não foi possível ler a duração do vídeo.");
   if (!desconhecida && dur > LIMITES.duracaoSeg + 5) throw new Erro(400, "O vídeo passa de 3 minutos. Corte o trecho que você quer mostrar e envie de novo.");
-  return { tema, duvida, contentType: ct, ext: TIPOS_VIDEO[ct], tamanho: Math.round(tamanho), duracaoSeg: desconhecida ? null : Math.round(dur) };
+  const pontos = limparPontos(b.pontos, tema);
+  return { tema, duvida, contentType: ct, ext: TIPOS_VIDEO[ct], tamanho: Math.round(tamanho), duracaoSeg: desconhecida ? null : Math.round(dur), pontos };
 }
 function validarMidiaResposta(b) {
   const ct = tipoBase(b.contentType), t = TIPOS_RESPOSTA[ct], tamanho = Number(b.tamanho);
@@ -128,17 +152,29 @@ function validarLink(b) {
   if (!temaValido(tema)) throw new Erro(400, "Escolha sobre o que é o vídeo.");
   if (duvida.length < 3) throw new Erro(400, "Escreva a sua dúvida: o que você quer que o Richard olhe.");
   if (!id) throw new Erro(400, "Cole o link de um vídeo do YouTube (youtube.com/watch?v=… ou youtu.be/…).");
-  return { tema, duvida, youtube: { id } };
+  return { tema, duvida, youtube: { id }, pontos: limparPontos(b.pontos, tema) };
 }
 
 /* devolutiva: o que o Richard viu, o que treinar e o texto (ao menos o texto ou uma gravação) */
+/* situações de jogo do manual tático do Richard (mty/situacoes-jogo.js) presas na devolutiva ou no mural: guardamos uma cópia
+   curta do que importa, para o cliente não precisar do arquivo do método */
+function limparSituacoes(lista) {
+  return (Array.isArray(lista) ? lista : []).slice(0, 3).map((x) => {
+    if (!x || typeof x !== "object") return null;
+    const nome = linha(x.nome, 120); if (nome.length < 2) return null;
+    return { codigo: linha(x.codigo, 12), nome, ler: txt(x.ler, 600), decidir: txt(x.decidir, 900), exercicio: txt(x.exercicio, 900), indicador: txt(x.indicador, 400) };
+  }).filter(Boolean);
+}
 function limparDevolutiva(b, temMidia) {
+  const situacoes = limparSituacoes(b.situacoes);
   const texto = txt(b.texto, LIMITES.textoMax), viu = txt(b.viu, LIMITES.textoMax);
   const treinar = (Array.isArray(b.treinar) ? b.treinar : []).map((x) => linha(x, LIMITES.itemMax)).filter((x) => x.length >= 2).slice(0, LIMITES.treinarMax);
   let youtube = null;
   if (b.linkVideo && String(b.linkVideo).trim()) { const id = idYoutube(b.linkVideo); if (!id) throw new Erro(400, "O link do vídeo da devolutiva não é um link do YouTube."); youtube = { id }; }
-  if (!texto && !viu && !temMidia && !youtube) throw new Erro(400, "Escreva a devolutiva, grave um áudio ou cole o link de um vídeo.");
-  return youtube ? { texto, viu, treinar, youtube } : { texto, viu, treinar };
+  if (!texto && !viu && !temMidia && !youtube && !situacoes.length) throw new Erro(400, "Escreva a devolutiva, grave um áudio ou cole o link de um vídeo.");
+  const out = youtube ? { texto, viu, treinar, youtube } : { texto, viu, treinar };
+  if (situacoes.length) out.situacoes = situacoes;
+  return out;
 }
 
 /* prazo da fila: conta do recebimento */
@@ -156,8 +192,8 @@ function envioParaCliente(id, e) {
   return {
     id, tipo: e.tipo, tema: e.tema, rotuloTema: rotuloTema(e.tema), duvida: e.duvida || "", refEnvio: e.refEnvio || null, estado: e.estado, criadoEm: e.criadoEm, recebidoEm: e.recebidoEm || null,
     video: e.video ? { duracaoSeg: e.video.duracaoSeg || null, tamanho: e.video.tamanho || null, apagado: !!e.videoApagadoEm } : null,
-    youtube: e.youtube ? { id: e.youtube.id } : null,
-    devolutiva: d ? { texto: d.texto || "", viu: d.viu || "", treinar: d.treinar || [], midia: d.midia ? { tipo: d.midia.tipo } : null, youtube: d.youtube ? { id: d.youtube.id } : null, respondidoEm: d.respondidoEm } : null,
+    youtube: e.youtube ? { id: e.youtube.id } : null, pontos: e.pontos || [],
+    devolutiva: d ? { texto: d.texto || "", viu: d.viu || "", treinar: d.treinar || [], situacoes: d.situacoes || [], midia: d.midia ? { tipo: d.midia.tipo } : null, youtube: d.youtube ? { id: d.youtube.id } : null, respondidoEm: d.respondidoEm } : null,
     entendidoEm: e.entendidoEm || null, videoApagadoEm: e.videoApagadoEm || null,
     apagarVideoEm: d && !e.videoApagadoEm && e.video ? new Date(Date.parse(d.respondidoEm) + LIMITES.guardarDias * 86400000).toISOString() : null,
   };
@@ -165,7 +201,8 @@ function envioParaCliente(id, e) {
 function clientePublico(c) {
   if (!c) return null;
   return { nome: c.nome, email: c.email || "", nascimento: c.nascimento || "", menor: !!c.menor, responsavel: c.responsavel ? { nome: c.responsavel.nome, email: c.responsavel.email, aceiteEm: c.responsavel.aceiteEm || null } : null,
-    objetivo: c.objetivo || "", estado: c.estado, criadoEm: c.criadoEm, liberadoEm: c.liberadoEm || null, cadastroPendente: !!c.cadastroPendente, convidadoEm: c.convidadoEm || null };
+    objetivo: c.objetivo || "", estado: c.estado, criadoEm: c.criadoEm, liberadoEm: c.liberadoEm || null, cadastroPendente: !!c.cadastroPendente, convidadoEm: c.convidadoEm || null,
+    plano: c.plano || null, origem: c.origem || null, assinatura: V.assinaturaPublica(c) };
 }
 
 /* limpeza diária: vídeos com devolutiva há mais de 90 dias; envios que nunca terminaram de subir */
@@ -178,5 +215,5 @@ function paraLimpar(envios, agora) {
   return { apagarVideo, abandonados };
 }
 
-module.exports = { idYoutube, validarLink, TEMAS, TIPOS_VIDEO, TIPOS_RESPOSTA, LIMITES, ID, UID, CAMINHO, Erro, txt, donos, ehDono, idade, limparCadastro, temaValido, rotuloTema, motivoSemEnvio,
+module.exports = { segundosDe, limparPontos, limparSituacoes, idYoutube, validarLink, TEMAS, TIPOS_VIDEO, TIPOS_RESPOSTA, LIMITES, ID, UID, CAMINHO, Erro, txt, donos, ehDono, idade, limparCadastro, temaValido, rotuloTema, motivoSemEnvio,
   validarVideo, validarMidiaResposta, novoCaminho, caminhoDoEnvio, origemPermitida, limparDevolutiva, prazo, ordenarFila, envioParaCliente, clientePublico, paraLimpar, tipoBase };

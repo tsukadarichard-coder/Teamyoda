@@ -24,12 +24,19 @@
      { acao: "convidar", nome, email }                                 → { cliente, contaNova }  (entra já liberado; completa o cadastro no 1º acesso)
      { acao: "respostaIniciar", envioId, contentType, tamanho }        → { sessao, caminho, tipo }
      { acao: "responder", envioId, texto, viu, treinar, midia?: { caminho } } → { envio }
-     { acao: "prepararArmazenamento" }                                 → { bucket } */
+     { acao: "prepararArmazenamento" }                                 → { bucket }
+     Comunidade (6/12/2026, _consultoria-comunidade.js): muralPostar, muralApagar, trilhaSalvar, trilhaApagar, trilhaAplicar {uid, trilhaId},
+     comunidadeConfig {whatsapp, boasVindas}; IA (_consultoria-ia.js, pedida direto à consultoria-ia-background): iaVer {jobId}.
+   cliente na comunidade: trilhaEscolher {trilhaId}, trilhaFase {direcao}. Plano comunidade (venda pela Eduzz, _consultoria-venda.js):
+     assinatura em dia e um olhar individual (vídeo) a cada 6 semanas; o webhook é a consultoria-eduzz.js. */
 const { admin, app } = require("./_firebase-admin");
 const C = require("./_consultoria");
 const ARQ = require("./_consultoria-armazenamento");
 const P = require("./_push");
 const AC = require("./_consultoria-acomp");
+const CM = require("./_consultoria-comunidade"); // comunidade: mural, trilhas, grupo do WhatsApp (6/12/2026)
+const V = require("./_consultoria-venda");
+const IA = require("./_consultoria-ia");         // IA do Richard (teto US$ 20/mês)       // plano comunidade pela Eduzz: assinatura e olhar a cada 6 semanas
 
 const { Erro } = C;
 const resposta = (statusCode, corpo) => ({ statusCode, headers: { "content-type": "application/json", "cache-control": "no-store" }, body: JSON.stringify(corpo) });
@@ -67,7 +74,10 @@ function origemDo(event) {
 function avisarRichard(titulo, corpo, url) { return P.avisar(admin, { app: "consultoria", papel: "richard" }, { titulo, corpo, url: url || "/richard/#/fila", tag: "consultoria-fila" }); }
 function avisarCliente(uid, titulo, corpo, url) { return P.avisar(admin, { app: "consultoria", uid }, { titulo, corpo, url: url || "/richard/", tag: "consultoria" }); }
 const primeiro = (n) => String(n || "").split(" ")[0];
-const ctx = { db, agora, avisarCliente: (uid, t, c, u) => avisarCliente(uid, t, c, u), avisarRichard: (t, c, u) => avisarRichard(t, c, u) };
+function avisarClientes(titulo, corpo, url) { return P.avisar(admin, { app: "consultoria", papel: "cliente" }, { titulo, corpo, url: url || "/richard/#/comunidade", tag: "consultoria-mural" }); }
+const ctx = { db, agora, avisarCliente: (uid, t, c, u) => avisarCliente(uid, t, c, u), avisarRichard: (t, c, u) => avisarRichard(t, c, u), avisarClientes: (t, c, u) => avisarClientes(t, c, u) };
+/* o que conta para o plano comunidade: a data de agora e os envios (o olhar a cada 6 semanas conta os vídeos) */
+const extraDe = (lista, video) => ({ agora: agora(), envios: lista.map((x) => x.e), video: !!video });
 
 /* ── cliente ── */
 async function criarConta(b) {
@@ -94,20 +104,20 @@ async function cadastro(claims, b) {
 }
 async function envioIniciar(event, claims, b) {
   const cli = await lerCliente(claims.uid), lista = await enviosDe(claims.uid);
-  const motivo = C.motivoSemEnvio(cli, aguardando(lista));
+  const motivo = C.motivoSemEnvio(cli, aguardando(lista), extraDe(lista, true));
   if (motivo) throw new Erro(cli && cli.estado === "ativo" ? 409 : 403, motivo);
   const v = C.validarVideo(b), origem = origemDo(event), ref = envios().doc(), caminho = C.novoCaminho(claims.uid, ref.id, "v", v.ext);
   const sessao = await ARQ.sessaoDeEnvio(caminho, v.contentType, origem);
   await ref.set({ uid: claims.uid, tipo: "video", tema: v.tema, duvida: v.duvida, estado: "enviando", criadoEm: agora(), sessao,
-    video: { caminho, contentType: v.contentType, tamanho: v.tamanho, duracaoSeg: v.duracaoSeg } });
+    video: { caminho, contentType: v.contentType, tamanho: v.tamanho, duracaoSeg: v.duracaoSeg }, ...(v.pontos.length ? { pontos: v.pontos } : {}) });
   return { envioId: ref.id, sessao, tamanho: v.tamanho };
 }
 async function envioLink(claims, b) {
   const cli = await lerCliente(claims.uid), lista = await enviosDe(claims.uid);
-  const motivo = C.motivoSemEnvio(cli, aguardando(lista));
+  const motivo = C.motivoSemEnvio(cli, aguardando(lista), extraDe(lista, true));
   if (motivo) throw new Erro(cli && cli.estado === "ativo" ? 409 : 403, motivo);
   const v = C.validarLink(b), ref = envios().doc(), t = agora();
-  const novo = { uid: claims.uid, tipo: "video", tema: v.tema, duvida: v.duvida, youtube: v.youtube, estado: "recebido", criadoEm: t, recebidoEm: t };
+  const novo = { uid: claims.uid, tipo: "video", tema: v.tema, duvida: v.duvida, youtube: v.youtube, ...(v.pontos.length ? { pontos: v.pontos } : {}), estado: "recebido", criadoEm: t, recebidoEm: t };
   await ref.set(novo);
   await avisarRichard("Vídeo novo: " + C.rotuloTema(v.tema), (cli ? cli.nome : "Cliente") + " mandou um link do YouTube para a consultoria.", "/richard/#/responder/" + ref.id);
   return { envio: C.envioParaCliente(ref.id, novo) };
@@ -142,7 +152,7 @@ async function envioCancelar(claims, b) {
 async function pergunta(claims, b) {
   const ref0 = await meuEnvio(claims, b.envioId, "respondido"), texto = C.txt(b.texto, C.LIMITES.duvidaMax);
   if (texto.length < 3) throw new Erro(400, "Escreva a sua dúvida.");
-  const cli = await lerCliente(claims.uid), lista = await enviosDe(claims.uid), motivo = C.motivoSemEnvio(cli, aguardando(lista));
+  const cli = await lerCliente(claims.uid), lista = await enviosDe(claims.uid), motivo = C.motivoSemEnvio(cli, aguardando(lista), extraDe(lista, false));
   if (motivo) throw new Erro(409, motivo);
   const ref = envios().doc(), t = agora();
   const novo = { uid: claims.uid, tipo: "pergunta", tema: ref0.tema, duvida: texto, refEnvio: b.envioId, estado: "recebido", criadoEm: t, recebidoEm: t };
@@ -180,7 +190,8 @@ async function painel() {
   const naFila = {}; fila.forEach((e) => { naFila[e.uid] = (naFila[e.uid] || 0) + 1; });
   const lista = Object.keys(cli).map((uid) => ({ uid, ...C.clientePublico(cli[uid]), respondidos: contagem[uid] || 0, naFila: naFila[uid] || 0 }))
     .sort((a, b) => (a.estado === "pendente" ? 0 : 1) - (b.estado === "pendente" ? 0 : 1) || String(a.nome).localeCompare(String(b.nome), "pt-BR"));
-  return { fila, clientes: lista, respondidos: se.size, hoje: await AC.hoje(ctx, cli), config: await AC.lerConfig(ctx) };
+  return { fila, clientes: lista, respondidos: se.size, hoje: await AC.hoje(ctx, cli), config: await AC.lerConfig(ctx), comunidade: await CM.dados(ctx),
+    venda: { preco: V.PLANO.precoMes, olharDias: V.PLANO.olharDias, assinantes: lista.filter((c) => c.assinatura && c.assinatura.ativa).length, produtoConfigurado: V.produtos().length > 0, webhookConfigurado: !!process.env.CONSULTORIA_EDUZZ_SECRET }, ia: await IA.gastoDoMes(ctx) };
 }
 async function fichaCliente(b) {
   if (!C.UID.test(String(b.uid || ""))) throw new Erro(400, "Cliente inválido.");
@@ -188,7 +199,7 @@ async function fichaCliente(b) {
   const n = await db().collection("consultoriaNotas").doc(b.uid).get(), lista = await enviosDe(b.uid), t = agora();
   return { cliente: { uid: b.uid, ...C.clientePublico(c) }, nota: n.exists ? n.data().texto || "" : "",
     envios: lista.filter((x) => x.e.estado !== "enviando").map((x) => ({ ...C.envioParaCliente(x.id, x.e), prazo: x.e.estado === "recebido" ? C.prazo(x.e, t) : null })),
-    acomp: await AC.dados(ctx, b.uid, true) };
+    acomp: await AC.dados(ctx, b.uid, true), olhar: V.olhar(c, lista.map((x) => x.e), t) };
 }
 /* recado: feedback do Richard sem vídeo do cliente (sobre um torneio, um check-in, um encontro). Entra como devolutiva */
 async function recado(claims, b) {
@@ -278,7 +289,10 @@ exports.handler = async function (event) {
       const cli = await lerCliente(claims.uid), lista = await enviosDe(claims.uid);
       return resposta(200, { papel: "cliente", eu, ...base, cliente: C.clientePublico(cli), envios: lista.filter((x) => x.e.estado !== "enviando").map((x) => C.envioParaCliente(x.id, x.e)),
         interrompidos: lista.filter((x) => x.e.estado === "enviando").map((x) => ({ id: x.id, tema: x.e.tema, rotuloTema: C.rotuloTema(x.e.tema), tamanho: x.e.video.tamanho, criadoEm: x.e.criadoEm })),
-        motivoSemEnvio: C.motivoSemEnvio(cli, aguardando(lista)),
+        motivoSemEnvio: C.motivoSemEnvio(cli, aguardando(lista), extraDe(lista, true)),
+        motivoSemDuvida: C.motivoSemEnvio(cli, aguardando(lista), extraDe(lista, false)),
+        olhar: V.olhar(cli, lista.map((x) => x.e), agora()),
+        comunidade: cli && cli.estado === "ativo" && !cli.cadastroPendente ? await CM.dados(ctx) : null,
         acomp: cli && cli.estado !== "pendente" && !cli.cadastroPendente ? await AC.dados(ctx, claims.uid, false) : null });
     }
 
@@ -292,12 +306,19 @@ exports.handler = async function (event) {
       if (a === "convidar") return resposta(200, await convidar(b));
       if (a === "recado") return resposta(200, await recado(claims, b));
       const rr = await AC.acaoRichard(ctx, claims, a, b); if (rr !== undefined) return resposta(200, rr);
+      const rm = await CM.acaoRichard(ctx, a, b, claims); if (rm !== undefined) return resposta(200, rm);
+      if (a === "iaVer") {
+        if (!/^[\w-]{6,80}$/.test(String(b.jobId || ""))) throw new Erro(400, "Pedido inválido.");
+        const j = await db().collection("consultoriaIA").doc(b.jobId).get();
+        return resposta(200, j.exists ? { status: j.data().status, resultado: j.data().resultado || null, erro: j.data().erro || "" } : { status: "gerando" });
+      }
       if (a === "respostaIniciar") return resposta(200, await respostaIniciar(event, b));
       if (a === "responder") return resposta(200, await responder(claims, b));
       if (a === "prepararArmazenamento") return resposta(200, { bucket: await ARQ.prepararCors(SITE) });
     }
     if (a === "cadastro") return resposta(200, await cadastro(claims, b));
-    { const rc = await AC.acaoCliente(ctx, claims, a, b, await lerCliente(claims.uid)); if (rc !== undefined) return resposta(200, rc); }
+    { const cl = await lerCliente(claims.uid), rc = await AC.acaoCliente(ctx, claims, a, b, cl); if (rc !== undefined) return resposta(200, rc);
+      const rt = await CM.acaoCliente(ctx, claims, a, b, cl); if (rt !== undefined) return resposta(200, rt); }
     if (a === "envioIniciar") return resposta(200, await envioIniciar(event, claims, b));
     if (a === "envioLink") return resposta(200, await envioLink(claims, b));
     if (a === "envioRetomar") { const e = await meuEnvio(claims, b.envioId, "enviando"); return resposta(200, { sessao: e.sessao, tamanho: e.video.tamanho }); }

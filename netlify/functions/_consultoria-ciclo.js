@@ -136,7 +136,8 @@ function cicloPublico(id, c, hoje) {
   return { id, numero: c.numero || 1, inicio: c.inicio, fim: fimDoCiclo(c), semanas: c.semanas, semanaAtual: Math.max(1, Math.min(c.semanas, n)), passou: n > c.semanas,
     objetivo: c.objetivo || "", prioridades: c.prioridades || [], metas: c.metas || [], diagnostico: c.diagnostico || "", formato: c.formato || null,
     estado: c.estado, relatorio: c.relatorio && c.relatorio.publicadoEm ? c.relatorio : null, criadoEm: c.criadoEm, encerradoEm: c.encerradoEm || null,
-    pilares: c.pilares || null, etapas: situacaoEtapas(c), ...ajustarPosicao(c.etapas || [], c) };
+    pilares: c.pilares || null, etapas: situacaoEtapas(c), ...ajustarPosicao(c.etapas || [], c),
+    origem: c.origem || null, trilhaId: c.trilhaId || null, trilhaNome: c.trilhaNome || "" }; // trilha pronta da comunidade (6/12/2026)
 }
 /* progresso de uma meta: 0–100, sabendo se maior ou menor é melhor (pelo alvo em relação ao inicial) */
 function progressoMeta(m) {
