@@ -387,7 +387,10 @@ window.firebase={apps:[],initializeApp:function(){this.apps.push({})},auth:funct
   await r.fill('#fAnalise [name="titulo"]', "Scout · Copa Sul, 2ª rodada"); await r.fill('#fAnalise [name="resumo"]', "Ganhou mais pontos com o 1º saque aberto.");
   await r.fill('#fAnalise [name="nr0"]', "1º saque dentro"); await r.fill('#fAnalise [name="nv0"]', "58%");
   await r.click("#btAn"); await r.waitForSelector("[data-apagar-analise]");
-  await r.click('.subabas a:has-text("Feedback")'); await r.waitForSelector("#fRecado");
+  /* o feedback também sai direto da lista de Clientes: escolher a pessoa e escrever */
+  await r.goto(base + "#/clientes"); await r.waitForSelector("[data-feedback-rapido]");
+  assert.ok(await r.$('[data-feedback-de="' + uid + '"]'), "botão Feedback na linha da pessoa");
+  await r.selectOption("#selFeedback", uid); await r.click("#btFeedbackPara"); await r.waitForSelector("#fRecado");
   await r.fill('#fRecado [name="titulo"]', "Sobre o torneio de sábado"); await r.fill('#fRecado [name="texto"]', "Boa leitura do jogo. Siga com a rotina.");
   await r.click("#btRec"); await r.waitForFunction(() => /Feedbacks mandados/.test(document.body.innerText));
   await r.click('.subabas a:has-text("Rendimento")'); await r.waitForSelector("#btAR"); await r.click("#btAR"); await r.waitForSelector("#fTorneio");

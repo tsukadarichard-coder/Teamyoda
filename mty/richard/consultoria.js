@@ -1250,6 +1250,7 @@
     }).catch(function (x) { ocupado(bt, false); msg(m, "erro", x.message); });
   }
 
+  function semAcento(t) { return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
   function telaClientes() {
     var l = st.dados.clientes;
     var pend = l.filter(function (c) { return c.estado === "pendente"; }), outros = l.filter(function (c) { return c.estado !== "pendente"; });
@@ -1264,11 +1265,20 @@
         (c.menor && c.responsavel ? '<p class="det" style="margin-top:8px">Menor de idade · responsável: ' + esc(c.responsavel.nome) + " (" + esc(c.responsavel.email) + "), autorizou em " + dataLonga(c.responsavel.aceiteEm) + "</p>" : "") +
         '<div class="acoes"><button class="btn btn-verm btn-pq" type="button" data-liberar="' + esc(c.uid) + '">Liberar</button><a class="btn btn-linha btn-pq" href="#/cliente/' + esc(c.uid) + '">Ver ficha</a></div></div>';
     }).join("") + "</section>";
-    h += '<section class="secao"><h2>Todos</h2>' + (outros.length ? '<ul class="lista">' + outros.map(function (c) {
-      return '<li><a class="item" href="#/cliente/' + esc(c.uid) + '"><div><p class="t">' + esc(c.nome) + '</p><p class="s">' + c.respondidos + (c.respondidos === 1 ? " devolutiva" : " devolutivas") + (c.naFila ? " · " + c.naFila + " na fila" : "") + "</p></div>" +
-        (c.estado === "pausado" ? '<span class="selo">Pausado</span>' : c.assinatura ? (c.assinatura.ativa ? '<span class="selo ok">Comunidade</span>' : '<span class="selo atrasado">Assinatura vencida</span>') : '<span class="selo ok">Ativo</span>') + "</a></li>";
+    var ativos = outros.filter(function (c) { return c.estado === "ativo"; });
+    if (ativos.length) h += '<section class="cartao" data-feedback-rapido><h2>Mandar feedback</h2><p class="det" style="margin-top:4px">Escolha a pessoa, fale e a IA organiza. Chega como devolutiva, com aviso no celular.</p>' +
+      '<label class="campo">Para quem<select id="selFeedback"><option value="">Escolha…</option>' + ativos.slice().sort(function (a, b) { return String(a.nome).localeCompare(String(b.nome), "pt-BR"); }).map(function (c) { return '<option value="' + esc(c.uid) + '">' + esc(c.nome) + "</option>"; }).join("") + "</select></label>" +
+      '<div class="acoes"><button class="btn btn-verm btn-pq" type="button" id="btFeedbackPara" disabled>Escrever o feedback</button></div></section>';
+    h += '<section class="secao"><h2>Todos</h2>' + (outros.length > 8 ? '<label class="campo">Buscar pessoa<input id="buscaCli" type="search" autocomplete="off" placeholder="Nome"></label>' : "") + (outros.length ? '<ul class="lista">' + outros.map(function (c) {
+      return '<li class="li-acao" data-cli-nome="' + esc(semAcento(c.nome)) + '"><a class="item" href="#/cliente/' + esc(c.uid) + '"><div><p class="t">' + esc(c.nome) + '</p><p class="s">' + c.respondidos + (c.respondidos === 1 ? " devolutiva" : " devolutivas") + (c.naFila ? " · " + c.naFila + " na fila" : "") + "</p></div>" +
+        (c.estado === "pausado" ? '<span class="selo">Pausado</span>' : c.assinatura ? (c.assinatura.ativa ? '<span class="selo ok">Comunidade</span>' : '<span class="selo atrasado">Assinatura vencida</span>') : '<span class="selo ok">Ativo</span>') + "</a>" +
+        (c.estado === "ativo" ? '<a class="btn btn-linha btn-pq" href="#/cliente/' + esc(c.uid) + '/feedback" data-feedback-de="' + esc(c.uid) + '" aria-label="Mandar feedback para ' + esc(c.nome) + '">Feedback</a>' : "") + "</li>";
     }).join("") + "</ul>" : '<p class="det" style="margin-top:8px">Ainda nenhum cliente liberado. Mande o endereço teamyoda.com.br/richard para quem vai começar.</p>') + "</section>";
     tela(h);
+    var sf = $("#selFeedback");
+    if (sf) { sf.onchange = function () { $("#btFeedbackPara").disabled = !sf.value; }; $("#btFeedbackPara").onclick = function () { if (sf.value) location.hash = "#/cliente/" + sf.value + "/feedback"; }; }
+    var bc = $("#buscaCli");
+    if (bc) bc.oninput = function () { var q = semAcento(bc.value).trim(); cada("[data-cli-nome]", function (li) { li.hidden = !!q && li.getAttribute("data-cli-nome").indexOf(q) < 0; }); };
     var fc = $("#fConv");
     fc.onsubmit = function (ev) {
       ev.preventDefault();
