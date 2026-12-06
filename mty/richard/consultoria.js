@@ -3,7 +3,10 @@
    (vídeo de até 3 min, envio retomável) e Devolutivas (o vídeo, a resposta e o que treinar; "Entendi" ou "Tenho uma dúvida").
    Richard (e-mail na lista do servidor): Fila (mais antigo primeiro, com prazo), Responder (texto, o que viu, o que treinar e
    gravação de áudio ou vídeo), Clientes (liberar, pausar, ficha com anotação privada) e Ajustes (preparar o armazenamento).
-   Tudo pela function consultoria.js; avisos no celular por push-cliente.js (app "consultoria"). */
+   Tudo pela function consultoria.js; avisos no celular por push-cliente.js (app "consultoria").
+   Comunidade (6/12/2026): home de venda (preço e link em venda.js), aba Comunidade (mural, grupo, trilhas) para o cliente e para o
+   Richard, olhar individual a cada 6 semanas no plano comunidade, tática com 3 pontos e situações de jogo, e o ditado que a IA
+   organiza (consultoria-ia-background.js) na devolutiva, no feedback, no post e na trilha. */
 (function () {
   "use strict";
   var API = "/.netlify/functions/consultoria";
@@ -70,6 +73,7 @@
     devolutivas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/></svg>',
     fila: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',
     clientes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.6c1.8.8 3 2.6 3.5 5.4"/></svg>',
+    comunidade: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="3"/><circle cx="5" cy="10" r="2.2"/><circle cx="19" cy="10" r="2.2"/><path d="M6.5 20c.6-3.3 2.8-5 5.5-5s4.9 1.7 5.5 5M1.5 18.5c.4-2 1.6-3.2 3.3-3.4M22.5 18.5c-.4-2-1.6-3.2-3.3-3.4"/></svg>',
     ajustes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1c.6.5 1.3.9 2 1.2L10 21h4l.5-2.6c.7-.3 1.4-.7 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg>',
   };
   function barra(itens, atual) {
@@ -87,7 +91,7 @@
     return rotaCliente(h);
   }
   /* listas (fila, clientes, início, devolutivas) se atualizam ao abrir a aba e ao voltar para o app; telas com formulário não são redesenhadas */
-  function telaDeLista() { var h = (location.hash.replace(/^#\/?/, "").split("/")[0]) || ""; return ["", "hoje", "fila", "clientes", "inicio", "devolutivas", "semana", "encontros", "plano", "rendimento"].indexOf(h) >= 0; }
+  function telaDeLista() { var h = (location.hash.replace(/^#\/?/, "").split("/")[0]) || ""; return ["", "hoje", "fila", "clientes", "inicio", "devolutivas", "semana", "encontros", "plano", "rendimento", "comunidade"].indexOf(h) >= 0; }
   /* não redesenha por cima do que a pessoa está escrevendo */
   function digitando() { return Array.prototype.some.call(app.querySelectorAll("input, textarea"), function (el) { return el.type !== "hidden" && el.type !== "date" && el.type !== "number" && el.value !== el.defaultValue; }); }
   var atualizando = false;
@@ -100,23 +104,41 @@
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") atualizarLista(); });
 
   /* ══════════════ Entrada ══════════════ */
-  /* ══════════════ Home de vendas (quem chega sem conta entrada) ══════════════
-     Sem preço nem compra no app: o Richard combina o valor por fora; os botões levam a "Quero começar" (conta + cadastro, fica
-     pendente até ele liberar) ou ao WhatsApp. Nada de depoimento inventado. */
+  /* ══════════════ Home de venda (quem chega sem conta entrada) ══════════════
+     Comunidade a R$ 100 por mês pela Eduzz (6/12/2026). Preço e link do checkout só em venda.js; sem link, "Em breve" e o caminho
+     antigo (criar conta, o Richard libera). Nada de depoimento inventado nem promessa de resultado. */
+  function venda() { var v = window.CONSULTORIA_VENDA || {}; return { preco: v.preco || "R$ 100", periodo: v.periodo || "por mês", link: /^https:\/\/\S+$/.test(String(v.link || "")) ? v.link : "" }; }
   function telaHome() {
-    var zap = typeof MTY_WHATSAPP !== "undefined" && MTY_WHATSAPP ? "https://wa.me/" + MTY_WHATSAPP + "?text=" + encodeURIComponent("Oi, Richard! Quero saber da consultoria de tênis por vídeo.") : "";
+    var zap = typeof MTY_WHATSAPP !== "undefined" && MTY_WHATSAPP ? "https://wa.me/" + MTY_WHATSAPP + "?text=" + encodeURIComponent("Oi, Richard! Quero saber da comunidade de tênis.") : "";
+    var vd = venda();
     var btZap = function (cls) { return zap ? '<a class="btn ' + cls + '" href="' + zap + '" target="_blank" rel="noopener" data-cta="whatsapp">Falar com o Richard</a>' : ""; };
+    /* com o link da Eduzz: assinar; sem ele: o caminho antigo (criar conta e o Richard libera) */
+    var btAssinar = function (onde) { return vd.link ? '<a class="btn btn-verm" href="' + esc(vd.link) + '" rel="noopener" data-cta="assinar-' + onde + '" data-assinar>Assinar a comunidade</a>' : '<button class="btn btn-verm" type="button" data-modo-ent="criar" data-cta="comecar-' + onde + '">Quero começar</button>'; };
+    var preco = '<div class="h-preco" data-preco>' + (vd.link ? "<b>" + esc(vd.preco) + "</b><span>" + esc(vd.periodo) + " · pela Eduzz · cancele quando quiser</span>" : "<b>Em breve</b><span>As assinaturas abrem em breve. Fale com o Richard para entrar antes.</span>") + "</div>";
+    var avisoEmail = vd.link ? '<p class="det" style="margin-top:10px">Compre com o e-mail que você vai usar para entrar. Depois do pagamento, toque em <b>Primeiro acesso</b> e crie a sua senha.</p>' : "";
     tela('<section class="h-heroi" data-home><img src="/assets/foto-forehand.jpg" alt="" width="1179" height="804"><div class="in">' +
-      '<span class="olho">Consultoria de tênis por vídeo</span><h1>Mande o vídeo. Receba o que treinar.</h1>' +
-      '<p class="lead">Você filma o golpe ou o jogo e conta a sua dúvida. O Richard Tsukada assiste, responde com o que viu e monta os exercícios da semana.</p>' +
-      '<div class="acoes"><button class="btn btn-verm" type="button" data-modo-ent="criar" data-cta="comecar-topo">Quero começar</button>' + btZap("btn-linha") + "</div>" +
-      '<p class="entrar">Já é cliente? <button class="link" type="button" data-modo-ent="entrar">Entrar</button> · Recebeu o convite? <button class="link" type="button" data-modo-ent="primeiro">Primeiro acesso</button></p></div></section>' +
+      '<span class="olho">Comunidade de tênis com Richard Tsukada</span><h1>Você treina. Eu vejo. Você evolui.</h1>' +
+      '<p class="lead">A maior parte da evolução acontece quando você está em quadra sem treinador. Na comunidade, você recebe a direção: uma trilha em fases, o exercício da semana e, a cada 6 semanas, o meu olhar no seu vídeo.</p>' +
+      preco + '<div class="acoes">' + btAssinar("topo") + btZap("btn-linha") + "</div>" + avisoEmail +
+      '<p class="entrar">Já é da comunidade? <button class="link" type="button" data-modo-ent="entrar">Entrar</button> · Acabou de assinar? <button class="link" type="button" data-modo-ent="primeiro">Primeiro acesso</button></p></div></section>' +
 
-      '<section class="h-sec"><span class="olho">Como funciona</span><h2>Quatro passos, tudo pelo celular.</h2><ol class="h-passos">' +
-      "<li><b>Filme</b><span>Até 3 minutos do golpe ou do jogo. O celular basta; de lado ou de trás, com o corpo inteiro no quadro.</span></li>" +
-      "<li><b>Conte a dúvida</b><span>Escreva o que você quer que o Richard olhe. Pode mandar o link do YouTube ou o arquivo do celular.</span></li>" +
-      "<li><b>Receba a devolutiva</b><span>Em até 3 dias: o que ele viu, um recado em texto, áudio ou vídeo, e o que treinar.</span></li>" +
-      "<li><b>Treine e mande o próximo</b><span>Ficou dúvida? Pergunte sobre a devolutiva. Tudo fica guardado para ver a evolução.</span></li></ol></section>" +
+      '<section class="h-sec" data-argumento><span class="olho">Por que funciona</span><h2>Basta eu ver. Você não precisa de alguém corrigindo cada bola.</h2>' +
+      '<p class="lead" style="margin-top:8px">Aula particular toda semana é cara, e quase todo o tempo dela é você repetindo. O que faz diferença é saber o que está certo, o que mudar e qual exercício fazer. O resto é você, a quadra e a repetição.</p>' +
+      '<ol class="h-passos"><li><b>O olhar certo</b><span>Eu assisto ao seu vídeo e digo o que está bom, o que muda e por quê.</span></li>' +
+      "<li><b>O exercício certo</b><span>Cada fase da trilha tem exercícios para fazer sozinho ou com um parceiro, com quantidade.</span></li>" +
+      "<li><b>Um critério claro</b><span>Você sabe o que precisa acontecer para passar de fase. Não depende de opinião.</span></li>" +
+      "<li><b>A repetição</b><span>Você treina no seu horário. O check-in da semana mostra como foi e eu acompanho.</span></li></ol></section>" +
+
+      '<section class="h-sec"><span class="olho">O que você recebe</span><h2>Tudo pelo celular, no seu ritmo.</h2><div class="h-pub" data-entregas>' +
+      "<div><b>Trilha em fases</b><span>Escolha a trilha do seu momento (golpe, saque, jogo). Cada fase tem objetivo, exercícios e o critério para passar.</span></div>" +
+      "<div><b>Mural da comunidade</b><span>Exercício da semana, o que eu vi nos vídeos da turma e situações de jogo, com aviso no celular.</span></div>" +
+      "<div><b>Meu olhar a cada 6 semanas</b><span>Um vídeo de até 3 minutos do seu golpe, ou 3 pontos do seu jogo. Eu respondo com o que vi e o que treinar.</span></div>" +
+      "<div><b>Check-in da semana</b><span>Um minuto para contar como foi. Leio todos e respondo as dúvidas.</span></div>" +
+      "<div><b>Grupo da comunidade</b><span>Converse com quem está treinando a mesma coisa que você.</span></div>" +
+      "<div><b>Ao vivo em grupo</b><span>De vez em quando, um encontro ao vivo com a turma, avisado no mural.</span></div></div></section>" +
+
+      '<section class="h-sec" data-tatica><span class="olho">Também para o jogo</span><h2>Não sabe o que fazer em quadra? Mande 3 pontos.</h2>' +
+      '<p class="lead" style="margin-top:8px">Filme um jogo, escolha 3 pontos e escreva o minuto e o que você pensou na hora. Eu respondo com a leitura da jogada, a decisão melhor e a situação de jogo do método para treinar.</p></section>' +
 
       '<section class="h-sec"><span class="olho">O que chega para você</span><h2>Uma devolutiva que vira treino.</h2>' +
       '<div class="h-mock" aria-label="Exemplo de devolutiva"><div class="topo-m"><span>Devolutiva do Richard</span><span class="selo novo">Nova</span></div>' +
@@ -124,28 +146,30 @@
       "<h3>O que eu vi</h3><p>No segundo saque o lançamento cai para trás e você perde a perna de apoio.</p>" +
       '<h3>O que treinar</h3><ol class="treinar"><li>Lançamento com alvo, 3 séries de 10</li><li>Saque com pés juntos, 20 bolas</li></ol>' +
       '<p class="det" style="margin-top:10px">Exemplo de como a devolutiva aparece no app.</p></div>' +
-      '<ul class="h-lista"><li>Resposta do próprio Richard, não de um robô.</li><li>Aviso no celular quando a devolutiva chega.</li><li>"Entendi" ou "Tenho uma dúvida", direto na devolutiva.</li><li>Histórico com todos os vídeos e respostas.</li></ul></section>' +
+      '<ul class="h-lista"><li>Resposta minha, não de um robô.</li><li>Aviso no celular quando a devolutiva chega.</li><li>"Entendi" ou "Tenho uma dúvida", direto na devolutiva.</li><li>Histórico com todos os vídeos e respostas.</li></ul></section>' +
 
       '<section class="h-sec"><span class="olho">Para quem é</span><h2>Para quem joga e quer evoluir com direção.</h2><div class="h-pub">' +
+      "<div><b>Adulto que joga</b><span>Você treina com amigos ou sozinho e quer saber o que corrigir, sem pagar aula toda semana.</span></div>" +
       "<div><b>Juvenil que compete</b><span>Ajustes de golpe e de jogo entre um torneio e outro, sem depender de estar perto.</span></div>" +
-      "<div><b>Adulto que joga torneios</b><span>Um olhar de fora sobre o que está travando o seu jogo, no seu tempo.</span></div>" +
-      "<div><b>Pai e mãe</b><span>Você filma, manda e acompanha as respostas junto com o atleta. Para menores, o responsável autoriza o envio.</span></div>" +
-      "<div><b>Treinador do atleta</b><span>Use a devolutiva como apoio no treino do dia a dia.</span></div></div></section>" +
+      "<div><b>Pai e mãe</b><span>Você filma, manda e acompanha junto com o atleta. Para menores, o responsável autoriza o envio.</span></div>" +
+      "<div><b>Treinador do atleta</b><span>Use a trilha e as devolutivas como apoio no treino do dia a dia.</span></div></div></section>" +
 
       '<section class="h-sec"><span class="olho">Quem responde</span><h2>Richard Tsukada</h2><div class="h-sobre"><img src="/assets/richard-tsukada.jpg" alt="Richard Tsukada" width="900" height="900" loading="lazy">' +
-      '<div><p class="lead" style="margin-top:0">Head trainer do Team Yoda. Cada vídeo é assistido e respondido por ele, com o método de treino que usa com os atletas da academia.</p>' +
-      '<p class="det" style="margin-top:10px">Os vídeos são privados: só você e o Richard veem. Pelo YouTube, publique como "Não listado". Arquivos enviados pelo app são apagados 90 dias depois da devolutiva; a devolutiva fica.</p></div></div></section>' +
+      '<div><p class="lead" style="margin-top:0">Head trainer do Team Yoda. Cada vídeo é assistido e respondido por mim, com o método de treino que uso com os atletas da academia.</p>' +
+      '<p class="det" style="margin-top:10px">Os vídeos são privados: só você e eu vemos. Pelo YouTube, publique como "Não listado". Arquivos enviados pelo app são apagados 90 dias depois da devolutiva; a devolutiva fica.</p></div></div></section>' +
 
       '<section class="h-sec h-faq"><span class="olho">Perguntas</span><h2>Dúvidas comuns</h2>' +
-      "<details><summary>Quanto custa?</summary><p>O formato e o valor são combinados direto com o Richard, de acordo com o seu objetivo. Fale com ele pelo WhatsApp.</p></details>" +
+      (vd.link ? "<details><summary>Quanto custa?</summary><p>" + esc(vd.preco) + " " + esc(vd.periodo) + ", pela Eduzz. Você cancela pela Eduzz quando quiser e o acesso vai até o fim do mês pago.</p></details>" +
+        "<details><summary>Paguei. Como eu entro?</summary><p>Abra esta página, toque em Primeiro acesso e digite o e-mail da compra: chega um link para criar a senha. Depois conte quem é o atleta e escolha a sua trilha.</p></details>" :
+        "<details><summary>Quanto custa?</summary><p>As assinaturas abrem em breve. Fale com o Richard pelo WhatsApp para entrar antes.</p></details>") +
+      "<details><summary>Como funciona o olhar a cada 6 semanas?</summary><p>A cada 6 semanas você manda um vídeo de até 3 minutos do golpe ou 3 pontos do seu jogo. Dúvidas sobre uma devolutiva não contam: pode perguntar.</p></details>" +
       "<details><summary>Preciso de câmera profissional?</summary><p>Não. O celular basta. Filme de lado ou de trás, com o corpo inteiro e a bola no quadro, em 1080p.</p></details>" +
       "<details><summary>Em quanto tempo chega a resposta?</summary><p>Até 3 dias depois do envio. Você recebe um aviso no celular quando ela chega.</p></details>" +
-      "<details><summary>Posso mandar um jogo inteiro?</summary><p>Mande até 3 minutos, ou o link do YouTube dizendo o trecho que importa (ex.: de 1:20 a 2:40).</p></details>" +
       "<details><summary>E se o atleta for menor de idade?</summary><p>O pai, a mãe ou o responsável autoriza o envio dos vídeos no cadastro e pode usar a conta junto.</p></details>" +
       "<details><summary>Já tenho conta no Team Yoda. Preciso de outra?</summary><p>Não. Use o mesmo e-mail e senha da Área do aluno ou da Academia Digital.</p></details></section>" +
 
-      '<section class="h-final"><h2>O próximo vídeo pode ser o que muda o seu jogo.</h2><p>Crie a conta, conte quem é o atleta e o Richard combina com você como começar.</p>' +
-      '<div class="acoes"><button class="btn btn-verm" type="button" data-modo-ent="criar" data-cta="comecar-final">Quero começar</button>' + btZap("btn-linha") + "</div></section>");
+      '<section class="h-final"><h2>Você já treina. Falta a direção.</h2><p>' + (vd.link ? esc(vd.preco) + " " + esc(vd.periodo) + ". Entre, escolha a sua trilha e mande o primeiro vídeo." : "Crie a conta, conte quem é o atleta e o Richard combina com você como começar.") + "</p>" +
+      '<div class="acoes">' + btAssinar("final") + btZap("btn-linha") + "</div></section>");
     cada("[data-modo-ent]", function (b) { b.onclick = function () { var m = b.getAttribute("data-modo-ent"); location.hash = HASH_DO_MODO[m]; }; });
   }
 
@@ -159,7 +183,7 @@
     var voltar = '<p style="margin-top:22px"><button class="link" type="button" data-modo-ent="entrar">‹ Voltar para entrar</button></p>';
     var h;
     if (modo === "primeiro") {
-      h = topo + voltar + '<section class="cartao" data-primeiro><h2>Primeiro acesso</h2><p class="det" style="margin-top:4px">Para quem recebeu o convite do Richard. Digite o e-mail que você passou para ele: chega um e-mail para você criar a sua senha.</p>' +
+      h = topo + voltar + '<section class="cartao" data-primeiro><h2>Primeiro acesso</h2><p class="det" style="margin-top:4px">Para quem assinou a comunidade ou recebeu o convite do Richard. Digite o e-mail da compra (ou o que você passou para ele): chega um e-mail para você criar a sua senha.</p>' +
         '<form id="fPrim" novalidate><label class="campo">E-mail<input name="email" type="email" autocomplete="email" inputmode="email"></label><p id="mPrim" class="msg" role="status" hidden></p>' +
         '<div class="acoes"><button class="btn btn-verm" type="submit" id="btPrim">Receber o e-mail para criar a senha</button></div></form>' +
         '<p class="det" style="margin-top:12px">Depois de criar a senha, volte aqui e toque em Entrar. Não chegou? Olhe a caixa de spam.</p></section>';
@@ -175,8 +199,9 @@
         '<label class="campo">Senha<input name="senha" type="password" autocomplete="current-password"></label>' +
         '<p id="mEnt" class="msg" role="status" hidden></p><div class="acoes"><button class="btn btn-verm" type="submit" id="btEnt">Entrar</button><button class="link" type="button" id="btEsqueci">Esqueci a senha</button></div></form>' +
         '<p class="det" style="margin-top:12px">Já tem conta no Team Yoda (Área do aluno ou Academia Digital)? Use o mesmo e-mail e senha.</p></section>' +
-        '<button type="button" class="cartao item" data-modo-ent="primeiro" style="width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer"><div><p class="t">Recebi o convite do Richard</p><p class="s">Primeiro acesso: crie a sua senha</p></div><span class="ir">›</span></button>' +
-        '<button type="button" class="cartao item" data-modo-ent="criar" style="width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer"><div><p class="t">Ainda não sou cliente</p><p class="s">Quero começar a consultoria</p></div><span class="ir">›</span></button>';
+        '<button type="button" class="cartao item" data-modo-ent="primeiro" style="width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer"><div><p class="t">Já assinei ou recebi o convite</p><p class="s">Primeiro acesso: crie a sua senha</p></div><span class="ir">›</span></button>' +
+        (venda().link ? '<a class="cartao item" href="' + esc(venda().link) + '" rel="noopener" data-assinar><div><p class="t">Ainda não sou da comunidade</p><p class="s">Assinar por ' + esc(venda().preco) + " " + esc(venda().periodo) + '</p></div><span class="ir">›</span></a>' :
+          '<button type="button" class="cartao item" data-modo-ent="criar" style="width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer"><div><p class="t">Ainda não sou cliente</p><p class="s">Quero começar a consultoria</p></div><span class="ir">›</span></button>');
     }
     tela(h);
     cada("[data-modo-ent]", function (b) { b.onclick = function () { var m = b.getAttribute("data-modo-ent"); if (location.hash === HASH_DO_MODO[m]) { st.modo = m; telaEntrada(); } else location.hash = HASH_DO_MODO[m]; }; });
@@ -187,7 +212,7 @@
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return msg(m, "erro", "Confira o e-mail.");
       if (!auth) return msg(m, "erro", "Não foi possível conectar agora. Recarregue a página.");
       var bt = $("#btPrim"); ocupado(bt, true, "Enviando…");
-      auth.sendPasswordResetEmail(email).then(function () { ocupado(bt, false); msg(m, "ok", "Pronto. Se o Richard cadastrou este e-mail, chega nele um link para criar a sua senha. Depois volte aqui e entre."); })
+      auth.sendPasswordResetEmail(email).then(function () { ocupado(bt, false); msg(m, "ok", "Pronto. Se este e-mail é o da compra ou do convite, chega nele um link para criar a sua senha. Depois volte aqui e entre. Acabou de pagar? A confirmação da Eduzz pode levar alguns minutos."); })
         .catch(function (e) { ocupado(bt, false); msg(m, "erro", ERROS_AUTH[e.code] || "Não foi possível enviar agora."); });
     };
     var f = $("#fEntrar"); if (!f) return;
@@ -225,8 +250,10 @@
     if (d.cliente.estado === "pendente") { barra([]); return telaPendente(); }
     var aba = h[0] || "inicio", ac = d.acomp || {};
     var abertas = (ac.tarefas || []).filter(function (t) { return t.estado !== "feita" && t.semana <= ac.semana; }).length + (ac.ciclo && !ac.checkinDaSemana ? 1 : 0);
-    var itens = [{ id: "inicio", rot: "Início", href: "#/" }, { id: "semana", rot: "Semana", href: "#/semana", n: abertas }, { id: "encontros", rot: "Encontros", href: "#/encontros" },
-      { id: "videos", rot: "Vídeos", href: "#/devolutivas", n: novas(d).length }, { id: "plano", rot: "Plano", href: "#/plano" }];
+    /* Comunidade para todos; Encontros só para quem tem encontro marcado com o Richard (a comunidade não tem encontro individual) */
+    var itens = [{ id: "inicio", rot: "Início", href: "#/" }, { id: "comunidade", rot: "Comunidade", href: "#/comunidade" }, { id: "semana", rot: "Semana", href: "#/semana", n: abertas }];
+    if ((ac.encontros || []).length || !d.cliente.plano) itens.push({ id: "encontros", rot: "Encontros", href: "#/encontros" });
+    itens.push({ id: "videos", rot: "Vídeos", href: "#/devolutivas", n: novas(d).length }, { id: "plano", rot: "Plano", href: "#/plano" });
     if (ac.ar) itens.push({ id: "rendimento", rot: "Rendimento", href: "#/rendimento" });
     barra(itens, { envio: "videos", enviar: "videos", devolutivas: "videos" }[aba] || aba);
     if (aba === "enviar") return telaEnviar();
@@ -234,6 +261,7 @@
     if (aba === "envio" && h[1]) return telaEnvio(h[1]);
     if (aba === "semana") return telaSemana(h[1] === "checkin");
     if (aba === "encontros") return telaEncontros();
+    if (aba === "comunidade") return telaComunidade();
     if (aba === "plano") return telaPlano();
     if (aba === "rendimento" && ac.ar) return telaRendimento();
     return telaInicio();
@@ -284,7 +312,14 @@
   function telaInicio() {
     var d = st.dados, c = d.cliente, nv = novas(d), esperando = (d.envios || []).filter(function (e) { return e.estado === "recebido"; });
     var ac = d.acomp || {}, h = '<span class="olho">Consultoria</span><h1>Olá, ' + esc(primeiro(c.nome)) + "</h1>";
-    if (ac.ciclo) h += '<p class="lead">Ciclo ' + ac.ciclo.numero + " · semana " + ac.ciclo.semanaAtual + " de " + ac.ciclo.semanas + (ac.ciclo.objetivo ? " · " + esc(ac.ciclo.objetivo) : "") + "</p>";
+    h += assinaturaHtml(d);
+    var cmI = d.comunidade;
+    if (cmI && !(ac.ciclo && (ac.ciclo.etapas || []).length) && cmI.trilhas.length) h += '<a class="cartao destaque item" href="#/comunidade" data-escolha-trilha><div><p class="t">Escolha a sua trilha</p><p class="s">Fases com exercícios e o critério para passar. Você segue no seu ritmo.</p></div><span class="ir">›</span></a>';
+    if (ac.ciclo && ac.ciclo.origem === "trilha" && !ac.ciclo.planoConcluido && (ac.ciclo.etapas || []).length) { var fa = ac.ciclo.etapas[ac.ciclo.etapaAtual];
+      h += '<a class="cartao item" href="#/plano" data-fase-agora><div><p class="t">' + esc(ac.ciclo.trilhaNome) + " · fase " + (ac.ciclo.etapaAtual + 1) + " de " + ac.ciclo.etapas.length + '</p><p class="s">' + esc(fa ? fa.nome : "") + '</p></div><span class="ir">›</span></a>'; }
+    if (cmI && cmI.mural.length) { var pm = cmI.mural[0];
+      h += '<a class="cartao item" href="#/comunidade" data-ultimo-post><div><p class="t">' + esc(pm.rotulo) + ": " + esc(pm.titulo) + '</p><p class="s">No mural · ' + esc(ha(pm.criadoEm)) + '</p></div><span class="ir">›</span></a>'; }
+    if (ac.ciclo && ac.ciclo.origem !== "trilha") h += '<p class="lead">Ciclo ' + ac.ciclo.numero + " · semana " + ac.ciclo.semanaAtual + " de " + ac.ciclo.semanas + (ac.ciclo.objetivo ? " · " + esc(ac.ciclo.objetivo) : "") + "</p>";
     var prox = proximoEncontro(ac);
     if (prox) h += '<a class="cartao destaque item" href="#/encontros" data-prox-encontro><div><span class="selo novo">Próximo encontro</span><p class="t" style="margin-top:8px">' + esc(dataHora(prox.quando)) + '</p><p class="s">' + esc(prox.pauta || "Encontro online com o Richard") + '</p></div><span class="ir">›</span></a>';
     if (ac.ciclo || (ac.tarefas || []).length) {
@@ -435,12 +470,16 @@
   function telaPlano() {
     var ac = st.dados.acomp || {}, c = ac.ciclo;
     var h = '<span class="olho">Plano</span><h1>' + (c ? "Ciclo " + c.numero : "Seu plano") + "</h1>";
-    if (!c) h += '<div class="cartao calmo"><p>O Richard vai montar o plano do seu ciclo: objetivo, prioridades e metas. Você recebe um aviso quando estiver pronto.</p></div>';
+    if (!c) h += st.dados.comunidade && st.dados.comunidade.trilhas.length ? '<div class="cartao calmo"><p>Escolha uma trilha na Comunidade: ela vira o seu plano em fases, com exercícios e o critério para passar de fase.</p><div class="acoes"><a class="btn btn-verm" href="#/comunidade">Escolher a trilha</a></div></div>'
+      : '<div class="cartao calmo"><p>O Richard vai montar o plano do seu ciclo: objetivo, prioridades e metas. Você recebe um aviso quando estiver pronto.</p></div>';
     else {
       h += '<p class="lead">Semana ' + c.semanaAtual + " de " + c.semanas + " · " + dataCurta(c.inicio) + " a " + dataCurta(c.fim) + "</p>" + barraProgresso(Math.round((c.semanaAtual / c.semanas) * 100));
       if (c.objetivo) h += '<section class="cartao"><p class="olho" style="margin-bottom:4px">Objetivo</p><p style="white-space:pre-wrap">' + esc(c.objetivo) + "</p></section>";
       if ((c.etapas || []).length) { var re = etapasResumo(c);
-        h += '<section class="cartao" data-plano-fases><p class="olho" style="margin-bottom:4px">Plano em fases</p><h3>' + esc(re.texto) + "</h3>" + barraProgresso(re.pct) + etapasLinhaHtml(c, true) + "</section>"; }
+        var daTrilha = c.origem === "trilha";
+        h += '<section class="cartao" data-plano-fases><p class="olho" style="margin-bottom:4px">' + (daTrilha ? "Trilha · " + esc(c.trilhaNome) : "Plano em fases") + "</p><h3>" + esc(re.texto) + "</h3>" + barraProgresso(re.pct) + etapasLinhaHtml(c, true) +
+          (daTrilha ? '<div class="acoes">' + (c.planoConcluido ? "" : '<button class="btn btn-verm btn-pq" type="button" data-passei-fase>Passei de fase</button>') + (c.etapaAtual > 0 || c.planoConcluido ? '<button class="link" type="button" data-voltar-fase>Voltar uma fase</button>' : "") + '<a class="link" href="#/comunidade">Trocar de trilha</a></div>' +
+            '<p class="det" style="margin-top:6px">Marque quando cumprir o critério da fase. Na dúvida, mande o vídeo no seu olhar individual.</p>' : "") + "</section>"; }
       if (c.prioridades.length) h += '<section class="cartao"><p class="olho" style="margin-bottom:4px">Prioridades</p><ol class="treinar">' + c.prioridades.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ol></section>";
       if (c.metas.length) h += '<section class="cartao" data-metas><p class="olho" style="margin-bottom:4px">Metas</p><ul class="lista metas">' + c.metas.map(metaHtml).join("") + "</ul></section>";
       if (ac.uso) h += '<p class="det" style="margin-top:12px" data-uso>' + esc(c.formato ? c.formato.nome + ": " : "") + "encontros " + ac.uso.encontros.feitos + " de " + ac.uso.encontros.total + " · análises " + ac.uso.analises.feitas + " de " + ac.uso.analises.total + "</p>";
@@ -452,6 +491,12 @@
       return '<details class="cartao" data-relatorio-ciclo><summary><b>Ciclo ' + x.numero + "</b> · " + dataCurta(x.inicio) + " a " + dataCurta(x.fim) + '</summary><p style="white-space:pre-wrap;margin-top:8px">' + esc(x.relatorio ? x.relatorio.texto : "") + "</p></details>";
     }).join("") + "</section>";
     tela(h);
+    cada("[data-passei-fase], [data-voltar-fase]", function (b) { b.onclick = function () {
+      var voltar = b.hasAttribute("data-voltar-fase");
+      if (!voltar && !confirm("Você cumpriu o critério desta fase?")) return;
+      ocupado(b, true, "Salvando…");
+      api("POST", { acao: "trilhaFase", direcao: voltar ? "voltar" : "avancar" }).then(function (r) { toast(voltar ? "Voltou uma fase." : r.ciclo.planoConcluido ? "Trilha concluída. Parabéns!" : "Nova fase liberada."); return recarregar(); }).catch(function (x) { ocupado(b, false); toast(x.message); });
+    }; });
   }
   function cargaHtml(carga) {
     var max = Math.max.apply(null, carga.map(function (c) { return c.carga; }).concat([1]));
@@ -494,7 +539,7 @@
   }
 
   /* ── enviar vídeo ── */
-  var form = { tema: "", duvida: "", arquivo: null, duracao: null, desconhecida: false, modo: "link", url: "" };
+  var form = { tema: "", duvida: "", arquivo: null, duracao: null, desconhecida: false, modo: "link", url: "", pontos: [{}, {}, {}] };
   /* link do YouTube (para testar sem o armazenamento de vídeo): o player do YouTube sem cookies */
   function idYoutube(url) {
     var m = /(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/|v\/))([A-Za-z0-9_-]{11})/.exec(String(url || ""));
@@ -525,7 +570,9 @@
       var link = form.modo === "link";
       h += '<form id="fEnv" novalidate class="cartao"><p class="campo" style="margin-top:0">Sobre o que é o vídeo?</p><div class="chips" role="group" aria-label="Tema">' +
         d.temas.map(function (t) { return '<button type="button" class="chip" data-tema="' + esc(t[0]) + '" aria-pressed="' + (form.tema === t[0]) + '">' + esc(t[1]) + "</button>"; }).join("") + "</div>" +
-        '<label class="campo">Sua dúvida<textarea name="duvida" maxlength="1500" placeholder="Ex.: perco força no segundo saque quando estou cansado.">' + esc(form.duvida) + "</textarea></label>" +
+        (form.tema === "tatica" ? '<div class="cartao calmo" data-pontos-ed><p><b>3 pontos do seu jogo.</b> Para cada um: o minuto no vídeo (ex.: 1:20) e o que você pensou na hora. Pelo YouTube dá para mandar o jogo inteiro; pelo arquivo, junte os 3 pontos em até 3 minutos.</p>' +
+          form.pontos.map(function (p, i) { return '<div class="linha-campos ponto-ed"><label class="campo">Ponto ' + (i + 1) + '<input data-ponto-tempo="' + i + '" inputmode="numeric" placeholder="1:20" value="' + esc(p.tempo || "") + '"></label><label class="campo">O que você pensou<input data-ponto-nota="' + i + '" maxlength="300" placeholder="Ex.: achei que dava para subir à rede" value="' + esc(p.nota || "") + '"></label></div>'; }).join("") + "</div>" : "") +
+        '<label class="campo">' + (form.tema === "tatica" ? "O que você quer entender do seu jogo" : "Sua dúvida") + '<textarea name="duvida" maxlength="1500" placeholder="' + (form.tema === "tatica" ? "Ex.: perco muitos pontos quando o adversário joga alto no meu backhand." : "Ex.: perco força no segundo saque quando estou cansado.") + '">' + esc(form.duvida) + "</textarea></label>" +
         '<p class="campo">Vídeo</p><div class="chips" role="group" aria-label="Como mandar o vídeo"><button type="button" class="chip" data-modo="link" aria-pressed="' + link + '">Link do YouTube</button>' +
         '<button type="button" class="chip" data-modo="arquivo" aria-pressed="' + !link + '">Arquivo do celular</button></div>' +
         (link ? '<label class="campo">Link do vídeo no YouTube<input name="url" inputmode="url" autocomplete="off" placeholder="https://youtu.be/…" value="' + esc(form.url) + '">' +
@@ -536,7 +583,9 @@
         '<p id="mEnv" class="msg" role="status" hidden></p><div class="acoes"><button class="btn btn-verm btn-largo" type="submit" id="btEnviar">Enviar para o Richard</button></div></form>';
     }
     tela(h, true);
-    cada("[data-tema]", function (b) { b.onclick = function () { form.tema = b.getAttribute("data-tema"); cada("[data-tema]", function (x) { x.setAttribute("aria-pressed", String(x === b)); }); }; });
+    cada("[data-tema]", function (b) { b.onclick = function () { var antes = form.tema; form.tema = b.getAttribute("data-tema"); if ((antes === "tatica") !== (form.tema === "tatica")) return telaEnviar(); cada("[data-tema]", function (x) { x.setAttribute("aria-pressed", String(x === b)); }); }; });
+    cada("[data-ponto-tempo]", function (i) { i.oninput = function () { form.pontos[Number(i.getAttribute("data-ponto-tempo"))].tempo = i.value; }; });
+    cada("[data-ponto-nota]", function (i) { i.oninput = function () { form.pontos[Number(i.getAttribute("data-ponto-nota"))].nota = i.value; }; });
     var f = $("#fEnv");
     if (f) {
       f.duvida.oninput = function () { form.duvida = f.duvida.value; };
@@ -566,15 +615,18 @@
     if (arq.type) return arq.type;
     return /\.mov$/i.test(arq.name) ? "video/quicktime" : /\.webm$/i.test(arq.name) ? "video/webm" : /\.m4v$/i.test(arq.name) ? "video/x-m4v" : "video/mp4";
   }
+  /* tática: até 3 pontos (minuto no vídeo + o que pensou); só os preenchidos vão */
+  function pontosDoForm() { return form.tema === "tatica" ? form.pontos.filter(function (p) { return (p.tempo || "").trim() || (p.nota || "").trim(); }).map(function (p) { return { tempo: (p.tempo || "").trim(), nota: p.nota || "" }; }) : []; }
   function iniciarEnvio() {
     var m = $("#mEnv"), bt = $("#btEnviar");
+    if (form.tema === "tatica" && !pontosDoForm().length) return msg(m, "erro", "Marque pelo menos 1 ponto: o minuto no vídeo e o que você pensou na hora.");
     if (!form.tema) return msg(m, "erro", "Escolha sobre o que é o vídeo.");
     if (form.duvida.trim().length < 3) return msg(m, "erro", "Escreva a sua dúvida: o que você quer que o Richard olhe.");
     if (form.modo === "link") {
       if (!idYoutube(form.url)) return msg(m, "erro", "Cole o link de um vídeo do YouTube (youtube.com/watch?v=… ou youtu.be/…).");
       ocupado(bt, true, "Enviando…");
-      return api("POST", { acao: "envioLink", tema: form.tema, duvida: form.duvida, url: form.url.trim() }).then(function (r) {
-        form = { tema: "", duvida: "", arquivo: null, duracao: null, desconhecida: false, modo: "link", url: "" };
+      return api("POST", { acao: "envioLink", tema: form.tema, duvida: form.duvida, url: form.url.trim(), pontos: pontosDoForm() }).then(function (r) {
+        form = { tema: "", duvida: "", arquivo: null, duracao: null, desconhecida: false, modo: "link", url: "", pontos: [{}, {}, {}] };
         toast("Vídeo enviado. O Richard recebeu um aviso.");
         return carregar().then(function () { location.hash = "#/envio/" + r.envio.id; rota(); });
       }).catch(function (e) { ocupado(bt, false); msg(m, "erro", e.message); });
@@ -582,7 +634,7 @@
     if (!form.arquivo) return msg(m, "erro", "Escolha o vídeo.");
     ocupado(bt, true, "Preparando…");
     var arq = form.arquivo;
-    api("POST", { acao: "envioIniciar", tema: form.tema, duvida: form.duvida, contentType: tipoDoArquivo(arq), tamanho: arq.size, duracaoSeg: form.duracao, duracaoDesconhecida: form.desconhecida })
+    api("POST", { acao: "envioIniciar", tema: form.tema, duvida: form.duvida, contentType: tipoDoArquivo(arq), tamanho: arq.size, duracaoSeg: form.duracao, duracaoDesconhecida: form.desconhecida, pontos: pontosDoForm() })
       .then(function (r) { subir(r.envioId, r.sessao, arq); })
       .catch(function (e) { ocupado(bt, false); msg(m, "erro", e.message); });
   }
@@ -606,7 +658,7 @@
       return api("POST", { acao: "envioConcluir", envioId: envioId });
     }).then(function (r) {
       envioAtivo = null; window.removeEventListener("beforeunload", avisoSaida);
-      form = { tema: "", duvida: "", arquivo: null, duracao: null, desconhecida: false, modo: "link", url: "" };
+      form = { tema: "", duvida: "", arquivo: null, duracao: null, desconhecida: false, modo: "link", url: "", pontos: [{}, {}, {}] };
       toast("Vídeo enviado. O Richard recebeu um aviso.");
       return carregar().then(function () { location.hash = "#/envio/" + r.envio.id; rota(); });
     }).catch(function (e) {
@@ -651,7 +703,7 @@
       (d.youtube ? '<div data-yt-resp>' + ytHtml(d.youtube.id, "Devolutiva do Richard") + "</div>" : "") +
       (d.midia ? '<div data-midia-resp><button class="btn btn-verm btn-pq" type="button" id="btResp">' + (d.midia.tipo === "audio" ? "Ouvir a devolutiva" : "Assistir à devolutiva") + "</button></div>" : "") +
       (d.viu ? "<h3>O que eu vi</h3><p>" + esc(d.viu) + "</p>" : "") + (d.texto ? "<h3>" + (d.viu ? "Recado" : "Devolutiva") + "</h3><p>" + esc(d.texto) + "</p>" : "") +
-      (d.treinar && d.treinar.length ? '<h3>O que treinar</h3><ol class="treinar">' + d.treinar.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ol>" : "") + "</section>";
+      (d.treinar && d.treinar.length ? '<h3>O que treinar</h3><ol class="treinar">' + d.treinar.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ol>" : "") + situacoesHtml(d.situacoes) + "</section>";
   }
   function ligarMidias(e, alvoVideo) {
     var bv = $("#btVideo");
@@ -677,7 +729,7 @@
   function cartaoDuvida(e) {
     return '<section class="cartao" data-duvida><p class="olho" style="margin-bottom:4px">' + (e.tipo === "pergunta" ? "Sua dúvida" : "Sua dúvida · enviado em " + dataBR(e.recebidoEm)) + '</p><p style="white-space:pre-wrap">' + esc(e.duvida) + "</p>" +
       (e.refEnvio ? '<p class="det" style="margin-top:8px"><a href="#/envio/' + esc(e.refEnvio) + '">Ver a devolutiva sobre a qual é a dúvida</a></p>' : "") +
-      (e.youtube ? '<div data-video>' + ytHtml(e.youtube.id, "Vídeo enviado") + "</div>" : "") +
+      (e.youtube ? '<div data-video>' + ytHtml(e.youtube.id, "Vídeo enviado") + "</div>" : "") + pontosHtml(e) +
       (e.video ? (e.video.apagado ? '<p class="det" style="margin-top:10px">O vídeo foi apagado ' + st.dados.limites.guardarDias + " dias depois da devolutiva.</p>" :
         '<div data-video><button class="btn btn-linha btn-pq" type="button" id="btVideo" style="margin-top:12px">Ver o vídeo' + (e.video.duracaoSeg ? " (" + minSeg(e.video.duracaoSeg) + ")" : "") + "</button></div>") : "") + "</section>";
   }
@@ -777,13 +829,37 @@
       var h = '<p><a class="link" href="#/clientes">‹ Clientes</a></p><span class="olho" style="margin-top:16px">Ficha do cliente</span><h1>' + esc(c.nome) + "</h1>" +
         '<p class="det" style="margin-top:4px">' + (i != null ? i + " anos · " : "") + esc(c.email) + (c.liberadoEm ? " · cliente desde " + dataLonga(c.liberadoEm) : "") + "</p>" +
         (c.menor && c.responsavel ? '<p class="det" style="margin-top:4px">Responsável: ' + esc(c.responsavel.nome) + " (" + esc(c.responsavel.email) + "), autorizou em " + dataLonga(c.responsavel.aceiteEm) + "</p>" : "") +
+        comunidadeFichaHtml(c, r, ac) +
         (ac.ciclo ? '<p class="det" style="margin-top:4px">Ciclo ' + ac.ciclo.numero + " · semana " + ac.ciclo.semanaAtual + " de " + ac.ciclo.semanas + (ac.adesao != null ? " · tarefas " + ac.adesao + "%" : "") + "</p>" : "") +
         '<nav class="subabas" aria-label="Seções da ficha">' + SECOES.map(function (x) { return '<a href="#/cliente/' + esc(uid) + "/" + x[0] + '"' + (x[0] === secao ? ' aria-current="page"' : "") + ">" + x[1] + "</a>"; }).join("") + "</nav>" +
         '<div id="secaoFicha"></div>';
       tela(h);
       var alvo = $("#secaoFicha"), recarregarFicha = function () { return carregar().then(function () { telaFicha(uid, secao); }); };
+      ligarComunidadeFicha(uid, recarregarFicha);
       ({ ciclo: secaoCiclo, semana: secaoSemana, encontros: secaoEncontros, feedback: secaoFeedback, analises: secaoAnalises, rendimento: secaoRendimento, historico: secaoHistorico })[secao](alvo, uid, r, recarregarFicha);
     }).catch(function (x) { tela('<p><a class="link" href="#/clientes">‹ Clientes</a></p><div class="msg msg-erro">' + esc(x.message) + "</div>"); });
+  }
+  /* ficha: assinatura, olhar das 6 semanas e trilha (aplicar uma pronta ou guardar o plano em fases como trilha) */
+  function comunidadeFichaHtml(c, r, ac) {
+    var cm = st.dados.comunidade || { trilhas: [] }, a = c.assinatura, o = r.olhar, ci = ac.ciclo, h = "";
+    if (a) h += '<p class="det" style="margin-top:4px" data-ficha-assinatura>Comunidade · ' + (a.ativa ? "em dia até " + dataLonga(a.ate) : "assinatura vencida" + (a.ate ? " em " + dataLonga(a.ate) : "")) +
+      (o ? " · " + (o.disponivel ? "olhar individual liberado" : "próximo olhar em " + dataLonga(o.proximoEm)) : "") + "</p>";
+    if (ci && ci.origem === "trilha") h += '<p class="det" style="margin-top:4px">Trilha ' + esc(ci.trilhaNome) + " · " + (ci.planoConcluido ? "concluída" : "fase " + (ci.etapaAtual + 1) + " de " + ci.etapas.length) + "</p>";
+    if (cm.trilhas.length || (ci && (ci.etapas || []).length)) h += '<details class="cartao" data-ficha-trilha><summary><b>Trilhas da comunidade</b></summary>' +
+      (cm.trilhas.length ? '<label class="campo">Aplicar uma trilha pronta<select id="selTrilha"><option value="">Escolha…</option>' + cm.trilhas.map(function (t) { return '<option value="' + esc(t.id) + '">' + esc(t.nome) + "</option>"; }).join("") + '</select><small>Troca as fases do ciclo deste cliente pelas da trilha.</small></label><div class="acoes"><button class="btn btn-linha btn-pq" type="button" id="btAplicarTrilha">Aplicar</button></div>' : "") +
+      (ci && (ci.etapas || []).length && ci.origem !== "trilha" ? '<div class="acoes"><button class="link" type="button" id="btGuardarTrilha">Guardar este plano em fases como trilha pronta</button></div>' : "") + "</details>";
+    st.fichaCiclo = ci || null;
+    return h;
+  }
+  function ligarComunidadeFicha(uid, recarregarFicha) {
+    var ba = $("#btAplicarTrilha");
+    if (ba) ba.onclick = function () { var id = $("#selTrilha").value; if (!id) return toast("Escolha a trilha."); if (!confirm("Aplicar esta trilha? As fases do ciclo deste cliente serão trocadas.")) return;
+      ocupado(ba, true, "Aplicando…"); api("POST", { acao: "trilhaAplicar", uid: uid, trilhaId: id }).then(function () { toast("Trilha aplicada. O cliente foi avisado."); return recarregarFicha(); }).catch(function (x) { ocupado(ba, false); toast(x.message); }); };
+    var bg = $("#btGuardarTrilha");
+    if (bg) bg.onclick = function () { var ci = st.fichaCiclo, nome = prompt("Nome da trilha (os alunos veem este nome):", ci.objetivo ? ci.objetivo.slice(0, 80) : ""); if (!nome) return;
+      ocupado(bg, true, "Guardando…");
+      api("POST", { acao: "trilhaSalvar", nome: nome, para: "", descricao: "", etapas: ci.etapas.map(function (e) { return { nome: e.nome, objetivo: e.objetivo, exercicios: e.exercicios, criterio: e.criterio }; }) })
+        .then(function () { toast("Trilha guardada. Ela aparece na Comunidade."); return carregar(); }).then(function () { ocupado(bg, false); }).catch(function (x) { ocupado(bg, false); toast(x.message); }); };
   }
   function enviarForm(bt, corpo, okMsg, depois, caixaMsg) {
     ocupado(bt, true, "Salvando…");
@@ -940,13 +1016,16 @@
   /* feedback: recado sem vídeo do cliente (sobre torneio, check-in, encontro) */
   function secaoFeedback(alvo, uid, r, recarregar) {
     var recados = r.envios.filter(function (e) { return e.tipo === "recado"; });
-    var h = '<form id="fRecado" class="cartao" novalidate><h2>Mandar um feedback</h2><p class="det" style="margin-top:4px">Sobre um torneio, um check-in, um encontro ou o que quiser. Chega como devolutiva, com aviso no celular.</p>' +
+    var h = '<form id="fRecado" class="cartao" novalidate><h2>Mandar um feedback</h2><p class="det" style="margin-top:4px">Sobre um torneio, um check-in, um encontro ou o que quiser. Chega como devolutiva, com aviso no celular. Fale e a IA organiza; você revisa antes de mandar.</p>' +
+      ditadoHtml("rec", "Fale o feedback", "Ex.: vi o seu check-in, a semana foi boa; agora foque no saque…") +
       '<label class="campo">Assunto<input name="titulo" maxlength="120" placeholder="Ex.: Sobre o torneio de sábado"></label><label class="campo">Mensagem<textarea name="texto" maxlength="5000"></textarea></label>' +
       '<label class="campo">O que treinar (um por linha, opcional)<textarea name="treinar" maxlength="2000"></textarea></label><label class="campo">Vídeo seu no YouTube (opcional)<input name="linkVideo" inputmode="url" placeholder="https://youtu.be/…"></label>' +
       '<p id="mRec" class="msg" role="status" hidden></p><div class="acoes"><button class="btn btn-verm" type="submit" id="btRec">Mandar feedback</button></div></form>';
     if (recados.length) h += '<section class="secao"><h2>Feedbacks mandados</h2><ul class="linha-tempo">' + recados.map(function (e) { return "<li><time>" + dataBR(e.criadoEm) + '</time><a href="#/ver/' + esc(uid) + "/" + esc(e.id) + '">' + esc(e.duvida || "Recado") + "</a></li>"; }).join("") + "</ul></section>";
     alvo.innerHTML = h;
     var f = $("#fRecado");
+    ligarDitado("rec", function (txt) { return pedirIA({ tipo: "recado", uid: uid, ditado: txt }).then(function (r) {
+      if (r.titulo && r.titulo !== "Recado") f.titulo.value = r.titulo; if (r.texto) f.texto.value = r.texto; if (r.treinar && r.treinar.length) f.treinar.value = r.treinar.join("\n"); return r; }); });
     f.onsubmit = function (ev) { ev.preventDefault(); enviarForm($("#btRec"), { acao: "recado", uid: uid, titulo: f.titulo.value, texto: f.texto.value, treinar: linhas(f.treinar.value), linkVideo: f.linkVideo.value.trim() }, "Feedback mandado.", recarregar, $("#mRec")); };
   }
 
@@ -1034,7 +1113,8 @@
   function rotaRichard(h) {
     var d = st.dados, aba = h[0] || "hoje", pend = d.clientes.filter(function (c) { return c.estado === "pendente"; }).length;
     var mapa = { responder: "fila", ver: "clientes", cliente: "clientes" }, hj = d.hoje || {};
-    barra([{ id: "hoje", rot: "Hoje", href: "#/hoje", n: (hj.checkinsParaLer || []).length }, { id: "fila", rot: "Fila", href: "#/fila", n: d.fila.length }, { id: "clientes", rot: "Clientes", href: "#/clientes", n: pend }, { id: "ajustes", rot: "Ajustes", href: "#/ajustes" }], mapa[aba] || aba);
+    barra([{ id: "hoje", rot: "Hoje", href: "#/hoje", n: (hj.checkinsParaLer || []).length }, { id: "fila", rot: "Fila", href: "#/fila", n: d.fila.length }, { id: "clientes", rot: "Clientes", href: "#/clientes", n: pend }, { id: "comunidade", rot: "Comunidade", href: "#/comunidade" }, { id: "ajustes", rot: "Ajustes", href: "#/ajustes" }], mapa[aba] || aba);
+    if (aba === "comunidade") return telaComunidadeR();
     if (aba === "responder" && h[1]) return telaResponder(h[1]);
     if (aba === "clientes") return telaClientes();
     if (aba === "cliente" && h[1]) return telaFicha(h[1], h[2]);
@@ -1076,6 +1156,7 @@
         cartaoDuvida(e) +
         (ref ? '<details class="cartao"><summary><b>A devolutiva anterior</b> (' + dataBR(ref.devolutiva.respondidoEm) + ")</summary>" + devolutivaHtml(ref).replace('id="btResp"', 'id="btRespRef"') + "</details>" : "") +
         '<form id="fResp" class="cartao" novalidate><h2>Sua devolutiva</h2>' +
+        ditadoHtml("resp", "Fale o que você viu (a IA organiza)", "Ex.: no segundo saque o lançamento vai para trás, ele perde a perna de apoio; treinar lançamento com alvo…") +
         '<p class="campo">Gravação (opcional)<small>Áudio gravado aqui ou um áudio/vídeo do celular.</small></p>' +
         '<div class="gravador" id="gravador"></div>' +
         '<label class="campo">O que eu vi<textarea name="viu" maxlength="5000" placeholder="Ex.: o lançamento cai para trás e você perde a perna de apoio."></textarea></label>' +
@@ -1083,6 +1164,7 @@
         '<label class="campo">Ou um vídeo seu no YouTube (opcional)<input name="linkVideo" inputmode="url" autocomplete="off" placeholder="https://youtu.be/…"><small>Publique como Não listado.</small></label>' +
         '<p class="campo">O que treinar<small>Um exercício por linha.</small></p><div class="treinar-ed" id="treinar">' + [0, 1, 2].map(function () { return '<input maxlength="160" placeholder="Ex.: lançamento com alvo, 3 séries de 10">'; }).join("") + "</div>" +
         '<div class="acoes"><button class="link" type="button" id="btMaisTreino">+ outra linha</button></div>' +
+        '<p class="campo">Situações de jogo (tática, opcional)<small>Do manual tático: o que ler, como decidir e o exercício.</small></p><div id="sitResp"></div>' +
         '<div id="pgResp" hidden><div class="prog"><i id="pgRespBarra"></i></div><p class="det" id="pgRespTexto" style="margin-top:6px"></p></div>' +
         '<p id="mResp" class="msg" role="status" hidden></p><div class="acoes"><button class="btn btn-verm btn-largo" type="submit" id="btResponder">Enviar devolutiva</button></div></form>';
       tela(h);
@@ -1090,6 +1172,20 @@
       var brr = $("#btRespRef"); if (brr && ref) brr.onclick = function () { api("POST", { acao: "verResposta", envioId: ref.id }).then(function (x) { brr.outerHTML = (x.tipo === "audio" ? "<audio" : "<video") + ' controls src="' + esc(x.url) + '"></' + (x.tipo === "audio" ? "audio>" : "video>"); }).catch(function (x) { toast(x.message); }); };
       pintarGravador();
       $("#btMaisTreino").onclick = function () { var i = document.createElement("input"); i.maxLength = 160; $("#treinar").appendChild(i); i.focus(); };
+      respSit = [];
+      seletorSituacoes("sitResp", respSit);
+      var precisaCatalogo = e.tema === "tatica" || (e.pontos && e.pontos.length);
+      ligarDitado("resp", function (txt) {
+        return (precisaCatalogo ? situacoesLib().catch(function () { return null; }) : Promise.resolve(null)).then(function () {
+          return pedirIA({ tipo: "devolutiva", envioId: e.id, ditado: txt, catalogo: precisaCatalogo ? catalogoSituacoes() : [] });
+        }).then(function (r) {
+          var f = $("#fResp"); if (r.viu) f.viu.value = r.viu; if (r.texto) f.texto.value = r.texto;
+          if (r.treinar && r.treinar.length) { $("#treinar").innerHTML = r.treinar.map(function (t) { return '<input maxlength="160" value="' + esc(t) + '">'; }).join(""); }
+          (r.situacoes || []).forEach(function (cod) { var fi = window.MTYSituacoes && window.MTYSituacoes.FICHAS.filter(function (x) { return x[0] === cod; })[0]; if (fi && respSit.length < 3 && !respSit.some(function (s) { return s.codigo === cod; })) respSit.push(situacaoDaFicha(fi)); });
+          seletorSituacoes("sitResp", respSit);
+          return r;
+        });
+      });
       $("#fResp").onsubmit = function (ev) { ev.preventDefault(); enviarDevolutiva(e, item); };
     }).catch(function (x) { tela('<p><a class="link" href="#/fila">‹ Fila</a></p><div class="msg msg-erro">' + esc(x.message) + "</div>"); });
   }
@@ -1126,15 +1222,16 @@
     }).catch(function () { toast("Não foi possível usar o microfone. Libere o acesso nas configurações do navegador."); });
   }
   function pararGravacao() { if (grav.rec && grav.rec.state !== "inactive") grav.rec.stop(); }
+  var respSit = [];
   function enviarDevolutiva(e, item) {
     var f = $("#fResp"), m = $("#mResp"), bt = $("#btResponder");
     var treinar = []; cada("#treinar input", function (i) { if (i.value.trim()) treinar.push(i.value.trim()); });
     if (grav.rec) return msg(m, "erro", "Pare a gravação antes de enviar.");
     var link = f.linkVideo.value.trim();
     if (link && !idYoutube(link)) return msg(m, "erro", "O link do vídeo não é um link do YouTube.");
-    if (!grav.arquivo && !link && !f.viu.value.trim() && !f.texto.value.trim()) return msg(m, "erro", "Escreva a devolutiva, grave um áudio ou cole o link de um vídeo.");
+    if (!grav.arquivo && !link && !f.viu.value.trim() && !f.texto.value.trim() && !respSit.length) return msg(m, "erro", "Escreva a devolutiva, grave um áudio ou cole o link de um vídeo.");
     ocupado(bt, true, "Enviando…"); msg(m, "aviso", "");
-    var corpo = { acao: "responder", envioId: e.id, viu: f.viu.value, texto: f.texto.value, treinar: treinar, linkVideo: link };
+    var corpo = { acao: "responder", envioId: e.id, viu: f.viu.value, texto: f.texto.value, treinar: treinar, linkVideo: link, situacoes: respSit };
     var passo = Promise.resolve();
     if (grav.arquivo) {
       var arq = grav.arquivo, ct = (arq.type || "").split(";")[0] || "audio/webm";
@@ -1169,7 +1266,7 @@
     }).join("") + "</section>";
     h += '<section class="secao"><h2>Todos</h2>' + (outros.length ? '<ul class="lista">' + outros.map(function (c) {
       return '<li><a class="item" href="#/cliente/' + esc(c.uid) + '"><div><p class="t">' + esc(c.nome) + '</p><p class="s">' + c.respondidos + (c.respondidos === 1 ? " devolutiva" : " devolutivas") + (c.naFila ? " · " + c.naFila + " na fila" : "") + "</p></div>" +
-        (c.estado === "pausado" ? '<span class="selo">Pausado</span>' : '<span class="selo ok">Ativo</span>') + "</a></li>";
+        (c.estado === "pausado" ? '<span class="selo">Pausado</span>' : c.assinatura ? (c.assinatura.ativa ? '<span class="selo ok">Comunidade</span>' : '<span class="selo atrasado">Assinatura vencida</span>') : '<span class="selo ok">Ativo</span>') + "</a></li>";
     }).join("") + "</ul>" : '<p class="det" style="margin-top:8px">Ainda nenhum cliente liberado. Mande o endereço teamyoda.com.br/richard para quem vai começar.</p>') + "</section>";
     tela(h);
     var fc = $("#fConv");
@@ -1209,6 +1306,262 @@
     var b = $("#btArm");
     b.onclick = function () { ocupado(b, true, "Preparando…"); api("POST", { acao: "prepararArmazenamento" }).then(function (r) { ocupado(b, false); msg($("#mArm"), "ok", "Pronto: o armazenamento " + r.bucket + " aceita os envios do teamyoda.com.br."); }).catch(function (x) { ocupado(b, false); msg($("#mArm"), "erro", x.message); }); };
     ligarAvisos();
+  }
+
+  /* ══════════════ Comunidade, IA e tática (6/12/2026) ══════════════
+     Um para muitos: mural do Richard (exercício da semana, o que eu vi, situação de jogo, ao vivo, aviso), grupo do WhatsApp e
+     trilhas prontas em fases. O Richard fala (ditado do navegador) e a IA organiza: devolutiva, feedback, post e trilha; nada sai
+     sem ele revisar. Tática: o aluno marca até 3 pontos do jogo e o Richard prende situações de jogo do método na resposta. */
+  var API_IA = "/.netlify/functions/consultoria-ia-background";
+  /* a IA trabalha em segundo plano: pede e acompanha o resultado (até ~2 minutos) */
+  function pedirIA(corpo) {
+    var jobId = "j" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    return st.usuario.getIdToken().then(function (t) {
+      return fetch(API_IA, { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + t }, body: JSON.stringify(Object.assign({ jobId: jobId }, corpo)) });
+    }).then(function (r) {
+      if (r.status >= 400) return r.text().then(function (t) { throw new Error(t || "A IA não aceitou o pedido."); });
+      return new Promise(function (ok, falha) {
+        var n = 0;
+        (function olhar() {
+          n++;
+          api("POST", { acao: "iaVer", jobId: jobId }).then(function (j) {
+            if (j.status === "pronto") return ok(j.resultado);
+            if (j.status === "erro") return falha(new Error(j.erro || "A IA não conseguiu agora."));
+            if (n > 60) return falha(new Error("A IA demorou demais. Tente de novo."));
+            setTimeout(olhar, 2000);
+          }).catch(function (e) { if (n > 60) falha(e); else setTimeout(olhar, 3000); });
+        })();
+      });
+    });
+  }
+  /* ditado: o reconhecimento de voz do navegador (pt-BR) escreve na caixa; sem ele, o microfone do teclado do celular serve */
+  var falaAtiva = null;
+  function ditadoHtml(id, rotulo, dica) {
+    var tem = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+    return '<div class="ditado" data-ditado="' + id + '"><label class="campo" style="margin-top:0">' + esc(rotulo) + '<textarea id="dit_' + id + '" maxlength="8000" placeholder="' + esc(dica) + '"></textarea></label>' +
+      '<div class="acoes">' + (tem ? '<button class="btn btn-linha btn-pq" type="button" data-falar="' + id + '">🎙 Falar</button>' : '<span class="det">Use o microfone do teclado para falar.</span>') +
+      '<button class="btn btn-verm btn-pq" type="button" data-organizar="' + id + '">Organizar com a IA</button></div><p class="msg" role="status" id="mDit_' + id + '" hidden></p></div>';
+  }
+  function ligarDitado(id, aoOrganizar) {
+    var caixa = $("#dit_" + id), bf = document.querySelector('[data-falar="' + id + '"]'), bo = document.querySelector('[data-organizar="' + id + '"]'), m = $("#mDit_" + id);
+    if (bf) bf.onclick = function () {
+      if (falaAtiva) { falaAtiva.stop(); return; }
+      var R = window.SpeechRecognition || window.webkitSpeechRecognition, rec = new R(), base = caixa.value ? caixa.value.replace(/\s*$/, " ") : "";
+      rec.lang = "pt-BR"; rec.continuous = true; rec.interimResults = true;
+      rec.onresult = function (ev) {
+        var fim = "", meio = "";
+        for (var i = 0; i < ev.results.length; i++) { if (ev.results[i].isFinal) fim += ev.results[i][0].transcript; else meio += ev.results[i][0].transcript; }
+        caixa.value = base + fim + meio;
+      };
+      rec.onend = function () { falaAtiva = null; bf.textContent = "🎙 Falar"; bf.classList.remove("gravando"); };
+      rec.onerror = function (e) { msg(m, "erro", e.error === "not-allowed" ? "Libere o microfone para esta página." : "O ditado parou. Toque em Falar de novo."); };
+      try { rec.start(); falaAtiva = rec; bf.textContent = "■ Parar"; bf.classList.add("gravando"); msg(m, "", ""); } catch (e) { msg(m, "erro", "Não deu para usar o microfone aqui."); }
+    };
+    if (bo) bo.onclick = function () {
+      if (falaAtiva) falaAtiva.stop();
+      if (caixa.value.trim().length < 5) return msg(m, "erro", "Fale ou escreva primeiro o que você quer dizer.");
+      ocupado(bo, true, "Organizando…"); msg(m, "aviso", "A IA está organizando o texto. Você revisa antes de enviar.");
+      Promise.resolve(aoOrganizar(caixa.value)).then(function (r) {
+        ocupado(bo, false);
+        msg(m, r && r.semIA ? "aviso" : "ok", r && r.semIA ? (r.motivo || "Sem IA agora") + " O texto foi para o campo: revise." : "Pronto: confira os campos abaixo e ajuste o que quiser.");
+      }).catch(function (e) { ocupado(bo, false); msg(m, "erro", e.message); });
+    };
+  }
+  /* situações de jogo do método (o mesmo arquivo do app do professor, carregado só quando o Richard abre o seletor) */
+  var libSit = null;
+  function situacoesLib() {
+    if (window.MTYSituacoes) return Promise.resolve(window.MTYSituacoes);
+    if (libSit) return libSit;
+    libSit = new Promise(function (ok, falha) { var s = document.createElement("script"); s.src = "/situacoes-jogo.js"; s.onload = function () { ok(window.MTYSituacoes); }; s.onerror = function () { libSit = null; falha(new Error("Não deu para abrir as situações de jogo.")); }; document.head.appendChild(s); });
+    return libSit;
+  }
+  function situacaoDaFicha(f) { return { codigo: f[0], nome: f[1], ler: f[4] || "", decidir: f[5] || "", exercicio: f[6] || "", indicador: f[8] || "" }; }
+  function catalogoSituacoes() { return window.MTYSituacoes ? window.MTYSituacoes.FICHAS.map(function (f) { return [f[0], f[1]]; }) : []; }
+  function situacoesHtml(lista) {
+    if (!lista || !lista.length) return "";
+    return lista.map(function (s) {
+      return '<details class="situacao" data-situacao><summary><span class="selo">Situação de jogo</span> <b>' + esc(s.nome) + "</b></summary>" +
+        (s.ler ? "<p><b>O que ler:</b> " + esc(s.ler) + "</p>" : "") + (s.decidir ? "<p><b>Como decidir:</b> " + esc(s.decidir) + "</p>" : "") +
+        (s.exercicio ? "<p><b>Exercício:</b> " + esc(s.exercicio) + "</p>" : "") + (s.indicador ? '<p class="det"><b>Sinal de que está dando certo:</b> ' + esc(s.indicador) + "</p>" : "") + "</details>";
+    }).join("");
+  }
+  /* seletor: escolhe até 3 situações; "alvo" é a lista guardada no formulário */
+  function seletorSituacoes(idBox, alvo) {
+    var box = $("#" + idBox); if (!box) return;
+    function pintar() {
+      box.innerHTML = '<div class="chips">' + alvo.map(function (s, i) { return '<button type="button" class="chip" aria-pressed="true" data-tirar-sit="' + i + '">' + esc(s.nome) + " ✕</button>"; }).join("") + "</div>" +
+        (alvo.length < 3 ? '<button class="link" type="button" data-abrir-sit>+ situação de jogo do método</button>' : "");
+      cada("#" + idBox + " [data-tirar-sit]", function (b) { b.onclick = function () { alvo.splice(Number(b.getAttribute("data-tirar-sit")), 1); pintar(); }; });
+      var ab = box.querySelector("[data-abrir-sit]");
+      if (ab) ab.onclick = function () {
+        ab.textContent = "Abrindo…";
+        situacoesLib().then(function (S) {
+          var opc = S.FICHAS.map(function (f, i) { return '<option value="' + i + '">' + esc(f[0] + " · " + f[1]) + "</option>"; }).join("");
+          ab.outerHTML = '<label class="campo">Situação de jogo<select data-sel-sit><option value="">Escolha…</option>' + opc + "</select></label>";
+          box.querySelector("[data-sel-sit]").onchange = function (ev) { var f = S.FICHAS[Number(ev.target.value)]; if (f && alvo.length < 3) alvo.push(situacaoDaFicha(f)); pintar(); };
+        }).catch(function (e) { ab.textContent = "+ situação de jogo do método"; toast(e.message); });
+      };
+    }
+    pintar();
+  }
+  function pontosHtml(e) {
+    if (!e.pontos || !e.pontos.length) return "";
+    return '<div data-pontos><p class="olho" style="margin:12px 0 4px">Pontos do jogo</p><ol class="treinar">' + e.pontos.map(function (p) {
+      var t = minSeg(p.seg), link = e.youtube ? "https://www.youtube.com/watch?v=" + encodeURIComponent(e.youtube.id) + "&t=" + p.seg + "s" : "";
+      return "<li>" + (link ? '<a href="' + esc(link) + '" target="_blank" rel="noopener"><b>' + t + "</b></a>" : "<b>" + t + "</b>") + (p.nota ? " · " + esc(p.nota) : "") + "</li>";
+    }).join("") + "</ol></div>";
+  }
+  function paragrafos(t) { return esc(t || "").replace(/\n/g, "<br>"); }
+  function postHtml(p, richard) {
+    var vivo = p.tipo === "aovivo";
+    return '<article class="cartao post post-' + esc(p.tipo) + '" data-post="' + esc(p.id) + '"><p class="olho" style="margin-bottom:4px">' + esc(p.rotulo) + " · " + dataBR(p.criadoEm) + "</p><h3>" + esc(p.titulo) + "</h3>" +
+      (vivo && p.quando ? '<p class="det" style="margin-top:4px"><b>' + esc(dataHora(p.quando)) + "</b></p>" : "") +
+      (p.texto ? '<p style="margin-top:8px">' + paragrafos(p.texto) + "</p>" : "") + (p.youtube ? ytHtml(p.youtube.id, p.titulo) : "") + situacoesHtml(p.situacoes) +
+      (p.link ? '<div class="acoes"><a class="btn ' + (vivo ? "btn-verm" : "btn-linha") + ' btn-pq" href="' + esc(p.link) + '" target="_blank" rel="noopener">' + (vivo ? "Entrar no ao vivo" : "Abrir o link") + "</a></div>" : "") +
+      (richard ? '<div class="acoes"><button class="link" type="button" data-editar-post="' + esc(p.id) + '">Editar</button><button class="link" type="button" data-apagar-post="' + esc(p.id) + '">Apagar</button></div>' : "") + "</article>";
+  }
+
+  /* ── cliente: aba Comunidade ── */
+  function telaComunidade() {
+    var d = st.dados, cm = d.comunidade || { mural: [], trilhas: [] }, ac = d.acomp || {}, c = ac.ciclo;
+    var h = '<span class="olho">Comunidade</span><h1>Comunidade</h1>';
+    if (cm.boasVindas) h += '<p class="lead">' + paragrafos(cm.boasVindas) + "</p>";
+    if (cm.whatsapp) h += '<a class="cartao item" href="' + esc(cm.whatsapp) + '" target="_blank" rel="noopener" data-grupo><div><p class="t">Grupo da comunidade no WhatsApp</p><p class="s">Converse com quem está treinando junto</p></div><span class="ir">›</span></a>';
+    var trilhaMinha = c && c.origem === "trilha", planoDoRichard = c && c.origem !== "trilha" && (c.etapas || []).length;
+    h += '<section class="secao" data-trilhas><h2>Trilhas</h2>';
+    if (planoDoRichard) h += '<p class="det" style="margin-top:6px">O Richard montou o seu plano em fases. Ele está no <a href="#/plano">Plano</a>.</p>';
+    else if (!cm.trilhas.length) h += '<p class="det" style="margin-top:6px">As trilhas aparecem aqui assim que o Richard publicar.</p>';
+    else h += '<p class="det" style="margin-top:6px">' + (trilhaMinha ? "Você está na trilha <b>" + esc(c.trilhaNome) + "</b>. Pode trocar quando quiser: você começa a nova do início." : "Escolha a trilha do seu momento. Cada fase tem exercícios e o critério para passar.") + "</p>" +
+      cm.trilhas.map(function (t) {
+        var minha = trilhaMinha && c.trilhaId === t.id;
+        return '<details class="cartao" data-trilha="' + esc(t.id) + '"' + (minha ? " open" : "") + "><summary><b>" + esc(t.nome) + "</b>" + (minha ? ' <span class="selo novo">sua trilha</span>' : "") + (t.para ? '<span class="det" style="display:block">' + esc(t.para) + "</span>" : "") + "</summary>" +
+          (t.descricao ? '<p style="margin-top:8px">' + paragrafos(t.descricao) + "</p>" : "") + '<ol class="treinar">' + t.etapas.map(function (e) { return "<li><b>" + esc(e.nome) + "</b>" + (e.objetivo ? " · " + esc(e.objetivo) : "") + "</li>"; }).join("") + "</ol>" +
+          (minha ? '<div class="acoes"><a class="btn btn-linha btn-pq" href="#/plano">Ver a fase de agora</a></div>' : '<div class="acoes"><button class="btn btn-verm btn-pq" type="button" data-escolher-trilha="' + esc(t.id) + '">Começar esta trilha</button></div>') + "</details>";
+      }).join("");
+    h += "</section>";
+    h += '<section class="secao" data-mural><h2>Mural do Richard</h2>' + (cm.mural.length ? cm.mural.map(function (p) { return postHtml(p, false); }).join("") : '<p class="det" style="margin-top:6px">Os posts do Richard aparecem aqui, com aviso no celular.</p>') + "</section>";
+    tela(h);
+    cada("[data-escolher-trilha]", function (b) { b.onclick = function () {
+      if (trilhaMinha && !confirm("Trocar de trilha? Você começa a nova trilha do início.")) return;
+      ocupado(b, true, "Começando…");
+      api("POST", { acao: "trilhaEscolher", trilhaId: b.getAttribute("data-escolher-trilha") }).then(function () { toast("Trilha escolhida. Veja a primeira fase no Plano."); return carregar().then(function () { location.hash = "#/plano"; }); }).catch(function (x) { ocupado(b, false); toast(x.message); });
+    }; });
+  }
+  /* assinatura e olhar das 6 semanas, no Início do cliente da comunidade */
+  function assinaturaHtml(d) {
+    var a = d.cliente && d.cliente.assinatura, o = d.olhar, vd = venda(); if (!a) return "";
+    if (!a.ativa) return '<section class="cartao destaque" data-assinatura-vencida><h3>Sua assinatura venceu</h3><p class="det" style="margin-top:4px">' + (a.ate ? "Ela valeu até " + dataLonga(a.ate) + ". " : "") + "Renove para voltar a mandar vídeos e seguir a trilha. O que você já tem continua aqui.</p>" +
+      (vd.link ? '<div class="acoes"><a class="btn btn-verm" href="' + esc(vd.link) + '" rel="noopener">Renovar</a></div>' : "") + "</section>";
+    return '<div class="cartao item" data-assinatura><div><p class="t">Comunidade · em dia até ' + esc(dataLonga(a.ate)) + '</p><p class="s">' +
+      (o ? (o.disponivel ? "Seu olhar individual está liberado: mande um vídeo." : "Próximo olhar individual em " + dataLonga(o.proximoEm) + ".") : "") + "</p></div>" + (o && o.disponivel ? '<a class="selo novo" href="#/enviar">Enviar</a>' : '<span class="selo">' + (o ? "a cada " + o.dias / 7 + " semanas" : "") + "</span>") + "</div>";
+  }
+
+  /* ── Richard: aba Comunidade ── */
+  var formPost = { situacoes: [] }, trilhaEd = null;
+  function telaComunidadeR() {
+    var d = st.dados, cm = d.comunidade || { mural: [], trilhas: [], tipos: [] }, vn = d.venda || {}, ia = d.ia || { usd: 0, teto: 20 }, vd = venda();
+    var h = '<span class="olho">Comunidade</span><h1>Comunidade</h1>' +
+      '<div class="numeros"><div><b>' + (vn.assinantes || 0) + '</b><span>assinantes em dia</span></div><div><b>' + cm.mural.length + '</b><span>posts no mural</span></div><div><b>US$ ' + String(ia.usd).replace(".", ",") + '</b><span>IA no mês (teto ' + ia.teto + ")</span></div></div>";
+    var falta = [];
+    if (!vd.link) falta.push("o link do checkout da Eduzz em richard/venda.js");
+    if (!vn.produtoConfigurado) falta.push("o código do produto em CONSULTORIA_EDUZZ_PRODUTOS (Netlify)");
+    if (!vn.webhookConfigurado) falta.push("a chave CONSULTORIA_EDUZZ_SECRET (Netlify) e o webhook na Eduzz");
+    if (falta.length) h += '<div class="msg msg-aviso" data-venda-falta><b>Para abrir a venda falta:</b> ' + esc(falta.join("; ")) + ".</div>";
+    /* resumo da semana */
+    h += '<section class="cartao" data-resumo-semana-ia><h2>Check-ins da semana</h2><p class="det" style="margin-top:4px">A IA lê todos os check-ins e diz quem pede o seu olhar, com sugestões de resposta.</p><div class="acoes"><button class="btn btn-linha btn-pq" type="button" id="btResumoIA">Resumir a semana</button></div><div id="resumoIA"></div></section>';
+    /* novo post */
+    h += '<form id="fPost" class="cartao" novalidate><h2>' + (formPost.id ? "Editar post" : "Novo post no mural") + '</h2><p class="det" style="margin-top:4px">Vai para todos os alunos, com aviso no celular.</p>' +
+      ditadoHtml("post", "Fale o post", "Ex.: o exercício desta semana é o saque com alvo, três séries de dez…") +
+      '<p class="campo">Tipo</p><div class="chips" role="group" aria-label="Tipo do post">' + cm.tipos.map(function (t) { return '<button type="button" class="chip" data-tipo-post="' + t[0] + '" aria-pressed="' + ((formPost.tipo || "exercicio") === t[0]) + '">' + esc(t[1]) + "</button>"; }).join("") + "</div>" +
+      '<label class="campo">Título<input name="titulo" maxlength="120" value="' + esc(formPost.titulo || "") + '"></label><label class="campo">Texto<textarea name="texto" maxlength="4000" rows="7">' + esc(formPost.texto || "") + "</textarea></label>" +
+      '<label class="campo">Vídeo no YouTube (opcional)<input name="linkVideo" inputmode="url" value="' + esc(formPost.linkVideo || "") + '" placeholder="https://youtu.be/…"></label>' +
+      '<div id="vivoCampos"' + ((formPost.tipo || "exercicio") === "aovivo" ? "" : " hidden") + '><div class="linha-campos"><label class="campo">Dia<input type="date" name="dia" value="' + esc(formPost.dia || "") + '"></label><label class="campo">Hora<input type="time" name="hora" value="' + esc(formPost.hora || "") + '"></label></div></div>' +
+      '<label class="campo">Link (opcional; no ao vivo, o da chamada ou transmissão)<input name="link" inputmode="url" value="' + esc(formPost.link || "") + '" placeholder="https://…"></label>' +
+      '<p class="campo">Situações de jogo (opcional)</p><div id="sitPost"></div>' +
+      '<p id="mPost" class="msg" role="status" hidden></p><div class="acoes"><button class="btn btn-verm" type="submit" id="btPost">' + (formPost.id ? "Salvar o post" : "Publicar e avisar") + "</button>" + (formPost.id ? '<button class="link" type="button" id="btCancPost">Cancelar edição</button>' : "") + "</div></form>";
+    h += '<section class="secao"><h2>Mural</h2>' + (cm.mural.length ? cm.mural.map(function (p) { return postHtml(p, true); }).join("") : '<p class="det">Nenhum post ainda.</p>') + "</section>";
+    /* trilhas */
+    h += '<section class="secao" data-trilhas-r><h2>Trilhas prontas</h2><p class="det">O aluno escolhe a trilha e marca quando passou de fase. Você também pode aplicar uma trilha na ficha do cliente.</p>' +
+      cm.trilhas.map(function (t) { return '<div class="cartao" data-trilha-r="' + esc(t.id) + '"><h3>' + esc(t.nome) + '</h3><p class="det">' + t.etapas.length + (t.etapas.length === 1 ? " fase" : " fases") + (t.para ? " · " + esc(t.para) : "") + '</p><div class="acoes"><button class="link" type="button" data-editar-trilha="' + esc(t.id) + '">Editar</button><button class="link" type="button" data-apagar-trilha="' + esc(t.id) + '">Apagar</button></div></div>'; }).join("") +
+      '<div id="trilhaEd"></div><div class="acoes"><button class="btn btn-linha btn-pq" type="button" id="btNovaTrilha">Nova trilha</button></div></section>';
+    /* ajustes da comunidade */
+    h += '<form id="fComCfg" class="cartao" novalidate><h2>Grupo e boas-vindas</h2><label class="campo">Link do grupo no WhatsApp<input name="whatsapp" inputmode="url" value="' + esc(cm.whatsapp || "") + '" placeholder="https://chat.whatsapp.com/…"></label>' +
+      '<label class="campo">Boas-vindas (aparece no alto da Comunidade)<textarea name="boasVindas" maxlength="1500">' + esc(cm.boasVindas || "") + '</textarea></label><p id="mComCfg" class="msg" role="status" hidden></p><div class="acoes"><button class="btn btn-verm btn-pq" type="submit" id="btComCfg">Salvar</button></div></form>';
+    tela(h, true);
+    var f = $("#fPost");
+    function guardar() { formPost.titulo = f.titulo.value; formPost.texto = f.texto.value; formPost.linkVideo = f.linkVideo.value; formPost.link = f.link.value; formPost.dia = f.dia.value; formPost.hora = f.hora.value; }
+    cada("[data-tipo-post]", function (b) { b.onclick = function () { formPost.tipo = b.getAttribute("data-tipo-post"); cada("[data-tipo-post]", function (x) { x.setAttribute("aria-pressed", String(x === b)); }); $("#vivoCampos").hidden = formPost.tipo !== "aovivo"; }; });
+    seletorSituacoes("sitPost", formPost.situacoes);
+    ligarDitado("post", function (txt) { return pedirIA({ tipo: "mural", ditado: txt, tipoPost: formPost.tipo || "" }).then(function (r) {
+      if (r.titulo) f.titulo.value = r.titulo; if (r.texto) f.texto.value = r.texto;
+      if (r.tipo) { formPost.tipo = r.tipo; cada("[data-tipo-post]", function (x) { x.setAttribute("aria-pressed", String(x.getAttribute("data-tipo-post") === r.tipo)); }); $("#vivoCampos").hidden = r.tipo !== "aovivo"; }
+      return r; }); });
+    f.onsubmit = function (ev) {
+      ev.preventDefault(); guardar();
+      var tipo = formPost.tipo || "exercicio", quando = tipo === "aovivo" && f.dia.value && f.hora.value ? isoLocal(f.dia.value, f.hora.value) : "";
+      enviarForm($("#btPost"), { acao: "muralPostar", id: formPost.id || "", tipo: tipo, titulo: f.titulo.value, texto: f.texto.value, linkVideo: f.linkVideo.value.trim(), link: f.link.value.trim(), quando: quando, situacoes: formPost.situacoes },
+        formPost.id ? "Post salvo." : "Post publicado. Os alunos foram avisados.", function () { formPost = { situacoes: [] }; return carregar().then(telaComunidadeR); }, $("#mPost"));
+    };
+    var bc = $("#btCancPost"); if (bc) bc.onclick = function () { formPost = { situacoes: [] }; telaComunidadeR(); };
+    cada("[data-editar-post]", function (b) { b.onclick = function () {
+      var p = cm.mural.filter(function (x) { return x.id === b.getAttribute("data-editar-post"); })[0]; if (!p) return;
+      var pl = p.quando ? partesLocal(p.quando) : { data: "", hora: "" };
+      formPost = { id: p.id, tipo: p.tipo, titulo: p.titulo, texto: p.texto, linkVideo: p.youtube ? "https://youtu.be/" + p.youtube.id : "", link: p.link, dia: pl.data, hora: pl.hora, situacoes: (p.situacoes || []).slice() };
+      telaComunidadeR(); $("#fPost").scrollIntoView();
+    }; });
+    cada("[data-apagar-post]", function (b) { b.onclick = function () { if (!confirm("Apagar este post do mural?")) return; ocupado(b, true, "Apagando…"); api("POST", { acao: "muralApagar", id: b.getAttribute("data-apagar-post") }).then(function () { toast("Post apagado."); return carregar().then(telaComunidadeR); }).catch(function (x) { ocupado(b, false); toast(x.message); }); }; });
+    cada("[data-apagar-trilha]", function (b) { b.onclick = function () { if (!confirm("Apagar esta trilha? Quem já está nela continua com as fases no plano.")) return; ocupado(b, true, "Apagando…"); api("POST", { acao: "trilhaApagar", id: b.getAttribute("data-apagar-trilha") }).then(function () { toast("Trilha apagada."); return carregar().then(telaComunidadeR); }).catch(function (x) { ocupado(b, false); toast(x.message); }); }; });
+    cada("[data-editar-trilha]", function (b) { b.onclick = function () { var t = cm.trilhas.filter(function (x) { return x.id === b.getAttribute("data-editar-trilha"); })[0]; abrirTrilha(t); }; });
+    $("#btNovaTrilha").onclick = function () { abrirTrilha(null); };
+    if (trilhaEd) abrirTrilha(trilhaEd);
+    var fc = $("#fComCfg");
+    fc.onsubmit = function (ev) { ev.preventDefault(); enviarForm($("#btComCfg"), { acao: "comunidadeConfig", whatsapp: fc.whatsapp.value.trim(), boasVindas: fc.boasVindas.value }, "Salvo.", function () { return carregar().then(telaComunidadeR); }, $("#mComCfg")); };
+    var br = $("#btResumoIA");
+    br.onclick = function () {
+      ocupado(br, true, "Lendo os check-ins…");
+      pedirIA({ tipo: "semana" }).then(function (r) {
+        ocupado(br, false);
+        $("#resumoIA").innerHTML = (r.semIA && r.motivo ? '<p class="msg msg-aviso">' + esc(r.motivo) + "</p>" : "") + '<p style="margin-top:10px;white-space:pre-wrap">' + esc(r.resumo) + "</p>" +
+          (r.atencao.length ? '<h3 style="margin-top:12px">Pedem o seu olhar</h3><ul class="lista">' + r.atencao.map(function (x) { return '<li><a class="item" href="#/cliente/' + esc(x.uid) + '/semana"><div><p class="t">' + esc(x.nome || "Cliente") + '</p><p class="s">' + esc(x.motivo) + '</p></div><span class="ir">›</span></a></li>'; }).join("") + "</ul>" : "") +
+          (r.respostas.length ? '<h3 style="margin-top:12px">Respostas sugeridas</h3>' + r.respostas.map(function (x) {
+            return '<div class="cartao" data-resp-sug="' + esc(x.id) + '"><textarea maxlength="4000">' + esc(x.sugestao) + '</textarea><div class="acoes"><button class="btn btn-verm btn-pq" type="button" data-mandar-sug="' + esc(x.id) + '">Responder o check-in</button></div></div>';
+          }).join("") : "");
+        cada("[data-mandar-sug]", function (b) { b.onclick = function () {
+          var texto = b.closest("[data-resp-sug]").querySelector("textarea").value; if (texto.trim().length < 2) return toast("Escreva a resposta.");
+          ocupado(b, true, "Enviando…");
+          api("POST", { acao: "checkinResponder", id: b.getAttribute("data-mandar-sug"), texto: texto }).then(function () { b.closest("[data-resp-sug]").innerHTML = '<p class="msg msg-ok">Resposta enviada.</p>'; }).catch(function (x) { ocupado(b, false); toast(x.message); });
+        }; });
+      }).catch(function (x) { ocupado(br, false); toast(x.message); });
+    };
+  }
+  /* editor de trilha: nome, para quem, descrição e as fases (o mesmo formato do plano em fases) */
+  function abrirTrilha(t) {
+    trilhaEd = t ? JSON.parse(JSON.stringify(t)) : { nome: "", para: "", descricao: "", etapas: [{}] };
+    var fase = function (e) { e = e || {}; return '<div class="meta-ed" data-fase-tr><label class="campo" style="margin-top:0">Fase<input name="t_nome" maxlength="120" value="' + esc(e.nome || "") + '"></label>' +
+      '<label class="campo">Objetivo<textarea name="t_objetivo" maxlength="4000">' + esc(e.objetivo || "") + '</textarea></label><label class="campo">Exercícios (um por linha)<textarea name="t_exercicios" maxlength="3000">' + esc((e.exercicios || []).join("\n")) + "</textarea></label>" +
+      '<label class="campo">Para passar de fase<textarea name="t_criterio" maxlength="4000">' + esc(e.criterio || "") + '</textarea></label><button class="link" type="button" data-tirar-fase-tr>Tirar esta fase</button></div>'; };
+    $("#trilhaEd").innerHTML = '<form id="fTrilha" class="cartao destaque" novalidate><h3>' + (trilhaEd.id ? "Editar trilha" : "Nova trilha") + "</h3>" +
+      ditadoHtml("trilha", "Para quem é e o que resolve (a IA monta as fases)", "Ex.: adulto intermediário que erra muito de backhand na troca de bola; 4 fases…") +
+      '<label class="campo">Nome<input name="nome" maxlength="80" value="' + esc(trilhaEd.nome) + '"></label><label class="campo">Para quem<input name="para" maxlength="300" value="' + esc(trilhaEd.para) + '"></label>' +
+      '<label class="campo">Descrição<textarea name="descricao" maxlength="1500">' + esc(trilhaEd.descricao) + '</textarea></label><div id="fasesTr">' + (trilhaEd.etapas.length ? trilhaEd.etapas : [{}]).map(fase).join("") + "</div>" +
+      '<div class="acoes"><button class="link" type="button" id="btMaisFaseTr">+ outra fase</button></div><p id="mTrilha" class="msg" role="status" hidden></p>' +
+      '<div class="acoes"><button class="btn btn-verm" type="submit" id="btTrilha">Salvar trilha</button><button class="link" type="button" id="btFecharTr">Fechar</button></div></form>';
+    var f = $("#fTrilha");
+    function tirarFases() { cada("[data-tirar-fase-tr]", function (b) { b.onclick = function () { b.closest("[data-fase-tr]").remove(); }; }); }
+    tirarFases();
+    $("#btMaisFaseTr").onclick = function () { var d = document.createElement("div"); d.innerHTML = fase({}); $("#fasesTr").appendChild(d.firstChild); tirarFases(); };
+    $("#btFecharTr").onclick = function () { trilhaEd = null; $("#trilhaEd").innerHTML = ""; };
+    ligarDitado("trilha", function (txt) { return pedirIA({ tipo: "trilha", pedido: txt }).then(function (r) {
+      if (r.nome) f.nome.value = r.nome; if (r.para) f.para.value = r.para; if (r.descricao) f.descricao.value = r.descricao;
+      if (r.etapas && r.etapas.length) { $("#fasesTr").innerHTML = r.etapas.map(fase).join(""); tirarFases(); }
+      if (r.semIA) r.motivo = (r.motivo || "") + " Escreva as fases à mão.";
+      return r; }); });
+    f.onsubmit = function (ev) {
+      ev.preventDefault();
+      var etapas = []; cada("[data-fase-tr]", function (x) { var g = function (n) { return x.querySelector('[name="' + n + '"]').value; }; if (g("t_nome").trim()) etapas.push({ nome: g("t_nome"), objetivo: g("t_objetivo"), exercicios: linhas(g("t_exercicios")), criterio: g("t_criterio") }); });
+      enviarForm($("#btTrilha"), { acao: "trilhaSalvar", id: trilhaEd.id || "", nome: f.nome.value, para: f.para.value, descricao: f.descricao.value, etapas: etapas }, "Trilha salva.", function () { trilhaEd = null; return carregar().then(telaComunidadeR); }, $("#mTrilha"));
+    };
+    f.scrollIntoView();
   }
 
   /* ── início ── */

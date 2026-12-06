@@ -124,9 +124,9 @@ window.firebase={apps:[],initializeApp:function(){this.apps.push({})},auth:funct
   await p.goto(base.replace(/\/$/, ""), { waitUntil: "load" }); await p.waitForSelector("[data-home]");
   assert.ok(new URL(p.url()).pathname === "/richard/", "foi para /richard/: " + p.url());
   assert.strictEqual(await p.evaluate(() => getComputedStyle(document.querySelector(".topo")).position), "sticky", "o estilo da página carregou");
-  /* quem chega sem conta vê a home de vendas: sem preço nem compra; "Quero começar", WhatsApp e os caminhos de quem já é cliente */
+  /* quem chega sem conta vê a home de venda; sem o link do checkout (venda.js vazio): "Em breve", sem preço nem compra, "Quero começar", WhatsApp e os caminhos de quem já é cliente */
   const th = await texto(p);
-  assert.ok(th.includes("Mande o vídeo. Receba o que treinar.") && /como funciona/i.test(th) && th.includes("Dúvidas comuns"), th.slice(0, 300));
+  assert.ok(th.includes("Você treina. Eu vejo. Você evolui.") && th.includes("Basta eu ver") && /como funciona/i.test(th) && th.includes("Dúvidas comuns"), th.slice(0, 300));
   assert.ok(!/R\$\s?\d/.test(th) && !(await p.$('a[href*="eduzz"]')), "sem preço nem link de compra");
   assert.ok(/wa\.me\/\d+/.test(await p.getAttribute('[data-cta="whatsapp"]', "href")), "botão do WhatsApp");
   assert.ok(await p.isVisible("#lkEntrar"), "Entrar no topo");
@@ -420,6 +420,19 @@ window.firebase={apps:[],initializeApp:function(){this.apps.push({})},auth:funct
   const tEnc = await p.evaluate(() => document.querySelector("#app").textContent);
   assert.ok(/Rotina de 4 passos/.test(tEnc) && /Lançamento melhor/.test(tEnc) && !/Família quer/.test(tEnc), "anotações e combinados chegam; a nota privada não");
   await semRolagem(p, "encontros do cliente"); await foto(p, "consultoria-23-encontros-cliente");
+
+  /* comunidade (6/12/2026): o Richard publica no mural e o aluno vê na aba Comunidade */
+  await r.goto(base + "#/comunidade"); await r.waitForSelector("#fPost");
+  assert.ok(await r.$("[data-venda-falta]"), "sem link de venda, a tela diz o que falta para abrir a venda");
+  await r.fill('#fPost [name="titulo"]', "Exercício da semana: alvo no fundo");
+  await r.fill('#fPost [name="texto"]', "Dez bolas cruzadas, mirando o último metro da quadra.");
+  await r.click("#btPost"); await r.waitForSelector("[data-apagar-post]");
+  assert.ok(avisos.some((a) => a.filtro.papel === "cliente" && /alvo no fundo/.test(a.aviso.corpo + a.aviso.titulo)), "post avisa os alunos");
+  await semRolagem(r, "comunidade richard"); await foto(r, "consultoria-24-comunidade-richard");
+  await p.goto(base + "#/inicio"); await p.click("#btAtualizar").catch(() => {});
+  await p.goto(base + "#/comunidade"); await p.waitForSelector("[data-mural]");
+  assert.ok(/alvo no fundo/.test(await texto(p)), "o aluno vê o post no mural");
+  await semRolagem(p, "comunidade"); await foto(p, "consultoria-25-comunidade");
 
   assert.deepStrictEqual(cli.erros, [], "sem erro de JavaScript (cliente)");
   assert.deepStrictEqual(ric.erros, [], "sem erro de JavaScript (Richard)");
