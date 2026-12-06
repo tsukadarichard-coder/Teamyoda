@@ -427,6 +427,7 @@ window.firebase={apps:[],initializeApp:function(){this.apps.push({})},auth:funct
   /* comunidade (6/12/2026): o Richard publica no mural e o aluno vê na aba Comunidade */
   await r.goto(base + "#/comunidade"); await r.waitForSelector("#fPost");
   assert.ok(await r.$("[data-venda-falta]"), "sem link de venda, a tela diz o que falta para abrir a venda");
+  assert.ok(/consultoria-eduzz\?chave=/.test(await r.inputValue("#inWebhook")) && /\/richard\/#\/convite$/.test(await r.inputValue("#inObrigado")), "endereço do webhook e página de obrigado prontos para copiar");
   await r.fill('#fPost [name="titulo"]', "Exercício da semana: alvo no fundo");
   await r.fill('#fPost [name="texto"]', "Dez bolas cruzadas, mirando o último metro da quadra.");
   await r.click("#btPost"); await r.waitForSelector("[data-apagar-post]");

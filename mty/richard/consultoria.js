@@ -107,7 +107,18 @@
   /* ══════════════ Home de venda (quem chega sem conta entrada) ══════════════
      Comunidade a R$ 100 por mês pela Eduzz (6/12/2026). Preço e link do checkout só em venda.js; sem link, "Em breve" e o caminho
      antigo (criar conta, o Richard libera). Nada de depoimento inventado nem promessa de resultado. */
-  function venda() { var v = window.CONSULTORIA_VENDA || {}; return { preco: v.preco || "R$ 100", periodo: v.periodo || "por mês", link: /^https:\/\/\S+$/.test(String(v.link || "")) ? v.link : "" }; }
+  /* preço e link do checkout: o que o Richard salvou na aba Comunidade (servidor) e, se vazio, o de richard/venda.js */
+  function venda() {
+    var v = window.CONSULTORIA_VENDA || {}, srv = st.vendaPub || {}, dv = (st.dados && st.dados.venda) || {};
+    var link = dv.link || srv.link || v.link || "";
+    return { preco: srv.preco || v.preco || "R$ 100", periodo: srv.periodo || v.periodo || "por mês", link: /^https:\/\/\S+$/.test(String(link)) ? link : "" };
+  }
+  function buscarVendaPublica() {
+    return fetch(API + "?venda=1").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (!j) return; var antes = venda().link; st.vendaPub = j;
+      if (venda().link !== antes && !st.usuario) rota();
+    }).catch(function () {});
+  }
   function telaHome() {
     var zap = typeof MTY_WHATSAPP !== "undefined" && MTY_WHATSAPP ? "https://wa.me/" + MTY_WHATSAPP + "?text=" + encodeURIComponent("Oi, Richard! Quero saber da comunidade de tênis.") : "";
     var vd = venda();
@@ -1473,10 +1484,9 @@
     var h = '<span class="olho">Comunidade</span><h1>Comunidade</h1>' +
       '<div class="numeros"><div><b>' + (vn.assinantes || 0) + '</b><span>assinantes em dia</span></div><div><b>' + cm.mural.length + '</b><span>posts no mural</span></div><div><b>US$ ' + String(ia.usd).replace(".", ",") + '</b><span>IA no mês (teto ' + ia.teto + ")</span></div></div>";
     var falta = [];
-    if (!vd.link) falta.push("o link do checkout da Eduzz em richard/venda.js");
-    if (!vn.produtoConfigurado) falta.push("o código do produto em CONSULTORIA_EDUZZ_PRODUTOS (Netlify)");
-    if (!vn.webhookConfigurado) falta.push("a chave CONSULTORIA_EDUZZ_SECRET (Netlify) e o webhook na Eduzz");
-    if (falta.length) h += '<div class="msg msg-aviso" data-venda-falta><b>Para abrir a venda falta:</b> ' + esc(falta.join("; ")) + ".</div>";
+    if (!vd.link) falta.push("o link do checkout");
+    if (!vn.produtoConfigurado) falta.push("o código do produto");
+    if (falta.length) h += '<div class="msg msg-aviso" data-venda-falta><b>Para abrir a venda falta:</b> ' + esc(falta.join(" e ")) + ' da Eduzz, em "Venda na Eduzz" no fim desta tela.</div>';
     /* resumo da semana */
     h += '<section class="cartao" data-resumo-semana-ia><h2>Check-ins da semana</h2><p class="det" style="margin-top:4px">A IA lê todos os check-ins e diz quem pede o seu olhar, com sugestões de resposta.</p><div class="acoes"><button class="btn btn-linha btn-pq" type="button" id="btResumoIA">Resumir a semana</button></div><div id="resumoIA"></div></section>';
     /* novo post */
@@ -1495,6 +1505,15 @@
       cm.trilhas.map(function (t) { return '<div class="cartao" data-trilha-r="' + esc(t.id) + '"><h3>' + esc(t.nome) + '</h3><p class="det">' + t.etapas.length + (t.etapas.length === 1 ? " fase" : " fases") + (t.para ? " · " + esc(t.para) : "") + '</p><div class="acoes"><button class="link" type="button" data-editar-trilha="' + esc(t.id) + '">Editar</button><button class="link" type="button" data-apagar-trilha="' + esc(t.id) + '">Apagar</button></div></div>'; }).join("") +
       '<div id="trilhaEd"></div><div class="acoes"><button class="btn btn-linha btn-pq" type="button" id="btNovaTrilha">Nova trilha</button></div></section>';
     /* ajustes da comunidade */
+    /* venda na Eduzz: tudo o que a Eduzz pede, para copiar, e o que vem dela, para colar */
+    h += '<form id="fVenda" class="cartao" novalidate data-venda-eduzz><h2>Venda na Eduzz</h2><p class="det" style="margin-top:4px">Crie na Eduzz o produto de assinatura de ' + esc(vd.preco) + ' por mês e cole aqui o link do checkout e o código do produto. O resto já está pronto.</p>' +
+      '<label class="campo">Link do checkout<input name="link" inputmode="url" value="' + esc(vn.link || "") + '" placeholder="https://chk.eduzz.com/…"></label>' +
+      '<label class="campo">Código do produto<small>O número do produto na Eduzz. Mais de um: separe por vírgula.</small><input name="produtos" inputmode="numeric" autocomplete="off" value="' + esc((vn.produtos || []).join(", ")) + '"></label>' +
+      '<p id="mVenda" class="msg" role="status" hidden></p><div class="acoes"><button class="btn btn-verm btn-pq" type="submit" id="btVenda">Salvar</button></div>' +
+      (vn.webhookUrl ? '<h3 style="margin-top:18px">Na Eduzz: Developer Hub › Webhooks</h3><p class="det">Crie uma configuração com este endereço e marque: Fatura paga, Fatura cancelada, Fatura reembolsada e Chargeback.</p>' +
+        '<label class="campo">Endereço do webhook<input readonly id="inWebhook" value="' + esc(vn.webhookUrl) + '"></label><div class="acoes"><button class="btn btn-linha btn-pq" type="button" data-copiar="inWebhook">Copiar o endereço</button></div>' +
+        '<h3 style="margin-top:18px">Na Eduzz: página de obrigado do produto</h3><label class="campo">Depois da compra, mandar para<input readonly id="inObrigado" value="' + esc(vn.obrigadoUrl || "") + '"></label><div class="acoes"><button class="btn btn-linha btn-pq" type="button" data-copiar="inObrigado">Copiar</button></div>' +
+        '<p class="det">O endereço do webhook tem uma chave só sua: não mande para ninguém além da Eduzz.</p>' : "") + "</form>";
     h += '<form id="fComCfg" class="cartao" novalidate><h2>Grupo e boas-vindas</h2><label class="campo">Link do grupo no WhatsApp<input name="whatsapp" inputmode="url" value="' + esc(cm.whatsapp || "") + '" placeholder="https://chat.whatsapp.com/…"></label>' +
       '<label class="campo">Boas-vindas (aparece no alto da Comunidade)<textarea name="boasVindas" maxlength="1500">' + esc(cm.boasVindas || "") + '</textarea></label><p id="mComCfg" class="msg" role="status" hidden></p><div class="acoes"><button class="btn btn-verm btn-pq" type="submit" id="btComCfg">Salvar</button></div></form>';
     tela(h, true);
@@ -1524,6 +1543,9 @@
     cada("[data-editar-trilha]", function (b) { b.onclick = function () { var t = cm.trilhas.filter(function (x) { return x.id === b.getAttribute("data-editar-trilha"); })[0]; abrirTrilha(t); }; });
     $("#btNovaTrilha").onclick = function () { abrirTrilha(null); };
     if (trilhaEd) abrirTrilha(trilhaEd);
+    var fv = $("#fVenda");
+    fv.onsubmit = function (ev) { ev.preventDefault(); enviarForm($("#btVenda"), { acao: "vendaConfig", link: fv.link.value.trim(), produtos: fv.produtos.value }, "Venda salva.", function () { return carregar().then(telaComunidadeR); }, $("#mVenda")); };
+    cada("[data-copiar]", function (b) { b.onclick = function () { var i = $("#" + b.getAttribute("data-copiar")); try { navigator.clipboard.writeText(i.value).then(function () { toast("Copiado."); }, function () { i.select(); toast("Selecionado: copie com o menu do celular."); }); } catch (e) { i.select(); toast("Selecionado: copie com o menu do celular."); } }; });
     var fc = $("#fComCfg");
     fc.onsubmit = function (ev) { ev.preventDefault(); enviarForm($("#btComCfg"), { acao: "comunidadeConfig", whatsapp: fc.whatsapp.value.trim(), boasVindas: fc.boasVindas.value }, "Salvo.", function () { return carregar().then(telaComunidadeR); }, $("#mComCfg")); };
     var br = $("#btResumoIA");
@@ -1577,6 +1599,7 @@
   /* ── início ── */
   btSair.onclick = function () { if (auth) auth.signOut(); };
   if (!auth) { tela('<div class="msg msg-erro">Não foi possível conectar agora. Recarregue a página.</div>'); return; }
+  buscarVendaPublica();
   auth.onAuthStateChanged(function (u) {
     st.usuario = u; st.dados = null; st.carregado = false; pushEstado = null;
     if (!u) return rota();

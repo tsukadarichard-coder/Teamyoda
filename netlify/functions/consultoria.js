@@ -26,7 +26,7 @@
      { acao: "responder", envioId, texto, viu, treinar, midia?: { caminho } } → { envio }
      { acao: "prepararArmazenamento" }                                 → { bucket }
      Comunidade (6/12/2026, _consultoria-comunidade.js): muralPostar, muralApagar, trilhaSalvar, trilhaApagar, trilhaAplicar {uid, trilhaId},
-     comunidadeConfig {whatsapp, boasVindas}; IA (_consultoria-ia.js, pedida direto à consultoria-ia-background): iaVer {jobId}.
+     comunidadeConfig {whatsapp, boasVindas}; vendaConfig {link, produtos} (link do checkout e códigos da Eduzz; GET ?venda=1 sem login dá preço e link); IA (_consultoria-ia.js, pedida direto à consultoria-ia-background): iaVer {jobId}.
    cliente na comunidade: trilhaEscolher {trilhaId}, trilhaFase {direcao}. Plano comunidade (venda pela Eduzz, _consultoria-venda.js):
      assinatura em dia e um olhar individual (vídeo) a cada 6 semanas; o webhook é a consultoria-eduzz.js. */
 const { admin, app } = require("./_firebase-admin");
@@ -74,6 +74,17 @@ function origemDo(event) {
 function avisarRichard(titulo, corpo, url) { return P.avisar(admin, { app: "consultoria", papel: "richard" }, { titulo, corpo, url: url || "/richard/#/fila", tag: "consultoria-fila" }); }
 function avisarCliente(uid, titulo, corpo, url) { return P.avisar(admin, { app: "consultoria", uid }, { titulo, corpo, url: url || "/richard/", tag: "consultoria" }); }
 const primeiro = (n) => String(n || "").split(" ")[0];
+/* venda pela Eduzz: link, códigos do produto e a chave do webhook (gerada aqui na primeira vez) em consultoriaConfig/venda */
+async function configVenda(criarChave) {
+  const ref = db().collection("consultoriaConfig").doc("venda"), s = await ref.get(), cfg = s.exists ? s.data() : {};
+  if (criarChave && !cfg.segredo) { cfg.segredo = require("crypto").randomBytes(24).toString("base64url"); await ref.set(cfg); }
+  return cfg;
+}
+function vendaDoPainel(cfg, assinantes) {
+  const seg = V.segredoDe(cfg), prods = V.produtosDe(cfg);
+  return { preco: V.PLANO.precoMes, olharDias: V.PLANO.olharDias, assinantes, link: cfg.link || "", produtos: cfg.produtos || [], produtoConfigurado: prods.length > 0, webhookConfigurado: !!seg,
+    webhookUrl: seg ? SITE[0] + "/.netlify/functions/consultoria-eduzz?chave=" + encodeURIComponent(seg) : "", obrigadoUrl: SITE[0] + "/richard/#/convite" };
+}
 function avisarClientes(titulo, corpo, url) { return P.avisar(admin, { app: "consultoria", papel: "cliente" }, { titulo, corpo, url: url || "/richard/#/comunidade", tag: "consultoria-mural" }); }
 const ctx = { db, agora, avisarCliente: (uid, t, c, u) => avisarCliente(uid, t, c, u), avisarRichard: (t, c, u) => avisarRichard(t, c, u), avisarClientes: (t, c, u) => avisarClientes(t, c, u) };
 /* o que conta para o plano comunidade: a data de agora e os envios (o olhar a cada 6 semanas conta os vídeos) */
@@ -191,7 +202,7 @@ async function painel() {
   const lista = Object.keys(cli).map((uid) => ({ uid, ...C.clientePublico(cli[uid]), respondidos: contagem[uid] || 0, naFila: naFila[uid] || 0 }))
     .sort((a, b) => (a.estado === "pendente" ? 0 : 1) - (b.estado === "pendente" ? 0 : 1) || String(a.nome).localeCompare(String(b.nome), "pt-BR"));
   return { fila, clientes: lista, respondidos: se.size, hoje: await AC.hoje(ctx, cli), config: await AC.lerConfig(ctx), comunidade: await CM.dados(ctx),
-    venda: { preco: V.PLANO.precoMes, olharDias: V.PLANO.olharDias, assinantes: lista.filter((c) => c.assinatura && c.assinatura.ativa).length, produtoConfigurado: V.produtos().length > 0, webhookConfigurado: !!process.env.CONSULTORIA_EDUZZ_SECRET }, ia: await IA.gastoDoMes(ctx) };
+    venda: vendaDoPainel(await configVenda(true), lista.filter((c) => c.assinatura && c.assinatura.ativa).length), ia: await IA.gastoDoMes(ctx) };
 }
 async function fichaCliente(b) {
   if (!C.UID.test(String(b.uid || ""))) throw new Erro(400, "Cliente inválido.");
@@ -279,6 +290,11 @@ exports.handler = async function (event) {
     let b = {};
     if (event.httpMethod === "POST") { try { b = JSON.parse(event.body || "{}"); } catch (e) { return resposta(400, { erro: "Pedido inválido." }); } }
     if (b.acao === "criarConta") return resposta(200, await criarConta(b));
+    /* preço e link do checkout para a página de venda, sem login */
+    if (event.httpMethod === "GET" && (event.queryStringParameters || {}).venda) {
+      const cfg = await configVenda(false);
+      return resposta(200, { preco: "R$ " + V.PLANO.precoMes, periodo: "por mês", link: cfg.link || "" });
+    }
     const claims = await quem(event);
     if (!claims) return resposta(401, { erro: "Entre com a sua conta." });
     const dono = C.ehDono(claims), base = { temas: C.TEMAS, limites: { duracaoSeg: C.LIMITES.duracaoSeg, videoMB: Math.round(C.LIMITES.videoBytes / 1048576), aguardandoMax: C.LIMITES.aguardandoMax, guardarDias: C.LIMITES.guardarDias, prazoDias: C.LIMITES.prazoDias } };
@@ -307,6 +323,12 @@ exports.handler = async function (event) {
       if (a === "recado") return resposta(200, await recado(claims, b));
       const rr = await AC.acaoRichard(ctx, claims, a, b); if (rr !== undefined) return resposta(200, rr);
       const rm = await CM.acaoRichard(ctx, a, b, claims); if (rm !== undefined) return resposta(200, rm);
+      if (a === "vendaConfig") {
+        let limpo; try { limpo = V.limparConfigVenda(b); } catch (e) { throw new Erro(e.status || 400, e.message); }
+        const cfg = await configVenda(true), novo = { ...cfg, link: limpo.link, produtos: limpo.produtos, atualizadoEm: agora() };
+        await db().collection("consultoriaConfig").doc("venda").set(novo);
+        return resposta(200, { ok: true, venda: vendaDoPainel(novo, 0) });
+      }
       if (a === "iaVer") {
         if (!/^[\w-]{6,80}$/.test(String(b.jobId || ""))) throw new Erro(400, "Pedido inválido.");
         const j = await db().collection("consultoriaIA").doc(b.jobId).get();
