@@ -104,6 +104,32 @@ async function acaoRichard(ctx, claims, a, b) {
     await ctx.avisarCliente(b.uid, "Seu ciclo começou", "O Richard montou o plano do ciclo " + n + ", " + primeiro(cli.nome) + ". Veja o objetivo e as metas.", "/richard/#/plano");
     return { ciclo: K.cicloPublico(ref.id, novo) };
   }
+  if (a === "etapaMudar") {
+    const cli = await clienteExiste(ctx, b.uid), atual = await cicloAtivo(ctx, b.uid); if (!atual) throw new Erro(404, "Este cliente não tem ciclo em andamento.");
+    const dir = b.direcao === "voltar" ? "voltar" : b.direcao === "avancar" ? "avancar" : "";
+    const novo = { ...atual, ...K.mudarEtapa(atual, dir, t), atualizadoEm: t }; delete novo.id;
+    await col(ctx, "consultoriaCiclos").doc(atual.id).set(novo);
+    if (dir === "avancar") {
+      if (novo.planoConcluido) await ctx.avisarCliente(b.uid, "Plano concluído", primeiro(cli.nome) + ", você passou por todas as fases do plano. Parabéns!", "/richard/#/plano");
+      else { const e = novo.etapas[novo.etapaAtual]; await ctx.avisarCliente(b.uid, "Nova fase: " + e.nome, "Você passou de fase. Veja os exercícios e o que precisa acontecer para a próxima.", "/richard/#/plano"); }
+    }
+    return { ciclo: K.cicloPublico(atual.id, novo) };
+  }
+  if (a === "etapaTarefas") {
+    const cli = await clienteExiste(ctx, b.uid), ciclo = await cicloAtivo(ctx, b.uid); if (!ciclo) throw new Erro(404, "Este cliente não tem ciclo em andamento.");
+    const et = K.situacaoEtapas(ciclo), i = et.findIndex((e) => e.situacao === "atual"), e = et[i];
+    if (!e) throw new Erro(409, "O plano em fases já foi concluído.");
+    if (!e.exercicios.length) throw new Erro(400, "Esta fase não tem exercícios.");
+    const semana = /^\d{4}-\d{2}-\d{2}$/.test(String(b.semana || "")) ? K.segunda(b.semana) : K.semanaDe();
+    const daSemana = (await lista(ctx, "consultoriaTarefas", "uid", b.uid)).filter((y) => y.semana === semana), ja = {};
+    daSemana.forEach((y) => { ja[String(y.titulo).toLowerCase()] = 1; });
+    const titulo = (x) => x.slice(0, K.L.tituloMax), novos = e.exercicios.filter((x) => !ja[titulo(x).toLowerCase()]);
+    const cabem = Math.max(0, K.L.tarefasSemanaMax - daSemana.length), criar = novos.slice(0, cabem);
+    const detalhe = "Fase " + (i + 1) + " · " + e.nome + (e.criterio ? "\nPara passar de fase: " + e.criterio : "");
+    for (const x of criar) await col(ctx, "consultoriaTarefas").doc().set({ uid: b.uid, cicloId: ciclo.id, titulo: titulo(x), tipo: "treino", detalhe: C.txt(detalhe, K.L.textoMax), semana, estado: "aberta", origem: "etapa:" + e.id, criadoEm: t });
+    if (criar.length) await avisoDeTarefa(ctx, b.uid, cli);
+    return { criadas: criar.length, jaNaSemana: e.exercicios.length - novos.length, foraDoLimite: novos.length - criar.length, semana };
+  }
   if (a === "relatorioRascunho" || a === "cicloEncerrar") {
     await clienteExiste(ctx, b.uid);
     const atual = await cicloAtivo(ctx, b.uid); if (!atual) throw new Erro(404, "Este cliente não tem ciclo em andamento.");
