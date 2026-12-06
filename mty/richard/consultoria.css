@@ -192,3 +192,8 @@ audio { background: none; }
 .post h3 { margin-top: 2px; }
 .post-aovivo { border: 2px solid var(--verm); }
 .linha-campos.ponto-ed { grid-template-columns: 92px 1fr; align-items: end; }
+
+/* lista de clientes com o atalho do feedback (6/12/2026) */
+.li-acao { display: flex; align-items: center; gap: 8px; }
+.li-acao .item { flex: 1; min-width: 0; }
+.li-acao[hidden] { display: none; }
