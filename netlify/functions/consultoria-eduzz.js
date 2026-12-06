@@ -42,8 +42,8 @@ async function processar(db, ev, agora) {
   await clientes.doc(u.uid).set(novo);
   const nome = novo.nome || ev.email;
   if (r.efeito === "paga") {
-    await P.avisar(admin, { app: "consultoria", papel: "richard" }, { titulo: "Nova assinatura da comunidade", corpo: nome + " assinou pela Eduzz.", url: "/richard/#/clientes", tag: "consultoria-venda" });
-    await P.avisar(admin, { app: "consultoria", uid: u.uid }, { titulo: "Bem-vindo à comunidade", corpo: "Pagamento confirmado, " + primeiro(nome) + ". Entre e conte quem é o atleta.", url: "/richard/", tag: "consultoria" });
+    await P.avisar(admin, { app: "consultoria", papel: "richard" }, { titulo: "Nova assinatura da Team Yoda Academy", corpo: nome + " assinou pela Eduzz.", url: "/richard/#/clientes", tag: "consultoria-venda" });
+    await P.avisar(admin, { app: "consultoria", uid: u.uid }, { titulo: "Bem-vindo à Team Yoda Academy", corpo: "Pagamento confirmado, " + primeiro(nome) + ". Entre e conte quem é o atleta.", url: "/richard/", tag: "consultoria" });
   } else if (r.efeito === "renovada") {
     await P.avisar(admin, { app: "consultoria", uid: u.uid }, { titulo: "Assinatura renovada", corpo: "Pagamento confirmado. A comunidade segue liberada até " + V.dataBR(r.assinatura.ate) + ".", url: "/richard/", tag: "consultoria" });
   } else if (r.efeito === "revogada") {
