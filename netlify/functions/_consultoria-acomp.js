@@ -93,15 +93,32 @@ async function avisoDeTarefa(ctx, uid, cli) {
   await ref.set({ ...cli, ultimoAvisoTarefa: t });
   await ctx.avisarCliente(uid, "Tarefas da semana", "O Richard deixou tarefas para você nesta semana.", "/richard/#/semana");
 }
+/* aviso ao cliente quando o relatório nos quatro pilares fica pronto ou muda, ou quando o plano em fases nasce (6/12/2026, "quero que receba
+   o aviso quando ele ficar pronto"): um a cada 30 minutos no máximo, para não lotar o celular enquanto o Richard ajusta o texto */
+function avisoDoRelatorio(antes, depois, t) {
+  const pil = (c) => JSON.stringify(c.pilares || null), et = (c) => (c.etapas || []).length;
+  const mudouPilares = !!depois.pilares && pil(antes) !== pil(depois), nasceuPlano = et(depois) > 0 && et(antes) === 0;
+  if (!mudouPilares && !nasceuPlano) return null;
+  if (antes.relatorioAvisoEm && Date.parse(t) - Date.parse(antes.relatorioAvisoEm) < 30 * 60000) return null;
+  if (mudouPilares && !antes.pilares) return { titulo: "Seu relatório está pronto", corpo: "O Richard escreveu o relatório nos quatro pilares" + (nasceuPlano ? " e o plano em fases" : "") + ". Veja no Plano." };
+  if (mudouPilares) return { titulo: "Relatório atualizado", corpo: "O Richard atualizou o seu relatório nos quatro pilares." };
+  return { titulo: "Seu plano em fases está pronto", corpo: "O Richard montou as fases do seu plano, com o que precisa acontecer para passar de uma para a outra." };
+}
 async function acaoRichard(ctx, claims, a, b) {
   const t = ctx.agora();
   if (a === "cicloSalvar") {
     const cli = await clienteExiste(ctx, b.uid), atual = await cicloAtivo(ctx, b.uid), c = K.limparCiclo(b, atual);
-    if (atual) { const novo = { ...atual, ...c, atualizadoEm: t }; delete novo.id; await col(ctx, "consultoriaCiclos").doc(atual.id).set(novo); return { ciclo: K.cicloPublico(atual.id, novo) }; }
+    if (atual) {
+      const novo = { ...atual, ...c, atualizadoEm: t }, aviso = avisoDoRelatorio(atual, novo, t); if (aviso) novo.relatorioAvisoEm = t;
+      delete novo.id; await col(ctx, "consultoriaCiclos").doc(atual.id).set(novo);
+      if (aviso) await ctx.avisarCliente(b.uid, aviso.titulo, aviso.corpo, "/richard/#/plano");
+      return { ciclo: K.cicloPublico(atual.id, novo) };
+    }
     const n = (await lista(ctx, "consultoriaCiclos", "uid", b.uid)).length + 1, ref = col(ctx, "consultoriaCiclos").doc();
     const novo = { uid: b.uid, numero: n, ...c, estado: "ativo", criadoEm: t, atualizadoEm: t };
+    if (c.pilares || c.etapas.length) novo.relatorioAvisoEm = t;
     await ref.set(novo);
-    await ctx.avisarCliente(b.uid, "Seu ciclo começou", "O Richard montou o plano do ciclo " + n + ", " + primeiro(cli.nome) + ". Veja o objetivo e as metas.", "/richard/#/plano");
+    await ctx.avisarCliente(b.uid, "Seu ciclo começou", "O Richard montou o plano do ciclo " + n + ", " + primeiro(cli.nome) + "." + (c.pilares ? " Seu relatório já está no Plano." : " Veja o objetivo e as metas."), "/richard/#/plano");
     return { ciclo: K.cicloPublico(ref.id, novo) };
   }
   if (a === "etapaMudar") {
@@ -261,4 +278,4 @@ async function avisosAgendados(ctx) {
   return out;
 }
 
-module.exports = { dados, acaoCliente, acaoRichard, hoje, avisosAgendados, lerConfig };
+module.exports = { dados, acaoCliente, acaoRichard, hoje, avisosAgendados, lerConfig, avisoDoRelatorio };

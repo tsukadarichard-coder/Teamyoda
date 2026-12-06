@@ -312,7 +312,21 @@ const videoOk = { tema: "saque", duvida: "Perco força no segundo saque quando e
     assert.strictEqual(r.s, 200); assert.strictEqual(r.ciclo.numero, 2);
     assert.strictEqual(r.ciclo.etapas.length, 3); assert.strictEqual(r.ciclo.etapaAtual, 0); assert.strictEqual(r.ciclo.etapas[0].situacao, "atual");
     assert.strictEqual(r.ciclo.pilares.tecnico.muda, "Empunhadura"); assert.strictEqual(r.ciclo.pilares.tatico.bom, "");
+    assert.ok(avisos.some((x) => x.filtro.uid === "uCaio00001" && /ciclo começou/.test(x.aviso.titulo) && /relatório já está no Plano/.test(x.aviso.corpo)), "ciclo novo com o relatório avisa");
+    { const T = "2026-12-06T12:00:00.000Z", pil = { tecnico: { bom: "a", muda: "", porque: "" } };
+      assert.strictEqual(AC.avisoDoRelatorio({}, { pilares: pil, etapas: [{ id: "x" }] }, T).titulo, "Seu relatório está pronto", "primeira vez");
+      assert.strictEqual(AC.avisoDoRelatorio({ pilares: pil }, { pilares: pil, etapas: [{ id: "x" }] }, T).titulo, "Seu plano em fases está pronto");
+      assert.strictEqual(AC.avisoDoRelatorio({ pilares: pil, etapas: [{ id: "x" }] }, { pilares: pil, etapas: [{ id: "x" }] }, T), null, "nada mudou"); }
+    let nAv = avisos.length;
+    r = await chama("tk-richard", { acao: "cicloSalvar", uid: "uCaio00001", pilares: { tecnico: { bom: "Boa base", muda: "Empunhadura e contato", porque: "Bate atrasado" }, mental: { muda: "Paciência" } } });
+    assert.strictEqual(avisos.length, nAv, "mudança logo depois não lota o celular (30 min)");
+    { const k = Object.keys(store).filter((x) => x.startsWith("consultoriaCiclos/") && store[x].uid === "uCaio00001" && store[x].estado === "ativo")[0];
+      store[k].relatorioAvisoEm = new Date(Date.now() - 31 * 60000).toISOString(); }
+    r = await chama("tk-richard", { acao: "cicloSalvar", uid: "uCaio00001", pilares: { tecnico: { bom: "Boa base", muda: "Empunhadura", porque: "Bate atrasado" }, mental: { muda: "Paciência" } } });
+    assert.ok(avisos.slice(nAv).some((x) => x.filtro.uid === "uCaio00001" && x.aviso.titulo === "Relatório atualizado"), "relatório mudou: avisa");
+    nAv = avisos.length;
     r = await chama("tk-richard", { acao: "cicloSalvar", uid: "uCaio00001", objetivo: "Refazer o forehand (12 semanas)" });
+    assert.strictEqual(avisos.length, nAv, "salvar sem mexer no relatório não avisa");
     assert.strictEqual(r.ciclo.etapas.length, 3, "salvar sem as fases não apaga"); assert.strictEqual(r.ciclo.pilares.tecnico.bom, "Boa base", "salvar sem os pilares não apaga");
     /* as tarefas da fase atual vão para a semana, sem duplicar */
     r = await chama("tk-richard", { acao: "etapaTarefas", uid: "uCaio00001" });
