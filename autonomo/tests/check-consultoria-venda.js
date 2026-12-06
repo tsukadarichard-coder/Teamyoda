@@ -197,6 +197,26 @@ const DIA = 86400000;
   assert.strictEqual((await chama("uRichard01", { acao: "iaVer", jobId: "jnaoexiste" })).status, "gerando");
   assert.strictEqual((await chama(uM, { acao: "iaVer", jobId: "jteste02" })).s, 403, "cliente não lê a IA do Richard");
 
+  /* venda configurada pelo app (sem variável no Netlify): link, código do produto e chave gerada no servidor */
+  assert.throws(() => V.limparConfigVenda({ link: "https://golpe.com/x" }), /Eduzz/);
+  assert.deepStrictEqual(V.limparConfigVenda({ link: "https://chk.eduzz.com/ABC123", produtos: "111, 222 111" }), { link: "https://chk.eduzz.com/ABC123", produtos: ["111", "222"] });
+  delete process.env.CONSULTORIA_EDUZZ_SECRET; delete process.env.CONSULTORIA_EDUZZ_PRODUTOS; delete store["consultoriaConfig/venda"];
+  assert.strictEqual((await eduzz(evento("myeduzz.invoice_paid", "F900", "nova@exemplo.com", "777"), "qualquer")).s, 500, "sem chave ainda, recusa");
+  const pv0 = await fn({ httpMethod: "GET", headers: {}, queryStringParameters: { venda: "1" }, body: "" }); const jv0 = JSON.parse(pv0.body);
+  assert.ok(pv0.statusCode === 200 && jv0.link === "" && /100/.test(jv0.preco), "página de venda sem login: sem link ainda");
+  const pr = await chama("uRichard01"); const seg = store["consultoriaConfig/venda"].segredo;
+  assert.ok(seg && seg.length >= 30 && pr.venda.webhookUrl.endsWith("?chave=" + encodeURIComponent(seg)) && /\/richard\/#\/convite$/.test(pr.venda.obrigadoUrl) && !pr.venda.produtoConfigurado, "a chave nasce quando o Richard abre o painel");
+  assert.strictEqual((await chama(uM, { acao: "vendaConfig", link: "https://chk.eduzz.com/ABC", produtos: "777" })).s, 403, "só o Richard configura a venda");
+  assert.ok(/Eduzz/.test((await chama("uRichard01", { acao: "vendaConfig", link: "http://chk.eduzz.com/x" })).erro));
+  const vc = await chama("uRichard01", { acao: "vendaConfig", link: "https://chk.eduzz.com/ABC", produtos: "777" });
+  assert.ok(vc.ok && vc.venda.produtoConfigurado && vc.venda.link === "https://chk.eduzz.com/ABC" && store["consultoriaConfig/venda"].segredo === seg, "salvar não troca a chave");
+  const jv1 = JSON.parse((await fn({ httpMethod: "GET", headers: {}, queryStringParameters: { venda: "1" }, body: "" })).body);
+  assert.ok(jv1.link === "https://chk.eduzz.com/ABC" && !("segredo" in jv1) && !JSON.stringify(jv1).includes(seg), "a página pública tem o link e nunca a chave");
+  assert.strictEqual((await eduzz(evento("myeduzz.invoice_paid", "F901", "nova@exemplo.com", "777"), "errada")).s, 401);
+  assert.strictEqual((await eduzz(evento("myeduzz.invoice_paid", "F902", "nova@exemplo.com", "9990001"), seg)).ignorado, "produto que não é da comunidade");
+  const ok777 = await eduzz(evento("myeduzz.invoice_paid", "F903", "nova@exemplo.com", "777"), seg);
+  assert.ok(ok777.s === 200 && ok777.efeito === "paga", JSON.stringify(ok777));
+
   /* o QuadraLab não foi mexido */
   assert.ok(!require("fs").readFileSync(path.join(__dirname, "../netlify/functions/webhook-eduzz.js"), "utf8").includes("consultoria-eduzz"));
   console.log("check-consultoria-venda: ok");

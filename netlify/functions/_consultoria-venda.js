@@ -105,4 +105,22 @@ function assinaturaPublica(cliente, agora) {
   return { plano: PLANO.id, nome: PLANO.nome, ate: a.ate || null, ativa: !!(ate && ate > t), diasRestantes: ate ? Math.max(0, Math.ceil((ate - t) / DIA)) : 0, inicioEm: a.inicioEm || null };
 }
 
-module.exports = { PLANO, EVENTOS_APROVADO, EVENTOS_REVOGAR, produtos, interpretarEvento, ehDaComunidade, aplicarEvento, assinaturaAtiva, olhar, motivoComunidade, assinaturaPublica, dataBR };
+
+/* configuração da venda guardada no Firestore (consultoriaConfig/venda), editada pelo Richard na aba Comunidade (6/12/2026):
+   link do checkout da Eduzz e códigos do produto; a chave do webhook é gerada pelo servidor. As variáveis do Netlify, se existirem, somam. */
+const LINK_EDUZZ = /^https:\/\/([a-z0-9-]+\.)*eduzz\.com(\/\S*)?$/i;
+function limparConfigVenda(b) {
+  const link = String((b && b.link) || "").trim();
+  if (link && !LINK_EDUZZ.test(link)) throw Object.assign(new Error("O link do checkout precisa ser da Eduzz (https://…eduzz.com/…)."), { status: 400 });
+  const brutos = Array.isArray(b && b.produtos) ? b.produtos : String((b && b.produtos) || "").split(/[\s,;]+/);
+  const produtos = [];
+  brutos.map((x) => String(x || "").trim()).filter(Boolean).forEach((x) => {
+    if (!/^[A-Za-z0-9_-]{1,40}$/.test(x)) throw Object.assign(new Error("Código do produto inválido: " + x.slice(0, 40)), { status: 400 });
+    if (!produtos.includes(x) && produtos.length < 5) produtos.push(x);
+  });
+  return { link, produtos };
+}
+function produtosDe(cfg) { const l = produtos().slice(); ((cfg && cfg.produtos) || []).forEach((x) => { if (!l.includes(x)) l.push(x); }); return l; }
+function segredoDe(cfg) { return process.env.CONSULTORIA_EDUZZ_SECRET || (cfg && cfg.segredo) || ""; }
+
+module.exports = { LINK_EDUZZ, limparConfigVenda, produtosDe, segredoDe, PLANO, EVENTOS_APROVADO, EVENTOS_REVOGAR, produtos, interpretarEvento, ehDaComunidade, aplicarEvento, assinaturaAtiva, olhar, motivoComunidade, assinaturaPublica, dataBR };

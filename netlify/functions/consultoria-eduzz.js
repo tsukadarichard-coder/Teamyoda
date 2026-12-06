@@ -5,7 +5,9 @@
    Como configurar na Eduzz (console.eduzz.com → Developer Hub → Webhooks → Criar configuração):
      URL: https://teamyoda.com.br/.netlify/functions/consultoria-eduzz?chave=<CONSULTORIA_EDUZZ_SECRET>
      Eventos: Fatura paga, Fatura cancelada, Fatura reembolsada e Chargeback de Faturas.
-   No Netlify (site do Team Yoda): CONSULTORIA_EDUZZ_SECRET (a chave da URL) e CONSULTORIA_EDUZZ_PRODUTOS (código do produto).
+   A chave e os códigos do produto ficam em consultoriaConfig/venda: a chave é gerada pela consultoria.js na primeira vez que o
+   Richard abre a aba Comunidade (o endereço completo aparece lá para copiar) e os códigos ele digita na mesma tela. As variáveis
+   CONSULTORIA_EDUZZ_SECRET e CONSULTORIA_EDUZZ_PRODUTOS do Netlify, se existirem, também valem.
    Eventos de outros produtos (o QuadraLab usa a mesma conta da Eduzz) são ignorados: sem o código na lista, nada acontece.
 
    Fatura paga: a conta do Team Yoda com o e-mail da compra é usada (ou criada, com senha aleatória: a pessoa cria a senha pelo
@@ -52,15 +54,17 @@ async function processar(db, ev, agora) {
 
 exports.handler = async function (event) {
   if (event.httpMethod !== "POST") return resposta(405, { erro: "Método não permitido." });
-  const esperado = process.env.CONSULTORIA_EDUZZ_SECRET, recebido = (event.queryStringParameters || {}).chave;
-  if (!esperado) return resposta(500, { erro: "CONSULTORIA_EDUZZ_SECRET não configurado no Netlify." });
+  let cfg = {};
+  try { app(); const c = await admin.firestore().collection("consultoriaConfig").doc("venda").get(); cfg = c.exists ? c.data() : {}; } catch (e) { cfg = {}; }
+  const esperado = V.segredoDe(cfg), recebido = (event.queryStringParameters || {}).chave;
+  if (!esperado) return resposta(500, { erro: "A chave do webhook ainda não existe: abra a aba Comunidade da consultoria uma vez." });
   const a = Buffer.from(String(recebido || "")), b = Buffer.from(esperado);
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return resposta(401, { erro: "Chave de webhook ausente ou incorreta." });
   let corpo;
   try { corpo = JSON.parse(event.body || "{}"); } catch (e) { return resposta(200, { ok: false, ignorado: "corpo não é um JSON válido." }); }
   const ev = V.interpretarEvento(corpo);
   if (ev.ehTeste) return resposta(200, { ok: true, teste: true });
-  if (!V.ehDaComunidade(ev)) return resposta(200, { ok: true, ignorado: "produto que não é da comunidade" });
+  if (!V.ehDaComunidade(ev, V.produtosDe(cfg))) return resposta(200, { ok: true, ignorado: "produto que não é da comunidade" });
   if (!ev.faturaId || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(ev.email)) return resposta(200, { ok: false, ignorado: "sem fatura ou e-mail reconhecível" });
   if (!ev.aprovado && !ev.revogar) return resposta(200, { ok: true, ignorado: "evento " + ev.eventoBruto });
   try {
