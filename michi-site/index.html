@@ -479,6 +479,15 @@ body.digitando .pill-aperta,body.guiando .pill-aperta{display:none}
 .entrar form{margin-top:1.4rem}
 .entrar .btn{margin-top:1.2rem}
 .carregando{color:var(--suave);margin-top:3rem;text-align:center}
+/* Decisões Aprendidas (7/12/2026) */
+.marcas-dec{display:grid;gap:.55rem}.marcas-dec .btn{width:100%;justify-content:flex-start;text-align:left}
+.num-dec{list-style:none;padding:0;margin:.8rem 0 .4rem;display:grid;gap:.6rem}.num-dec li{padding:.8rem 1rem;border-radius:16px;border:1px solid var(--linha);background:var(--papel)}.num-dec .rotulo{display:block;margin:0 0 .2rem}.num-dec b{font:600 1.6rem/1.1 "Cormorant Garamond",serif;color:var(--verde)}.num-dec .nota{display:block}.num-dec b+.nota{display:inline}
+.rotulo-campo{font-weight:600;margin:1.3rem 0 .5rem}
+.num-dec-in{width:7rem;font-size:1.1rem;padding:.6rem .8rem;border-radius:12px;border:1.5px solid var(--linha);background:var(--papel);color:var(--tinta)}
+.depois-teste{margin:2rem 0 0;font-size:1.25rem}
+.acoes-dec{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1.6rem}
+.link-semana{color:inherit;text-decoration:underline;text-decoration-color:var(--linha);text-underline-offset:3px}
+details.repeti{border:1px solid var(--linha);border-radius:16px;padding:.8rem 1rem;background:var(--papel)}details.repeti summary{cursor:pointer;font-weight:600;min-height:2.2rem;display:flex;align-items:center}details.repeti ol{padding-left:1.2rem;margin:.6rem 0}details.repeti li{margin:.45rem 0}
 /* ---------- Liquid Glass (4/12/2026, v2): vidro que deixa a cor passar, borda de luz e cor viva atrás ---------- */
 :root{--lg:light-dark(rgba(255,255,255,.30),rgba(255,255,255,.055));--lg-forte:light-dark(rgba(255,255,255,.52),rgba(255,255,255,.08));--lg-flut:light-dark(rgba(255,255,255,.38),rgba(30,40,35,.42));--lg-borda:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.12));--lg-aro1:light-dark(rgba(255,255,255,1),rgba(255,255,255,.55));--lg-aro2:light-dark(rgba(255,255,255,.08),rgba(255,255,255,.02));--lg-aro3:light-dark(rgba(255,255,255,.7),rgba(255,255,255,.22));--lg-reflexo:light-dark(rgba(255,255,255,.65),rgba(255,255,255,.10));--lg-brilho:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.09));--lg-sombra:light-dark(rgba(30,58,46,.13),rgba(0,0,0,.45));--lg-blur:blur(16px) saturate(1.9) brightness(1.04);
 --m1:light-dark(rgba(214,168,82,.55),rgba(214,168,82,.24));--m2:light-dark(rgba(58,140,100,.42),rgba(70,160,115,.30));--m3:light-dark(rgba(206,112,82,.40),rgba(206,112,82,.22));--m4:light-dark(rgba(110,150,190,.30),rgba(100,140,190,.20))}
@@ -550,6 +559,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-auth-compat.js"></script>
 <script src="/mty-nuvem.js"></script>
 <script src="presenca.js"></script>
+<script src="decisoes.js"></script>
 <script>
 {
 const $ = (id) => document.getElementById(id);
@@ -722,6 +732,8 @@ function mandalaSVG(c, tam, destaque) {
 /* selos (hanko): ganhos uma vez, para sempre; nenhum se perde */
 /* plataforma de presença (4/12/2026): conteúdo em presenca.js */
 const MP = window.MichiPresenca;
+const MD = window.MichiDecisoes; /* programa Decisões Aprendidas (7/12/2026): conteúdo em decisoes.js */
+const decDe = (d) => (d && d.perfil && d.perfil.decisoes) || null;
 let presencaDemo = null;
 const presencas = (d) => (demo ? (presencaDemo ? [presencaDemo] : []) : (d.perfil.presenca || []).filter((x) => x && x.p && x.em));
 const ultimaPresenca = (d) => { const l = presencas(d); return l[l.length - 1] || null; };
@@ -733,6 +745,7 @@ function presencaTxt() {
   const u = ultimaPresenca(S), pf = praticasFeitas(S).slice(-5); let t = "";
   if (u) { const L = MP.leitura(u.p); t += "\nTeste Onde está a sua presença (" + u.em + "): " + MP.ESTADOS.map((e) => e.bloco + " " + (u.p[e.id] || 0) + "/12").join(", ") + (L.todosBaixos ? "" : "; padrão mais forte: " + MP.estado(L.dominante).bloco); }
   if (pf.length) t += "\nPráticas guiadas recentes: " + pf.map((x) => ((MP.pratica(x.id) || {}).nome || x.id) + " em " + x.em + (x.como && COMO_TXT[x.como] ? " (" + COMO_TXT[x.como] + ")" : "")).join("; ");
+  const dz = MD.paraIA(decDe(S), HOJE); if (dz) t += "\n" + dz;
   return t;
 }
 const SELOS = [
@@ -754,6 +767,7 @@ const SELOS = [
   { id: "guiada", k: "導", nome: "Primeira prática guiada", peca: "Mui Shizen", dica: "Fazer uma prática guiada das Práticas.", ok: (d) => praticasFeitas(d).length >= 1 },
   { id: "presenca7", k: "在", nome: "7 Dias de Presença", peca: "Kaizen", dica: "Concluir a trilha 7 Dias de Presença.", ok: (d) => !!(desafioDe(d, "presenca7") && desafioDe(d, "presenca7").concluido) },
   { id: "trabalho21", k: "勤", nome: "21 dias no trabalho", peca: "Kaizen", dica: "Concluir os 21 Dias de Presença no Trabalho.", ok: (d) => !!(desafioDe(d, "trabalho21") && desafioDe(d, "trabalho21").concluido) },
+  { id: "decisoes", k: "決", nome: "Decisões Aprendidas", peca: "Kaizen", dica: "Concluir as seis semanas do programa Decisões Aprendidas.", ok: (d) => MD.concluido(decDe(d)) },
   { id: "reteste", k: "再", nome: "Olhar de novo", peca: "Zanshin", dica: "Refazer o teste de presença e comparar.", ok: (d) => presencas(d).length >= 2 },
   { id: "volta1", k: "円", nome: "Primeira volta", peca: "Zanshin", dica: "Fechar a primeira volta da espiral.", ok: (d) => voltasFeitas(d).length >= 1 },
   { id: "volta3", k: "渦", nome: "Três voltas", peca: "Zanshin", dica: "Fechar três voltas.", ok: (d) => voltasFeitas(d).length >= 3 },
@@ -1000,6 +1014,7 @@ function proximoPasso(d) {
   const passo = (rot, tit, txt, botao) => ({ rot, tit, txt, botao });
   if (n >= 30) return passo("Fim da volta " + numVolta(d), "Feche a volta e escolha o foco da próxima", "Você vê o que estes 30 dias mostraram. Nada se perde.", '<a class="btn" href="#volta">Fechar a volta</a>');
   if (ks.length >= 3 && (dow === 0 || dow === 1) && (!ult || entre(ult.em, HOJE) >= 6)) return passo("Soltar a semana · Mujō · 3 minutos", "Três coisas boas e o que deixar ir", "Um olhar curto para a semana que passou, e ela fica para trás.", '<a class="btn" href="#revisao">Soltar a semana</a>');
+  { const pd2 = passoDecisoes(d); if (pd2) return passo(pd2[0], pd2[1], pd2[2], pd2[3]); }
   for (const id of ["presenca7", "trabalho21"]) { const e = estadoDesafio(d, id); if (e.ativo && !e.feitoHoje && !e.completo) { const x = DESAFIOS[id].dias[e.n - 1]; return passo(DESAFIOS[id].nome + " · dia " + e.n + " de " + DESAFIOS[id].dias.length, x[0], x[1], '<a class="btn" href="#desafio-' + id + '">Fazer o dia ' + e.n + "</a>"); } }
   if (ks.length >= 3) for (const id of ["zanshin", "respirar"]) { const e = estadoDesafio(d, id); if (e.ativo && !e.feitoHoje && !e.completo) return passo(DESAFIOS[id].nome + " · dia " + e.n + " de " + DESAFIOS[id].dias.length, DESAFIOS[id].dias[e.n - 1][0], DESAFIOS[id].dias[e.n - 1][1], '<a class="btn" href="#desafio-' + id + '">Fazer o dia ' + e.n + "</a>"); }
   const up = ultimaPresenca(d);
@@ -1341,6 +1356,7 @@ function telaPraticas() {
   h += u ? '<p class="nota" style="margin:.7rem 0 0">Pelo seu teste de ' + esc(fmt(u.em)) + '. <a class="link" href="#presenca-resultado">Ver o resultado</a></p>' : '<a class="descobrir" href="#presenca"><span><span class="rotulo">Descobrir · 5 minutos</span><b>Não sabe por onde começar?</b><span class="nota">Vinte frases mostram qual padrão aparece mais em você.</span></span><span class="seta" aria-hidden="true">›</span></a>';
   h += "</div>";
   const tr = ["presenca7", "trabalho21"].sort((a, b) => (estadoDesafio(d, b).ativo ? 1 : 0) - (estadoDesafio(d, a).ativo ? 1 : 0));
+  h += '<div class="secao"><h2>Programa</h2>' + cartaoDec(d) + "</div>";
   h += '<div class="secao"><h2>Trilhas</h2><p class="nota" style="margin:.2rem 0 0">Um dia por data. Pulou um dia? Siga de onde parou: nada zera.</p>' + tr.map((id) => cartaoDesafio(d, id)).join("") + "</div>";
   h += '<div class="secao"><h2>Rotinas prontas</h2><p class="nota" style="margin:.2rem 0 0">Uma sessão inteira, guiada do começo ao fim.</p><div class="lista-prat">' + MP.ROTINAS.map((id) => linhaPratica(MP.pratica(id))).join("") + "</div></div>";
   h += '<div class="secao"><h2>Fim do dia</h2><div class="lista-prat">' + MP.FIM_DE_DIA.map((id) => linhaPratica(MP.pratica(id))).join("") + "</div></div>";
@@ -1525,6 +1541,159 @@ function resumoDesafio(d, id, e) {
   if (DESAFIOS[id].depois) t += "<p>" + esc(DESAFIOS[id].depois) + "</p>";
   return t + (id === "presenca7" ? '<a class="btn leve" href="#desafio-trabalho21">Próximo: 21 Dias no Trabalho</a>' : id === "trabalho21" ? '<a class="btn leve" href="#praticas">Ver as práticas</a>' : id === "respirar" ? '<a class="btn leve" href="#desafio-zanshin">Próximo: Desafio Zanshin</a>' : '<a class="btn leve" href="#desafio-respirar">Próximo: 7 dias de respirar</a>');
 }
+/* ---------- Decisões Aprendidas (7/12/2026): o programa de 6 semanas para fazer sozinho; só a pessoa vê ---------- */
+let editDec = false, tDec = null;
+const AVISO_D = '<p class="nota" style="margin-top:1.6rem">Se pesar, pare. Este programa não é terapia. CVV 188, 24 horas, gratuito. Em emergência, SAMU 192.</p>';
+async function salvarDec(dec) { S.perfil.decisoes = dec; try { await gravar("perfil", S.perfil); return true; } catch (e) { return false; } }
+function faseDecTxt(dec, e) {
+  return !dec ? MD.SOBRE : e.fase === "observacao" ? "Observação · dia " + e.diaObs + " de 7" : e.fase === "semana" ? "Semana " + e.n + " de 6 aberta" : e.fase === "espera" ? "A semana " + e.n + " abre " + fmt(e.abreEm) : e.fase === "depois" ? "Seis semanas feitas · retorno " + fmt(e.retornoEm) : e.fase === "retorno" ? "O retorno de 30 dias está aberto" : "Concluído";
+}
+function cartaoDec(d) {
+  const dec = decDe(d), e = MD.estado(dec, HOJE);
+  return '<div class="desafio-card"><p class="rotulo">Programa · 6 semanas</p><h3>Decisões Aprendidas</h3><p style="margin:.3rem 0 .8rem">' + esc(faseDecTxt(dec, e)) + '</p><a class="btn" href="#decisoes">' + (dec ? "Abrir" : "Conhecer o programa") + "</a></div>";
+}
+/* o próximo passo do Hoje: [rótulo, título, texto, botão] ou null */
+function passoDecisoes(d) {
+  const dec = decDe(d), e = MD.estado(dec, HOJE); if (!dec) return null;
+  if (e.fase === "observacao" && !(dec.marcas || []).some((m) => m.em === HOJE)) return ["Decisões Aprendidas · observação, dia " + e.diaObs + " de 7", "A situação apareceu hoje?", dec.oportunidade, '<a class="btn" href="#decisoes">Anotar</a>'];
+  if (e.fase === "semana") { const s = MD.semana(e.n), x = (dec.semanas || {})[e.n]; if (!x || !x.resp || entre(e.ab[e.n], HOJE) >= 6) return ["Decisões Aprendidas · semana " + e.n + " de 6", s.titulo, s.objetivo, '<a class="btn" href="#decisoes-s' + e.n + '">' + (x && x.resp ? "Continuar" : "Abrir") + " a semana " + e.n + "</a>"]; }
+  if (e.fase === "retorno") return ["Decisões Aprendidas · 30 dias depois", "Olhar de novo", MD.RETORNO.explica, '<a class="btn" href="#decisoes-retorno">Abrir o retorno</a>'];
+  return null;
+}
+function passoDecHTML(dec, e) {
+  const p = (rot, tit, txt, botao) => '<div class="passo-dia"><p class="rotulo">' + rot + "</p><h3>" + esc(tit) + '</h3><p style="margin:.3rem 0 .9rem">' + esc(txt) + "</p>" + (botao || "") + "</div>";
+  if (e.fase === "observacao") return p("Observação · dia " + e.diaObs + " de 7", "Só observar, sem mudar nada", "Anote cada vez que a situação aparecer. A Semana 1 abre " + fmt(e.obsFim) + ".", '<a class="btn" href="#pratica-dancora">Prática da semana · Atenção com âncora</a>');
+  if (e.fase === "semana") { const s = MD.semana(e.n), x = (dec.semanas || {})[e.n]; return p("Semana " + e.n + " de 6 · " + esc(s.peca), s.titulo, s.objetivo, '<a class="btn" href="#decisoes-s' + e.n + '">' + (x && x.resp ? "Continuar" : "Abrir") + " a semana " + e.n + "</a>"); }
+  if (e.fase === "espera") return p("Semana " + (e.n - 1) + " concluída", "A semana " + e.n + " abre " + fmt(e.abreEm), "Enquanto isso, siga anotando e use o que você preparou. Uma semana por vez dá tempo de a situação aparecer.", '<a class="btn leve" href="#decisoes-s' + (e.n - 1) + '">Rever a semana ' + (e.n - 1) + "</a>");
+  if (e.fase === "depois") return p("Seis semanas feitas", "Retorno " + fmt(e.retornoEm), "Siga anotando quando a situação aparecer, do jeito que der. Em " + e.faltam + " " + plural(e.faltam, "dia", "dias") + " o Michi abre o retorno de 30 dias.", '<a class="btn leve" href="#decisoes-s6">Rever a semana 6</a>');
+  if (e.fase === "retorno") return p("30 dias depois", "Olhar de novo", MD.RETORNO.explica, '<a class="btn" href="#decisoes-retorno">Abrir o retorno</a>');
+  if (e.fase === "fim") return p("Concluído", "Você fez o programa inteiro", "Os números e as respostas ficam guardados aqui. Quando quiser, recomece com outra situação.", '<a class="btn leve" href="#decisoes-retorno">Rever o retorno</a>');
+  return "";
+}
+function cartaoMarcar(dec, e) {
+  const hoje = (dec.marcas || []).filter((x) => x.em === HOJE), dis = demo ? " disabled" : "";
+  let h = '<div class="cartao marcar-dec"><p class="rotulo">' + (e.fase === "observacao" ? "Observação · dia " + e.diaObs + " de 7" : "Anotar") + '</p><h3 id="tMarcar">A situação apareceu?</h3><p class="nota" style="margin:.2rem 0 .8rem">' + esc(dec.oportunidade) + "</p>";
+  h += '<div class="marcas-dec" role="group" aria-labelledby="tMarcar">' + ["fiz", "antigo", "desvio"].map((t) => '<button class="btn sec" type="button" data-a="dMarcar" data-t="' + t + '"' + dis + ">" + esc(MD.MARCAS[t].nome) + "</button>").join("") + "</div>";
+  h += '<p class="nota" style="margin:.5rem 0 0">“De propósito”: ' + esc(MD.MARCAS.desvio.ajuda) + "</p>";
+  if (!hoje.length) h += '<button class="link" data-a="dMarcar" data-t="nada" type="button"' + dis + ">Hoje não apareceu</button>";
+  else h += '<p class="nota" style="margin:.7rem 0 0">Hoje: ' + hoje.map((x) => esc(MD.MARCAS[x.t].curto)).join(", ") + '. <button class="link" data-a="dDesfazer" type="button">Desfazer a última</button></p>';
+  return h + '<p class="estado" id="estMarcar" role="status"></p></div>';
+}
+function numerosDec(dec) {
+  const ps = MD.periodos(dec, HOJE);
+  return '<div class="secao"><h2>Seus números</h2><p class="nota" style="margin:.2rem 0 0">Das vezes em que a situação apareceu, em quantas você fez o que queria.</p><ul class="num-dec">' + ps.map((x) => {
+    const extra = [x.c.desvio ? x.c.desvio + " de propósito" : "", x.c.nada ? x.c.nada + " " + plural(x.c.nada, "dia sem a situação", "dias sem a situação") : ""].filter(Boolean).join(" · ");
+    return '<li><span class="rotulo">' + esc(x.nome) + (x.aberto ? " · até agora" : "") + "</span><b>" + esc(MD.fracao(x.c)) + "</b>" + (x.c.pct !== null ? ' <span class="nota">(' + x.c.pct + "%)</span>" : "") + (extra ? '<span class="nota">' + esc(extra) + "</span>" : "") + "</li>";
+  }).join("") + '</ul><p class="nota">São os seus registros, não uma nota. Com poucas vezes, o número muda muito; olhe a fração, não só a porcentagem.</p></div>';
+}
+function telaDecisoes() {
+  const d = D(), dec = decDe(d), e = MD.estado(dec, HOJE), dis = demo ? " disabled" : "";
+  let h = '<button class="voltar" data-a="voltar" data-p="praticas" type="button">← Práticas</button>' + bandaExemplo() + '<p class="rotulo" style="margin-top:.8rem">Programa · 6 semanas</p><h1>Decisões Aprendidas</h1><p class="sub">' + esc(MD.SOBRE) + "</p>";
+  const campos = (o, a) => '<label for="dOport">Qual situação se repete e você quer observar?<small>Uma frase. Conta como uma vez toda vez que ela acontece. Por exemplo: ' + MD.EXEMPLOS.map((x) => "“" + esc(x) + "”").join(", ") + '.</small></label><textarea id="dOport" class="curto">' + esc(o) + '</textarea><label for="dAcao">O que você gostaria de fazer quando ela aparecer?<small>Opcional agora. Ex.: “olhar a agenda antes de responder”, “dizer o preço e esperar a resposta”.</small></label><textarea id="dAcao" class="curto">' + esc(a) + "</textarea>";
+  if (!dec) {
+    h += '<ol class="dias-desafio">' + MD.COMO.map((x) => "<li><b>" + esc(x[0]) + "</b> · " + esc(x[1]) + "</li>").join("") + "</ol>";
+    h += "<p>" + esc(MD.NAO_E) + '</p><p class="nota">Por semana, uma tela curta. Todo dia, 3 a 5 minutos de prática e um toque para anotar quando a situação aparecer.</p>';
+    h += '<div class="secao"><h2>Para começar</h2>' + campos("", "") + '<button class="btn" style="margin-top:1.1rem" data-a="dComecar" type="button"' + dis + '>Começar os 7 dias de observação</button><p class="estado" id="estDec" role="status"></p></div>';
+    return h + AVISO_D;
+  }
+  if (editDec && e.fase === "observacao") h += '<div class="cartao">' + campos(dec.oportunidade, dec.acao) + '<div class="acoes-dec"><button class="btn" data-a="dSalvarFrase" type="button">Guardar</button><button class="btn leve" data-a="dCancelarFrase" type="button">Cancelar</button></div><p class="estado" id="estDec" role="status"></p></div>';
+  else h += '<div class="cartao"><p class="rotulo">Sua situação</p><p style="margin:.2rem 0 0"><b>' + esc(dec.oportunidade) + "</b></p>" + (dec.acao ? '<p class="nota" style="margin:.4rem 0 0">O que você quer fazer: ' + esc(dec.acao) + "</p>" : "") + (e.fase === "observacao" && !demo ? '<button class="link" data-a="dEditar" type="button">Ajustar a frase</button>' : "") + "</div>";
+  h += passoDecHTML(dec, e);
+  if (e.fase !== "fim") h += cartaoMarcar(dec, e);
+  h += numerosDec(dec);
+  h += '<div class="secao"><h2>As seis semanas</h2><ol class="dias-desafio">' + MD.SEMANAS.map((s) => {
+    const x = (dec.semanas || {})[s.n], aberta = e.ab[s.n] && HOJE >= e.ab[s.n];
+    const tit = "<b>Semana " + s.n + " · " + esc(s.titulo) + "</b>", info = x && x.concluida ? " · feita " + fmt(x.concluida) : aberta ? " · aberta" : e.ab[s.n] ? " · abre " + fmt(e.ab[s.n]) : "";
+    return '<li value="' + s.n + '" class="' + (x && x.concluida ? "feito" : "") + '">' + (aberta ? '<a class="link-semana" href="#decisoes-s' + s.n + '">' + tit + "</a>" : tit) + '<br><span class="nota">' + esc(s.peca + info) + "</span></li>";
+  }).join("") + "</ol></div>";
+  h += '<div class="secao"><h2>As três práticas</h2><div class="lista-prat">' + MD.PRATICAS.map(linhaPratica).join("") + "</div></div>";
+  h += '<div class="secao"><details class="repeti"><summary>Entendi o padrão, mas repeti na hora</summary><ol>' + MD.REPETI.map((x) => "<li><b>" + esc(x[0]) + "</b> " + esc(x[1]) + "</li>").join("") + '</ol><p class="frase-guia">“' + esc(MD.FRASE_REPETI) + "”</p></details></div>";
+  if (!demo) h += '<div class="secao"><button class="link" data-a="dRecomecar" type="button">Recomeçar com outra situação</button></div>';
+  return h + AVISO_D;
+}
+function camposDec(def, resp) {
+  const campo = (f) => {
+    const id = "dc-" + f.id, v = resp[f.id], aj = f.a ? "<small>" + esc(f.a) + "</small>" : "";
+    if (f.t === "o") return '<p class="rotulo-campo" id="' + id + '">' + esc(f.r) + '</p><div class="opcoes" role="group" aria-labelledby="' + id + '">' + f.op.map((o) => '<button type="button" data-a="dOpcao" data-c="' + f.id + '" data-v="' + esc(o) + '" aria-pressed="' + (v === o) + '">' + esc(o) + "</button>").join("") + "</div>";
+    if (f.t === "n") return '<label for="' + id + '">' + esc(f.r) + aj + '</label><input type="number" inputmode="numeric" min="0" max="100" step="5" id="' + id + '" class="num-dec-in" data-dc="' + f.id + '" value="' + (v === undefined ? "" : v) + '">';
+    return '<label for="' + id + '">' + esc(f.r) + aj + '</label><textarea id="' + id + '" class="campo" data-dc="' + f.id + '">' + esc(v || "") + "</textarea>";
+  };
+  const antes = def.campos.filter((f) => !f.d), depois = def.campos.filter((f) => f.d);
+  return antes.map(campo).join("") + (depois.length ? '<h3 class="depois-teste">Depois do teste</h3><p class="nota" style="margin:.2rem 0 0">Volte aqui quando o teste acontecer.</p>' + depois.map(campo).join("") : "");
+}
+function lerCamposDec() {
+  const r = {}; document.querySelectorAll("[data-dc]").forEach((el) => { r[el.dataset.dc] = el.value; });
+  document.querySelectorAll('[data-a="dOpcao"][aria-pressed="true"]').forEach((b) => { r[b.dataset.c] = b.dataset.v; });
+  return r;
+}
+function telaSemanaDec(n) {
+  const d = D(), dec = decDe(d), e = MD.estado(dec, HOJE), s = MD.semana(n);
+  if (!dec || !s || !e.ab || !e.ab[n] || HOJE < e.ab[n]) return telaDecisoes();
+  const x = (dec.semanas || {})[n] || {}, pp = s.pratica && MP.pratica(s.pratica), c = MD.contar(dec.marcas, e.ab[n], x.concluida || HOJE), dis = demo ? " disabled" : "";
+  let h = '<button class="voltar" data-a="voltar" data-p="decisoes" type="button">← Decisões Aprendidas</button><div class="estado-topo"><span class="kj" lang="ja" aria-hidden="true">' + s.kj + '</span><div><p class="rotulo">Semana ' + n + " de 6 · " + esc(s.peca) + "</p><h1>" + esc(s.titulo) + "</h1></div></div>";
+  h += '<p class="para-que">' + esc(s.explica) + '</p><div class="comece"><p class="rotulo">Objetivo da semana</p><p>' + esc(s.objetivo) + "</p></div>";
+  if (pp) h += '<div class="secao"><h2>Prática da semana</h2><div class="lista-prat">' + linhaPratica(pp) + '</div><p class="nota" style="margin:.5rem 0 0">Sinal de que serviu: ' + esc(pp.sinal) + "</p></div>";
+  else h += '<div class="secao"><h2>Prática da semana</h2><p style="margin:.5rem 0 0">A que mais serviu a você.</p><div class="lista-prat">' + MD.PRATICAS.map(linhaPratica).join("") + "</div></div>";
+  h += '<div class="secao"><h2>Ficha da semana</h2><p class="nota" style="margin:.2rem 0 0">Escreva do seu jeito. Pode deixar em branco o que não fizer sentido. Fica guardado enquanto você escreve.</p>' + camposDec(s, x.resp || {}) + "</div>";
+  h += '<div class="secao"><h2>Na vida, nesta semana</h2><p style="margin:.5rem 0 0">' + esc(s.tarefa) + '</p><p class="nota">Desde que a semana abriu, a situação apareceu ' + (c.vezes ? c.vezes + " " + plural(c.vezes, "vez", "vezes") + "; em " + c.fiz + " você fez o que queria" + (c.desvio ? " e em " + c.desvio + " escolheu o costume de propósito" : "") : "nenhuma vez") + '. <a class="link" href="#decisoes">Anotar</a></p></div>';
+  h += '<div class="secao"><h2>A semana está feita quando</h2><p style="margin:.5rem 0 0">' + esc(s.criterio) + "</p></div>";
+  h += '<div class="acoes-dec"><button class="btn sec" data-a="dGuardar" data-n="' + n + '" type="button"' + dis + ">Guardar</button>" + (x.concluida ? "" : '<button class="btn" data-a="dConcluir" data-n="' + n + '" type="button"' + dis + ">Concluir a semana " + n + "</button>") + "</div>" + (x.concluida ? '<p class="nota">Feita ' + esc(fmt(x.concluida)) + ". Você pode mudar as respostas quando quiser.</p>" : "") + '<p class="estado" id="estDec" role="status"></p>';
+  return h + AVISO_D;
+}
+function telaRetornoDec() {
+  const d = D(), dec = decDe(d), e = MD.estado(dec, HOJE);
+  if (!dec || (e.fase !== "retorno" && e.fase !== "fim")) return telaDecisoes();
+  const r = dec.retorno || {}, dis = demo ? " disabled" : "";
+  let h = '<button class="voltar" data-a="voltar" data-p="decisoes" type="button">← Decisões Aprendidas</button><p class="rotulo" style="margin-top:.8rem">30 dias depois</p><h1>' + esc(MD.RETORNO.titulo) + '</h1><p class="sub">' + esc(MD.RETORNO.explica) + "</p>";
+  h += numerosDec(dec);
+  h += '<div class="secao"><h2>Perguntas</h2>' + camposDec(MD.RETORNO, r.resp || {}) + "</div>";
+  h += '<div class="acoes-dec"><button class="btn sec" data-a="dRetGuardar" type="button"' + dis + ">Guardar</button>" + (r.concluido ? "" : '<button class="btn" data-a="dRetConcluir" type="button"' + dis + ">Concluir o programa</button>") + '</div><p class="estado" id="estDec" role="status"></p>';
+  h += '<p class="nota" style="margin-top:1.2rem">Um programa feito sozinho não mostra se foi ele que causou a mudança: o tempo, outras coisas da vida e a própria atenção também contam. O que ele mostra é o que você viveu e registrou.</p>';
+  return h + AVISO_D;
+}
+function avisoDec(t) { const st = $("toastSelo"); if (!st) return; st.innerHTML = '<span class="hanko" aria-hidden="true">決</span><span><b>' + esc(t) + '</b><br><span class="nota">Decisões Aprendidas</span></span>'; st.hidden = false; clearTimeout(avisoDec.t); avisoDec.t = setTimeout(() => { st.hidden = true; }, 3500); }
+async function guardarCamposDec(concluir) {
+  const dec = decDe(S); if (!dec || demo) return false;
+  const r = rota(), resp = lerCamposDec();
+  const novo = r === "decisoes-retorno" ? MD.responderRetorno(dec, resp, concluir, HOJE) : MD.responder(dec, Number(r.slice(10)), resp, concluir, HOJE);
+  return salvarDec(novo);
+}
+async function acaoDec(a, b) {
+  const dec = decDe(S), st = (t) => { const x = $("estDec"); if (x) x.textContent = t; };
+  if (a === "dComecar" || a === "dSalvarFrase") {
+    const o = ($("dOport").value || "").trim(), ac = ($("dAcao").value || "").trim();
+    if (!o) { st("Escreva em uma frase a situação que você quer observar."); $("dOport").focus(); return; }
+    const novo = a === "dComecar" ? MD.novo(HOJE, o, ac) : Object.assign({}, dec, { oportunidade: o.slice(0, 300), acao: ac.slice(0, 300) });
+    b.disabled = true; if (await salvarDec(novo)) { editDec = false; render(true); window.scrollTo(0, 0); if (a === "dComecar") avisoDec("Observação começou"); } else { b.disabled = false; st("Não consegui guardar agora. Tente de novo."); }
+    return;
+  }
+  if (a === "dEditar") { editDec = true; render(true); const f = $("dOport"); if (f) f.focus(); return; }
+  if (a === "dCancelarFrase") { editDec = false; render(true); return; }
+  if (a === "dMarcar" || a === "dDesfazer") {
+    if (!dec) return; b.disabled = true;
+    const novo = a === "dMarcar" ? MD.marcar(dec, HOJE, b.dataset.t) : MD.desfazer(dec, HOJE);
+    if (await salvarDec(novo)) { render(true); if (a === "dMarcar") avisoDec(b.dataset.t === "nada" ? "Anotado: não apareceu hoje" : "Anotado: " + MD.MARCAS[b.dataset.t].curto); }
+    else { b.disabled = false; const x = $("estMarcar"); if (x) x.textContent = "Não consegui guardar agora. Tente de novo."; }
+    return;
+  }
+  if (a === "dOpcao") { document.querySelectorAll('[data-a="dOpcao"][data-c="' + b.dataset.c + '"]').forEach((x) => x.setAttribute("aria-pressed", x === b && x.getAttribute("aria-pressed") !== "true" ? "true" : "false")); agendarDec(); return; }
+  if (a === "dGuardar" || a === "dRetGuardar") { clearTimeout(tDec); b.disabled = true; const ok = await guardarCamposDec(false); b.disabled = false; st(ok ? "Guardado." : "Não consegui guardar agora. Tente de novo."); return; }
+  if (a === "dConcluir" || a === "dRetConcluir") {
+    clearTimeout(tDec); b.disabled = true;
+    if (await guardarCamposDec(true)) { const n = Number(b.dataset.n); ir("decisoes"); avisoDec(a === "dRetConcluir" ? "Programa concluído" : n === 6 ? "Seis semanas feitas" : "Semana " + n + " feita"); conferirSelos(); }
+    else { b.disabled = false; st("Não consegui guardar agora. Tente de novo."); }
+    return;
+  }
+  if (a === "dRecomecar") {
+    if (!dec || !confirm("Recomeçar com outra situação? As respostas e os números deste programa ficam guardados à parte, mas saem desta tela.")) return;
+    S.perfil.decisoesAntes = (S.perfil.decisoesAntes || []).concat([Object.assign({}, dec, { encerrado: HOJE })]).slice(-5);
+    if (await salvarDec(null)) { editDec = false; render(true); window.scrollTo(0, 0); }
+    return;
+  }
+}
+/* guarda sozinho 2 s depois da última tecla */
+function agendarDec() { if (demo) return; clearTimeout(tDec); tDec = setTimeout(async () => { if (!rota().startsWith("decisoes-")) return; const ok = await guardarCamposDec(false); const x = $("estDec"); if (x && ok) x.textContent = "Guardado."; }, 2000); }
+document.addEventListener("input", (ev) => { if (ev.target.dataset && ev.target.dataset.dc !== undefined) agendarDec(); });
 /* o Protocolo Zanshin, explicado (texto do livro do Richard, Protocolo Zanshin · Alvor by Tsukada) */
 const PECAS_TEXTO = {
   ichigo: { o: "Um encontro, uma vez. Cada momento é único e não se repete: viver, saborear e deixar partir.", vida: "Viva uma conversa ou uma refeição inteira, sem o celular.", michi: "A semana 1 de cada volta e o check-in de todo dia: só aquele dia, só aquela cena." },
@@ -1611,13 +1780,13 @@ function telaComo() { return '<button class="voltar" data-a="voltar" data-p="per
 // ---------- roteador ----------
 const ABAS = ["hoje", "caminhos", "praticas", "diario", "perfil"];
 function ir(r) { origemInterna = true; location.hash = r; }
-function rota() { const h = location.hash.replace(/^#/, ""); return /^(hoje|caminhos|diario|perfil|checkin|teste|ajuda|espiral|volta|revisao|ajustes|como|manha|praticas|respirar|zanshin|aperta|pensar|pensamento-[a-z0-9]+|presenca|presenca-resultado|estado-[a-e]|pratica-[a-z0-9]+|desafio-(?:respirar|zanshin|presenca7|trabalho21)|relato-\d{4}-\d{2}-\d{2}|lista-\d+)$/.test(h) ? h : "hoje"; }
+function rota() { const h = location.hash.replace(/^#/, ""); return /^(hoje|caminhos|diario|perfil|checkin|teste|ajuda|espiral|volta|revisao|ajustes|como|manha|praticas|respirar|zanshin|aperta|pensar|pensamento-[a-z0-9]+|presenca|presenca-resultado|estado-[a-e]|pratica-[a-z0-9]+|desafio-(?:respirar|zanshin|presenca7|trabalho21)|decisoes|decisoes-s[1-6]|decisoes-retorno|relato-\d{4}-\d{2}-\d{2}|lista-\d+)$/.test(h) ? h : "hoje"; }
 function render(manterScroll) {
   const r = rota();
   if (ABAS.includes(telaAtual) && telaAtual !== r) posicao[telaAtual] = window.scrollY;
   if (ABAS.includes(telaAtual) && !ABAS.includes(r)) telaAnterior = telaAtual;
-  const aba = ABAS.includes(r) ? r : r === "checkin" ? "hoje" : r === "teste" ? "caminhos" : r === "ajuda" ? "perfil" : r === "espiral" || r === "volta" || r === "manha" ? "hoje" : r === "pensar" ? "hoje" : r.startsWith("pensamento-") ? "diario" : r === "respirar" || r === "zanshin" || r === "aperta" || r.startsWith("presenca") || r.startsWith("estado-") || r.startsWith("pratica-") || r.startsWith("desafio-") ? "praticas" : r === "revisao" ? "diario" : r === "ajustes" || r === "como" ? "perfil" : telaAnterior || "diario";
-  const html = r === "hoje" ? telaHoje() : r === "caminhos" ? telaCaminhos() : r === "diario" ? telaDiario() : r === "perfil" ? telaPerfil() : r === "checkin" ? telaCheckin() : r === "teste" ? telaTeste() : r === "ajuda" ? telaAjuda() : r === "espiral" ? telaEspiral() : r === "volta" ? telaVolta() : r === "revisao" ? telaRevisao() : r === "ajustes" ? telaAjustes() : r === "como" ? telaComo() : r === "manha" ? telaManha() : r === "praticas" ? telaPraticas() : r === "respirar" ? telaRespirar() : r === "zanshin" ? telaZanshin() : r === "aperta" ? telaAperta() : r === "pensar" ? telaPensar() : r.startsWith("pensamento-") ? telaPensamento(r.slice(11)) : r === "presenca" ? telaPresenca() : r === "presenca-resultado" ? telaPresencaResultado() : r.startsWith("estado-") ? telaEstado(r.slice(7)) : r.startsWith("pratica-") ? telaPratica(r.slice(8)) : r.startsWith("desafio-") ? telaDesafio(r.slice(8)) : r.startsWith("relato-") ? telaRelato(r.slice(7)) : telaLista(r.slice(6));
+  const aba = ABAS.includes(r) ? r : r === "checkin" ? "hoje" : r === "teste" ? "caminhos" : r === "ajuda" ? "perfil" : r === "espiral" || r === "volta" || r === "manha" ? "hoje" : r === "pensar" ? "hoje" : r.startsWith("pensamento-") ? "diario" : r === "respirar" || r === "zanshin" || r === "aperta" || r.startsWith("presenca") || r.startsWith("estado-") || r.startsWith("pratica-") || r.startsWith("desafio-") || r.startsWith("decisoes") ? "praticas" : r === "revisao" ? "diario" : r === "ajustes" || r === "como" ? "perfil" : telaAnterior || "diario";
+  const html = r === "hoje" ? telaHoje() : r === "caminhos" ? telaCaminhos() : r === "diario" ? telaDiario() : r === "perfil" ? telaPerfil() : r === "checkin" ? telaCheckin() : r === "teste" ? telaTeste() : r === "ajuda" ? telaAjuda() : r === "espiral" ? telaEspiral() : r === "volta" ? telaVolta() : r === "revisao" ? telaRevisao() : r === "ajustes" ? telaAjustes() : r === "como" ? telaComo() : r === "manha" ? telaManha() : r === "praticas" ? telaPraticas() : r === "respirar" ? telaRespirar() : r === "zanshin" ? telaZanshin() : r === "aperta" ? telaAperta() : r === "pensar" ? telaPensar() : r.startsWith("pensamento-") ? telaPensamento(r.slice(11)) : r === "presenca" ? telaPresenca() : r === "presenca-resultado" ? telaPresencaResultado() : r.startsWith("estado-") ? telaEstado(r.slice(7)) : r.startsWith("pratica-") ? telaPratica(r.slice(8)) : r.startsWith("desafio-") ? telaDesafio(r.slice(8)) : r === "decisoes" ? telaDecisoes() : r === "decisoes-retorno" ? telaRetornoDec() : r.startsWith("decisoes-s") ? telaSemanaDec(Number(r.slice(10))) : r.startsWith("relato-") ? telaRelato(r.slice(7)) : telaLista(r.slice(6));
   const mudou = telaAtual !== r; telaAtual = r;
   $("tela").innerHTML = html;
   document.querySelectorAll(".campo").forEach(crescer);
@@ -1640,6 +1809,7 @@ document.addEventListener("click", async (ev) => {
   if (a === "guia") { abrirGuia(); return; }
   if (a === "ativarAvisos") { ativarAvisos(); return; }
   if (a === "salvarManha") { salvarManha(); return; }
+  if (a.startsWith("d") && /^d(Comecar|SalvarFrase|Editar|CancelarFrase|Marcar|Desfazer|Opcao|Guardar|RetGuardar|Concluir|RetConcluir|Recomecar)$/.test(a)) { acaoDec(a, b); return; }
   if (a === "iniciarDesafio") { const ir2 = b.dataset.ir; await iniciarDesafio(b.dataset.id); if (ir2) ir(ir2); return; }
   if (a === "guiar") { const v = b.dataset.voz; abrirGuiado(b.dataset.id, v === undefined ? vozGuardada() : v === "1"); return; }
   if (a === "pComecar") { tp = Object.assign({ resp: [], i: 0 }, tp || {}, { comecou: true }); guardarTp(); render(true); window.scrollTo(0, 0); const f = $("fraseT"); if (f) f.focus({ preventScroll: true }); return; }
