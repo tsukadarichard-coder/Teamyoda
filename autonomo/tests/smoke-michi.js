@@ -4,7 +4,7 @@
 const http = require("http"), fs = require("fs"), path = require("path");
 const { chromium } = require("playwright");
 const RAIZ = path.join(__dirname, "../../michi-site"), MTY = path.join(__dirname, "../../mty");
-const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".webp": "image/webp", ".jpg": "image/jpeg", ".png": "image/png" };
+const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".webp": "image/webp", ".jpg": "image/jpeg", ".png": "image/png", ".svg": "image/svg+xml" };
 
 const FIREBASE_FALSO = `window.firebase = { apps: [], initializeApp(c) { this.apps.push(c); }, auth() { return window.__auth; } };
 window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.getItem("fakeuser"), getIdToken: async () => "tk" } : null, _cbs: [],
@@ -41,14 +41,14 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
   const p = await ctx.newPage(); p.on("pageerror", (e) => erros.push(e.message));
   await p.goto(base + "/"); await p.waitForTimeout(600);
   ok(/conheca/.test(p.url()) && await p.isVisible("text=Qual momento de hoje você gostaria de repetir amanhã?"), "quem chega sem conta vê a apresentação");
-  ok(await p.isVisible("text=Exemplo de registro") && await p.isVisible("text=Como o Michi funciona") && await p.isVisible("text=Já tem conta?"), "apresentação com exemplo, passos e entrar");
+  ok(await p.isVisible("text=Exemplo de registro") && await p.isVisible("text=Como o Percebi funciona") && await p.isVisible("text=Já tem conta?"), "apresentação com exemplo, passos e entrar");
   await p.goto(base + "/#entrar"); await p.waitForTimeout(500);
   ok(await p.isVisible("text=Entrar") && await p.isVisible("#email"), "sem login abre a tela de entrar");
   ok(await p.evaluate(() => document.querySelector(".nav").hidden), "barra escondida antes do login");
   await p.fill("#email", "tsukada.richard@gmail.com"); await p.fill("#senha", "errada"); await p.click("#btEntrar"); await p.waitForTimeout(200);
   ok((await p.textContent("#estEntrar")).length > 10, "senha errada avisa o motivo");
   await p.fill("#senha", "certa"); await p.click("#btEntrar"); await p.waitForTimeout(500);
-  ok(await p.isVisible("#guia") && await p.isVisible("text=Para que serve o Michi") && await p.isVisible("text=Passo 1 de 4"), "primeiro acesso abre o passo a passo");
+  ok(await p.isVisible("#guia") && await p.isVisible("text=Para que serve o Percebi") && await p.isVisible("text=Passo 1 de 4"), "primeiro acesso abre o passo a passo");
   for (let i = 0; i < 3; i++) await p.click("#guiaProx");
   ok(await p.isVisible("text=Uma espiral sem fim") && (await p.textContent("#guiaProx")) === "Começar" && !(await p.isVisible("#guiaPular")), "último passo termina em Começar");
   await p.click("#guiaVoltar"); ok(await p.isVisible("text=Depois, um próximo passo"), "Voltar volta um passo");
@@ -93,7 +93,7 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Pessoas no teste sem rolagem lateral");
   await p.click(".nav a[data-tab=perfil]"); await p.waitForTimeout(200);
   ok(await p.isVisible("text=Lembretes no celular") && await p.isVisible("[data-a=ativarAvisos]"), "Perfil oferece ativar os lembretes");
-  await p.click("[data-a=guia]"); ok(await p.isVisible("text=Para que serve o Michi"), "Perfil reabre o passo a passo");
+  await p.click("[data-a=guia]"); ok(await p.isVisible("text=Para que serve o Percebi"), "Perfil reabre o passo a passo");
   await p.keyboard.press("Escape"); await p.waitForTimeout(150); ok(!(await p.isVisible("#guia")), "Esc fecha o passo a passo");
   for (const w of [320, 430]) { await p.setViewportSize({ width: w, height: 640 }); await p.click("[data-a=guia]"); for (let i = 0; i < 4; i++) { ok(await p.evaluate(() => { const g = document.getElementById("guia"); return document.documentElement.scrollWidth <= innerWidth && [...g.querySelectorAll("button")].every((b) => b.hidden || b.getBoundingClientRect().right <= innerWidth + 1); }), w + "px passo " + (i + 1) + " sem cortes"); if (i < 3) await p.click("#guiaProx"); } await p.keyboard.press("Escape"); }
   await p.setViewportSize({ width: 390, height: 844 });
@@ -110,7 +110,7 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
   ok(await p.isVisible("#email") && await p.evaluate(() => !localStorage.getItem("michi:v3")), "sair volta para entrar e apaga a cópia do aparelho");
   /* conta sem acesso */
   await ctx.unroute("**/api/michi");
-  await ctx.route("**/api/michi", (r) => r.fulfill({ status: 403, contentType: "application/json", body: JSON.stringify({ erro: "O Michi ainda é de uso pessoal. Esta conta não tem acesso." }) }));
+  await ctx.route("**/api/michi", (r) => r.fulfill({ status: 403, contentType: "application/json", body: JSON.stringify({ erro: "O Percebi ainda é de uso pessoal. Esta conta não tem acesso." }) }));
   await p.fill("#email", "outra@pessoa.com"); await p.fill("#senha", "certa"); await p.click("#btEntrar"); await p.waitForTimeout(500);
   ok(await p.isVisible("text=Teste fechado"), "conta não liberada vê o aviso de teste fechado");
   await p.click("[data-a=sair]"); await p.waitForTimeout(400); await p.click("#btPrimeiro");

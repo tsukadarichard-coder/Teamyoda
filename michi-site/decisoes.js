@@ -1,5 +1,5 @@
-/* Michi · programa "Decisões Aprendidas" (7/12/2026, pedido do Richard: "Faça" a etapa 1 do plano Alvor).
-   O programa de 6 semanas do documento https://claude.ai/artifact/Ao2EyGFUu1zqYhrUo3mgbd, para fazer sozinho dentro do Michi:
+/* Percebi · programa "Decisões Aprendidas" (7/12/2026, pedido do Richard: "Faça" a etapa 1 do plano Alvor).
+   O programa de 6 semanas do documento https://claude.ai/artifact/Ao2EyGFUu1zqYhrUo3mgbd, para fazer sozinho dentro do Percebi:
    7 dias de observação, seis semanas (uma por vez), as três práticas guiadas e o retorno de 30 dias.
    Os dados ficam em perfil.decisoes (só da pessoa; nenhum facilitador vê). Só conteúdo e funções puras:
    o index.html desenha as telas; os testes do node leem este arquivo direto. */
@@ -96,7 +96,7 @@
         { id: "crencaDepois", t: "n", d: 1, r: "Quanto você acredita nela agora, de 0 a 100?" },
         { id: "aprendi", t: "t", d: 1, r: "O que você aprendeu?", a: "Se o que você temia aconteceu, também ensina: você aguentou? Trouxe alguma informação útil?" },
         { id: "custo", t: "t", d: 1, r: "Teve custo para você ou para outra pessoa?" }],
-      tarefa: "Faça o teste uma vez. Preencha o antes agora e o depois quando acontecer. Dica: escreva o teste como o passo do Kaizen no check-in; no dia seguinte o Michi pergunta se deu.",
+      tarefa: "Faça o teste uma vez. Preencha o antes agora e o depois quando acontecer. Dica: escreva o teste como o passo do Kaizen no check-in; no dia seguinte o Percebi pergunta se deu.",
       criterio: "Previsão escrita com número, teste com data e o que contaria como acerto ou erro." },
     { n: 4, titulo: "Treinar o momento difícil", peca: "Um passo · Kaizen", kj: "改善", pratica: "dpausa",
       objetivo: "Ter pronta a frase do teste, uma resposta para a emoção que mais atrapalha e um plano se–então.",
@@ -138,9 +138,9 @@
         { id: "ajustar", t: "t", r: "O que vai ajustar?" },
         { id: "deixar", t: "t", r: "O que vai deixar de lado, por agora?" },
         { id: "sinal", t: "t", r: "Como você vai saber que teve uma semana difícil?" },
-        { id: "retomada", t: "t", r: "A menor coisa que você faz para voltar", a: "Ex.: \"abro o Michi, faço um check-in de uma frase e escolho um teste pequeno\". Depois de 4 dias sem registro, o Michi diz \"bem-vindo de volta\": use esse momento." },
+        { id: "retomada", t: "t", r: "A menor coisa que você faz para voltar", a: "Ex.: \"abro o Percebi, faço um check-in de uma frase e escolho um teste pequeno\". Depois de 4 dias sem registro, o Percebi diz \"bem-vindo de volta\": use esse momento." },
         { id: "mudanca", t: "t", r: "O que mudou de forma reconhecível na sua vida, fora do app?" }],
-      tarefa: "Escolha a prática que mais serviu e siga com ela. Daqui a 30 dias, o Michi abre o retorno.",
+      tarefa: "Escolha a prática que mais serviu e siga com ela. Daqui a 30 dias, o Percebi abre o retorno.",
       criterio: "Você decide sobre cada parte do plano com base nos seus registros e tem um plano de volta concreto." }
   ];
   const RETORNO = { titulo: "Retorno de 30 dias",
@@ -259,7 +259,7 @@
     return Object.assign({}, dec, { retorno: r });
   }
   const concluido = (dec) => !!(dec && dec.semanas && dec.semanas[6] && dec.semanas[6].concluida);
-  /* resumo curto para a IA do Michi (sem as respostas inteiras) */
+  /* resumo curto para a IA do Percebi (sem as respostas inteiras) */
   function paraIA(dec, hoje) {
     const e = estado(dec, hoje); if (e.fase === "inicio") return "";
     const ps = periodos(dec, hoje).map((p) => p.nome + ": " + fracao(p.c)).join("; ");

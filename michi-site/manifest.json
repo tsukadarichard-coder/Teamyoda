@@ -1,13 +1,13 @@
 {
-  "name": "Michi · by Alvor",
-  "short_name": "Michi",
-  "description": "Diário de 30 dias para perceber o que te dá energia e experimentar caminhos possíveis.",
+  "name": "Percebi",
+  "short_name": "Percebi",
+  "description": "Uma frase por dia para entender o que você sente e, aos poucos, encontrar uma direção.",
   "lang": "pt-BR",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#334D2D",
-  "theme_color": "#F5F1E8",
+  "background_color": "#2B2350",
+  "theme_color": "#FFFAF4",
   "icons": [
     { "src": "/icone-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }

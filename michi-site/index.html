@@ -3,20 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Michi · by Alvor</title>
+<title>Percebi</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#F5F1E8" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#101713" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#FFFAF4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121019" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Michi">
+<meta name="apple-mobile-web-app-title" content="Percebi">
 <link rel="manifest" href="/manifest.json">
+<link rel="icon" type="image/svg+xml" href="/percebi-icone.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="/icone-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/icone-180.png">
-<!-- Michi by Alvor (michi-alvor.netlify.app): diário de 30 dias, em teste fechado (o Richard e quem ele libera no Perfil). Mesma conta do Team Yoda
+<!-- Percebi by Alvor (michi-alvor.netlify.app): diário de 30 dias, em teste fechado (o Richard e quem ele libera no Perfil). Mesma conta do Team Yoda
      (Firebase Auth do projeto); registros e IA pela function michi.js do site do Team Yoda, que confere o e-mail. Este site só
      tem as páginas: o netlify.toml repassa /api/michi e /mty-nuvem.js para o Team Yoda, como a Central faz. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&family=Caveat:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Caveat:wght@500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday, quiet and private: a contemporary Japanese personal diary
    IDEA a notebook with a thin margin rule; each tab is a section of the same diary (Hoje, Caminhos, Diário, Perfil)
@@ -24,22 +25,24 @@
    COLOUR Marfim #F5F1E8 ground, Preto #1A1A1A ink, Verde Alvor #1E3A2E for actions, Dourado #CBA96A only in small details
    TYPE Cormorant Garamond for titles and the question + Source Sans 3 for everything read or tapped
    LAYOUT phone: one column, bottom bar with 4 named tabs; desktop: quiet left rail, one 680px reading column */
-:root{color-scheme:light dark;--fundo:light-dark(#F5F1E8,#101713);--papel:light-dark(#FBF9F3,#17201b);--tinta:light-dark(#1A1A1A,#ECE7DC);--suave:light-dark(#5B574F,#B0AA9C);--linha:light-dark(#DDD6C7,#2C3730);--verde:light-dark(#1E3A2E,#A9C6B4);--sobreverde:light-dark(#F5F1E8,#101713);--verde2:light-dark(#E5EAE2,#1E2B24);--ouro:#CBA96A;--ourot:light-dark(#86692C,#D9BE86);--barro:light-dark(#8E4433,#E09C88);--barro2:light-dark(#F3E3DC,#33201a)}
+:root{color-scheme:light dark;--fundo:light-dark(#FFFAF4,#121019);--papel:light-dark(#FFFFFF,#1B1727);--tinta:light-dark(#1D1A2B,#F3EFE8);--suave:light-dark(#625C70,#AAA4B6);--linha:light-dark(#EADFD3,#2C2740);--verde:light-dark(#2B2350,#C9B8E8);--sobreverde:light-dark(#FFFAF4,#121019);--verde2:light-dark(#EEE8F6,#241F33);--ouro:#F5B53F;--ourot:light-dark(#9A5B12,#FFD47A);--barro:light-dark(#C9472E,#F59A84);--barro2:light-dark(#FDE6DE,#3A221C)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+.logo-escuro{display:none!important}:root[data-theme=dark] .logo-escuro{display:block!important}:root[data-theme=dark] .logo-claro{display:none!important}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .logo-escuro{display:block!important}:root:not([data-theme=light]) .logo-claro{display:none!important}}
+
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-.para-que{font:500 1.35rem/1.35 "Cormorant Garamond",serif;color:var(--verde);margin:1.2rem 0 .8rem}
+.para-que{font:500 1.35rem/1.35 "Plus Jakarta Sans",system-ui,sans-serif;color:var(--verde);margin:1.2rem 0 .8rem}
 .como3{list-style:none;padding:0;margin:.4rem 0 .8rem;display:grid;gap:.7rem}
 .como3 li{display:flex;gap:.7rem;align-items:flex-start}
 .como3 span{flex:0 0 1.8rem;height:1.8rem;border-radius:50%;background:var(--verde);color:var(--sobreverde);display:grid;place-items:center;font-weight:700;font-size:.9rem;margin-top:.1rem}
 .para-que-box{margin-top:1.6rem;padding:1.1rem;border:1px solid var(--linha);border-radius:18px;background:var(--papel)}
-.intencao-manha{margin:1rem 0 0;padding:.8rem 1rem;border-left:3px solid var(--ouro);background:var(--papel);border-radius:0 12px 12px 0;font:italic 500 1.2rem/1.35 "Cormorant Garamond",serif}
-.intencao-manha .rotulo{display:block;font:600 .8rem/1.4 "Source Sans 3",sans-serif;font-style:normal}.intencao-manha .nota{display:block;font:400 .875rem/1.4 "Source Sans 3",sans-serif;font-style:normal;margin-top:.2rem}
+.intencao-manha{margin:1rem 0 0;padding:.8rem 1rem;border-left:3px solid var(--ouro);background:var(--papel);border-radius:0 12px 12px 0;font:italic 500 1.2rem/1.35 "Plus Jakarta Sans",system-ui,sans-serif}
+.intencao-manha .rotulo{display:block;font:600 .8rem/1.4 "Plus Jakarta Sans",sans-serif;font-style:normal}.intencao-manha .nota{display:block;font:400 .875rem/1.4 "Plus Jakarta Sans",sans-serif;font-style:normal;margin-top:.2rem}
 .semana-mini{display:block;font-size:.8rem;font-weight:600;color:var(--ourot);margin-top:.15rem}
 .peca-semana{display:flex;gap:1rem;align-items:center;margin:1.2rem 0 .4rem;padding:1.1rem;border-radius:22px;background:var(--papel);border:1.5px solid var(--ouro);position:relative;overflow:hidden}
 .peca-semana .pm{flex:0 0 auto;line-height:0}.peca-semana h2{margin:.1rem 0 0;font-size:2rem}
 .peca-semana .kj-grande{position:absolute;right:.6rem;bottom:-.6rem;margin:0;font:600 4.2rem/1 serif;color:var(--ouro);opacity:.16;pointer-events:none}
-.fasesv .jp{font:500 .8rem/1 "Source Sans 3",sans-serif;color:var(--ourot);margin-left:.3rem}
+.fasesv .jp{font:500 .8rem/1 "Plus Jakarta Sans",sans-serif;color:var(--ourot);margin-left:.3rem}
 .semana-peca{margin:1.1rem 0 -.4rem}
 .fukkatsu{margin-top:1rem;padding:1rem 1.1rem;border-radius:18px;background:var(--verde2);border-left:4px solid var(--ouro)}.fukkatsu h3{margin:0}
 .funil{list-style:none;padding:0;margin:0}.funil li{display:grid;grid-template-columns:1fr 5rem 2.4rem;gap:.6rem;align-items:center;padding:.45rem 0;border-bottom:1px solid var(--linha);font-size:.95rem}
@@ -54,30 +57,30 @@
 .peca-z{margin-top:.8rem}.peca-z .cab{display:flex;justify-content:space-between;align-items:center;gap:.6rem}.peca-z .kj{font:600 1rem/1 serif;color:var(--ourot)}
 .faixa-jornada{display:flex;align-items:center;gap:.8rem;margin:1rem 0 .4rem;padding:.6rem .9rem;border:1px solid var(--linha);border-radius:18px;background:var(--papel);color:inherit;text-decoration:none}
 .faixa-jornada .seta{margin-left:auto;font-size:1.6rem;color:var(--suave)}
-.passo-dia{margin-top:1.4rem;padding:1.3rem 1.25rem;border-radius:22px;border:0;background:var(--verde);color:var(--sobreverde);box-shadow:0 12px 28px rgba(30,58,46,.18)}
+.passo-dia{margin-top:1.4rem;padding:1.3rem 1.25rem;border-radius:22px;border:0;background:var(--verde) linear-gradient(165deg,#2B2350 0%,#5A3F7C 62%,#A9473A 100%);color:var(--sobreverde);box-shadow:0 12px 28px rgba(43,35,80,.18)}
 .passo-dia h3{margin:0;color:var(--sobreverde);font-size:1.6rem}.passo-dia .rotulo{color:var(--ouro)}
 .passo-dia .btn{background:var(--sobreverde);color:var(--verde);border-color:var(--sobreverde)}
 .passo-dia .fb button{color:var(--sobreverde);border-color:rgba(245,241,232,.45)}.passo-dia .fb button[aria-pressed=true]{background:rgba(245,241,232,.18);color:var(--sobreverde)}
 .passo-dia.claro{background:var(--papel);color:inherit;border:1.5px solid var(--ouro);box-shadow:none}.passo-dia.claro h3{color:var(--verde)}
 .passo-dia .estado,.passo-dia .nota{color:inherit;opacity:.85}.leitura-dia{margin-top:1rem}
-.frase-pe{margin:2.4rem 0 0;padding-top:1.2rem;border-top:1px solid var(--linha);font:italic 500 1.2rem/1.35 "Cormorant Garamond",serif;color:var(--suave)}
-.frase-pe span{display:block;font:500 .8rem/1.4 "Source Sans 3",sans-serif;font-style:normal;margin-top:.3rem}
+.frase-pe{margin:2.4rem 0 0;padding-top:1.2rem;border-top:1px solid var(--linha);font:italic 500 1.2rem/1.35 "Plus Jakarta Sans",system-ui,sans-serif;color:var(--suave)}
+.frase-pe span{display:block;font:500 .8rem/1.4 "Plus Jakarta Sans",sans-serif;font-style:normal;margin-top:.3rem}
 .links-eu{display:flex;flex-direction:column;align-items:flex-start;gap:.9rem;margin-top:1.2rem}
 .zanshin .zh{display:flex;gap:1rem;align-items:center}.zanshin .zm{flex:0 0 auto;line-height:0}
-.frase{font:italic 500 1.25rem/1.3 "Cormorant Garamond",serif;margin:.3rem 0 0;color:var(--tinta)}
+.frase{font:italic 500 1.25rem/1.3 "Plus Jakarta Sans",system-ui,sans-serif;margin:.3rem 0 0;color:var(--tinta)}
 .intencao{margin-top:1.2rem;padding:1rem;border:1px solid var(--linha);border-radius:16px;background:var(--papel)}
 .intencao .cab{display:flex;justify-content:space-between;align-items:center;gap:.6rem}
 .semana{display:flex;gap:.4rem;margin-top:.6rem}.semana span{flex:1 1 0;max-width:2.6rem;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;border:1.5px dashed var(--linha);font-size:.8rem;color:var(--suave)}
 .semana span.on{background:var(--ouro);border:1.5px solid var(--ouro);color:#1A1A1A;font-weight:700}.semana span.hoje{border-style:solid;border-color:var(--verde)}
 .espiral-topo{display:flex;justify-content:center;margin:1rem 0 .4rem}.mandala{max-width:100%;height:auto}
 .pecas{list-style:none;padding:0;margin:0}.pecas li{display:flex;gap:.8rem;align-items:center;padding:.75rem 0;border-top:1px solid var(--linha)}
-.pecas .kj{font:600 1rem/1.15 serif;color:var(--verde);flex:0 0 2.6rem;width:2.6rem;text-align:center;padding:.35rem 0;border:1px solid var(--linha);border-radius:10px;background:var(--papel)}.pecas .ct{margin-left:auto;font:700 1.4rem/1 "Cormorant Garamond",serif;color:var(--ourot)}
+.pecas .kj{font:600 1rem/1.15 serif;color:var(--verde);flex:0 0 2.6rem;width:2.6rem;text-align:center;padding:.35rem 0;border:1px solid var(--linha);border-radius:10px;background:var(--papel)}.pecas .ct{margin-left:auto;font:700 1.4rem/1 "Plus Jakarta Sans",system-ui,sans-serif;color:var(--ourot)}
 .hanko{display:inline-grid;place-items:center;width:3rem;height:3rem;border-radius:12px;background:#B5302A;color:#FBF6EC;font:600 1.5rem/1 serif;transform:rotate(-4deg);box-shadow:inset 0 0 0 2px rgba(255,255,255,.35);flex:0 0 auto}
 .hanko.apagado{background:transparent;color:var(--linha);box-shadow:inset 0 0 0 2px var(--linha);transform:none}
 .selos{list-style:none;padding:0;margin:.6rem 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr));gap:1rem .8rem}
 .selos li{display:flex;flex-direction:column;align-items:center;text-align:center;gap:.3rem}.selos li b{font-size:.95rem}.selos li .nota{font-size:.8rem}
 .voltas{list-style:none;padding:0;margin:.4rem 0 0}.voltas li{display:flex;gap:.8rem;padding:.8rem 0;border-top:1px solid var(--linha)}
-.voltas .vn{flex:0 0 auto;width:2.4rem;height:2.4rem;border-radius:50%;border:2px solid var(--ouro);display:grid;place-items:center;font:700 1.1rem/1 "Cormorant Garamond",serif;color:var(--verde)}
+.voltas .vn{flex:0 0 auto;width:2.4rem;height:2.4rem;border-radius:50%;border:2px solid var(--ouro);display:grid;place-items:center;font:700 1.1rem/1 "Plus Jakarta Sans",system-ui,sans-serif;color:var(--verde)}
 .fases-energia{list-style:none;padding:0;margin:0}.fases-energia li{display:flex;justify-content:space-between;gap:1rem;padding:.5rem 0;border-top:1px solid var(--linha)}
 .opcoes.coluna{flex-direction:column;align-items:stretch}.opcoes.coluna button{text-align:left}
 .volta-fim{border-color:var(--ouro)}
@@ -88,7 +91,7 @@ html,body{margin:0}
 html{scroll-padding-bottom:calc(5rem + env(safe-area-inset-bottom,0px));scroll-padding-top:1rem}
 @media(min-width:900px){html{scroll-padding-bottom:1rem}}
 html,body{min-height:100%}
-body{background:var(--fundo);color:var(--tinta);font:400 1.0625rem/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+body{background:var(--fundo);color:var(--tinta);font:400 1.0625rem/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
 a{color:inherit}
 button,input,textarea{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--ouro);outline-offset:2px;border-radius:6px}
@@ -115,15 +118,15 @@ body.digitando .nav{display:none}
   body.digitando .nav{display:flex}
 }
 .marca{display:flex;align-items:center;gap:.6rem;color:var(--verde);text-decoration:none}
-.marca img{width:2.4rem;height:2.4rem;flex:0 0 auto}
-.marca b{display:block;font:700 1.25rem/1 "Cormorant Garamond",serif}
+.marca img{width:2.4rem;height:2.4rem;flex:0 0 auto;border-radius:22%}
+.marca b{display:block;font:800 1.2rem/1 "Plus Jakarta Sans",system-ui,sans-serif}
 .marca small{display:block;font-size:.75rem;color:var(--suave);letter-spacing:.02em}
 .topo{display:flex;justify-content:space-between;align-items:center;gap:.5rem 1rem;flex-wrap:wrap}
 .data{font-size:.9375rem;color:var(--suave)}
 .progresso{margin-top:.9rem;font-size:.9375rem;font-weight:600;color:var(--verde)}
 .progresso .barra{height:3px;background:var(--linha);border-radius:3px;margin-top:.4rem;overflow:hidden}
 .progresso .barra i{display:block;height:100%;background:var(--ouro)}
-h1,h2,h3{font-family:"Cormorant Garamond",serif;font-weight:600;letter-spacing:-.01em;margin:0}
+h1,h2,h3{font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-weight:600;letter-spacing:-.01em;margin:0}
 h1{font-size:clamp(1.9rem,7.4vw,2.6rem);line-height:1.12}
 h2{font-size:1.6rem;line-height:1.2}
 h3{font-size:1.3rem;line-height:1.25}
@@ -155,10 +158,10 @@ h3{font-size:1.3rem;line-height:1.25}
 .semana{font-size:.875rem;font-weight:600;color:var(--suave);margin:1.6rem 0 .2rem}
 .energia{display:grid;grid-template-columns:repeat(auto-fit,minmax(3.1rem,1fr));gap:.35rem}
 .energia button{min-height:4rem;padding:.4rem .1rem;border-radius:12px;border:1.5px solid var(--linha);background:var(--papel);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1rem;line-height:1.1}
-.energia button b{font:700 1.5rem/1 "Cormorant Garamond",serif}
+.energia button b{font:700 1.5rem/1 "Plus Jakarta Sans",system-ui,sans-serif}
 .energia button span{font-size:.8125rem;white-space:nowrap}
 .energia button[aria-checked=true]{background:var(--verde);border-color:var(--verde);color:var(--sobreverde)}
-.energia button[aria-checked=true] b::after{content:" ✓";font:700 .9rem "Source Sans 3",sans-serif}
+.energia button[aria-checked=true] b::after{content:" ✓";font:700 .9rem "Plus Jakarta Sans",sans-serif}
 textarea,input[type=text]{width:100%;padding:.75rem .9rem;border:1.5px solid var(--linha);border-radius:12px;background:var(--papel);font-size:1.0625rem;line-height:1.5}
 textarea{min-height:9rem;resize:vertical}
 textarea.curto{min-height:4.5rem}
@@ -194,7 +197,7 @@ label small,.ajuda{display:block;font-weight:400;color:var(--suave);font-size:.9
 .seentao{background:var(--verde2);border-radius:10px;padding:.7rem .9rem;font-weight:600}
 .numeros{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
 .numeros>div{border-top:1px solid var(--linha);padding-top:.55rem}
-.numeros .v{font:600 1.75rem/1.15 "Cormorant Garamond",serif}
+.numeros .v{font:600 1.75rem/1.15 "Plus Jakarta Sans",system-ui,sans-serif}
 .numeros .r{font-size:.875rem;color:var(--suave)}
 .grafico{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:3px;align-items:end;height:7rem;margin-top:.6rem}
 .grafico .col{height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch}
@@ -213,7 +216,7 @@ details.saiba{border-top:1px solid var(--linha)}
 details.saiba:last-of-type{border-bottom:1px solid var(--linha)}
 details.saiba summary{cursor:pointer;min-height:3rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.6rem 0;font-weight:700;list-style:none}
 details.saiba summary::-webkit-details-marker{display:none}
-details.saiba summary::after{content:"+";font:600 1.4rem/1 "Cormorant Garamond",serif;color:var(--ourot)}
+details.saiba summary::after{content:"+";font:600 1.4rem/1 "Plus Jakarta Sans",system-ui,sans-serif;color:var(--ourot)}
 details.saiba[open] summary::after{content:"−"}
 details.saiba .corpo{padding:0 0 1rem}
 .nivel{display:inline-block;font-size:.8125rem;font-weight:700;padding:.1rem .6rem;border-radius:999px;margin-bottom:.4rem}
@@ -231,7 +234,7 @@ details.saiba .corpo{padding:0 0 1rem}
 .respirar .circulo.fora{transform:scale(.6);transition-duration:6s}
 .respirar.sem-anim .circulo{transition:none;transform:scale(.8)}
 @media(prefers-reduced-motion:reduce){.respirar .circulo{transition:none;transform:scale(.8)}}
-.respirar .instr{font:600 clamp(1.6rem,6.5vw,2.2rem)/1.2 "Cormorant Garamond",serif;max-width:20ch;margin:0}
+.respirar .instr{font:600 clamp(1.6rem,6.5vw,2.2rem)/1.2 "Plus Jakarta Sans",system-ui,sans-serif;max-width:20ch;margin:0}
 .respirar .cont{color:var(--suave);font-weight:600;margin:0}
 .respirar .acoes{justify-content:center}
 .guia{position:fixed;inset:0;z-index:60;background:var(--fundo);overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 1rem) max(20px,6vw) calc(env(safe-area-inset-bottom,0px) + 1.2rem)}
@@ -244,7 +247,7 @@ details.saiba .corpo{padding:0 0 1rem}
 .guia-txt ol{margin:0 0 .8rem;padding-left:1.3rem}
 .guia-txt li{margin-bottom:.45rem}
 .guia-mini{display:flex;gap:.4rem;margin:.2rem 0 .9rem}
-.guia-mini i{width:2.2rem;height:2.2rem;border-radius:50%;border:1.5px solid var(--verde);display:grid;place-items:center;font:600 1.1rem "Cormorant Garamond",serif;font-style:normal;color:var(--verde)}
+.guia-mini i{width:2.2rem;height:2.2rem;border-radius:50%;border:1.5px solid var(--verde);display:grid;place-items:center;font:600 1.1rem "Plus Jakarta Sans",system-ui,sans-serif;font-style:normal;color:var(--verde)}
 .guia-mini i.on{background:var(--verde);color:var(--sobreverde)}
 .guia-pontos{display:flex;gap:.4rem;justify-content:center;margin-top:auto;padding-top:.5rem}
 .guia-pontos i{width:.5rem;height:.5rem;border-radius:50%;background:var(--linha)}
@@ -254,22 +257,22 @@ details.saiba .corpo{padding:0 0 1rem}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 /* ---------- papel e tinta (referência do Richard, 29/11) ---------- */
-:root{--vidro:light-dark(rgba(255,253,248,.66),rgba(26,36,31,.62));--borda-v:light-dark(rgba(255,255,255,.9),rgba(255,255,255,.1));--sombra-v:light-dark(0 10px 30px rgba(30,58,46,.12),0 10px 30px rgba(0,0,0,.4));--brilho:light-dark(inset 0 1px 0 rgba(255,255,255,.9),inset 0 1px 0 rgba(255,255,255,.06));--campo:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.05))}
+:root{--vidro:light-dark(rgba(255,253,248,.66),rgba(30,26,45,.62));--borda-v:light-dark(rgba(255,255,255,.9),rgba(255,255,255,.1));--sombra-v:light-dark(0 10px 30px rgba(43,35,80,.12),0 10px 30px rgba(0,0,0,.4));--brilho:light-dark(inset 0 1px 0 rgba(255,255,255,.9),inset 0 1px 0 rgba(255,255,255,.06));--campo:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.05))}
 body{background-color:var(--fundo);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .38 0 0 0 0 .3 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 .tinta{display:block;pointer-events:none;user-select:none}
 :root[data-theme=dark] .tinta{filter:invert(1) hue-rotate(180deg);opacity:.75}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .tinta{filter:invert(1) hue-rotate(180deg);opacity:.75}}
-.marca.grande img{width:3.6rem;height:3.6rem}
-.marca.grande b{font-size:2.5rem;line-height:.95}
-.marca.grande small{font:500 1.35rem/1.1 "Cormorant Garamond",serif;color:var(--verde);letter-spacing:0}
+.marca.grande img{width:3rem;height:3rem;border-radius:22%}
+.marca.grande b{font-size:1.75rem;font-weight:800;letter-spacing:-.02em;line-height:1}
+.marca.grande small{font:500 .95rem/1.2 "Plus Jakarta Sans",system-ui,sans-serif;color:var(--suave);letter-spacing:0}
 .cabeca .data{display:block;margin:.5rem 0 0 .2rem}
 .montes{width:calc(100% + 2*max(16px,5vw));max-width:none;margin:.4rem calc(-1*max(16px,5vw)) 0;height:clamp(4.5rem,22vw,8.5rem);object-fit:cover;object-position:50% 40%}
 .traco{display:block;width:2.6rem;height:2px;background:var(--ouro);margin:.7rem 0 .6rem}
 .diaf{margin:0;color:var(--suave);font-size:1rem}
 .titulo-energia{margin:.6rem 0 1.2rem;font-size:clamp(2.2rem,9.5vw,2.9rem);line-height:1.08}
 .circulos{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.6rem .4rem;max-width:22rem}
-.circulos button{width:3.2rem;height:3.2rem;flex:0 0 auto;border-radius:50%;border:1.5px solid var(--verde);background:transparent;cursor:pointer;font:600 1.5rem/1 "Cormorant Garamond",serif;color:var(--verde);display:grid;place-items:center;transition:background-color .15s}
-.circulos button[aria-checked=true]{background:var(--verde);color:var(--sobreverde);box-shadow:0 6px 16px light-dark(rgba(30,58,46,.25),rgba(0,0,0,.4))}
+.circulos button{width:3.2rem;height:3.2rem;flex:0 0 auto;border-radius:50%;border:1.5px solid var(--verde);background:transparent;cursor:pointer;font:600 1.5rem/1 "Plus Jakarta Sans",system-ui,sans-serif;color:var(--verde);display:grid;place-items:center;transition:background-color .15s}
+.circulos button[aria-checked=true]{background:var(--verde);color:var(--sobreverde);box-shadow:0 6px 16px light-dark(rgba(43,35,80,.25),rgba(0,0,0,.4))}
 .extremos{display:flex;justify-content:space-between;max-width:22rem;margin-top:.5rem;font-size:.9375rem;color:var(--suave)}
 .campo{display:block;width:100%;min-height:3.4rem;margin-top:1.1rem;padding:.85rem 1.2rem;border-radius:1.7rem;border:1px solid var(--linha);background:var(--campo);resize:none;overflow:hidden;line-height:1.45}
 .mini{display:flex;flex-wrap:wrap;gap:0 1.2rem;margin-top:.2rem}
@@ -289,7 +292,7 @@ html{scroll-padding-bottom:calc(6.5rem + env(safe-area-inset-bottom,0px))}
 .nav a .ico{display:grid;place-items:center}
 .nav a svg{width:min(1.6rem,7.5vw);height:min(1.6rem,7.5vw)}
 .nav a svg .f{fill:none}
-.nav a[aria-current=page]{background:light-dark(rgba(30,58,46,.10),rgba(169,198,180,.14));color:var(--verde)}
+.nav a[aria-current=page]{background:light-dark(rgba(43,35,80,.10),rgba(169,198,180,.14));color:var(--verde)}
 .nav a[aria-current=page] svg .f{fill:currentColor;fill-opacity:.22}
 .nav a[aria-current=page]::after{display:none}
 .nav a[aria-current=page] .nome{font-weight:700}
@@ -311,14 +314,14 @@ html{scroll-padding-bottom:calc(6.5rem + env(safe-area-inset-bottom,0px))}
 .marco div{border-left:1.5px solid var(--ouro);padding-left:1rem}
 .marco h3{font-size:1.45rem}
 .marco p{margin:.15rem 0 0;color:var(--suave)}
-.mes{appearance:none;-webkit-appearance:none;border:0;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231A1A1A' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right .1rem center/1.1rem;font:600 1.45rem "Cormorant Garamond",serif;color:var(--tinta);padding:.3rem 1.8rem .3rem 0;min-height:2.75rem;cursor:pointer;margin-top:.3rem}
+.mes{appearance:none;-webkit-appearance:none;border:0;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231A1A1A' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right .1rem center/1.1rem;font:600 1.45rem "Plus Jakarta Sans",system-ui,sans-serif;color:var(--tinta);padding:.3rem 1.8rem .3rem 0;min-height:2.75rem;cursor:pointer;margin-top:.3rem}
 .cab-diario{border-bottom:1px solid var(--linha);padding-bottom:.6rem}
 .entradas{list-style:none;margin:0;padding:0}
 .entradas>li{border-bottom:1px solid var(--linha);padding:1rem 0}
 .entrada{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1rem;width:100%;background:none;border:0;padding:0;text-align:left;cursor:pointer}
-.entrada .num{font:600 2.4rem/1 "Cormorant Garamond",serif;text-align:center;min-width:3.2rem;padding-right:1rem;border-right:1.5px solid var(--ouro)}
-.entrada .num small{display:block;font:600 .8125rem/1.4 "Source Sans 3",sans-serif;letter-spacing:.12em;color:var(--suave);margin-top:.3rem}
-.entrada .wd{display:block;font:600 1.3rem/1.2 "Cormorant Garamond",serif}
+.entrada .num{font:600 2.4rem/1 "Plus Jakarta Sans",system-ui,sans-serif;text-align:center;min-width:3.2rem;padding-right:1rem;border-right:1.5px solid var(--ouro)}
+.entrada .num small{display:block;font:600 .8125rem/1.4 "Plus Jakarta Sans",sans-serif;letter-spacing:.12em;color:var(--suave);margin-top:.3rem}
+.entrada .wd{display:block;font:600 1.3rem/1.2 "Plus Jakarta Sans",system-ui,sans-serif}
 .entrada .en{display:flex;align-items:center;gap:.45rem;font-size:.9375rem;color:var(--suave);margin-top:.15rem}
 .entrada .en i{width:.6rem;height:.6rem;border-radius:50%;background:var(--verde)}
 .manuscrito{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font:500 1.6rem/1.2 Caveat,"Segoe Print",cursive;color:var(--tinta);margin-top:.6rem}
@@ -342,7 +345,7 @@ html{scroll-padding-bottom:calc(6.5rem + env(safe-area-inset-bottom,0px))}
 .medidor{height:.5rem;border-radius:9px;background:var(--linha);overflow:hidden;margin:.35rem 0 .2rem}
 .medidor i{display:block;height:100%;background:var(--verde);border-radius:9px}
 .corpo-num{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:1rem}
-.corpo-num .v{font:600 1.6rem/1.1 "Cormorant Garamond",serif}
+.corpo-num .v{font:600 1.6rem/1.1 "Plus Jakarta Sans",system-ui,sans-serif}
 .corpo-num .r{font-size:.875rem;color:var(--suave)}
 .paz{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:0 1rem}
 .paz input{font-variant-numeric:tabular-nums}
@@ -365,7 +368,7 @@ html{scroll-padding-bottom:calc(6.5rem + env(safe-area-inset-bottom,0px))}
 @media(max-width:360px){.circulos button{width:2.9rem;height:2.9rem;font-size:1.35rem}.fasesv{max-width:66%}}
 @media(prefers-reduced-transparency:reduce){.nav{background:var(--papel);-webkit-backdrop-filter:none;backdrop-filter:none}}
 /* plataforma de presença (4/12/2026): teste, práticas guiadas, Quando aperta, trilhas */
-.pill-aperta{position:fixed;z-index:45;top:calc(env(safe-area-inset-top,0px) + .7rem);right:calc(env(safe-area-inset-right,0px) + 12px);display:inline-flex;align-items:center;gap:.35rem;min-height:2.6rem;padding:.3rem .95rem .3rem .75rem;border-radius:999px;border:1px solid var(--borda-v);background:var(--vidro);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);box-shadow:var(--sombra-v);color:var(--barro);font:700 .9rem/1 "Source Sans 3",sans-serif;cursor:pointer}
+.pill-aperta{position:fixed;z-index:45;top:calc(env(safe-area-inset-top,0px) + .7rem);right:calc(env(safe-area-inset-right,0px) + 12px);display:inline-flex;align-items:center;gap:.35rem;min-height:2.6rem;padding:.3rem .95rem .3rem .75rem;border-radius:999px;border:1px solid var(--borda-v);background:var(--vidro);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);box-shadow:var(--sombra-v);color:var(--barro);font:700 .9rem/1 "Plus Jakarta Sans",sans-serif;cursor:pointer}
 .pill-aperta svg{width:1.15rem;height:1.15rem;flex:0 0 auto}
 .pill-aperta:hover{border-color:var(--barro)}
 body.digitando .pill-aperta,body.guiando .pill-aperta{display:none}
@@ -391,7 +394,7 @@ body.digitando .pill-aperta,body.guiando .pill-aperta{display:none}
 .estado-topo .kj{flex:0 0 auto;min-width:4.2rem;height:4.2rem;padding:0 .5rem;border-radius:18px;display:grid;place-items:center;background:var(--verde);color:var(--sobreverde);font:600 1.25rem/1 serif;letter-spacing:-.04em}
 .estado-topo .rotulo{margin:0 0 .15rem}
 .comece{margin-top:1rem;padding:1rem 1.1rem;border-radius:18px;border:1.5px solid var(--ouro);background:var(--papel)}.comece p:last-child{margin:0}
-.frase-guia{font:italic 500 1.3rem/1.35 "Cormorant Garamond",serif;color:var(--verde);margin:.8rem 0 0}
+.frase-guia{font:italic 500 1.3rem/1.35 "Plus Jakarta Sans",system-ui,sans-serif;color:var(--verde);margin:.8rem 0 0}
 .partes{list-style:none;padding:0;margin:1rem 0 0;counter-reset:pt}
 .partes li{display:flex;align-items:baseline;gap:.6rem;padding:.55rem 0;border-bottom:1px solid var(--linha);counter-increment:pt}
 .partes li::before{content:counter(pt);flex:0 0 1.6rem;height:1.6rem;border-radius:50%;display:grid;place-items:center;background:var(--verde2);color:var(--verde);font-weight:700;font-size:.8rem}
@@ -407,7 +410,7 @@ body.digitando .pill-aperta,body.guiando .pill-aperta{display:none}
 .teste-prog{height:6px;border-radius:6px;background:var(--linha);overflow:hidden;margin-top:.4rem}.teste-prog span{display:block;height:100%;background:var(--ouro);transition:width .3s ease}
 .frase-teste{font-size:clamp(1.7rem,6.6vw,2.3rem);line-height:1.2;min-height:4.8em;outline:none}
 .escala{display:flex;flex-direction:column;gap:.6rem;margin-top:1rem}
-.escala button{min-height:3.5rem;padding:.6rem 1.1rem;border-radius:16px;border:1.5px solid var(--linha);background:var(--papel);text-align:left;font:600 1.0625rem/1.2 "Source Sans 3",sans-serif;color:var(--tinta);cursor:pointer;transition:background-color .15s,border-color .15s}
+.escala button{min-height:3.5rem;padding:.6rem 1.1rem;border-radius:16px;border:1.5px solid var(--linha);background:var(--papel);text-align:left;font:600 1.0625rem/1.2 "Plus Jakarta Sans",sans-serif;color:var(--tinta);cursor:pointer;transition:background-color .15s,border-color .15s}
 .escala button:hover{border-color:var(--verde)}
 .escala button[aria-checked=true]{background:var(--verde);border-color:var(--verde);color:var(--sobreverde)}
 .barras{display:grid;gap:.75rem;margin-top:.8rem}
@@ -421,8 +424,8 @@ body.digitando .pill-aperta,body.guiando .pill-aperta{display:none}
 .radar .grade{fill:none;stroke:var(--linha);stroke-width:1}
 .radar .eixo{stroke:var(--linha);stroke-width:1}
 .radar .antes{fill:none;stroke:var(--ouro);stroke-width:2;stroke-dasharray:5 4}
-.radar .agora{fill:light-dark(rgba(30,58,46,.16),rgba(169,198,180,.2));stroke:var(--verde);stroke-width:2.2;stroke-linejoin:round}
-.radar text{fill:var(--suave);font:600 11px "Source Sans 3",sans-serif}
+.radar .agora{fill:light-dark(rgba(43,35,80,.16),rgba(169,198,180,.2));stroke:var(--verde);stroke-width:2.2;stroke-linejoin:round}
+.radar text{fill:var(--suave);font:600 11px "Plus Jakarta Sans",sans-serif}
 .radar .pt{fill:var(--verde)}
 .dias-desafio li.semana-tit{list-style:none;margin-left:-1.3rem;padding:1rem 0 .3rem;border-bottom:0;font-weight:700;color:var(--ourot);font-size:.9rem}
 /* prática guiada: tela inteira, uma frase por vez */
@@ -441,7 +444,7 @@ body.digitando .pill-aperta,body.guiando .pill-aperta{display:none}
 .guiado.pausado .gui-circ{animation-play-state:paused}
 .guiado.sem-anim .gui-circ{transition:none;animation:none;transform:scale(.8)}
 @media(prefers-reduced-motion:reduce){.gui-circ{transition:none!important;animation:none!important;transform:scale(.8)!important}}
-.gui-txt{font:600 clamp(1.5rem,6vw,2.15rem)/1.25 "Cormorant Garamond",serif;max-width:21ch;margin:0;min-height:3.75em;display:flex;align-items:center;justify-content:center;transition:opacity .22s}
+.gui-txt{font:600 clamp(1.5rem,6vw,2.15rem)/1.25 "Plus Jakarta Sans",system-ui,sans-serif;max-width:21ch;margin:0;min-height:3.75em;display:flex;align-items:center;justify-content:center;transition:opacity .22s}
 .gui-txt.troca{opacity:0}
 .gui-pe{display:flex;flex-direction:column;align-items:center;gap:.8rem}
 .gui-barra{width:min(22rem,100%);height:4px;border-radius:4px;background:var(--linha);overflow:hidden}.gui-barra span{display:block;height:100%;width:0;background:var(--ouro);transition:width .3s linear}
@@ -481,7 +484,7 @@ body.digitando .pill-aperta,body.guiando .pill-aperta{display:none}
 .carregando{color:var(--suave);margin-top:3rem;text-align:center}
 /* Decisões Aprendidas (7/12/2026) */
 .marcas-dec{display:grid;gap:.55rem}.marcas-dec .btn{width:100%;justify-content:flex-start;text-align:left}
-.num-dec{list-style:none;padding:0;margin:.8rem 0 .4rem;display:grid;gap:.6rem}.num-dec li{padding:.8rem 1rem;border-radius:16px;border:1px solid var(--linha);background:var(--papel)}.num-dec .rotulo{display:block;margin:0 0 .2rem}.num-dec b{font:600 1.6rem/1.1 "Cormorant Garamond",serif;color:var(--verde)}.num-dec .nota{display:block}.num-dec b+.nota{display:inline}
+.num-dec{list-style:none;padding:0;margin:.8rem 0 .4rem;display:grid;gap:.6rem}.num-dec li{padding:.8rem 1rem;border-radius:16px;border:1px solid var(--linha);background:var(--papel)}.num-dec .rotulo{display:block;margin:0 0 .2rem}.num-dec b{font:600 1.6rem/1.1 "Plus Jakarta Sans",system-ui,sans-serif;color:var(--verde)}.num-dec .nota{display:block}.num-dec b+.nota{display:inline}
 .rotulo-campo{font-weight:600;margin:1.3rem 0 .5rem}
 .num-dec-in{width:7rem;font-size:1.1rem;padding:.6rem .8rem;border-radius:12px;border:1.5px solid var(--linha);background:var(--papel);color:var(--tinta)}
 .depois-teste{margin:2rem 0 0;font-size:1.25rem}
@@ -489,8 +492,8 @@ body.digitando .pill-aperta,body.guiando .pill-aperta{display:none}
 .link-semana{color:inherit;text-decoration:underline;text-decoration-color:var(--linha);text-underline-offset:3px}
 details.repeti{border:1px solid var(--linha);border-radius:16px;padding:.8rem 1rem;background:var(--papel)}details.repeti summary{cursor:pointer;font-weight:600;min-height:2.2rem;display:flex;align-items:center}details.repeti ol{padding-left:1.2rem;margin:.6rem 0}details.repeti li{margin:.45rem 0}
 /* ---------- Liquid Glass (4/12/2026, v2): vidro que deixa a cor passar, borda de luz e cor viva atrás ---------- */
-:root{--lg:light-dark(rgba(255,255,255,.30),rgba(255,255,255,.055));--lg-forte:light-dark(rgba(255,255,255,.52),rgba(255,255,255,.08));--lg-flut:light-dark(rgba(255,255,255,.38),rgba(30,40,35,.42));--lg-borda:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.12));--lg-aro1:light-dark(rgba(255,255,255,1),rgba(255,255,255,.55));--lg-aro2:light-dark(rgba(255,255,255,.08),rgba(255,255,255,.02));--lg-aro3:light-dark(rgba(255,255,255,.7),rgba(255,255,255,.22));--lg-reflexo:light-dark(rgba(255,255,255,.65),rgba(255,255,255,.10));--lg-brilho:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.09));--lg-sombra:light-dark(rgba(30,58,46,.13),rgba(0,0,0,.45));--lg-blur:blur(16px) saturate(1.9) brightness(1.04);
---m1:light-dark(rgba(214,168,82,.55),rgba(214,168,82,.24));--m2:light-dark(rgba(58,140,100,.42),rgba(70,160,115,.30));--m3:light-dark(rgba(206,112,82,.40),rgba(206,112,82,.22));--m4:light-dark(rgba(110,150,190,.30),rgba(100,140,190,.20))}
+:root{--lg:light-dark(rgba(255,255,255,.30),rgba(255,255,255,.055));--lg-forte:light-dark(rgba(255,255,255,.52),rgba(255,255,255,.08));--lg-flut:light-dark(rgba(255,255,255,.38),rgba(32,28,48,.42));--lg-borda:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.12));--lg-aro1:light-dark(rgba(255,255,255,1),rgba(255,255,255,.55));--lg-aro2:light-dark(rgba(255,255,255,.08),rgba(255,255,255,.02));--lg-aro3:light-dark(rgba(255,255,255,.7),rgba(255,255,255,.22));--lg-reflexo:light-dark(rgba(255,255,255,.65),rgba(255,255,255,.10));--lg-brilho:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.09));--lg-sombra:light-dark(rgba(43,35,80,.13),rgba(0,0,0,.45));--lg-blur:blur(16px) saturate(1.9) brightness(1.04);
+--m1:light-dark(rgba(255,194,75,.55),rgba(255,194,75,.24));--m2:light-dark(rgba(140,100,190,.40),rgba(150,110,200,.26));--m3:light-dark(rgba(242,107,79,.40),rgba(242,107,79,.22));--m4:light-dark(rgba(110,150,190,.30),rgba(100,140,190,.20))}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(34vmax 24vmax at 18% 30%,var(--m1),transparent 70%),radial-gradient(36vmax 26vmax at 86% 44%,var(--m2),transparent 70%),radial-gradient(32vmax 22vmax at 24% 66%,var(--m3),transparent 70%),radial-gradient(28vmax 20vmax at 80% 72%,var(--m4),transparent 70%);animation:lgMove 38s ease-in-out infinite alternate}
 @keyframes lgMove{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(4vw,-1.5vh,0) scale(1.04)}100%{transform:translate3d(-4vw,1.5vh,0) scale(.98)}}
 .cartao,.peca-semana,.desafio-card,.faixa-jornada,.linha-estado,.lista-prat,.dia-organizado,.passo-ontem,.passo-dia,.aperta-card{position:relative;isolation:isolate;background-color:var(--lg);background-image:linear-gradient(160deg,var(--lg-reflexo) 0%,transparent 34%,transparent 70%,var(--lg-brilho) 100%);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);border-color:var(--lg-borda);box-shadow:inset 0 0 22px light-dark(rgba(255,255,255,.35),rgba(255,255,255,.035)),0 10px 30px var(--lg-sombra),0 1px 2px var(--lg-sombra)}
@@ -498,14 +501,14 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .cartao::after,.peca-semana::after,.desafio-card::after,.faixa-jornada::after,.linha-estado::after,.lista-prat::after,.dia-organizado::after,.passo-ontem::after,.passo-dia::after,.aperta-card::after,.nav::after,.pill-aperta::after,.toast-selo::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.2px;pointer-events:none;z-index:2;background:linear-gradient(145deg,var(--lg-aro1) 0%,var(--lg-aro2) 38%,var(--lg-aro2) 62%,var(--lg-aro3) 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
 .desafio-card,.peca-semana,.passo-ontem,.passo-dia.claro{border-color:light-dark(rgba(203,169,106,.75),rgba(203,169,106,.55))}
 .aperta-card{background-color:light-dark(rgba(240,200,185,.38),rgba(160,80,55,.16))}
-.passo-dia:not(.claro){background-color:light-dark(rgba(30,58,46,.80),rgba(40,78,60,.62));background-image:linear-gradient(160deg,rgba(255,255,255,.22) 0%,transparent 38%,transparent 72%,rgba(255,255,255,.10) 100%);border:0}
-.lista-prat .linha-prat+.linha-prat{border-top-color:light-dark(rgba(30,58,46,.08),rgba(255,255,255,.07))}
+.passo-dia:not(.claro){background-color:light-dark(rgba(43,35,80,.80),rgba(43,35,80,.62));background-image:linear-gradient(160deg,rgba(255,255,255,.22) 0%,transparent 38%,transparent 72%,rgba(255,255,255,.10) 100%);border:0}
+.lista-prat .linha-prat+.linha-prat{border-top-color:light-dark(rgba(43,35,80,.08),rgba(255,255,255,.07))}
 .chip,.opcoes button,.circulos button,.btn.sec,.btn.leve{background-color:var(--lg);background-image:linear-gradient(180deg,var(--lg-reflexo),transparent 55%);-webkit-backdrop-filter:blur(10px) saturate(1.8);backdrop-filter:blur(10px) saturate(1.8);box-shadow:inset 0 1px 0 var(--lg-aro1),inset 0 -1px 0 var(--lg-aro2),0 3px 10px var(--lg-sombra)}
 .chip,.opcoes button{border-color:var(--lg-borda)}
-.circulos button{border-color:light-dark(rgba(30,58,46,.55),rgba(169,198,180,.5))}
-.circulos button[aria-checked=true],.chip[aria-pressed=true],.chip[aria-checked=true],.opcoes button[aria-pressed=true]{background-color:var(--verde);background-image:linear-gradient(180deg,rgba(255,255,255,.28),transparent 55%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 16px light-dark(rgba(30,58,46,.3),rgba(0,0,0,.45))}
-.campo,textarea,input[type=text],input[type=email],input[type=password]{background-color:var(--lg-forte);border-color:var(--lg-borda);-webkit-backdrop-filter:blur(10px) saturate(1.6);backdrop-filter:blur(10px) saturate(1.6);box-shadow:inset 0 1px 3px light-dark(rgba(30,58,46,.08),rgba(0,0,0,.3)),inset 0 -1px 0 var(--lg-aro3)}
-.btn{background-image:linear-gradient(180deg,rgba(255,255,255,.24),transparent 55%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.12),0 8px 20px light-dark(rgba(30,58,46,.22),rgba(0,0,0,.4));transition:transform .18s cubic-bezier(.3,1.6,.5,1),box-shadow .18s ease}
+.circulos button{border-color:light-dark(rgba(43,35,80,.55),rgba(169,198,180,.5))}
+.circulos button[aria-checked=true],.chip[aria-pressed=true],.chip[aria-checked=true],.opcoes button[aria-pressed=true]{background-color:var(--verde);background-image:linear-gradient(180deg,rgba(255,255,255,.28),transparent 55%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 16px light-dark(rgba(43,35,80,.3),rgba(0,0,0,.45))}
+.campo,textarea,input[type=text],input[type=email],input[type=password]{background-color:var(--lg-forte);border-color:var(--lg-borda);-webkit-backdrop-filter:blur(10px) saturate(1.6);backdrop-filter:blur(10px) saturate(1.6);box-shadow:inset 0 1px 3px light-dark(rgba(43,35,80,.08),rgba(0,0,0,.3)),inset 0 -1px 0 var(--lg-aro3)}
+.btn{background-image:linear-gradient(180deg,rgba(255,255,255,.24),transparent 55%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.12),0 8px 20px light-dark(rgba(43,35,80,.22),rgba(0,0,0,.4));transition:transform .18s cubic-bezier(.3,1.6,.5,1),box-shadow .18s ease}
 .btn:active,.chip:active,.circulos button:active,.opcoes button:active{transform:scale(.96)}
 .nav a[aria-current=page]{background:light-dark(rgba(255,255,255,.62),rgba(255,255,255,.12));background-image:linear-gradient(180deg,var(--lg-reflexo),transparent 60%);box-shadow:inset 0 1px 0 var(--lg-aro1),inset 0 -1px 0 var(--lg-aro2),0 3px 10px var(--lg-sombra)}
 @media(prefers-reduced-motion:reduce){body::before{animation:none}.btn{transition:none}.btn:active,.chip:active,.circulos button:active,.opcoes button:active{transform:none}}
@@ -515,7 +518,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 <body>
 <div class="app">
   <nav class="nav" aria-label="Principal">
-    <a class="marca" href="#hoje" aria-label="Michi by Alvor, início"><img src="michi-marca.png" alt="" width="192" height="192"><span><b>Michi</b><small>by Alvor</small></span></a>
+    <a class="marca" href="#hoje" aria-label="Percebi, início"><img src="percebi-icone.svg" alt="" width="192" height="192"><span><b>Percebi</b><small>by Alvor</small></span></a>
     <a href="#hoje" data-tab="hoje"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="f" d="M6.5 17.5a5.5 5.5 0 0 1 11 0z"/><path d="M3 17.5h18M8.5 20.5h7M12 5v2.2M5.3 8.6l1.6 1.5M18.7 8.6l-1.6 1.5"/></svg></span><span class="nome">Hoje</span></a>
     <a href="#caminhos" data-tab="caminhos"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12.2c.9 0 1.4-.7 1.2-1.5-.3-1.2-1.9-1.6-3-.9-1.6 1-1.4 3.4.1 4.4 2.1 1.4 5 .4 5.9-1.9 1.1-2.9-.8-6-3.8-6.5-3.7-.6-6.9 2.3-6.8 6 .1 4.3 4 7.4 8.2 6.9 4.9-.6 8-5.4 6.9-10.2"/></svg></span><span class="nome">Espiral</span></a>
     <a href="#praticas" data-tab="praticas"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="f" d="M12 20.5c-4.2 0-7.5-2.6-7.5-6 2.6 0 5.1 1.3 7.5 4 2.4-2.7 4.9-4 7.5-4 0 3.4-3.3 6-7.5 6z"/><path d="M12 18.5c-1.9-2.4-2.6-5.3-2-8.5.6-2.4 1.3-4 2-5.5.7 1.5 1.4 3.1 2 5.5.6 3.2-.1 6.1-2 8.5z"/></svg></span><span class="nome">Práticas</span></a>
@@ -574,7 +577,7 @@ const entre = (a, b) => Math.round((dt(b) - dt(a)) / 864e5);
 const EXT = ["zero", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez"];
 const ext = (n) => (n <= 10 ? EXT[n] : String(n));
 const plural = (n, s, p) => (n === 1 ? s : p);
-/* 3/12/2026 ("Gostaria que o Michi fosse todo baseado no protocolo Zanshin" / "Pode mudar o app todo já"): cada volta de 30 dias
+/* 3/12/2026 ("Gostaria que o Percebi fosse todo baseado no protocolo Zanshin" / "Pode mudar o app todo já"): cada volta de 30 dias
    passa pelas quatro peças do Protocolo Zanshin, uma por semana; no fim, Zanshin: voltar e ver o que permaneceu */
 const FASES = [
   { nome: "Estar presente", jp: "Ichigo Ichie", peca: "ichigo", dias: "1 a 7", faz: "Registre cada dia como único: a sua energia e uma cena. Sem julgar, só perceber.", perguntas: ["Que momento de hoje não volta mais e merece ficar guardado?", "Em que momento de hoje você esteve inteiro onde estava?", "Qual cena de hoje você repetiria amanhã?"] },
@@ -592,19 +595,19 @@ const TIPOS = { energia: "dá energia", dreno: "drena", habilidade: "habilidade"
 const CIENCIA = [
   ["forte", "Evidência forte", "Plano \"se-então\"", "Cada teste da semana tem um plano no formato \"se [obstáculo] aparecer, eu vou [ação]\". Em 94 testes com mais de 8 mil pessoas, esse formato aumentou bastante a chance de cumprir metas.", "Gollwitzer e Sheeran, 2006 (d = 0,65)", "https://www.socmot.uni-konstanz.de/publications/implementation-intentions-and-goal-achievement-meta-analysis-effects-and-processes"],
   ["mod", "Evidência moderada", "Sonho com obstáculo (WOOP)", "Antes de testar, você escreve o desejo, o melhor resultado, o obstáculo dentro de você e o plano. Imaginar só o resultado tende a tirar energia; encarar o obstáculo ajuda a agir.", "Wang, Wang e Gai, 2021: 21 estudos, efeito pequeno a moderado", "https://www.frontiersin.org/articles/10.3389/fpsyg.2021.565202/full"],
-  ["forte", "Evidência forte", "Passos pequenos", "O Michi conta os passos que você dá. Confiar na própria capacidade cresce com vitórias pequenas e reais, e essa confiança anda junto com melhor desempenho.", "Stajkovic e Luthans, 1998: 114 estudos (r = 0,38)", "https://goal-lab.psych.umn.edu/orgpsych/readings/5.%20Motivation/Stajkovic%20&%20Luthans%20(2003).pdf"],
+  ["forte", "Evidência forte", "Passos pequenos", "O Percebi conta os passos que você dá. Confiar na própria capacidade cresce com vitórias pequenas e reais, e essa confiança anda junto com melhor desempenho.", "Stajkovic e Luthans, 1998: 114 estudos (r = 0,38)", "https://goal-lab.psych.umn.edu/orgpsych/readings/5.%20Motivation/Stajkovic%20&%20Luthans%20(2003).pdf"],
   ["mod", "Evidência fraca a moderada", "Ensaiar o caminho", "O plano pede o primeiro passo com onde e quando. Imaginar o processo ajudou estudantes a estudar e tirar notas melhores; imaginar só a nota não ajudou.", "Pham e Taylor, 1999", "https://journals.sagepub.com/doi/10.1177/0146167299025002010"],
   ["mod", "Evidência moderada", "Três coisas boas por semana", "A revisão semanal começa com três coisas boas. Registrar gratidão toda semana melhorou o bem-estar e o otimismo em estudos controlados.", "Emmons e McCullough, 2003", "https://greatergood.berkeley.edu/pdfs/GratitudePDFs/6Emmons-BlessingsBurdens.pdf"],
-  ["forte", "Evidência moderada a forte", "Falar consigo como com um amigo", "Nos dias pesados, o Michi pergunta o que você diria a um amigo que viveu o mesmo dia. Autocompaixão aumentou a vontade de melhorar depois de um erro; programas com autocompaixão reduziram estresse, ansiedade e sintomas depressivos.", "Breines e Chen, 2012; Ferrari e colegas, 2019: 27 ensaios, efeitos moderados (estudos mais recentes acham efeitos menores)", "https://pubmed.ncbi.nlm.nih.gov/22645164/"],
-  ["mod", "Evidência moderada", "Descrever como uma câmera", "O check-in pede uma cena, sem rótulos sobre você, e a leitura do Michi nunca diz \"você é\". Olhar a própria situação de fora, como observador, ajudou pessoas a lidar com estresse e preocupação.", "Kross e colegas, 2014 (falar consigo de fora); 2017", "https://rascl.berkeley.edu/assets/files/self-talk_as_a_regulatory_mechanism_how_you_do_it_matters.pdf"],
+  ["forte", "Evidência moderada a forte", "Falar consigo como com um amigo", "Nos dias pesados, o Percebi pergunta o que você diria a um amigo que viveu o mesmo dia. Autocompaixão aumentou a vontade de melhorar depois de um erro; programas com autocompaixão reduziram estresse, ansiedade e sintomas depressivos.", "Breines e Chen, 2012; Ferrari e colegas, 2019: 27 ensaios, efeitos moderados (estudos mais recentes acham efeitos menores)", "https://pubmed.ncbi.nlm.nih.gov/22645164/"],
+  ["mod", "Evidência moderada", "Descrever como uma câmera", "O check-in pede uma cena, sem rótulos sobre você, e a leitura do Percebi nunca diz \"você é\". Olhar a própria situação de fora, como observador, ajudou pessoas a lidar com estresse e preocupação.", "Kross e colegas, 2014 (falar consigo de fora); 2017", "https://rascl.berkeley.edu/assets/files/self-talk_as_a_regulatory_mechanism_how_you_do_it_matters.pdf"],
   ["mod", "Evidência fraca a moderada", "Três respirações lentas", "O check-in oferece uma pausa de três respirações pelo diafragma, a Respiração dos Três do Protocolo Zanshin. Adultos que treinaram respiração diafragmática por 8 semanas tiveram mais atenção e menos cortisol. O efeito vem da prática repetida, não de uma vez só.", "Ma e colegas, 2017 (40 adultos); Hopper e colegas, 2019 (revisão)", "https://www.frontiersin.org/articles/10.3389/fpsyg.2017.00874/full"],
   ["forte", "Evidência moderada", "Mexer o corpo", "O check-in deixa marcar quantos minutos você se mexeu e de que jeito. Numa revisão de 218 ensaios com 14.170 pessoas com depressão, caminhada ou corrida, yoga e treino de força reduziram os sintomas; atividades mais intensas tiveram efeito maior, e yoga e força foram as mais bem aceitas. A certeza das comparações foi baixa a muito baixa, e exercício não substitui tratamento.", "Noetel e colegas, BMJ 2024 (caminhada ou corrida g = −0,62; yoga g = −0,55)", "https://www.bmj.com/content/384/bmj-2023-075847"],
   ["forte", "Recomendação oficial", "Quanto mexer na semana", "O Diário mostra os seus minutos da semana perto da recomendação da Organização Mundial da Saúde para adultos: 150 a 300 minutos de atividade moderada (ou 75 a 150 de intensa) e exercícios de força em 2 ou mais dias. Qualquer quantidade já é melhor que nenhuma.", "Diretrizes da OMS, 2020", "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7719906/"],
-  ["mod", "Evidência moderada", "Pausa e meditação", "Além das três respirações, o Michi oferece 5 minutos de atenção à respiração: contar de 1 a 10 e voltar sem julgamento quando a mente fugir. Em 47 ensaios com 3.515 pessoas, programas de meditação de atenção plena reduziram um pouco a ansiedade e a depressão em 8 semanas; para sono, atenção e humor positivo a evidência foi fraca.", "Goyal e colegas, JAMA Internal Medicine 2014 (ansiedade 0,38; depressão 0,30)", "https://pubmed.ncbi.nlm.nih.gov/24395196/"],
-  ["mod", "Evidência consistente, soluções em estudo", "Homens e pedir ajuda", "Normas de \"ser forte\" e \"resolver sozinho\" afastam muitos homens de médicos e psicólogos. Por isso o Michi trata a primeira consulta como manutenção e como um teste pequeno, com a mensagem pronta. Ainda há poucos estudos sobre o que mais funciona para aproximar os homens da ajuda.", "Seidler e colegas, 2016; revisão sistemática de 2025", "https://pmc.ncbi.nlm.nih.gov/articles/PMC12117241/"],
-  ["hip", "Desenho próprio", "Pulso da casa", "Quatro notas por semana (sono, relação a dois, filhos e família, amigos e tempo livre) mostram onde a casa pesa. É uma ferramenta de clareza, sem diagnóstico.", "Michi by Alvor", ""],
+  ["mod", "Evidência moderada", "Pausa e meditação", "Além das três respirações, o Percebi oferece 5 minutos de atenção à respiração: contar de 1 a 10 e voltar sem julgamento quando a mente fugir. Em 47 ensaios com 3.515 pessoas, programas de meditação de atenção plena reduziram um pouco a ansiedade e a depressão em 8 semanas; para sono, atenção e humor positivo a evidência foi fraca.", "Goyal e colegas, JAMA Internal Medicine 2014 (ansiedade 0,38; depressão 0,30)", "https://pubmed.ncbi.nlm.nih.gov/24395196/"],
+  ["mod", "Evidência consistente, soluções em estudo", "Homens e pedir ajuda", "Normas de \"ser forte\" e \"resolver sozinho\" afastam muitos homens de médicos e psicólogos. Por isso o Percebi trata a primeira consulta como manutenção e como um teste pequeno, com a mensagem pronta. Ainda há poucos estudos sobre o que mais funciona para aproximar os homens da ajuda.", "Seidler e colegas, 2016; revisão sistemática de 2025", "https://pmc.ncbi.nlm.nih.gov/articles/PMC12117241/"],
+  ["hip", "Desenho próprio", "Pulso da casa", "Quatro notas por semana (sono, relação a dois, filhos e família, amigos e tempo livre) mostram onde a casa pesa. É uma ferramenta de clareza, sem diagnóstico.", "Percebi by Alvor", ""],
   ["hip", "Inspiração, não evidência", "Os quatro movimentos do Zanshin", "Kaizen: um teste e um passo de cada vez. Ichigo Ichie: cada dia é um check-in, só aquele dia. Mujō: nos dias pesados, este dia também passa. Mui Shizen: não forçar, o plano começa pelo menor passo. No centro, voltar ao presente quantas vezes for preciso. São metáforas que organizam o app; a base de cada ferramenta está nas seções acima.", "Protocolo Zanshin, Richard Tsukada", ""],
-  ["hip", "Ainda é hipótese", "As quatro semanas de cada volta", "Cada volta de 30 dias passa pelas quatro peças do Protocolo Zanshin: Estar presente, Soltar, Sem forçar e Um passo, e termina em Zanshin, voltar. É um desenho do Michi, inspirado no protocolo, no Caderno de Presença da Alvor (uma frase por dia, revisão semanal) e em testar mudanças em pequena escala. Ainda não foi testado como programa; por isso você acompanha os próprios dados e decide.", "Desenho próprio, em teste", ""]
+  ["hip", "Ainda é hipótese", "As quatro semanas de cada volta", "Cada volta de 30 dias passa pelas quatro peças do Protocolo Zanshin: Estar presente, Soltar, Sem forçar e Um passo, e termina em Zanshin, voltar. É um desenho do Percebi, inspirado no protocolo, no Caderno de Presença da Alvor (uma frase por dia, revisão semanal) e em testar mudanças em pequena escala. Ainda não foi testado como programa; por isso você acompanha os próprios dados e decide.", "Desenho próprio, em teste", ""]
 ];
 
 const vazioS = () => ({ dias: {}, perfil: {}, caminhos: null, exp: { ativo: null, feitos: [], passos: [] }, rev: { lista: [] }, fb: { pistas: {}, caminhos: {} } });
@@ -676,9 +679,9 @@ function semanaDe(k) { const d = dt(k), s = new Date(d); s.setDate(d.getDate() -
 // ---------- Protocolo Zanshin: a espiral sem fim (voltas de 30 dias), a mandala, os selos e a intenção da semana ----------
 /* "Zanshin não é um destino que se alcança. É uma prática que se renova... uma espiral que você percorre de novo e de novo."
    Nada se perde e nada pune: dia sem registro não apaga nada, voltar conta. A volta só fecha quando a pessoa quiser, a partir do dia 30. */
-/* para que serve o Michi, numa frase (pedido de 30/11/2026: "Precisa ficar claro para que serve o app") */
-const PARA_QUE = "O Michi ajuda você a entender o que sente e, aos poucos, a construir um propósito e uma direção mais clara.";
-const COMO_3 = [["Todo dia, 2 minutos", "Você marca como está, conta o que aconteceu e passa pelas peças do Zanshin: o que soltar, o que flui e um passo."], ["Você entende o que sente", "O Michi mostra os padrões: o que te dá energia, o que pesa, o que importa para você."], ["Uma direção, aos poucos", "Passos pequenos, no seu ritmo, para dar mais sentido ao seu dia a dia."]];
+/* para que serve o Percebi, numa frase (pedido de 30/11/2026: "Precisa ficar claro para que serve o app") */
+const PARA_QUE = "O Percebi ajuda você a entender o que sente e, aos poucos, a construir um propósito e uma direção mais clara.";
+const COMO_3 = [["Todo dia, 2 minutos", "Você marca como está, conta o que aconteceu e passa pelas peças do Zanshin: o que soltar, o que flui e um passo."], ["Você entende o que sente", "O Percebi mostra os padrões: o que te dá energia, o que pesa, o que importa para você."], ["Uma direção, aos poucos", "Passos pequenos, no seu ritmo, para dar mais sentido ao seu dia a dia."]];
 const PARA_QUEM = "Para quem sente que está no automático, cansado, ou sem clareza sobre o que quer.";
 const comoHTML = () => '<ol class="como3">' + COMO_3.map(([t, x], i) => "<li><span>" + (i + 1) + "</span><div><b>" + t + "</b><br>" + x + "</div></li>").join("") + "</ol>";
 const FRASES = [
@@ -754,7 +757,7 @@ const SELOS = [
   { id: "respiro", k: "息", nome: "Três respirações", peca: "Mui Shizen", dica: "Fazer uma pausa para respirar ou meditar.", ok: (d) => feitos(d).some((k) => d.dias[k].pausa && d.dias[k].pausa.min) },
   { id: "chuva", k: "雨", nome: "Dia de chuva", peca: "Mujō", dica: "Guardar um dia pesado. Ele também passa.", ok: (d) => feitos(d).some((k) => d.dias[k].energia <= 2) },
   { id: "voltei", k: "帰", nome: "Voltei", peca: "Zanshin", dica: "Voltar depois de uns dias sem registro. Voltar é a prática.", ok: (d) => retornos(d).length >= 1 },
-  { id: "pista", k: "灯", nome: "Primeira pista", peca: "Ichigo Ichie", dica: "O Michi encontrar a primeira pista nos seus relatos.", ok: (d) => contarPistas(d).length >= 1 },
+  { id: "pista", k: "灯", nome: "Primeira pista", peca: "Ichigo Ichie", dica: "O Percebi encontrar a primeira pista nos seus relatos.", ok: (d) => contarPistas(d).length >= 1 },
   { id: "corpo", k: "体", nome: "Corpo presente", peca: "Mui Shizen", dica: "Cinco dias em que você mexeu o corpo.", ok: (d) => feitos(d).filter((k) => d.dias[k].movimento && d.dias[k].movimento.min).length >= 5 },
   { id: "teste", k: "試", nome: "Primeiro teste", peca: "Kaizen", dica: "Começar um teste pequeno em Caminhos.", ok: (d) => !!d.exp.ativo || d.exp.feitos.length >= 1 },
   { id: "passo", k: "歩", nome: "Primeiro passo", peca: "Kaizen", dica: "Anotar um passo dado no teste.", ok: (d) => d.exp.passos.length >= 1 },
@@ -821,9 +824,9 @@ function telaEspiral() {
   h += '<div class="secao"><div class="cab"><h2>Selos</h2><span class="nota">' + Object.keys(g).length + " de " + SELOS.length + '</span></div><ul class="selos">' + SELOS.map((s) => '<li class="' + (g[s.id] ? "ganho" : "") + '">' + hanko(s, !!g[s.id]) + "<b>" + esc(s.nome) + '</b><span class="nota">' + esc(g[s.id] ? s.peca + " · " + fmt(g[s.id]) : s.dica) + "</span></li>").join("") + "</ul></div>";
   h += '<div class="secao"><h2>Suas voltas</h2>' + (vs.length ? '<ol class="voltas">' + vs.slice().reverse().map((v) => '<li><span class="vn">' + v.n + '</span><div><b>Volta ' + v.n + "</b> · " + esc(fmt(v.inicio)) + " a " + esc(fmt(v.fim)) + '<br><span class="nota">' + v.checkins + " " + plural(v.checkins, "check-in", "check-ins") + (v.foco ? " · foco seguinte: " + esc(v.foco) : "") + "</span>" + (v.leva ? '<p style="margin:.3rem 0 0">“' + esc(v.leva) + "”</p>" : "") + (v.carta ? '<details class="saiba"><summary>Carta da volta</summary><div class="corpo"><p>' + esc(v.carta) + "</p></div></details>" : "") + "</div></li>").join("") + "</ol>" : '<p class="nota">A primeira volta ainda está em andamento. No dia 30, você fecha a volta, vê o que ela mostrou e escolhe o foco da próxima. A espiral não termina.</p>') + "</div>";
   h += '<p style="margin-top:1.6rem"><a class="btn sec" href="#zanshin">Entender o Protocolo Zanshin</a></p>';
-  h += '<div class="secao"><h2>O Protocolo Zanshin</h2><p>Zanshin vem do budo japonês, da arte da espada: a mente que permanece, a presença que continua depois do golpe. O Michi leva para a vida as quatro peças do Protocolo Zanshin, de Richard Tsukada, girando em torno desse centro.</p>' +
+  h += '<div class="secao"><h2>O Protocolo Zanshin</h2><p>Zanshin vem do budo japonês, da arte da espada: a mente que permanece, a presença que continua depois do golpe. O Percebi leva para a vida as quatro peças do Protocolo Zanshin, de Richard Tsukada, girando em torno desse centro.</p>' +
     PECAS.map((p) => '<details class="saiba"><summary>' + p.nome + " · " + p.sentido + '</summary><div class="corpo"><p>' + esc({ ichigo: "Cada dia é único e não volta. O check-in é um encontro só com este dia: viver, guardar uma cena e deixar partir.", mui: "A ação sem esforço, o Wu Wei taoísta na forma japonesa. Respirar, pausar e mexer o corpo para sair do próprio caminho, sem forçar a resposta.", mujo: "A impermanência. O dia pesado também passa. Guardar um dia difícil e voltar depois de uma pausa são formas de soltar o que já foi.", kaizen: "A melhoria contínua: um passo pequeno de cada vez, até virar hábito. Um teste por semana, uma intenção pequena, a revisão de domingo." }[p.id]) + "</p></div></details>").join("") +
-    '<p class="nota" style="margin-top:.8rem">Inspiração, não evidência: o protocolo é a filosofia do Michi. As ferramentas com base em pesquisa estão em Perfil › Como o Michi funciona.</p></div>';
+    '<p class="nota" style="margin-top:.8rem">Inspiração, não evidência: o protocolo é a filosofia do Percebi. As ferramentas com base em pesquisa estão em Perfil › Como o Percebi funciona.</p></div>';
   return h;
 }
 /* fechamento da volta: o que ela mostrou, a carta, o que a pessoa leva e o foco da próxima */
@@ -843,7 +846,7 @@ function telaVolta() {
     '<div class="secao"><h2>Sua energia nesta volta</h2><ul class="fases-energia">' + FASES.map((f, i) => "<li><b>" + f.nome + "</b><span>" + (r.porFase[i] == null ? "sem registros" : "média " + String(r.porFase[i]).replace(".", ",") + " de 5") + "</span></li>").join("") + "</ul></div>" +
     '<div class="secao"><h2>Pistas que mais voltaram</h2>' + (r.pistas.length ? '<ul class="lista">' + r.pistas.map((p) => '<li style="padding:.5rem 0"><b>' + esc(p.t) + '</b> <span class="nota">· ' + ext(p.n) + " " + plural(p.n, "vez", "vezes") + "</span></li>").join("") + "</ul>" : '<p class="nota">Nenhuma pista nesta volta.</p>') + "</div>" +
     '<div class="secao"><h2>Selos desta volta</h2>' + (r.selos.length ? '<ul class="selos">' + r.selos.map((s) => '<li class="ganho">' + hanko(s, true) + "<b>" + esc(s.nome) + "</b></li>").join("") + "</ul>" : '<p class="nota">Nenhum selo novo nesta volta, e tudo bem: a espiral continua.</p>') + "</div>" +
-    '<div class="secao"><h2>Carta da volta</h2>' + (cartaVolta ? '<p class="leitura">' + esc(cartaVolta) + "</p>" : sample && !demo ? '<p class="nota">O Michi escreve uma carta curta só com o que está nos seus registros desta volta.</p><button class="btn sec" data-a="cartaVolta" type="button"' + (fazendoCarta ? " disabled" : "") + ">" + (fazendoCarta ? "Escrevendo…" : "Escrever a carta") + "</button>" : '<p class="nota">A carta usa a IA, que não está disponível agora.</p>') + '<p class="estado" id="estCarta" role="status"></p></div>' +
+    '<div class="secao"><h2>Carta da volta</h2>' + (cartaVolta ? '<p class="leitura">' + esc(cartaVolta) + "</p>" : sample && !demo ? '<p class="nota">O Percebi escreve uma carta curta só com o que está nos seus registros desta volta.</p><button class="btn sec" data-a="cartaVolta" type="button"' + (fazendoCarta ? " disabled" : "") + ">" + (fazendoCarta ? "Escrevendo…" : "Escrever a carta") + "</button>" : '<p class="nota">A carta usa a IA, que não está disponível agora.</p>') + '<p class="estado" id="estCarta" role="status"></p></div>' +
     '<div class="secao"><label for="leva">O que permaneceu em você nesta volta?<small>Uma frase sua. Fica na linha do tempo da espiral.</small></label><textarea id="leva" class="curto"></textarea>' +
     '<p class="rotulo" style="margin-top:1.2rem" id="rFoco">Foco da volta ' + (nv + 1) + '</p><div class="opcoes coluna" role="radiogroup" aria-labelledby="rFoco">' + focosPossiveis(d).map((f, i) => '<button type="button" role="radio" aria-checked="' + (i === 0) + '" data-a="foco" data-v="' + esc(f) + '">' + esc(f) + "</button>").join("") + "</div>" +
     '<button class="btn cheio" style="margin-top:1.4rem" data-a="fecharVolta" type="button"' + (demo ? " disabled" : "") + ">Fechar e começar a volta " + (nv + 1) + '</button><p class="estado" id="estVolta" role="status"></p></div>';
@@ -886,7 +889,7 @@ function apagarRascunho() { rascunho = null; try { localStorage.removeItem("mich
 const prefs = () => Object.assign({ perguntas: "ia", respiracao: "animada" }, S.perfil.prefs || {});
 
 // ---------- pedaços de tela ----------
-const MARCA = '<span class="marca"><img src="michi-marca.png" alt="" width="192" height="192"><span><b>Michi</b><small>by Alvor</small></span></span>';
+const MARCA = '<span class="marca"><img src="percebi-icone.svg" alt="" width="192" height="192"><span><b>Percebi</b><small>by Alvor</small></span></span>';
 const bandaExemplo = () => (demo ? '<div class="faixa" role="status"><p>Você está explorando um exemplo</p><button class="btn sec" data-a="comecar" type="button">Começar minha jornada</button></div>' : "");
 function linhaProgresso(d) { const n = diaJornada(d), f = FASES[faseDe(n)]; return '<div class="progresso">Volta ' + numVolta(d) + " · dia " + n + " de 30 · " + f.nome + '<div class="barra" aria-hidden="true"><i style="width:' + Math.round((n / 30) * 100) + '%"></i></div></div>'; }
 const pontos = (e) => '<span class="pts" aria-hidden="true">' + [1, 2, 3, 4, 5].map((i) => '<i class="' + (i <= e ? "on" : "") + '"></i>').join("") + "</span>";
@@ -973,7 +976,7 @@ function telaPensamento(id) {
   const x = pensamentos(D()).find((p) => p.id === id);
   if (!x) return '<button class="voltar" data-a="voltar" data-p="diario" type="button">← Diário</button><p class="nota">Esse pensamento não foi encontrado.</p>';
   return '<button class="voltar" data-a="voltar" data-p="diario" type="button">← Voltar</button><p class="rotulo" style="margin-top:.8rem">Pensamento organizado · ' + esc(fmtLongo(x.em)) + '</p><h1 style="font-size:2rem">' + esc(x.texto.length > 70 ? x.texto.slice(0, 67) + "…" : x.texto) + "</h1>" + organizadoHTML(x) +
-    (pzLendo === id ? '<p class="estado" role="status">O Michi está organizando…</p>' : x.leitura ? '<div class="secao"><p class="rotulo">O que o Michi organizou</p><p class="leitura">' + esc(x.leitura) + "</p></div>" : "") +
+    (pzLendo === id ? '<p class="estado" role="status">O Percebi está organizando…</p>' : x.leitura ? '<div class="secao"><p class="rotulo">O que o Percebi organizou</p><p class="leitura">' + esc(x.leitura) + "</p></div>" : "") +
     '<div class="acoes" style="margin-top:1.6rem"><a class="btn leve" href="#pensar">Organizar outro</a><button class="link" data-a="pzApagar" data-id="' + esc(x.id) + '" type="button">Apagar este pensamento</button></div>';
 }
 let pzLendo = "";
@@ -1019,7 +1022,7 @@ function proximoPasso(d) {
   if (ks.length >= 3) for (const id of ["zanshin", "respirar"]) { const e = estadoDesafio(d, id); if (e.ativo && !e.feitoHoje && !e.completo) return passo(DESAFIOS[id].nome + " · dia " + e.n + " de " + DESAFIOS[id].dias.length, DESAFIOS[id].dias[e.n - 1][0], DESAFIOS[id].dias[e.n - 1][1], '<a class="btn" href="#desafio-' + id + '">Fazer o dia ' + e.n + "</a>"); }
   const up = ultimaPresenca(d);
   if (!up && ks.length >= 1 && ks.length <= 14) return passo("Descobrir · 5 minutos", "Onde está a sua presença?", "Vinte frases mostram qual padrão aparece mais em você e por qual prática começar.", '<a class="btn" href="#presenca">Fazer o teste</a>');
-  if (up && entre(up.em, HOJE) >= 30 && entre(up.em, HOJE) % 30 < 7) return passo("Evoluir · 5 minutos", "Refaça o teste e compare", "Faz " + entre(up.em, HOJE) + " dias do último. O Michi mostra o que mudou.", '<button class="btn" data-a="pRefazer" type="button">Refazer o teste</button>');
+  if (up && entre(up.em, HOJE) >= 30 && entre(up.em, HOJE) % 30 < 7) return passo("Evoluir · 5 minutos", "Refaça o teste e compare", "Faz " + entre(up.em, HOJE) + " dias do último. O Percebi mostra o que mudou.", '<button class="btn" data-a="pRefazer" type="button">Refazer o teste</button>');
   if (a) {
     const rod = (a.rodadas || []).filter((r) => r.em >= a.desde);
     if (!rod.length && entre(a.desde, HOJE) >= 2) return passo("Seu teste", "Como foi o teste?", a.texto, '<a class="btn" href="#teste">Contar como foi</a>');
@@ -1027,13 +1030,13 @@ function proximoPasso(d) {
   }
   const lista = (d.caminhos && d.caminhos.lista) || [];
   if (lista.length) return passo("Um passo · Kaizen", "Escolha um caminho para dar um passo pequeno", "Um teste pequeno, sem largar nada. Você decide o tamanho.", '<a class="btn" href="#caminhos">Ver os caminhos</a>');
-  if (ks.length >= 5 && sample) return passo("Seus caminhos", "Você já tem registros para ver caminhos possíveis", "O Michi junta as suas pistas em possibilidades para experimentar.", '<a class="btn" href="#caminhos">Ver os caminhos</a>');
+  if (ks.length >= 5 && sample) return passo("Seus caminhos", "Você já tem registros para ver caminhos possíveis", "O Percebi junta as suas pistas em possibilidades para experimentar.", '<a class="btn" href="#caminhos">Ver os caminhos</a>');
   const pi = contarPistas(d).find((p) => p.dias.length >= 2 && !d.fb.pistas[p.id]);
   if (pi) return passo("Uma pista sobre você", pi.texto, "Apareceu em " + ext(pi.dias.length) + " dos seus registros. Faz sentido para você?", feedback("pistas", pi.id, ""));
   if (ks.length >= 3 && (!d.perfil.intencao || !d.perfil.intencao.n)) return { html: intencaoHTML(d) };
   if (new Date().getHours() >= 21 && ks.length >= 2) return passo("Fim do dia", "O pouso da noite", "Quinze minutos deitado para soltar o dia. Ou quatro, só com a expiração longa.", '<a class="btn" href="#pratica-pouso">Ver o pouso da noite</a>');
   if (ks.length >= 5) {
-    const ACAO = { ichigo: ["Estar presente · Ichigo Ichie", "Amanhã, mais um momento só seu", "Um dia de cada vez. O Michi junta as cenas e mostra o que se repete.", '<button class="btn sec" data-a="respirar" type="button">Três respirações</button>'],
+    const ACAO = { ichigo: ["Estar presente · Ichigo Ichie", "Amanhã, mais um momento só seu", "Um dia de cada vez. O Percebi junta as cenas e mostra o que se repete.", '<button class="btn sec" data-a="respirar" type="button">Três respirações</button>'],
       mujo: ["Soltar · Mujō", "Antes de dormir, solte o dia", "Três respirações e deixe o dia ir. Amanhã começa novo.", '<button class="btn sec" data-a="respirar" type="button">Respirar 30 s</button>'],
       mui: ["Sem forçar · Mui Shizen", "Uma prática curta, do jeito que der", "Respirar, meditar ou mexer o corpo. Sem forçar.", '<a class="btn sec" href="#praticas">Ver as práticas</a>'],
       kaizen: ["Um passo · Kaizen", "Qual o menor passo para amanhã?", "Um gesto de 2 minutos já conta.", '<a class="btn sec" href="#caminhos">Ver o seu passo</a>'] }[faseAtual(d).peca];
@@ -1068,8 +1071,8 @@ function telaHoje() {
     h += '<p class="rotulo" style="margin-top:1rem">Hoje · energia ' + hoje.energia + '</p><h1>Seu dia está guardado</h1>';
     if (temOrganizado(hoje)) h += '<div class="dia-organizado"><p class="rotulo">Seu dia, organizado</p>' + organizadoHTML(hoje) + "</div>";
     else if (!demo) h += '<a class="descobrir" href="#checkin"><span><span class="rotulo">Organizar pelo Zanshin · 1 minuto</span><b>O que soltar, o que flui e um passo</b><span class="nota">Seu dia está guardado. Se quiser, complete as outras peças.</span></span><span class="seta" aria-hidden="true">›</span></a>';
-    if (lendo) h += '<p class="estado" role="status">O Michi está lendo o seu dia...</p>';
-    else if (hoje.reflexao) h += '<div class="leitura-dia"><p class="rotulo">O que o Michi percebeu</p><p class="leitura">' + esc(hoje.reflexao) + "</p></div>";
+    if (lendo) h += '<p class="estado" role="status">O Percebi está lendo o seu dia...</p>';
+    else if (hoje.reflexao) h += '<div class="leitura-dia"><p class="rotulo">O que o Percebi notou</p><p class="leitura">' + esc(hoje.reflexao) + "</p></div>";
     h += cartaoPasso(d);
     h += '<div class="mini" style="margin-top:1rem"><button class="link" data-a="relato" data-k="' + HOJE + '" type="button">Reler o dia</button>' + (demo ? "" : '<a class="link" href="#checkin">Editar</a>') + '<button class="link" data-a="respirar" type="button">Respirar 30 s</button><button class="link" data-a="respirar" data-modo="medita" type="button">Meditar 5 min</button></div>';
     if (!demo) h += '<a class="descobrir" href="#pensar"><span><span class="rotulo">Uma coisa na cabeça?</span><b>Organize um assunto pelo Zanshin</b><span class="nota">Do que está na cabeça a um passo.</span></span><span class="seta" aria-hidden="true">›</span></a>';
@@ -1111,7 +1114,7 @@ function telaCaminhos() {
   h += '<div class="secao"><div class="cab"><h2>Possibilidades para explorar</h2>' + (d.caminhos && d.caminhos.em ? '<span class="nota">de ' + esc(fmt(d.caminhos.em)) + "</span>" : "") + "</div>";
   const lista = d.caminhos && Array.isArray(d.caminhos.lista) ? d.caminhos.lista.map((c, i) => ({ c, i })) : [];
   lista.sort((a, b) => (d.fb.caminhos[a.c.nome] === "nao") - (d.fb.caminhos[b.c.nome] === "nao"));
-  if (!lista.length) h += '<p class="nota">' + (ks.length >= 5 ? "Você já tem relatos suficientes. O Michi pode montar possibilidades a partir das suas pistas." : "As possibilidades aparecem a partir do quinto registro. " + (5 - ks.length === 1 ? "Falta um." : "Faltam " + ext(5 - ks.length) + ".")) + "</p>";
+  if (!lista.length) h += '<p class="nota">' + (ks.length >= 5 ? "Você já tem relatos suficientes. O Percebi pode montar possibilidades a partir das suas pistas." : "As possibilidades aparecem a partir do quinto registro. " + (5 - ks.length === 1 ? "Falta um." : "Faltam " + ext(5 - ks.length) + ".")) + "</p>";
   lista.forEach(({ c, i }) => {
     const o = observacao(d, c), v = d.fb.caminhos[c.nome], ativo = d.exp.ativo && d.exp.ativo.caminho === c.nome;
     h += '<article class="cartao caminho' + (v === "nao" ? " recusada" : "") + '"><h3>' + esc(c.nome) + '</h3><p class="obs">' + esc(o.texto) + "</p>" +
@@ -1120,7 +1123,7 @@ function telaCaminhos() {
       (ativo ? '<span class="tipo">Testando agora</span>' : !d.exp.ativo && !demo ? '<button class="btn sec" data-a="experimentar" data-i="' + i + '" type="button">Testar este caminho</button>' : "") + "</div>" +
       (demo ? "" : feedback("caminhos", c.nome, v)) + "</article>";
   });
-  if (!demo && ks.length >= 5) h += sample ? '<button class="link" data-a="gerar" type="button" id="btnGerar">' + (lista.length ? "Atualizar as possibilidades com os dias novos" : "Mostrar possibilidades") + "</button>" : '<p class="nota">As possibilidades são montadas pela IA quando o Michi está aberto no Claude.</p>';
+  if (!demo && ks.length >= 5) h += sample ? '<button class="link" data-a="gerar" type="button" id="btnGerar">' + (lista.length ? "Atualizar as possibilidades com os dias novos" : "Mostrar possibilidades") + "</button>" : '<p class="nota">As possibilidades são montadas pela IA quando o Percebi está aberto no Claude.</p>';
   h += '<p class="estado" id="estCam" role="status"></p></div>';
   h += '<div class="secao" id="plano"><div class="cab"><h2>Um passo · Kaizen</h2><span class="nota">um teste por vez</span></div>';
   const a = d.exp.ativo;
@@ -1221,7 +1224,7 @@ function corpoHTML(d) {
   const obs = (filtro, rotSim, rotNao) => { const s1 = ult30.filter(filtro), s2 = ult30.filter((x) => !filtro(x)); return s1.length >= 3 && s2.length >= 3 ? "<p>Nos " + ext(s1.length) + " dias em que você " + rotSim + ", sua energia média foi " + media(s1) + "; nos outros " + ext(s2.length) + ", " + media(s2) + ".</p>" : ""; };
   const o = obs((x) => x.movimento && x.movimento.min >= 20, "se mexeu 20 minutos ou mais", "") + obs((x) => x.pausa && x.pausa.min, "fez uma pausa ou meditou", "");
   if (o) h += '<div style="margin-top:1rem">' + o + '<p class="nota">É uma observação dos seus registros dos últimos 30 dias, não prova de causa.</p></div>';
-  else h += '<p class="nota" style="margin-top:.8rem">Marque no check-in quando se mexer ou fizer uma pausa. Com alguns dias de cada, o Michi compara a sua energia nos dois casos.</p>';
+  else h += '<p class="nota" style="margin-top:.8rem">Marque no check-in quando se mexer ou fizer uma pausa. Com alguns dias de cada, o Percebi compara a sua energia nos dois casos.</p>';
   return h + "</div>";
 }
 function pulsoHTML(d) {
@@ -1243,7 +1246,7 @@ function telaAjuda() {
     "<li><b>Psicólogo particular ou online.</b> Confira o registro no Conselho Regional de Psicologia (CRP).</li>" +
     "<li><b>CAPS, pelo SUS.</b> Para sofrimento intenso ou que já atrapalha muito o dia a dia.</li></ul></div>" +
     '<div class="secao"><h2>O que dizer</h2><p class="nota" style="margin:.3rem 0 0">Não precisa explicar tudo. Uma mensagem curta abre a porta:</p><p class="msg" id="msgAjuda">' + esc(msg) + '</p><button class="btn leve" data-a="copiarMsg" type="button">Copiar a mensagem</button><p class="estado" id="estMsg" role="status"></p></div>' +
-    (!S.exp.ativo && !demo ? '<div class="secao"><h2>Transformar em um teste</h2><p>Como qualquer teste do Michi: um passo pequeno, com o obstáculo e o plano se–então.</p><button class="btn" data-a="testeAjuda" type="button">Montar o teste desta semana</button></div>' : "") +
+    (!S.exp.ativo && !demo ? '<div class="secao"><h2>Transformar em um teste</h2><p>Como qualquer teste do Percebi: um passo pequeno, com o obstáculo e o plano se–então.</p><button class="btn" data-a="testeAjuda" type="button">Montar o teste desta semana</button></div>' : "") +
     '<div class="urgente"><b>Se estiver em crise ou pensando em se machucar:</b> ligue 188 (CVV, 24 horas, gratuito) ou 192 (SAMU), ou vá ao pronto-socorro mais próximo.</div>';
 }
 function telaRelato(k) {
@@ -1255,7 +1258,7 @@ function telaRelato(k) {
     (x.pergunta ? '<p class="nota" style="font-style:italic;margin-top:1rem">' + esc(x.pergunta) + "</p>" : "") +
     '<p class="texto">' + esc(x.texto || "Sem texto.") + "</p>" +
     (x.amigo ? '<div class="secao"><p class="rotulo">O que você diria a um amigo</p><p class="texto" style="font-size:1.0625rem">' + esc(x.amigo) + "</p></div>" : "") +
-    (x.reflexao ? '<div class="secao"><p class="rotulo">O que o Michi percebeu</p><p class="leitura">' + esc(x.reflexao) + "</p></div>" : "") +
+    (x.reflexao ? '<div class="secao"><p class="rotulo">O que o Percebi notou</p><p class="leitura">' + esc(x.reflexao) + "</p></div>" : "") +
     ((x.pistas || []).length ? '<div class="secao"><p class="rotulo">Pistas deste relato</p><div class="chips">' + x.pistas.filter((p) => TIPOS[p.tipo]).map((p) => '<button class="chip" data-a="pista" data-id="' + esc(idPista(p)) + '" type="button">' + esc(p.texto) + ' <span class="tipo">· ' + TIPOS[p.tipo] + "</span></button>").join("") + "</div></div>" : "") +
     (k === HOJE && !demo ? '<div class="secao"><a class="btn leve" href="#checkin">Editar o dia</a></div>' : "");
 }
@@ -1283,10 +1286,10 @@ async function verAvisos() {
 }
 async function ativarAvisos() {
   const st = () => $("estAvisos");
-  if (ehIOS() && !instalado()) { st().textContent = "No iPhone, os lembretes só funcionam com o Michi na Tela de Início. Toque em Compartilhar › Adicionar à Tela de Início, abra o Michi pelo ícone e ative aqui."; return; }
+  if (ehIOS() && !instalado()) { st().textContent = "No iPhone, os lembretes só funcionam com o Percebi na Tela de Início. Toque em Compartilhar › Adicionar à Tela de Início, abra o Percebi pelo ícone e ative aqui."; return; }
   let perm = "default";
   try { perm = await Notification.requestPermission(); } catch (e) {}
-  if (perm !== "granted") { st().textContent = "O celular não liberou as notificações. Libere as notificações do Michi nas configurações do aparelho e tente de novo."; return; }
+  if (perm !== "granted") { st().textContent = "O celular não liberou as notificações. Libere as notificações do Percebi nas configurações do aparelho e tente de novo."; return; }
   st().textContent = "Ativando…";
   try {
     const reg = await navigator.serviceWorker.register("/sw.js"); await navigator.serviceWorker.ready;
@@ -1305,14 +1308,14 @@ function prefsAv() { const a = S.perfil.avisos || {}, H = /^([01]\d|2[0-3]):[0-5
 function avisosHTML() {
   let h = '<div class="secao" id="avisos"><h2>Lembretes no celular</h2>';
   if (demo || !usuario) return h + '<p class="nota" style="margin-top:.4rem">Entre com a sua conta para ligar os lembretes.</p></div>';
-  if (!suportaPush()) return h + '<p class="nota" style="margin-top:.4rem">' + (ehIOS() ? "No iPhone, os lembretes só funcionam com o Michi na Tela de Início: toque em Compartilhar › Adicionar à Tela de Início e abra o Michi pelo ícone." : "Este navegador não recebe lembretes. Abra o Michi no Chrome ou instale na tela inicial.") + "</p></div>";
+  if (!suportaPush()) return h + '<p class="nota" style="margin-top:.4rem">' + (ehIOS() ? "No iPhone, os lembretes só funcionam com o Percebi na Tela de Início: toque em Compartilhar › Adicionar à Tela de Início e abra o Percebi pelo ícone." : "Este navegador não recebe lembretes. Abra o Percebi no Chrome ou instale na tela inicial.") + "</p></div>";
   if (!avisoAtivo) return h + '<p style="margin:.4rem 0 .8rem">Um lembrete por dia para o check-in, no horário que você escolher, e avisos da revisão da semana e do seu teste. Só chega se você ainda não registrou o dia.</p><button class="btn" data-a="ativarAvisos" type="button">Ativar lembretes neste aparelho</button><p class="estado" id="estAvisos" role="status">' + (avisoVisto ? "" : "Conferindo…") + "</p></div>";
   const p = prefsAv(), op = (c, v, rot) => '<button type="button" role="radio" aria-checked="' + (p[c] === v) + '" data-a="avisoPref" data-c="' + c + '" data-v="' + v + '">' + rot + "</button>";
   const horas = []; for (let m = 6 * 60; m <= 22 * 60 + 30; m += 30) horas.push(String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"));
   return h + '<p style="margin:.4rem 0 0">Ativos neste aparelho.</p>' +
     '<p class="rotulo" style="margin-top:1rem" id="avC">Check-in do dia</p><div class="opcoes" role="radiogroup" aria-labelledby="avC">' + op("checkin", true, "Ligado") + op("checkin", false, "Desligado") + "</div>" +
     (p.checkin ? '<label for="avisoHora">Horário<small>Só chega se você ainda não registrou o dia.</small></label><select id="avisoHora" class="mes" style="font:600 1.0625rem \'Source Sans 3\',sans-serif;border:1px solid var(--linha);border-radius:12px;padding:.6rem 2.2rem .6rem .9rem;background-color:var(--campo)">' + horas.map((x) => '<option' + (x === p.hora ? " selected" : "") + ">" + x + "</option>").join("") + "</select>" : "") +
-    '<p class="rotulo" style="margin-top:1rem" id="avM">Bom dia do Michi</p><div class="opcoes" role="radiogroup" aria-labelledby="avM">' + op("manha", true, "Ligado") + op("manha", false, "Desligado") + "</div>" +
+    '<p class="rotulo" style="margin-top:1rem" id="avM">Bom dia do Percebi</p><div class="opcoes" role="radiogroup" aria-labelledby="avM">' + op("manha", true, "Ligado") + op("manha", false, "Desligado") + "</div>" +
     (p.manha ? '<label for="avisoManha">Horário em que você acorda<small>Uma frase do seu diário e um minuto de começo de dia.</small></label><select id="avisoManha" class="mes" style="font:600 1.0625rem \'Source Sans 3\',sans-serif;border:1px solid var(--linha);border-radius:12px;padding:.6rem 2.2rem .6rem .9rem;background-color:var(--campo)">' + horasManha().map((x) => '<option' + (x === p.horaManha ? " selected" : "") + ">" + x + "</option>").join("") + "</select>" : "") +
     '<p class="rotulo" style="margin-top:1rem" id="avR">Soltar a semana · domingo, 18h</p><div class="opcoes" role="radiogroup" aria-labelledby="avR">' + op("revisao", true, "Ligado") + op("revisao", false, "Desligado") + "</div>" +
     '<p class="rotulo" style="margin-top:1rem" id="avT">Teste da semana · 12h30</p><div class="opcoes" role="radiogroup" aria-labelledby="avT">' + op("teste", true, "Ligado") + op("teste", false, "Desligado") + "</div>" +
@@ -1537,7 +1540,7 @@ function resumoDesafio(d, id, e) {
   const media = (l) => (l.reduce((a, k) => a + d.dias[k].energia, 0) / l.length).toLocaleString("pt-BR", { maximumFractionDigits: 1 });
   let t = "<p>Você fez os " + ext(DESAFIOS[id].dias.length) + " dias entre " + esc(fmt(ini)) + " e " + esc(fmt(fim)) + ".</p>";
   if (com.length >= 3 && sem.length >= 2) t += "<p>Nos " + ext(com.length) + " dias de desafio com check-in, sua energia média foi " + media(com) + "; nos outros " + ext(sem.length) + " dias do período, " + media(sem) + '.</p><p class="nota">É uma observação dos seus registros, não prova de causa.</p>';
-  else t += '<p class="nota">Com mais check-ins nos dias do desafio, o Michi compara a sua energia com e sem a prática.</p>';
+  else t += '<p class="nota">Com mais check-ins nos dias do desafio, o Percebi compara a sua energia com e sem a prática.</p>';
   if (DESAFIOS[id].depois) t += "<p>" + esc(DESAFIOS[id].depois) + "</p>";
   return t + (id === "presenca7" ? '<a class="btn leve" href="#desafio-trabalho21">Próximo: 21 Dias no Trabalho</a>' : id === "trabalho21" ? '<a class="btn leve" href="#praticas">Ver as práticas</a>' : id === "respirar" ? '<a class="btn leve" href="#desafio-zanshin">Próximo: Desafio Zanshin</a>' : '<a class="btn leve" href="#desafio-respirar">Próximo: 7 dias de respirar</a>');
 }
@@ -1565,7 +1568,7 @@ function passoDecHTML(dec, e) {
   if (e.fase === "observacao") return p("Observação · dia " + e.diaObs + " de 7", "Só observar, sem mudar nada", "Anote cada vez que a situação aparecer. A Semana 1 abre " + fmt(e.obsFim) + ".", '<a class="btn" href="#pratica-dancora">Prática da semana · Atenção com âncora</a>');
   if (e.fase === "semana") { const s = MD.semana(e.n), x = (dec.semanas || {})[e.n]; return p("Semana " + e.n + " de 6 · " + esc(s.peca), s.titulo, s.objetivo, '<a class="btn" href="#decisoes-s' + e.n + '">' + (x && x.resp ? "Continuar" : "Abrir") + " a semana " + e.n + "</a>"); }
   if (e.fase === "espera") return p("Semana " + (e.n - 1) + " concluída", "A semana " + e.n + " abre " + fmt(e.abreEm), "Enquanto isso, siga anotando e use o que você preparou. Uma semana por vez dá tempo de a situação aparecer.", '<a class="btn leve" href="#decisoes-s' + (e.n - 1) + '">Rever a semana ' + (e.n - 1) + "</a>");
-  if (e.fase === "depois") return p("Seis semanas feitas", "Retorno " + fmt(e.retornoEm), "Siga anotando quando a situação aparecer, do jeito que der. Em " + e.faltam + " " + plural(e.faltam, "dia", "dias") + " o Michi abre o retorno de 30 dias.", '<a class="btn leve" href="#decisoes-s6">Rever a semana 6</a>');
+  if (e.fase === "depois") return p("Seis semanas feitas", "Retorno " + fmt(e.retornoEm), "Siga anotando quando a situação aparecer, do jeito que der. Em " + e.faltam + " " + plural(e.faltam, "dia", "dias") + " o Percebi abre o retorno de 30 dias.", '<a class="btn leve" href="#decisoes-s6">Rever a semana 6</a>');
   if (e.fase === "retorno") return p("30 dias depois", "Olhar de novo", MD.RETORNO.explica, '<a class="btn" href="#decisoes-retorno">Abrir o retorno</a>');
   if (e.fase === "fim") return p("Concluído", "Você fez o programa inteiro", "Os números e as respostas ficam guardados aqui. Quando quiser, recomece com outra situação.", '<a class="btn leve" href="#decisoes-retorno">Rever o retorno</a>');
   return "";
@@ -1705,16 +1708,16 @@ function telaZanshin() {
   const d = D();
   let h = '<button class="voltar" data-a="voltar" data-p="praticas" type="button">← Práticas</button>' + bandaExemplo() + '<p class="rotulo" style="margin-top:.8rem">Protocolo Zanshin · Alvor by Tsukada</p><h1>A mente que permanece</h1>' +
     '<p class="para-que">Zanshin vem do budo japonês, da arte da espada: a presença que continua depois do golpe, antes que a mente fuja para o que passou ou corra para o que vem.</p>' +
-    "<p>O Protocolo Zanshin nasceu na quadra de tênis e num período difícil, que Richard Tsukada chama de Fukkatsu: voltar a viver depois de algo que terminou, mais devagar e mais inteiro. O Michi leva essas ideias para o dia a dia, fora da quadra.</p>" +
+    "<p>O Protocolo Zanshin nasceu na quadra de tênis e num período difícil, que Richard Tsukada chama de Fukkatsu: voltar a viver depois de algo que terminou, mais devagar e mais inteiro. O Percebi leva essas ideias para o dia a dia, fora da quadra.</p>" +
     '<div class="espiral-topo">' + mandalaSVG(contagemVolta(d), 180) + "</div>" +
     '<p class="nota" style="text-align:center;margin:0 0 1rem">No centro, Zanshin. Em volta, as quatro peças que o sustentam.</p>';
-  h += PECAS.map((p) => { const t = PECAS_TEXTO[p.id]; return '<div class="cartao peca-z"><div class="cab"><h3>' + esc(p.nome) + '</h3><span class="kj" lang="ja">' + esc(p.kanji) + '</span></div><p style="margin:.3rem 0 .6rem">' + esc(t.o) + '</p><p style="margin:0"><b>Na vida:</b> ' + esc(t.vida) + '</p><p class="nota" style="margin:.3rem 0 0"><b>No Michi:</b> ' + esc(t.michi) + "</p></div>"; }).join("");
+  h += PECAS.map((p) => { const t = PECAS_TEXTO[p.id]; return '<div class="cartao peca-z"><div class="cab"><h3>' + esc(p.nome) + '</h3><span class="kj" lang="ja">' + esc(p.kanji) + '</span></div><p style="margin:.3rem 0 .6rem">' + esc(t.o) + '</p><p style="margin:0"><b>Na vida:</b> ' + esc(t.vida) + '</p><p class="nota" style="margin:.3rem 0 0"><b>No Percebi:</b> ' + esc(t.michi) + "</p></div>"; }).join("");
   h += '<div class="secao"><h2>Como as peças giram</h2><p>Você solta o esforço (Mui Shizen) porque aceita que o momento é único (Ichigo Ichie). Consegue deixá-lo partir (Mujō) e volta livre para o próximo. E só faz isso de um jeito confiável porque construiu o hábito devagar (Kaizen). A cada volta, o centro fica um pouco mais firme.</p>' +
     '<p class="frase" style="margin-top:1rem">“A mente que permanece não é a mente que nunca se distrai. É a mente que aprendeu a voltar.”</p></div>';
   h += '<div class="secao"><h2>Duas ferramentas do protocolo</h2><div class="cartao"><h3>Sanshin · três respirações</h3><p style="margin:.3rem 0 .7rem">Três respirações pela barriga antes de um momento importante: uma conversa, uma decisão, a hora de dormir.</p><a class="btn leve" href="#respirar">Ver as técnicas de respiração</a></div>' +
     '<div class="cartao" style="margin-top:.8rem"><h3>O começo do dia</h3><p style="margin:.3rem 0 .7rem">Começar o dia com intenção, não com pressa: água, corpo, silêncio e uma intenção, antes de qualquer tela.</p><a class="btn leve" href="#manha">Abrir a tela de manhã</a></div></div>';
   h += '<div class="secao">' + cartaoDesafio(d, "zanshin") + "</div>";
-  h += '<p class="nota" style="margin-top:1.4rem">Inspiração, não evidência: o protocolo é a filosofia do Michi. As ferramentas com base em pesquisa estão em Eu › Como o Michi funciona.</p>';
+  h += '<p class="nota" style="margin-top:1.4rem">Inspiração, não evidência: o protocolo é a filosofia do Percebi. As ferramentas com base em pesquisa estão em Eu › Como o Percebi funciona.</p>';
   return h;
 }
 // ---------- manhã (30/11/2026): bom dia, um minuto de começo de dia e depois largar o celular ----------
@@ -1735,7 +1738,7 @@ function atalhoIphoneHTML() {
   return '<details class="saiba"><summary>Abrir esta tela ao desligar o despertador (iPhone)</summary><div class="corpo"><ol style="padding-left:1.2rem;margin:.4rem 0">' +
     "<li>Abra o app <b>Atalhos</b> e toque em <b>Automação</b>.</li><li>Toque em <b>Nova automação</b> e escolha <b>Alarme</b>.</li><li>Marque <b>For parado</b> e escolha o seu despertador (ou Qualquer alarme).</li><li>Marque <b>Executar imediatamente</b>.</li><li>Adicione a ação <b>Abrir URLs</b> e cole o endereço abaixo.</li></ol>" +
     '<p class="msg" id="urlManha">' + URL_MANHA + '</p><button class="btn leve" data-a="copiarManha" type="button">Copiar o endereço</button><p class="estado" id="estManha2" role="status"></p>' +
-    '<p class="nota">No Android, isso depende da marca do celular. Use o “Bom dia do Michi” em Eu › Lembretes no celular.</p></div></details>';
+    '<p class="nota">No Android, isso depende da marca do celular. Use o “Bom dia do Percebi” em Eu › Lembretes no celular.</p></div></details>';
 }
 function telaManha() {
   const d = D(), dia = d.dias[HOJE] || {}, fr = mensagemManha(d);
@@ -1743,7 +1746,7 @@ function telaManha() {
     '<p class="rotulo" style="margin-top:.8rem">' + esc(fmtLongo(HOJE).replace(/^./, (c) => c.toUpperCase())) + '</p><h1>Bom dia</h1><p class="para-que" style="margin-top:.6rem">' + esc(fr) + "</p>" +
     '<ol class="como3" style="margin-top:1.2rem"><li><span>1</span><div><b>Três respirações</b><br><button class="link" data-a="respirar" type="button">Respirar agora, 30 segundos</button> · <a class="link" href="#respirar">outras técnicas</a></div></li>' +
     '<li><span>2</span><div><b>Uma intenção para hoje</b><br><label class="sr" for="intencaoDia">Qual a sua intenção para hoje?</label><textarea id="intencaoDia" class="curto" placeholder="Qual a sua intenção para hoje? Uma frase." style="margin-top:.4rem;width:100%"' + (demo ? " disabled" : "") + ">" + esc(dia.intencaoManha || "") + "</textarea></div></li>" +
-    "<li><span>3</span><div><b>Agora deixe o celular</b><br>Vá fazer o seu começo de dia: água, corpo, silêncio. O Michi fica aqui até a noite.</div></li></ol>" +
+    "<li><span>3</span><div><b>Agora deixe o celular</b><br>Vá fazer o seu começo de dia: água, corpo, silêncio. O Percebi fica aqui até a noite.</div></li></ol>" +
     '<button class="btn cheio" data-a="salvarManha" type="button"' + (demo ? " disabled" : "") + ">Guardar e deixar o celular</button>" + '<p class="estado" id="estManha" role="status"></p>' +
     '<div class="secao">' + atalhoIphoneHTML() + "</div>";
   return h;
@@ -1751,29 +1754,29 @@ function telaManha() {
 async function salvarManha() {
   const t = ($("intencaoDia").value || "").trim().slice(0, 300), st = $("estManha");
   if (t) { const dia = Object.assign({}, S.dias[HOJE] || {}, { intencaoManha: t }); try { S.dias[HOJE] = dia; await gravar(HOJE, dia); } catch (e) { st.textContent = "Não consegui guardar agora. Tente de novo."; return; } }
-  st.textContent = t ? "Guardado. À noite o Michi te pergunta como foi. Bom dia." : "Bom dia. À noite, conte uma cena do seu dia.";
+  st.textContent = t ? "Guardado. À noite o Percebi te pergunta como foi. Bom dia." : "Bom dia. À noite, conte uma cena do seu dia.";
 }
 function telaPerfil() {
   const p = prefs();
   const op = (campo, v, rot) => '<button type="button" role="radio" aria-checked="' + (p[campo] === v) + '" data-a="pref" data-c="' + campo + '" data-v="' + v + '">' + rot + "</button>";
   return bandaExemplo() + "<h1>Eu</h1>" +
-    '<div class="secao" style="margin-top:1.2rem"><h2>Sobre mim</h2><label for="sobre">Momento de vida, o que você busca e o que precisa respeitar<small>Tempo, saúde, família. O Michi usa isso para entender você.</small></label><textarea id="sobre"' + (demo ? " disabled" : "") + ">" + esc(S.perfil.sobre || "") + '</textarea><button class="btn leve" style="margin-top:.7rem" data-a="sobre" type="button"' + (demo ? " disabled" : "") + '>Guardar</button><p class="estado" id="estSobre" role="status"></p></div>' +
+    '<div class="secao" style="margin-top:1.2rem"><h2>Sobre mim</h2><label for="sobre">Momento de vida, o que você busca e o que precisa respeitar<small>Tempo, saúde, família. O Percebi usa isso para entender você.</small></label><textarea id="sobre"' + (demo ? " disabled" : "") + ">" + esc(S.perfil.sobre || "") + '</textarea><button class="btn leve" style="margin-top:.7rem" data-a="sobre" type="button"' + (demo ? " disabled" : "") + '>Guardar</button><p class="estado" id="estSobre" role="status"></p></div>' +
     avisosHTML() +
-    '<div class="secao"><h2>Cuidar da cabeça</h2><p>Se a semana pesar, uma conversa com um médico ou psicólogo é o próximo passo. O Michi mostra onde procurar e o que dizer.</p><a class="btn sec" href="#ajuda">Conversar com um profissional</a></div>' +
-    '<div class="secao"><h2>Preferências</h2><p class="rotulo" style="margin-top:1rem" id="pPerg">Pergunta do dia</p><div class="opcoes" role="radiogroup" aria-labelledby="pPerg">' + op("perguntas", "ia", "Escolhida pelo Michi") + op("perguntas", "fixas", "Perguntas fixas") + "</div>" +
+    '<div class="secao"><h2>Cuidar da cabeça</h2><p>Se a semana pesar, uma conversa com um médico ou psicólogo é o próximo passo. O Percebi mostra onde procurar e o que dizer.</p><a class="btn sec" href="#ajuda">Conversar com um profissional</a></div>' +
+    '<div class="secao"><h2>Preferências</h2><p class="rotulo" style="margin-top:1rem" id="pPerg">Pergunta do dia</p><div class="opcoes" role="radiogroup" aria-labelledby="pPerg">' + op("perguntas", "ia", "Escolhida pelo Percebi") + op("perguntas", "fixas", "Perguntas fixas") + "</div>" +
     '<p class="rotulo" style="margin-top:1.2rem" id="pResp">Pausa para respirar</p><div class="opcoes" role="radiogroup" aria-labelledby="pResp">' + op("respiracao", "animada", "Com círculo animado") + op("respiracao", "texto", "Só texto") + "</div>" +
-    '<div class="links-eu"><a class="link" href="#como">Como o Michi funciona</a><button class="link" data-a="guia" type="button">Ver o passo a passo de novo</button>' + (souDono && !demo ? '<a class="link" href="#ajustes">Ajustes do teste (pessoas e IA)</a>' : "") + "</div>" +
+    '<div class="links-eu"><a class="link" href="#como">Como o Percebi funciona</a><button class="link" data-a="guia" type="button">Ver o passo a passo de novo</button>' + (souDono && !demo ? '<a class="link" href="#ajustes">Ajustes do teste (pessoas e IA)</a>' : "") + "</div>" +
     '<p style="margin-top:0">' + (demo ? '<button class="btn sec" data-a="comecar" type="button">Sair do exemplo</button>' : '<button class="link" data-a="exemplo" type="button">Explorar um exemplo</button>') + "</p></div>" +
     '<div class="secao"><h2>Sua espiral</h2><p>Voltas de 30 dias que não terminam, as quatro peças do Protocolo Zanshin e os seus selos.</p><a class="btn sec" href="#espiral">Ver a espiral</a></div>' +
-    '<div class="assinatura"><img src="alvor-logo.jpg" alt="Logo da Alvor by Tsukada: ensō branco em pincel com o kanji 旭, sobre verde"><p><b>Michi é um app da Alvor by Tsukada.</b><br><span class="nota">Alvor: a primeira luz do dia. O Michi leva para a vida o Protocolo Zanshin, o Caderno de Presença e o Manual de Autocoaching.</span></p></div>' +
+    '<div class="assinatura"><img src="alvor-logo.jpg" alt="Logo da Alvor by Tsukada: ensō branco em pincel com o kanji 旭, sobre verde"><p><b>Percebi é um app da Alvor by Tsukada.</b><br><span class="nota">Alvor: a primeira luz do dia. O Percebi leva para a vida o Protocolo Zanshin, o Caderno de Presença e o Manual de Autocoaching.</span></p></div>' +
     (usuario ? '<p style="margin-top:1.6rem" class="nota">Conectado como ' + esc(usuario.email || "") + ' · <button class="link" data-a="sair" type="button">Sair da conta</button></p>' : "") +
     (usuario && !demo ? '<p class="nota" style="margin-top:.4rem"><button class="link" data-a="apagarTudo" type="button">Apagar todos os meus registros</button></p><p class="estado" id="estApagar" role="status"></p>' : "") +
-    '<p class="rodape">O Michi é uma ferramenta de reflexão e planejamento. Não faz diagnóstico e não substitui tratamento. Se a semana pesar demais, fale com quem cuida da sua saúde. Em crise, ligue 188 (CVV, 24 horas, gratuito). O que você escreve fica guardado só para você.</p>';
+    '<p class="rodape">O Percebi é uma ferramenta de reflexão e planejamento. Não faz diagnóstico e não substitui tratamento. Se a semana pesar demais, fale com quem cuida da sua saúde. Em crise, ligue 188 (CVV, 24 horas, gratuito). O que você escreve fica guardado só para você.</p>';
 }
 
-function telaAjustes() { return '<button class="voltar" data-a="voltar" data-p="perfil" type="button">← Eu</button><h1 style="margin-top:.6rem">Ajustes do teste</h1>' + (souDono ? metricasHTML() + testadoresHTML() : '<p class="nota">Só o dono do Michi vê esta parte.</p>'); }
+function telaAjustes() { return '<button class="voltar" data-a="voltar" data-p="perfil" type="button">← Eu</button><h1 style="margin-top:.6rem">Ajustes do teste</h1>' + (souDono ? metricasHTML() + testadoresHTML() : '<p class="nota">Só o dono do Percebi vê esta parte.</p>'); }
 function telaComo() { return '<button class="voltar" data-a="voltar" data-p="perfil" type="button">← Eu</button>' + '<h1 style="margin-top:.6rem">Para que serve</h1><p class="para-que">' + PARA_QUE + "</p>" + comoHTML() + '<p class="nota">' + PARA_QUEM + "</p>" +
-    '<h2 style="margin-top:2.2rem">Como o Michi funciona</h2><div><p class="nota" style="margin:.3rem 0 1rem">Sem promessa de resultado: ferramentas estudadas pela psicologia, com os limites de cada uma, e você no comando.</p>' +
+    '<h2 style="margin-top:2.2rem">Como o Percebi funciona</h2><div><p class="nota" style="margin:.3rem 0 1rem">Sem promessa de resultado: ferramentas estudadas pela psicologia, com os limites de cada uma, e você no comando.</p>' +
     '<details class="saiba"><summary>As quatro semanas de cada volta</summary><div class="corpo">' + FASES.map((f) => "<p><b>" + f.nome + " · " + f.jp + " (dias " + f.dias + "):</b> " + f.faz + "</p>").join("") + "</div></details>" +
     CIENCIA.map(([c, nv, t, txt, fonte, url]) => '<details class="saiba"><summary>' + esc(t) + '</summary><div class="corpo"><span class="nivel ' + c + '">' + esc(nv) + "</span><p>" + esc(txt) + '</p><p class="nota">' + (url ? '<a href="' + esc(url) + '">' + esc(fonte) + "</a>" : esc(fonte)) + "</p></div></details>").join("") + "</div>" +
     ""; }
@@ -1852,7 +1855,7 @@ document.addEventListener("click", async (ev) => {
   if (a === "tCopiar") { try { await navigator.clipboard.writeText(convite); $("estPessoas").textContent = "Mensagem copiada."; } catch (e) { $("estPessoas").textContent = "Selecione o texto e copie."; } return; }
   if (a === "tRemover") { if (!confirm("Tirar " + b.dataset.e + " do teste? A pessoa não entra mais; os registros dela ficam guardados.")) return; try { testadores = (await api({ acao: "testadorRemover", email: b.dataset.e })).lista; convite = null; render(true); } catch (e) { $("estPessoas").textContent = "Não deu para tirar agora."; } return; }
   if (a === "apagarTudo") {
-    if (!confirm("Apagar todos os seus registros do Michi? Isso não pode ser desfeito.") || !confirm("Tem certeza? Os dias, as pistas, os caminhos e o perfil somem para sempre.")) return;
+    if (!confirm("Apagar todos os seus registros do Percebi? Isso não pode ser desfeito.") || !confirm("Tem certeza? Os dias, as pistas, os caminhos e o perfil somem para sempre.")) return;
     $("estApagar").textContent = "Apagando…";
     try { await api({ acao: "apagarTudo" }); localStorage.removeItem("michi:v3"); localStorage.removeItem("michi:guia"); await carregarNuvem(); } catch (e) { $("estApagar").textContent = "Não deu para apagar agora."; }
     return;
@@ -1902,9 +1905,9 @@ document.addEventListener("focusout", () => setTimeout(() => { if (!document.act
 
 // ---------- passo a passo do primeiro acesso ----------
 const PASSOS_GUIA = [
-  { img: "montanhas.webp", tit: "Para que serve o Michi", txt: "<p>" + PARA_QUE + "</p>" + comoHTML() + "<p class=\"nota\">O que você escreve fica guardado só para você.</p>" },
+  { img: "montanhas.webp", tit: "Para que serve o Percebi", txt: "<p>" + PARA_QUE + "</p>" + comoHTML() + "<p class=\"nota\">O que você escreve fica guardado só para você.</p>" },
   { img: "", tit: "Todo dia: energia e uma cena", txt: '<div class="guia-mini" aria-hidden="true"><i>1</i><i>2</i><i>3</i><i class="on">4</i><i>5</i></div><ol><li>Toque no número da sua <b>energia</b>, de 1 a 5.</li><li>Responda à pergunta com <b>uma cena</b> do dia: onde, com quem, o que aconteceu.</li><li>Toque em <b>Salvar meu registro</b>.</li></ol>' },
-  { img: "caminho.webp", cobrir: true, tit: "Depois, um próximo passo", txt: "<p>Depois de salvar, o Michi conta o que percebeu e mostra <b>um próximo passo</b>: uma pista para confirmar, um caminho para testar, a revisão de domingo. Um de cada vez.</p><p>Não precisa procurar nada nas outras abas.</p>" },
+  { img: "caminho.webp", cobrir: true, tit: "Depois, um próximo passo", txt: "<p>Depois de salvar, o Percebi conta o que percebeu e mostra <b>um próximo passo</b>: uma pista para confirmar, um caminho para testar, a revisão de domingo. Um de cada vez.</p><p>Não precisa procurar nada nas outras abas.</p>" },
   { img: "pinheiro.webp", tit: "Uma espiral sem fim", txt: "<p>Cada volta de 30 dias passa pelas quatro peças do <b>Protocolo Zanshin</b>, uma por semana: <b>estar presente</b>, <b>soltar</b>, <b>sem forçar</b> e <b>um passo</b>. No fim, você volta e vê o que permaneceu.</p><p>Aqui nada se perde: dia sem registro não apaga nada, e <b>voltar</b> também conta.</p>" }
 ];
 let guiaI = 0;
@@ -2092,7 +2095,7 @@ document.addEventListener("keydown", (ev) => {
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && G && !G.fim) travarTela(); });
 
 // ---------- IA ----------
-const BASE = "Você é o Michi, um app em português do Brasil que ajuda a pessoa a entender o que sente e, aos poucos, construir um propósito e uma direção mais clara. Método: voltas de 30 dias que se repetem como uma espiral, sem fim, cada uma com quatro semanas que seguem as peças do Protocolo Zanshin: Estar presente (Ichigo Ichie), Soltar (Mujō), Sem forçar (Mui Shizen) e Um passo (Kaizen); no fim de cada volta, Zanshin: voltar e ver o que permaneceu. Da semana Sem forçar em diante, surgem caminhos possíveis, testados em pequena escala sem largar nada. Fale na língua da semana em que a pessoa está, com o nome em português primeiro. Filosofia: o Protocolo Zanshin de Richard Tsukada (a mente que permanece; Ichigo Ichie, cada dia é único; Mui Shizen, sem forçar; Mujō, tudo passa; Kaizen, um passo de cada vez); cite as peças só quando couber naturalmente. Ferramentas: plano se-então, WOOP (desejo, resultado, obstáculo, plano), passos pequenos e revisão semanal. Linguagem simples e concreta, baseada em psicologia. Fale como uma câmera: descreva fatos dos registros e nunca rotule a pessoa (nada de 'você é', 'você sempre'). Separe observação de sentença: se a pessoa escrever uma sentença sobre si ('sou ruim nisso'), devolva a observação concreta. Nos dias pesados, use autocompaixão: fale com ela como ela falaria com um amigo, sem pena e sem elogio vazio. Um teste por vez, um ajuste de cada vez. Proibido: universo, vibração, frequência, manifestar, destino, energia cósmica, promessas de resultado. 'Energia' aqui é só disposição do dia. Sem diagnóstico, sem conselho médico ou financeiro; você não é terapeuta. Se o texto sugerir risco (se machucar, desesperança forte, crise), não analise: diga com cuidado que é importante falar hoje com quem acompanha a saúde da pessoa e lembre o CVV, telefone 188, 24 horas, e devolva pistas vazias. O app tem práticas guiadas para cinco momentos (a cabeça longe, o corpo apertado, os dias sem sabor, a cabeça presa ao que passou, a pressa pelo resultado) e o Quando aperta, três minutos para a ansiedade; quando couber, sugira uma delas pelo nome, sem diagnóstico.";
+const BASE = "Você é o Percebi, um app em português do Brasil que ajuda a pessoa a entender o que sente e, aos poucos, construir um propósito e uma direção mais clara. Método: voltas de 30 dias que se repetem como uma espiral, sem fim, cada uma com quatro semanas que seguem as peças do Protocolo Zanshin: Estar presente (Ichigo Ichie), Soltar (Mujō), Sem forçar (Mui Shizen) e Um passo (Kaizen); no fim de cada volta, Zanshin: voltar e ver o que permaneceu. Da semana Sem forçar em diante, surgem caminhos possíveis, testados em pequena escala sem largar nada. Fale na língua da semana em que a pessoa está, com o nome em português primeiro. Filosofia: o Protocolo Zanshin de Richard Tsukada (a mente que permanece; Ichigo Ichie, cada dia é único; Mui Shizen, sem forçar; Mujō, tudo passa; Kaizen, um passo de cada vez); cite as peças só quando couber naturalmente. Ferramentas: plano se-então, WOOP (desejo, resultado, obstáculo, plano), passos pequenos e revisão semanal. Linguagem simples e concreta, baseada em psicologia. Fale como uma câmera: descreva fatos dos registros e nunca rotule a pessoa (nada de 'você é', 'você sempre'). Separe observação de sentença: se a pessoa escrever uma sentença sobre si ('sou ruim nisso'), devolva a observação concreta. Nos dias pesados, use autocompaixão: fale com ela como ela falaria com um amigo, sem pena e sem elogio vazio. Um teste por vez, um ajuste de cada vez. Proibido: universo, vibração, frequência, manifestar, destino, energia cósmica, promessas de resultado. 'Energia' aqui é só disposição do dia. Sem diagnóstico, sem conselho médico ou financeiro; você não é terapeuta. Se o texto sugerir risco (se machucar, desesperança forte, crise), não analise: diga com cuidado que é importante falar hoje com quem acompanha a saúde da pessoa e lembre o CVV, telefone 188, 24 horas, e devolva pistas vazias. O app tem práticas guiadas para cinco momentos (a cabeça longe, o corpo apertado, os dias sem sabor, a cabeça presa ao que passou, a pressa pelo resultado) e o Quando aperta, três minutos para a ansiedade; quando couber, sugira uma delas pelo nome, sem diagnóstico.";
 /* datas explícitas para a IA (3/12/2026: "quando eu pulo um dia... ele diz que o último relato tinha sido no dia anterior") */
 const quando = (k) => { const n = entre(k, HOJE); return n === 0 ? "hoje" : n === 1 ? "ontem" : "há " + n + " dias"; };
 const rotuloDia = (k) => k + " (" + dt(k).toLocaleDateString("pt-BR", { weekday: "long" }) + ", " + quando(k) + ")";
@@ -2149,7 +2152,7 @@ async function guardarDia() {
   } catch (e) { st.textContent = "Não consegui guardar. Confira a conexão e tente de novo; o rascunho continua aqui."; $("btnGuardar").disabled = false; }
 }
 async function gerarCaminhos() {
-  const st = $("estCam"), b = $("btnGerar"); if (b) b.disabled = true; st.textContent = "O Michi está lendo os seus relatos...";
+  const st = $("estCam"), b = $("btnGerar"); if (b) b.disabled = true; st.textContent = "O Percebi está lendo os seus relatos...";
   try {
     const ps = contarPistas(S), rec = ps.filter((p) => S.fb.pistas[p.id] === "nao").map((p) => p.texto), cRec = Object.keys(S.fb.caminhos).filter((k) => S.fb.caminhos[k] === "nao");
     const tf = S.exp.feitos.map((x) => x.caminho + ": " + x.texto + " | sentiu " + x.nota + "/5 | aprendeu: " + (x.aprendizado || "")).join("\n") || "nenhum";
@@ -2165,7 +2168,7 @@ async function gerarCaminhos() {
 async function sugerirPlano() {
   const ob = $("w-obstaculo").value.trim(), st = $("estTeste");
   if (!ob) { st.textContent = "Escreva primeiro o obstáculo: o plano parte dele."; $("w-obstaculo").focus(); return; }
-  st.textContent = "O Michi está pensando num plano...";
+  st.textContent = "O Percebi está pensando num plano...";
   try { const r = await sample.json(BASE + "\n\nTeste: " + $("w-teste").value + "\nDesejo: " + $("w-desejo").value + "\nObstáculo: " + ob + "\n\nEscreva UM plano se-então curto e concreto no formato 'Se [obstáculo] aparecer, eu vou [ação simples e imediata].' Só JSON: {\"plano\":\"...\"}", { modelTier: "quick", cache: false }); if (r && r.plano) $("w-plano").value = String(r.plano).slice(0, 300); st.textContent = "Ajuste com as suas palavras se quiser."; }
   catch (e) { st.textContent = "Não veio desta vez. Escreva do seu jeito."; }
 }
@@ -2235,10 +2238,10 @@ function motivoLogin(e) {
   return "Não deu para entrar (" + (c || "erro desconhecido") + "). Mande um print deste aviso.";
 }
 function telaEntrar(msg) {
-  telaSimples('<div class="entrar">' + '<img src="michi-logo.png" alt="Michi by Alvor: ensō dourado com o kanji 道" width="560" height="560" style="display:block;width:min(15rem,70%);height:auto;margin:0 auto">' + '<p class="para-que">' + PARA_QUE + '</p>' + comoHTML() + '<p class="nota">' + PARA_QUEM + ' Em teste, de graça.</p><h1 style="margin-top:1.6rem" id="tEntrar">Entrar</h1><p class="nota" id="nEntrar">Entre ou crie a sua conta.</p>' +
+  telaSimples('<div class="entrar">' + '<img class="logo-claro" src="percebi-logo.svg" alt="Percebi" width="768" height="240" style="display:block;width:min(17rem,80%);height:auto;margin:0 auto"><img class="logo-escuro" src="percebi-logo-escuro.svg" alt="" width="768" height="240" style="display:block;width:min(17rem,80%);height:auto;margin:0 auto">' + '<p class="para-que">' + PARA_QUE + '</p>' + comoHTML() + '<p class="nota">' + PARA_QUEM + ' Em teste, de graça.</p><h1 style="margin-top:1.6rem" id="tEntrar">Entrar</h1><p class="nota" id="nEntrar">Entre ou crie a sua conta.</p>' +
     '<form id="fEntrar" novalidate><label for="email">E-mail</label><input type="text" id="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false"><label for="senha">Senha</label><input type="password" id="senha" autocomplete="current-password" style="width:100%;padding:.75rem .9rem;border:1px solid var(--linha);border-radius:12px;background:var(--campo);font-size:1.0625rem">' +
     '<div id="campoConf" hidden><label for="senha2">Repita a senha<small>Pelo menos 6 caracteres.</small></label><input type="password" id="senha2" autocomplete="new-password" style="width:100%;padding:.75rem .9rem;border:1px solid var(--linha);border-radius:12px;background:var(--campo);font-size:1.0625rem"></div>' +
-    '<button class="btn cheio" type="submit" id="btEntrar">Entrar</button></form><p style="margin:.8rem 0 0"><button class="link" type="button" id="btModo">Não tenho conta: criar minha conta</button></p><p style="margin:.6rem 0 0"><button class="link" type="button" id="btPrimeiro">Primeiro acesso: criar minha senha</button></p><button class="link" type="button" id="btEsqueci">Esqueci a senha</button><p style="margin:1rem 0 0"><a class="link" href="/conheca.html">Conheça o Michi</a></p><p class="estado" id="estEntrar" role="status">' + esc(msg || "") + "</p></div>");
+    '<button class="btn cheio" type="submit" id="btEntrar">Entrar</button></form><p style="margin:.8rem 0 0"><button class="link" type="button" id="btModo">Não tenho conta: criar minha conta</button></p><p style="margin:.6rem 0 0"><button class="link" type="button" id="btPrimeiro">Primeiro acesso: criar minha senha</button></p><button class="link" type="button" id="btEsqueci">Esqueci a senha</button><p style="margin:1rem 0 0"><a class="link" href="/conheca.html">Conheça o Percebi</a></p><p class="estado" id="estEntrar" role="status">' + esc(msg || "") + "</p></div>");
   let criar = false;
   $("btModo").onclick = () => {
     criar = !criar; $("campoConf").hidden = !criar; $("tEntrar").textContent = criar ? "Criar minha conta" : "Entrar";
@@ -2260,19 +2263,19 @@ function telaEntrar(msg) {
 }
 function telaAceite() {
   telaSimples('<div class="entrar">' + MARCA + '<h1 style="margin-top:1.4rem">Antes de começar</h1>' +
-    '<p>O Michi está em <b>teste fechado</b>: você é uma das poucas pessoas usando esta versão, e ela ainda pode mudar.</p>' +
+    '<p>O Percebi está em <b>teste fechado</b>: você é uma das poucas pessoas usando esta versão, e ela ainda pode mudar.</p>' +
     '<ul style="padding-left:1.2rem;line-height:1.6"><li>O que você escreve fica guardado na sua conta e não aparece para mais ninguém no app.</li>' +
-    '<li>Para responder, o Michi manda os seus registros para uma inteligência artificial (Claude, da Anthropic), que não usa os textos para treinar os modelos.</li>' +
+    '<li>Para responder, o Percebi manda os seus registros para uma inteligência artificial (Claude, da Anthropic), que não usa os textos para treinar os modelos.</li>' +
     '<li>No Perfil você pode apagar todos os seus registros quando quiser.</li>' +
-    '<li>O Michi é uma ferramenta de reflexão. Não faz diagnóstico e não substitui tratamento. Em crise, ligue 188 (CVV, 24 horas, gratuito).</li></ul>' +
+    '<li>O Percebi é uma ferramenta de reflexão. Não faz diagnóstico e não substitui tratamento. Em crise, ligue 188 (CVV, 24 horas, gratuito).</li></ul>' +
     '<label style="display:flex;gap:.6rem;align-items:flex-start;font-weight:400;margin:.6rem 0 1rem"><input type="checkbox" id="cbMaior" style="width:1.3rem;height:1.3rem;margin-top:.15rem;flex:0 0 auto"> Tenho 18 anos ou mais.</label>' +
     '<button class="btn cheio" type="button" id="btAceito">Entendi, quero começar</button> <button class="link" data-a="sair" type="button">Sair</button><p class="estado" id="estAceite" role="status"></p></div>');
-  $("btAceito").onclick = async () => { if (!$("cbMaior").checked) { $("estAceite").textContent = "O teste do Michi é para quem tem 18 anos ou mais. Marque a caixa acima para seguir."; return; } $("btAceito").disabled = true; try { await api({ acao: "consentir", maior: true }); carregarNuvem(); } catch (e) { $("btAceito").disabled = false; $("estAceite").textContent = "Não deu para guardar agora. Tente de novo."; } };
+  $("btAceito").onclick = async () => { if (!$("cbMaior").checked) { $("estAceite").textContent = "O teste do Percebi é para quem tem 18 anos ou mais. Marque a caixa acima para seguir."; return; } $("btAceito").disabled = true; try { await api({ acao: "consentir", maior: true }); carregarNuvem(); } catch (e) { $("btAceito").disabled = false; $("estAceite").textContent = "Não deu para guardar agora. Tente de novo."; } };
 }
 // ---------- pessoas no teste (só o dono) ----------
 let testadores = null, convite = null, cfgDono = { aberto: true, gasto: 0, teto: 0 };
 async function carregarTestadores() { try { testadores = (await api({ acao: "testadoresVer" })).lista || []; } catch (e) { testadores = []; } if (rota() === "ajustes") render(true); }
-function textoConvite(nome, email) { return "Oi" + (nome ? ", " + nome.split(" ")[0] : "") + "! Liberei o seu acesso ao Michi, um diário de 30 dias que estou testando. Abra michi-alvor.netlify.app, escreva o seu e-mail (" + email + "), toque em \"Primeiro acesso: criar minha senha\" e crie a senha pelo link que chega no e-mail (olhe também o spam). Depois é só entrar. Quero muito saber o que você achou."; }
+function textoConvite(nome, email) { return "Oi" + (nome ? ", " + nome.split(" ")[0] : "") + "! Liberei o seu acesso ao Percebi, um diário de 30 dias que estou testando. Abra michi-alvor.netlify.app, escreva o seu e-mail (" + email + "), toque em \"Primeiro acesso: criar minha senha\" e crie a senha pelo link que chega no e-mail (olhe também o spam). Depois é só entrar. Quero muito saber o que você achou."; }
 const ROT_METRICAS = [["visita", "Abriram a apresentação"], ["contas", "Criaram a conta e aceitaram"], ["registros1", "Fizeram o 1º registro"], ["registros2", "Chegaram a 2 registros"], ["registros3", "Chegaram a 3 registros"], ["registros7", "Chegaram a 7 registros"], ["registros14", "Chegaram a 14 registros"], ["registros30", "Chegaram a 30 registros"]];
 function metricasHTML() {
   const m = cfgDono.metricas || {}, max = Math.max(1, ...ROT_METRICAS.map(([k]) => m[k] || 0));
@@ -2286,7 +2289,7 @@ function testadoresHTML() {
   const opA = (v, rot) => '<button type="button" role="radio" aria-checked="' + (cfgDono.aberto === v) + '" data-a="tAberto" data-v="' + v + '">' + rot + "</button>";
   return '<div class="secao" id="pessoas"><h2>Pessoas no teste</h2><p class="nota" style="margin:.3rem 0 .9rem">Só você vê esta parte. Cada pessoa vê só os próprios registros.</p>' +
     '<p class="rotulo" id="tAb">Quem pode entrar</p><div class="opcoes" role="radiogroup" aria-labelledby="tAb">' + opA(true, "Qualquer pessoa, com conta própria") + opA(false, "Só quem eu liberar") + "</div>" +
-    '<p class="nota" style="margin:.5rem 0 1.2rem">' + (cfgDono.aberto ? "Aberto: qualquer pessoa cria a conta na entrada do Michi. Mande o endereço michi-alvor.netlify.app." : "Fechado: entram só os e-mails da lista abaixo.") + " IA de quem testa neste mês: US$ " + cfgDono.gasto.toFixed(2).replace(".", ",") + " de US$ " + cfgDono.teto.toFixed(2).replace(".", ",") + " (até US$ 2 por pessoa). No limite, o Michi segue sem a IA até o mês seguinte.</p>" +
+    '<p class="nota" style="margin:.5rem 0 1.2rem">' + (cfgDono.aberto ? "Aberto: qualquer pessoa cria a conta na entrada do Percebi. Mande o endereço michi-alvor.netlify.app." : "Fechado: entram só os e-mails da lista abaixo.") + " IA de quem testa neste mês: US$ " + cfgDono.gasto.toFixed(2).replace(".", ",") + " de US$ " + cfgDono.teto.toFixed(2).replace(".", ",") + " (até US$ 2 por pessoa). No limite, o Percebi segue sem a IA até o mês seguinte.</p>" +
     '<p class="rotulo">Liberar pela lista</p>' +
     '<label for="tNome">Nome</label><input type="text" id="tNome" autocomplete="off"><label for="tEmail">E-mail</label><input type="text" id="tEmail" inputmode="email" autocapitalize="none" spellcheck="false" autocomplete="off">' +
     '<button class="btn leve" style="margin-top:.8rem" data-a="tAdicionar" type="button">Liberar o acesso</button><p class="estado" id="estPessoas" role="status"></p>' +
