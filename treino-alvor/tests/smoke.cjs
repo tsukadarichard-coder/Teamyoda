@@ -22,7 +22,7 @@ const URL = "http://localhost:4173/";
   await p.getByRole("checkbox", { name: /Lanche da manhã/ }).click();
   await p.getByRole("switch", { name: "Tomei a creatina" }).click();
   await p.fill("#sono", "7,5");
-  assert.ok(await p.getByText("2 de 7").isVisible());
+  await p.getByText(/^2 de 7$/).waitFor();
   // Ver o que comer: medidas e trocas, sem kcal.
   await p.getByRole("button", { name: "Ver o que comer: Almoço" }).click();
   assert.ok(await p.getByText("Arroz 100 g = 4 col. de sopa cheias").isVisible());
@@ -96,7 +96,7 @@ const URL = "http://localhost:4173/";
     globalThis.Date = class extends D { constructor(...a) { super(...(a.length ? a : [D.now() + delta])); } static now() { return D.now() + delta; } };
   });
   await p3.goto(URL);
-  await p3.getByText("0 de 6").waitFor();
+  await p3.getByText(/^0 de 6$/).waitFor();
   assert.equal(await p3.getByRole("checkbox", { name: /Pré-treino/ }).count(), 0);
   assert.deepEqual(erros, []);
   console.log("smoke: ok");

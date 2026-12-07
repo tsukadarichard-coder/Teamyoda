@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { SEMANAS_CICLO } from "../planos.js";
 import { semanaDoCiclo, semanaLimitada, leituraDasMedidas, segundaDaSemana, deISO, hojeISO, fmt } from "../dados.js";
-import { Cartao, Rotulo, Titulo, Botao, CampoNumero, dataCurta } from "../componentes/ui.jsx";
+import { Cartao, Rotulo, Titulo, Botao, CampoNumero, Numero, dataCurta } from "../componentes/ui.jsx";
 import Grafico from "../componentes/Grafico.jsx";
 
 export default function Semana({ db, atualizar, hoje }) {
@@ -47,7 +47,7 @@ export default function Semana({ db, atualizar, hoje }) {
         <Grafico semanas={db.semanas} />
         <div className="mt-4 bg-campo rounded-2xl p-4 border border-borda">
           <p className="text-sm text-verde2">Cintura desde o início</p>
-          <p className="font-titulo text-4xl font-semibold tabular-nums">{sinal(delta("cintura_cm"))} cm</p>
+          <p className="font-titulo text-4xl font-semibold tabular-nums">{delta("cintura_cm") == null ? "—" : <Numero valor={delta("cintura_cm")} desde={0} sinal />} cm</p>
           {ultima("cintura_cm") != null && <p className="text-verde2 tabular-nums">Última medida: {fmt(ultima("cintura_cm"))} cm</p>}
         </div>
         <p className="mt-2 text-sm text-verde2 tabular-nums">Peso desde o início: {sinal(delta("peso_kg"))} kg</p>

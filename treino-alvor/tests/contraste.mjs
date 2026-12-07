@@ -27,6 +27,13 @@ const texto = [
   ["alerta", "creme", "avisos"],
   ["alerta", "superficie", "avisos nos cartões"],
   ["verde", "campo", "texto digitado"],
+  // texto direto na página passa por cima das manchas do fundo
+  ["verde", "mancha-a", "títulos sobre a mancha dourada"],
+  ["verde2", "mancha-a", "secundário sobre a mancha dourada"],
+  ["dourado", "mancha-a", "rótulos sobre a mancha dourada"],
+  ["verde", "mancha-b", "títulos sobre a mancha verde"],
+  ["verde2", "mancha-b", "secundário sobre a mancha verde"],
+  ["dourado", "mancha-b", "rótulos sobre a mancha verde"],
   ["verde2", "campo", "placeholder"],
 ];
 // Componentes de interface (bordas de campo, linhas do gráfico): 3:1.
@@ -52,7 +59,7 @@ conferir(interface3, 3);
 
 // Vidro (barra de abas e timer): o fundo atrás muda com a rolagem. Testa o texto do vidro
 // sobre o vidro composto em cima de cada cor que pode passar por baixo, no pior caso.
-for (const baixo of ["creme", "superficie", "verde", "verde2", "dourado", "campo"]) {
+for (const baixo of ["creme", "superficie", "verde", "verde2", "dourado", "campo", "mancha-a", "mancha-b"]) {
   const fundo = sobre(cor.creme, vidro, cor[baixo]);
   for (const t of ["verde", "verde2"]) {
     const r = razao(cor[t], fundo);

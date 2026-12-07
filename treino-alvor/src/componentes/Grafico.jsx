@@ -43,12 +43,15 @@ export default function Grafico({ semanas }) {
         {ep && [ep.lo + (ep.hi - ep.lo) * 0.15, ep.hi - (ep.hi - ep.lo) * 0.15].map((v) => (
           <text key={v} x={W - m.r + 6} y={ep.y(v) + 4} fontSize="11" fill="var(--color-dourado)">{fmt(v, 0)}</text>
         ))}
+        <g className="desenha">
         {ep && peso.length > 1 && <path d={caminho(peso, ep)} fill="none" stroke="var(--color-dourado)" strokeWidth="1.5" strokeDasharray="4 4" />}
-        {ep && peso.map((p) => <circle key={"p" + p.n} cx={x(p.n)} cy={ep.y(p.v)} r="2.5" fill="var(--color-dourado)" />)}
+        
         {ec && cint.length > 1 && <path d={caminho(cint, ec)} fill="none" stroke="var(--color-verde)" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />}
-        {ec && cint.map((p) => <circle key={"c" + p.n} cx={x(p.n)} cy={ec.y(p.v)} r="4.5" fill="var(--color-verde)" stroke="var(--color-superficie)" strokeWidth="2" />)}
+        </g>
+        {ep && peso.map((p) => <circle key={"p" + p.n} className="ponto" style={{ animationDelay: `${0.25 + ((p.n - 1) / (SEMANAS_CICLO - 1)) * 1.1}s` }} cx={x(p.n)} cy={ep.y(p.v)} r="2.5" fill="var(--color-dourado)" />)}
+        {ec && cint.map((p) => <circle className="ponto" style={{ animationDelay: `${0.25 + ((p.n - 1) / (SEMANAS_CICLO - 1)) * 1.1}s` }} key={"c" + p.n} cx={x(p.n)} cy={ec.y(p.v)} r="4.5" fill="var(--color-verde)" stroke="var(--color-superficie)" strokeWidth="2" />)}
         {ec && cint.length > 0 && (
-          <text x={x(cint.at(-1).n)} y={ec.y(cint.at(-1).v) - 10} textAnchor="middle" fontSize="12" fontWeight="700" fill="var(--color-verde)">
+          <text className="ponto" style={{ animationDelay: "1.5s" }} x={x(cint.at(-1).n)} y={ec.y(cint.at(-1).v) - 10} textAnchor="middle" fontSize="12" fontWeight="700" fill="var(--color-verde)">
             {fmt(cint.at(-1).v)}
           </text>
         )}

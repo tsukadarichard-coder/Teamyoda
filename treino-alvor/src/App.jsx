@@ -44,14 +44,15 @@ export default function App() {
   const props = { db, atualizar, hoje, ir, timer };
   return (
     <div className="min-h-dvh bg-creme">
+      <div className="fundo-vivo" aria-hidden="true"><span className="m1" /><span className="m2" /></div>
       {(semArmazenamento || !salvo) && (
-        <div role="alert" className="bg-superficie text-alerta text-sm px-4 py-3 border-b border-borda">
+        <div role="alert" className="relative z-[1] bg-superficie text-alerta text-sm px-4 py-3 border-b border-borda">
           {semArmazenamento
             ? "Este navegador não está guardando dados (aba anônima ou prévia). Abra pelo endereço do Netlify para salvar."
             : "Não consegui salvar a última mudança neste aparelho. Exporte os dados em Planos."}
         </div>
       )}
-      <main className="mx-auto max-w-xl px-4 pt-[max(env(safe-area-inset-top),1rem)] pb-44">
+      <main key={aba} className="tela relative z-[1] mx-auto max-w-xl px-4 pt-[max(env(safe-area-inset-top),1rem)] pb-44">
         {aba === "hoje" && <Hoje {...props} />}
         {aba === "treino" && <Treino {...props} />}
         {aba === "semana" && <Semana {...props} />}

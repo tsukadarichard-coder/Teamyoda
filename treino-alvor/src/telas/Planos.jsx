@@ -111,7 +111,7 @@ export default function Planos({ db, atualizar }) {
                   <span className="shrink-0 text-sm font-semibold tabular-nums text-verde2">≈ {r.kcal} kcal</span>
                 </button>
                 {ver && (
-                  <div id={`plano-ref-${i}`} className="px-4 pb-4 -mt-1">
+                  <div id={`plano-ref-${i}`} className="abre px-4 pb-4 -mt-1">
                     <DetalheRefeicao r={r} />
                   </div>
                 )}

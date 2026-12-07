@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from "react";
+import { luzNoToque } from "./vidro.js";
 
 const CHAVE = "alvor-treino:timer";
 let audio = null;
@@ -90,7 +91,8 @@ export default function Timer({ timer }) {
 
   if (!estado) {
     return (
-      <div role="status" className="vidro pointer-events-auto rounded-3xl px-4 py-3 flex items-center justify-between gap-3">
+      <div role="status" onPointerDown={luzNoToque} className="gota vidro pointer-events-auto rounded-3xl px-4 py-3 flex items-center justify-between gap-3">
+        <span className="onda" aria-hidden="true" />
         <p className="font-semibold">Descanso acabou. Próxima série{acabou ? ` · ${acabou}` : ""}.</p>
         <button type="button" onClick={fecharAviso} className="pressiona min-h-12 px-4 rounded-full bg-verde text-creme font-semibold">
           OK
@@ -101,16 +103,16 @@ export default function Timer({ timer }) {
 
   const prog = 1 - resta / estado.total;
   return (
-    <section aria-label="Descanso" className="vidro pointer-events-auto rounded-3xl px-3 py-2.5 flex items-center gap-3">
+    <section aria-label="Descanso" onPointerDown={luzNoToque} className="gota vidro pointer-events-auto rounded-3xl px-3 py-2.5 flex items-center gap-3">
       <div className="relative w-14 h-14 shrink-0" aria-hidden="true">
         <svg viewBox="0 0 36 36" className="w-14 h-14 -rotate-90">
           <circle cx="18" cy="18" r="15.5" fill="none" stroke="var(--color-borda)" strokeWidth="3" />
-          <circle cx="18" cy="18" r="15.5" fill="none" stroke="var(--color-verde)" strokeWidth="3" strokeLinecap="round"
+          <circle className="anel" cx="18" cy="18" r="15.5" fill="none" stroke="var(--color-verde)" strokeWidth="3" strokeLinecap="round"
             strokeDasharray={`${Math.max(0.01, prog) * 97.4} 97.4`} />
         </svg>
       </div>
       <div className="min-w-0 flex-1">
-        <p className="font-titulo text-3xl leading-none tabular-nums" aria-live="off">{mmss(resta)}</p>
+        <p className={`font-titulo text-3xl leading-none tabular-nums origin-left ${resta <= 5 ? "ultimos" : ""}`} aria-live="off">{mmss(resta)}</p>
         <p className="text-sm font-semibold text-verde2 truncate mt-1">{estado.rotulo}</p>
       </div>
       <div className="flex gap-1.5">

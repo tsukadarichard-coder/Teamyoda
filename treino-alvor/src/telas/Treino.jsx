@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { SESSOES } from "../planos.js";
 import { sessaoDoDia, proximaSessao, treinoDe, ultimaCarga, fmt, semanaDoCiclo, seriesDaSemana, ehDeload } from "../dados.js";
-import { Cartao, Rotulo, Titulo, Botao, CampoNumero, dataCurta } from "../componentes/ui.jsx";
+import { tique } from "../componentes/vidro.js";
+import { Cartao, Rotulo, Titulo, Botao, CampoNumero, Numero, dataCurta } from "../componentes/ui.jsx";
 
 export default function Treino({ db, atualizar, hoje, timer }) {
   const doDia = sessaoDoDia(hoje);
@@ -33,6 +34,7 @@ export default function Treino({ db, atualizar, hoje, timer }) {
     });
 
   const marcarSerie = (ex, i) => {
+    tique();
     const feitas = registro?.series?.[ex.nome] || 0;
     const nova = i < feitas ? i : i + 1; // tocar numa feita volta até ela
     mudar((t) => {
@@ -83,7 +85,7 @@ export default function Treino({ db, atualizar, hoje, timer }) {
       </div>
 
       <p className="text-verde2 text-sm mb-3 tabular-nums" aria-live="polite">
-        {seriesFeitas} de {totalSeries} séries · toque numa série ao terminar para iniciar o descanso
+        <Numero valor={seriesFeitas} casas={0} /> de {totalSeries} séries · toque numa série ao terminar para iniciar o descanso
       </p>
 
       <ol className="flex flex-col gap-3">
@@ -105,7 +107,7 @@ export default function Treino({ db, atualizar, hoje, timer }) {
                       {deload && <span className="block text-sm text-dourado font-semibold">Deload: {nSeries(ex)} de {ex.series} séries, mesma carga</span>}
                     </p>
                   </div>
-                  {pronto && <span className="shrink-0 rounded-full bg-verde text-creme text-xs font-semibold px-2.5 py-1">Feito</span>}
+                  {pronto && <span className="marca-pop shrink-0 rounded-full bg-verde text-creme text-xs font-semibold px-2.5 py-1">Feito</span>}
                 </div>
 
                 {!ex.semCarga && (
