@@ -130,6 +130,9 @@ window.firebase={apps:[],initializeApp:function(){this.apps.push({})},auth:funct
   assert.ok(!/R\$\s?\d/.test(th) && !(await p.$('a[href*="eduzz"]')), "sem preço nem link de compra");
   assert.ok(/wa\.me\/\d+/.test(await p.getAttribute('[data-cta="whatsapp"]', "href")), "botão do WhatsApp");
   assert.ok(await p.isVisible("#lkEntrar"), "Entrar no topo");
+  /* logo da Team Yoda Academy no topo escuro: carregado, visível e dentro da tela */
+  const logo = await p.$eval("[data-logo-academy]", (i) => { const r = i.getBoundingClientRect(); return { ok: i.complete && i.naturalWidth > 0, l: r.left, d: r.right, w: r.width, pos: getComputedStyle(i).position }; });
+  assert.ok(logo.ok && logo.w > 120 && logo.l >= 0 && logo.d <= 390 && logo.pos !== "absolute", "logo da Academy: " + JSON.stringify(logo));
   await semRolagem(p, "home"); await foto(p, "consultoria-0-home");
   await semRolagem(p, "entrada"); await foto(p, "consultoria-1-entrada");
   assert.ok(await p.$('[data-modo-ent="primeiro"]') && await p.$('[data-modo-ent="criar"]'), "três caminhos: entrar, convite, quero começar");
