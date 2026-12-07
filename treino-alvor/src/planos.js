@@ -56,16 +56,39 @@ export const SESSOES = {
   },
 };
 
-// As 7 refeições do plano alimentar. Troque os nomes pelos do PDF.
-export const REFEICOES = [
-  "Refeição 1",
-  "Refeição 2",
-  "Refeição 3",
-  "Refeição 4",
-  "Refeição 5",
-  "Refeição 6",
-  "Refeição 7",
-];
+// Plano alimentar. As kcal aparecem só na tela Planos, nunca no dia a dia.
+export const META = { kcal: 1950, proteina: 166, carboidrato: 190, gordura: 55 };
 
-// Texto do plano alimentar para a tela Planos. Vazio = aviso de que falta o conteúdo do PDF.
-export const PLANO_ALIMENTAR = [];
+// Antes da primeira refeição; não entra no checklist.
+export const ANTES = { hora: "04:15", itens: ["Água 300–500 ml", "Café preto (opcional)"] };
+
+const M = {
+  arroz100: "Arroz 100 g = 4 col. de sopa cheias",
+  arroz80: "Arroz 80 g = 3 col. de sopa",
+  feijao: "Feijão 80 g = 3 col. de sopa",
+  aveia: "Aveia 30 g = 2 col. de sopa",
+  whey: "Whey 30 g = 1 scoop",
+  iogurte: "Iogurte grego 130 g = 1 pote pequeno",
+  leite: "Leite 150 ml = ¾ de copo americano",
+  azeite: "Azeite 8 g = 1 col. de sopa bem rasa",
+  carne: "Carne 130 g = palma da mão",
+};
+
+export const TROCAS = {
+  proteina: { nome: "Proteína", opcoes: ["130 g de frango", "130 g de peixe", "120 g de carne magra", "2 ovos + 2 claras"] },
+  carboidrato: { nome: "Carboidrato", opcoes: ["100 g de arroz", "120 g de batata", "100 g de mandioca", "75 g de macarrão"] },
+  iogurte: { nome: "Iogurte", opcoes: ["Iogurte grego", "Cottage (mesma quantidade)", "100 g de ricota"] },
+  gordura: { nome: "Gordura", opcoes: ["8 g de azeite", "12 g de pasta de amendoim", "12 g de castanhas", "40 g de abacate"] },
+};
+
+// As 7 refeições do checklist (a ordem é a do refeicoes_ok[7]).
+// soTreino: só em dia de treino (fora dele não aparece no checklist nem conta).
+export const REFEICOES = [
+  { hora: "04:30", nome: "Pré-treino", itens: ["1 banana média"], kcal: 90, soTreino: true, medidas: [], trocas: [] },
+  { hora: "06:10", nome: "Café da manhã", itens: ["30 g de whey", "30 g de aveia", "150 ml de leite"], kcal: 310, medidas: [M.whey, M.aveia, M.leite], trocas: [] },
+  { hora: "09:30", nome: "Lanche da manhã", itens: ["130 g de iogurte grego", "1 fruta"], kcal: 225, medidas: [M.iogurte], trocas: ["iogurte"] },
+  { hora: "12:30", nome: "Almoço", itens: ["100 g de arroz", "80 g de feijão", "130 g de frango, carne ou peixe", "Salada à vontade", "8 g de azeite"], kcal: 525, medidas: [M.arroz100, M.feijao, M.carne, M.azeite], trocas: ["proteina", "carboidrato", "gordura"] },
+  { hora: "16:00", nome: "Lanche da tarde", itens: ["30 g de queijo minas", "1 fruta"], kcal: 160, medidas: [], trocas: [] },
+  { hora: "19:30", nome: "Jantar", itens: ["80 g de arroz", "80 g de feijão", "130 g de carne, peixe ou frango", "Legumes", "8 g de azeite"], kcal: 500, medidas: [M.arroz80, M.feijao, M.carne, M.azeite], trocas: ["proteina", "carboidrato", "gordura"] },
+  { hora: "21:30", nome: "Ceia", itens: ["130 g de iogurte grego"], kcal: 145, medidas: [M.iogurte], trocas: ["iogurte"] },
+];

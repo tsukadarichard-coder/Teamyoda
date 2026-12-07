@@ -1,5 +1,7 @@
 import { SESSOES, REFEICOES, SEMANAS_CICLO } from "../planos.js";
-import { sessaoDoDia, proximaSessao, semanaDoCiclo, diaDe, treinoDe, deISO } from "../dados.js";
+import { useState } from "react";
+import { sessaoDoDia, proximaSessao, semanaDoCiclo, diaDe, treinoDe, deISO, refeicoesDoDia } from "../dados.js";
+import DetalheRefeicao from "../componentes/Refeicao.jsx";
 import { Cartao, Rotulo, Titulo, Botao, Marca, CampoNumero, dataLonga } from "../componentes/ui.jsx";
 
 export default function Hoje({ db, atualizar, hoje, ir }) {
@@ -7,7 +9,9 @@ export default function Hoje({ db, atualizar, hoje, ir }) {
   const prox = sessao ? null : proximaSessao(hoje);
   const semana = semanaDoCiclo(db.inicio, hoje);
   const dia = diaDe(db.dias, hoje);
-  const feitas = dia.refeicoes_ok.filter(Boolean).length;
+  const doDia = refeicoesDoDia(hoje, db.treinos);
+  const feitas = doDia.filter((i) => dia.refeicoes_ok[i]).length;
+  const [aberta, setAberta] = useState(null);
   const treino = sessao ? treinoDe(db.treinos, hoje, sessao) : null;
   const segunda = deISO(hoje).getDay() === 1;
   const medidaDaSemana = db.semanas.find((s) => s.numero === semana);
@@ -60,19 +64,34 @@ export default function Hoje({ db, atualizar, hoje, ir }) {
       <Cartao className="mt-3">
         <div className="flex items-baseline justify-between">
           <Rotulo as="h2">Refeições</Rotulo>
-          <p className="font-semibold tabular-nums" aria-live="polite">{feitas} de {REFEICOES.length}</p>
+          <p className="font-semibold tabular-nums" aria-live="polite">{feitas} de {doDia.length}</p>
         </div>
         <ul className="mt-3 flex flex-col gap-2">
-          {REFEICOES.map((nome, i) => {
+          {doDia.map((i) => {
+            const r = REFEICOES[i];
             const ok = dia.refeicoes_ok[i];
+            const ver = aberta === i;
             return (
               <li key={i}>
-                <button type="button" role="checkbox" aria-checked={ok}
-                  onClick={() => mudarDia((x) => { x.refeicoes_ok[i] = !ok; })}
-                  className={`pressiona w-full min-h-14 rounded-2xl px-4 flex items-center gap-3 text-left font-semibold ${ok ? "bg-verde text-creme" : "bg-campo text-verde border border-borda"}`}>
-                  <Marca ligado={ok} />
-                  {nome}
-                </button>
+                <div className="flex gap-2">
+                  <button type="button" role="checkbox" aria-checked={ok}
+                    onClick={() => mudarDia((x) => { x.refeicoes_ok[i] = !ok; })}
+                    className={`pressiona flex-1 min-w-0 min-h-14 rounded-2xl px-4 flex items-center gap-3 text-left font-semibold ${ok ? "bg-verde text-creme" : "bg-campo text-verde border border-borda"}`}>
+                    <Marca ligado={ok} />
+                    <span className="tabular-nums w-12 shrink-0">{r.hora}</span>
+                    <span className="leading-tight">{r.nome}</span>
+                  </button>
+                  <button type="button" aria-expanded={ver} aria-controls={`ref-${i}`} aria-label={`${ver ? "Fechar" : "Ver"} o que comer: ${r.nome}`}
+                    onClick={() => setAberta(ver ? null : i)}
+                    className={`pressiona min-h-14 w-14 shrink-0 rounded-2xl border border-borda grid place-items-center ${ver ? "bg-verde text-creme" : "bg-campo text-verde"}`}>
+                    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" className={ver ? "rotate-180" : ""}><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                  </button>
+                </div>
+                {ver && (
+                  <div id={`ref-${i}`} className="mt-2 mb-1 rounded-2xl bg-campo border border-borda p-4">
+                    <DetalheRefeicao r={r} />
+                  </div>
+                )}
               </li>
             );
           })}

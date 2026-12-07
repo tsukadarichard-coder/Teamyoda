@@ -18,11 +18,16 @@ const URL = "http://localhost:4173/";
   const foto = async (n) => pasta && p.screenshot({ path: `${pasta}/${n}.png`, fullPage: true });
 
   await p.getByText("Sessão A").first().waitFor();
-  await p.getByRole("checkbox", { name: "Refeição 1" }).click();
-  await p.getByRole("checkbox", { name: "Refeição 3" }).click();
+  await p.getByRole("checkbox", { name: /Pré-treino/ }).click();
+  await p.getByRole("checkbox", { name: /Lanche da manhã/ }).click();
   await p.getByRole("switch", { name: "Tomei a creatina" }).click();
   await p.fill("#sono", "7,5");
   assert.ok(await p.getByText("2 de 7").isVisible());
+  // Ver o que comer: medidas e trocas, sem kcal.
+  await p.getByRole("button", { name: "Ver o que comer: Almoço" }).click();
+  assert.ok(await p.getByText("Arroz 100 g = 4 col. de sopa cheias").isVisible());
+  assert.ok(await p.getByText(/120 g de batata/).isVisible());
+  assert.equal(await p.getByText(/kcal/).count(), 0);
   await foto("1-hoje");
 
   // Treino: carga, série → timer.
@@ -63,6 +68,10 @@ const URL = "http://localhost:4173/";
   await p.getByRole("button", { name: "Semana", exact: true }).click();
   await foto("3-semana");
   await p.getByRole("button", { name: "Planos" }).click();
+  await p.getByRole("tab", { name: "Alimentação" }).click();
+  assert.ok(await p.getByText("≈ 1.950 kcal").isVisible());
+  await p.getByRole("button", { name: /Jantar/ }).click();
+  assert.ok(await p.getByText("Arroz 80 g = 3 col. de sopa").isVisible());
   await foto("4-planos");
 
   const p2 = await ctx.newPage();
@@ -73,6 +82,15 @@ const URL = "http://localhost:4173/";
   await p2.goto(URL + "#treino");
   assert.equal(await p2.inputValue("#carga-A-0"), "40");
   assert.ok(await p2.getByText("Última vez: 40 kg em 07/12").isVisible());
+  // Quarta (descanso): sem o pré-treino, 6 refeições.
+  const p3 = await ctx.newPage();
+  await p3.addInitScript(() => {
+    const F = new Date(2026, 11, 9, 9, 0).getTime(), D = Date, delta = F - D.now();
+    globalThis.Date = class extends D { constructor(...a) { super(...(a.length ? a : [D.now() + delta])); } static now() { return D.now() + delta; } };
+  });
+  await p3.goto(URL);
+  await p3.getByText("0 de 6").waitFor();
+  assert.equal(await p3.getByRole("checkbox", { name: /Pré-treino/ }).count(), 0);
   assert.deepEqual(erros, []);
   console.log("smoke: ok");
   await b.close();

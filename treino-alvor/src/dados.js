@@ -128,3 +128,10 @@ export function salvar(db) {
     return false;
   }
 }
+
+// Índices das refeições que valem no dia: a do pré-treino só em dia de treino
+// (pela agenda ou porque treinou mesmo assim).
+export function refeicoesDoDia(iso, treinos = []) {
+  const treina = !!sessaoDoDia(iso) || treinos.some((t) => t.data === iso);
+  return REFEICOES.map((r, i) => (r.soTreino && !treina ? -1 : i)).filter((i) => i >= 0);
+}

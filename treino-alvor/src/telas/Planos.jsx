@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
-import { SESSOES, AGENDA, REFEICOES, PLANO_ALIMENTAR } from "../planos.js";
+import { SESSOES, AGENDA, REFEICOES, META, ANTES } from "../planos.js";
+import DetalheRefeicao from "../componentes/Refeicao.jsx";
 import { normalizar, hojeISO } from "../dados.js";
 import { Cartao, Rotulo, Titulo, Botao } from "../componentes/ui.jsx";
 
@@ -8,6 +9,7 @@ const DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sáb
 export default function Planos({ db, atualizar }) {
   const [aberto, setAberto] = useState("treino");
   const [aviso, setAviso] = useState("");
+  const [refAberta, setRefAberta] = useState(null);
   const arquivo = useRef(null);
 
   const exportar = () => {
@@ -75,23 +77,48 @@ export default function Planos({ db, atualizar }) {
       )}
 
       {aberto === "dieta" && (
-        <Cartao>
-          <Rotulo as="h2">Refeições do dia</Rotulo>
-          <ol className="mt-2">
-            {REFEICOES.map((r, i) => {
-              const item = PLANO_ALIMENTAR[i];
-              return (
-                <li key={i} className="border-t border-creme py-2.5 first:border-0">
-                  <p className="font-semibold">{r}</p>
-                  {item && <p className="text-verde2 mt-0.5 whitespace-pre-line">{item}</p>}
-                </li>
-              );
-            })}
-          </ol>
-          {!PLANO_ALIMENTAR.length && (
-            <p className="text-alerta text-sm mt-2">O conteúdo do plano alimentar (PDF) ainda não foi colocado no app.</p>
-          )}
-        </Cartao>
+        <div className="flex flex-col gap-3">
+          <Cartao>
+            <Rotulo as="h2">Meta do dia</Rotulo>
+            <p className="font-titulo text-3xl font-semibold mt-1 tabular-nums">≈ {META.kcal.toLocaleString("pt-BR")} kcal</p>
+            <dl className="grid grid-cols-3 gap-2 mt-3 text-center">
+              {[["Proteína", META.proteina], ["Carboidrato", META.carboidrato], ["Gordura", META.gordura]].map(([n, g]) => (
+                <div key={n} className="bg-campo border border-borda rounded-2xl py-2">
+                  <dt className="text-sm text-verde2">{n}</dt>
+                  <dd className="font-semibold text-lg tabular-nums">{g} g</dd>
+                </div>
+              ))}
+            </dl>
+          </Cartao>
+
+          <Cartao>
+            <p className="flex gap-3"><span className="font-semibold tabular-nums w-12 shrink-0">{ANTES.hora}</span><span className="text-verde2">{ANTES.itens.join(" · ")}</span></p>
+          </Cartao>
+
+          {REFEICOES.map((r, i) => {
+            const ver = refAberta === i;
+            return (
+              <Cartao key={i} className="!p-0">
+                <button type="button" aria-expanded={ver} aria-controls={`plano-ref-${i}`} onClick={() => setRefAberta(ver ? null : i)}
+                  className="pressiona w-full min-h-14 p-4 flex items-baseline gap-3 text-left">
+                  <span className="font-semibold tabular-nums w-12 shrink-0">{r.hora}</span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block font-titulo text-xl font-semibold">{r.nome}</span>
+                    {r.soTreino && <span className="block text-sm text-dourado font-semibold">Só em dia de treino</span>}
+                    {!ver && <span className="block text-verde2 mt-0.5">{r.itens.join(" · ")}</span>}
+                  </span>
+                  <span className="shrink-0 text-sm font-semibold tabular-nums text-verde2">≈ {r.kcal} kcal</span>
+                </button>
+                {ver && (
+                  <div id={`plano-ref-${i}`} className="px-4 pb-4 -mt-1">
+                    <DetalheRefeicao r={r} />
+                  </div>
+                )}
+              </Cartao>
+            );
+          })}
+          <p className="text-sm text-verde2">Toque numa refeição para ver as medidas caseiras e as trocas.</p>
+        </div>
       )}
 
       <Cartao className="mt-6">

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { sessaoDoDia, proximaSessao, semanaDoCiclo, ultimaCarga, segundaDaSemana, numero, hojeISO } from "../src/dados.js";
+import { refeicoesDoDia, sessaoDoDia, proximaSessao, semanaDoCiclo, ultimaCarga, segundaDaSemana, numero, hojeISO } from "../src/dados.js";
 
 assert.equal(sessaoDoDia("2026-12-07"), "A"); // segunda
 assert.equal(sessaoDoDia("2026-12-08"), "B");
@@ -27,4 +27,7 @@ assert.deepEqual(ultimaCarga(treinos, "Supino reto", "2026-12-14"), { data: "202
 // Terra romeno aparece em B e D: vale a última vez, em qualquer sessão.
 assert.deepEqual(ultimaCarga(treinos, "Terra romeno", "2026-12-15"), { data: "2026-12-11", kg: 55 });
 assert.equal(ultimaCarga(treinos, "Leg press", "2026-12-15"), null);
+assert.deepEqual(refeicoesDoDia("2026-12-07"), [0, 1, 2, 3, 4, 5, 6]);
+assert.deepEqual(refeicoesDoDia("2026-12-09"), [1, 2, 3, 4, 5, 6]);
+assert.deepEqual(refeicoesDoDia("2026-12-09", [{ data: "2026-12-09", sessao: "A" }]), [0, 1, 2, 3, 4, 5, 6]);
 console.log("logica: ok");
