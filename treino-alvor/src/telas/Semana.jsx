@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { SEMANAS_CICLO } from "../planos.js";
-import { semanaDoCiclo, semanaLimitada, segundaDaSemana, deISO, hojeISO, fmt } from "../dados.js";
+import { semanaDoCiclo, semanaLimitada, leituraDasMedidas, segundaDaSemana, deISO, hojeISO, fmt } from "../dados.js";
 import { Cartao, Rotulo, Titulo, Botao, CampoNumero, dataCurta } from "../componentes/ui.jsx";
 import Grafico from "../componentes/Grafico.jsx";
 
@@ -45,16 +45,17 @@ export default function Semana({ db, atualizar, hoje }) {
 
       <Cartao>
         <Grafico semanas={db.semanas} />
-        <dl className="grid grid-cols-2 gap-3 mt-4">
-          <div className="bg-campo rounded-2xl p-3 border border-borda">
-            <dt className="text-sm text-verde2">Cintura desde o início</dt>
-            <dd className="font-titulo text-2xl font-semibold tabular-nums">{sinal(delta("cintura_cm"))} cm</dd>
-          </div>
-          <div className="bg-campo rounded-2xl p-3 border border-borda">
-            <dt className="text-sm text-verde2">Peso desde o início</dt>
-            <dd className="font-titulo text-2xl font-semibold tabular-nums">{sinal(delta("peso_kg"))} kg</dd>
-          </div>
-        </dl>
+        <div className="mt-4 bg-campo rounded-2xl p-4 border border-borda">
+          <p className="text-sm text-verde2">Cintura desde o início</p>
+          <p className="font-titulo text-4xl font-semibold tabular-nums">{sinal(delta("cintura_cm"))} cm</p>
+          {ultima("cintura_cm") != null && <p className="text-verde2 tabular-nums">Última medida: {fmt(ultima("cintura_cm"))} cm</p>}
+        </div>
+        <p className="mt-2 text-sm text-verde2 tabular-nums">Peso desde o início: {sinal(delta("peso_kg"))} kg</p>
+      </Cartao>
+
+      <Cartao className="mt-3">
+        <Rotulo as="h2">Leitura</Rotulo>
+        <p className="mt-1 font-semibold">{leituraDasMedidas(db.semanas).texto}</p>
       </Cartao>
 
       <Cartao className="mt-3">
@@ -94,7 +95,7 @@ export default function Semana({ db, atualizar, hoje }) {
           <Rotulo as="h2">Histórico</Rotulo>
           <table className="w-full mt-2 text-left tabular-nums">
             <thead>
-              <tr className="text-sm text-verde2"><th className="py-2 font-semibold">Semana</th><th className="font-semibold">Cintura</th><th className="font-semibold">Peso</th></tr>
+              <tr className="text-sm text-verde2"><th className="py-2 font-semibold">Semana</th><th className="font-semibold">Cintura</th><th className="font-normal">Peso</th></tr>
             </thead>
             <tbody>
               {ord.map((s) => (
@@ -103,7 +104,7 @@ export default function Semana({ db, atualizar, hoje }) {
                     <button type="button" className="font-semibold underline underline-offset-4 min-h-10" onClick={() => setNumero(s.numero)}>{s.numero}</button>
                   </td>
                   <td className="font-semibold">{s.cintura_cm != null ? `${fmt(s.cintura_cm)} cm` : "—"}</td>
-                  <td className="text-verde2">{s.peso_kg != null ? `${fmt(s.peso_kg)} kg` : "—"}</td>
+                  <td className="text-sm text-verde2">{s.peso_kg != null ? `${fmt(s.peso_kg)} kg` : "—"}</td>
                 </tr>
               ))}
             </tbody>

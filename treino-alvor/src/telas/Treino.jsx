@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { SESSOES } from "../planos.js";
-import { sessaoDoDia, proximaSessao, treinoDe, ultimaCarga, fmt } from "../dados.js";
+import { sessaoDoDia, proximaSessao, treinoDe, ultimaCarga, fmt, semanaDoCiclo, seriesDaSemana, ehDeload } from "../dados.js";
 import { Cartao, Rotulo, Titulo, Botao, CampoNumero, dataCurta } from "../componentes/ui.jsx";
 
 export default function Treino({ db, atualizar, hoje, timer }) {
@@ -8,6 +8,9 @@ export default function Treino({ db, atualizar, hoje, timer }) {
   const [sessao, setSessao] = useState(doDia || proximaSessao(hoje).sessao);
   const plano = SESSOES[sessao];
   const registro = treinoDe(db.treinos, hoje, sessao);
+  const semana = semanaDoCiclo(db.inicio, hoje);
+  const deload = ehDeload(semana);
+  const nSeries = (ex) => seriesDaSemana(ex, semana);
 
   // Carga mostrada: a de hoje, se já mexeu; senão a da última vez que fez o exercício.
   const cargaDe = (ex) => {
@@ -40,8 +43,8 @@ export default function Treino({ db, atualizar, hoje, timer }) {
         if (kg != null) t.cargas[ex.nome] = kg;
       }
     });
-    if (nova > feitas && nova < ex.series) timer.iniciar(ex.descanso, ex.nome);
-    if (nova >= ex.series) timer.parar();
+    if (nova > feitas && nova < nSeries(ex)) timer.iniciar(ex.descanso, ex.nome);
+    if (nova >= nSeries(ex)) timer.parar();
   };
 
   const concluir = () =>
@@ -54,14 +57,21 @@ export default function Treino({ db, atualizar, hoje, timer }) {
       t.concluido = !t.concluido;
     });
 
-  const totalSeries = plano.exercicios.reduce((s, ex) => s + ex.series, 0);
-  const seriesFeitas = plano.exercicios.reduce((s, ex) => s + Math.min(ex.series, registro?.series?.[ex.nome] || 0), 0);
+  const totalSeries = plano.exercicios.reduce((s, ex) => s + nSeries(ex), 0);
+  const seriesFeitas = plano.exercicios.reduce((s, ex) => s + Math.min(nSeries(ex), registro?.series?.[ex.nome] || 0), 0);
 
   return (
     <>
       <Titulo sobre={doDia === sessao ? "Treino de hoje" : doDia ? `Hoje seria a ${doDia}` : "Dia de descanso"}>
         Sessão {sessao} <span className="block text-2xl font-normal text-verde2">{plano.nome}</span>
       </Titulo>
+
+      {deload && (
+        <Cartao className="mb-4 border-2 border-dourado">
+          <Rotulo as="h2">Semana {semana} · deload</Rotulo>
+          <p className="mt-1 font-semibold">Mesmas cargas, metade das séries.</p>
+        </Cartao>
+      )}
 
       <div role="radiogroup" aria-label="Sessão" className="grid grid-cols-4 gap-2 mb-4">
         {Object.keys(SESSOES).map((s) => (
@@ -80,7 +90,7 @@ export default function Treino({ db, atualizar, hoje, timer }) {
         {plano.exercicios.map((ex, n) => {
           const ultima = ultimaCarga(db.treinos, ex.nome, hoje);
           const feitas = registro?.series?.[ex.nome] || 0;
-          const pronto = feitas >= ex.series;
+          const pronto = feitas >= nSeries(ex);
           const id = `carga-${sessao}-${n}`;
           return (
             <li key={ex.nome}>
@@ -91,9 +101,9 @@ export default function Treino({ db, atualizar, hoje, timer }) {
                       <span className="text-dourado tabular-nums">{n + 1}.</span> {ex.nome}
                     </h2>
                     <p className="text-verde2 mt-0.5">
-                      <strong className="text-verde font-semibold">{ex.series} × {ex.reps}</strong> · descanso {ex.descansoTexto}
+                      <strong className="text-verde font-semibold">{nSeries(ex)} × {ex.reps}</strong> · descanso {ex.descansoTexto}
+                      {deload && <span className="block text-sm text-dourado font-semibold">Deload: {nSeries(ex)} de {ex.series} séries, mesma carga</span>}
                     </p>
-                    {ex.aConfirmar && <p className="text-alerta text-sm mt-1">Confirme séries e repetições no PDF.</p>}
                   </div>
                   {pronto && <span className="shrink-0 rounded-full bg-verde text-creme text-xs font-semibold px-2.5 py-1">Feito</span>}
                 </div>
@@ -118,11 +128,11 @@ export default function Treino({ db, atualizar, hoje, timer }) {
                 )}
 
                 <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={`Séries de ${ex.nome}`}>
-                  {Array.from({ length: ex.series }, (_, i) => {
+                  {Array.from({ length: nSeries(ex) }, (_, i) => {
                     const ok = i < feitas;
                     return (
                       <button key={i} type="button" aria-pressed={ok} onClick={() => marcarSerie(ex, i)}
-                        aria-label={`Série ${i + 1} de ${ex.series}${ok ? ", feita" : ""}`}
+                        aria-label={`Série ${i + 1} de ${nSeries(ex)}${ok ? ", feita" : ""}`}
                         className={`pressiona min-h-12 min-w-14 flex-1 rounded-2xl font-semibold tabular-nums ${ok ? "bg-verde text-creme" : "bg-campo border border-borda text-verde"}`}>
                         {ok ? "✓" : ""} {i + 1}ª
                       </button>

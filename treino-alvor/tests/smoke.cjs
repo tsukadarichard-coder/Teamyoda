@@ -46,6 +46,7 @@ const URL = "http://localhost:4173/";
   await p.fill("#peso", "65,5");
   await p.getByRole("button", { name: "Guardar semana 1" }).click();
   await p.getByText("Semana 1 guardada.").waitFor();
+  assert.ok(await p.getByText("Dados insuficientes — continue.").isVisible());
 
   // Dados guardados.
   const db = await p.evaluate(() => JSON.parse(localStorage.getItem("alvor-treino:v1")));
@@ -66,6 +67,7 @@ const URL = "http://localhost:4173/";
   });
   await p.reload();
   await p.getByRole("button", { name: "Semana", exact: true }).click();
+  assert.ok(await p.getByText(/A cintura baixou nas últimas 3 medidas/).isVisible());
   await foto("3-semana");
   await p.getByRole("button", { name: "Planos" }).click();
   await p.getByRole("tab", { name: "Alimentação" }).click();
@@ -82,6 +84,11 @@ const URL = "http://localhost:4173/";
   await p2.goto(URL + "#treino");
   assert.equal(await p2.inputValue("#carga-A-0"), "40");
   assert.ok(await p2.getByText("Última vez: 40 kg em 07/12").isVisible());
+  // 14/12 com início em 02/11 é a semana 7: deload.
+  assert.ok(await p2.getByText("Semana 7 · deload").isVisible());
+  assert.equal(await p2.getByRole("group", { name: "Séries de Supino reto" }).getByRole("button").count(), 2);
+  assert.ok(await p2.getByText("Deload: 2 de 4 séries, mesma carga").first().isVisible());
+  if (pasta) await p2.screenshot({ path: `${pasta}/5-deload.png` });
   // Quarta (descanso): sem o pré-treino, 6 refeições.
   const p3 = await ctx.newPage();
   await p3.addInitScript(() => {

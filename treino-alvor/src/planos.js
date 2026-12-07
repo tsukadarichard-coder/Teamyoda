@@ -5,6 +5,9 @@ export const AGENDA = { 1: "A", 2: "B", 4: "C", 5: "D" };
 
 export const SEMANAS_CICLO = 12;
 
+// Semana de deload: mesmas cargas, metade das séries.
+export const SEMANA_DELOAD = 7;
+
 // descanso: segundos usados no timer; descansoTexto: como aparece na tela.
 export const SESSOES = {
   A: {
@@ -50,8 +53,7 @@ export const SESSOES = {
       { nome: "Cadeira extensora", series: 3, reps: "12-15", descanso: 60, descansoTexto: "60 s" },
       { nome: "Mesa flexora", series: 3, reps: "10-15", descanso: 60, descansoTexto: "60 s" },
       { nome: "Panturrilha sentado", series: 4, reps: "12-20", descanso: 45, descansoTexto: "45 s" },
-      // A descrição do último exercício chegou cortada ("Ab…"): confirme séries, repetições e descanso no PDF.
-      { nome: "Abdominal", series: 3, reps: "a confirmar", descanso: 45, descansoTexto: "45 s", semCarga: true, aConfirmar: true },
+      { nome: "Abdominal na polia", series: 3, reps: "12-15", descanso: 60, descansoTexto: "60 s" },
     ],
   },
 };

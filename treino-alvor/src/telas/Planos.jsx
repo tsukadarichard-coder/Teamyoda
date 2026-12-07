@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { SESSOES, AGENDA, REFEICOES, META, ANTES } from "../planos.js";
+import { SESSOES, AGENDA, REFEICOES, META, ANTES, SEMANA_DELOAD } from "../planos.js";
 import DetalheRefeicao from "../componentes/Refeicao.jsx";
 import { normalizar, hojeISO } from "../dados.js";
 import { Cartao, Rotulo, Titulo, Botao } from "../componentes/ui.jsx";
@@ -73,6 +73,7 @@ export default function Planos({ db, atualizar }) {
             );
           })}
           <p className="text-sm text-verde2">Quarta, sábado e domingo: descanso.</p>
+          <p className="text-sm font-semibold">Semana {SEMANA_DELOAD}: deload — mesmas cargas, metade das séries.</p>
         </div>
       )}
 

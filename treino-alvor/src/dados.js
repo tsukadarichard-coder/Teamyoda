@@ -1,5 +1,5 @@
 // Regras puras e persistência (só localStorage).
-import { AGENDA, SESSOES, SEMANAS_CICLO, REFEICOES } from "./planos.js";
+import { AGENDA, SESSOES, SEMANAS_CICLO, REFEICOES, SEMANA_DELOAD } from "./planos.js";
 
 export const CHAVE = "alvor-treino:v1";
 
@@ -134,4 +134,25 @@ export function salvar(db) {
 export function refeicoesDoDia(iso, treinos = []) {
   const treina = !!sessaoDoDia(iso) || treinos.some((t) => t.data === iso);
   return REFEICOES.map((r, i) => (r.soTreino && !treina ? -1 : i)).filter((i) => i >= 0);
+}
+
+export const ehDeload = (semana) => semana === SEMANA_DELOAD;
+
+// Na semana de deload, metade das séries, arredondando para cima (3 → 2, 2 → 1).
+export function seriesDaSemana(ex, semana) {
+  return ehDeload(semana) ? Math.ceil(ex.series / 2) : ex.series;
+}
+
+// Leitura das medidas. Antes de 3 semanas com cintura, nenhuma sugestão.
+// Sem projeção: só olha o que já aconteceu nas 3 últimas medidas.
+export function leituraDasMedidas(semanas) {
+  const c = [...semanas].filter((s) => typeof s.cintura_cm === "number").sort((a, b) => a.numero - b.numero);
+  if (c.length < 3) return { suficiente: false, texto: "Dados insuficientes — continue." };
+  const ult = c.slice(-3);
+  const queda = ult[0].cintura_cm - ult[2].cintura_cm;
+  if (queda >= 0.5) return { suficiente: true, texto: "A cintura baixou nas últimas 3 medidas. Siga o plano como está." };
+  return {
+    suficiente: true,
+    texto: "A cintura não baixou nas últimas 3 medidas. Antes de mudar algo, confira sono, refeições e creatina das últimas semanas e converse com quem montou o plano.",
+  };
 }

@@ -1,6 +1,6 @@
 import { SESSOES, REFEICOES, SEMANAS_CICLO } from "../planos.js";
 import { useState } from "react";
-import { sessaoDoDia, proximaSessao, semanaDoCiclo, diaDe, treinoDe, deISO, refeicoesDoDia } from "../dados.js";
+import { sessaoDoDia, proximaSessao, semanaDoCiclo, ehDeload, diaDe, treinoDe, deISO, refeicoesDoDia } from "../dados.js";
 import DetalheRefeicao from "../componentes/Refeicao.jsx";
 import { Cartao, Rotulo, Titulo, Botao, Marca, CampoNumero, dataLonga } from "../componentes/ui.jsx";
 
@@ -37,6 +37,7 @@ export default function Hoje({ db, atualizar, hoje, ir }) {
             <p className="text-xs font-semibold uppercase tracking-[0.12em]">Treino de hoje</p>
             <p className="font-titulo text-3xl font-semibold mt-1">Sessão {sessao}</p>
             <p className="mt-0.5">{SESSOES[sessao].nome} · {SESSOES[sessao].exercicios.length} exercícios</p>
+            {ehDeload(semana) && <p className="mt-2 inline-block rounded-full bg-creme text-verde text-sm font-semibold px-3 py-1">Deload: mesmas cargas, metade das séries</p>}
             <button type="button" onClick={() => ir("treino")}
               className="pressiona mt-4 w-full min-h-14 rounded-2xl bg-creme text-verde font-semibold">
               {treino?.concluido ? "Treino concluído · ver" : treino ? "Continuar treino" : "Começar treino"}
