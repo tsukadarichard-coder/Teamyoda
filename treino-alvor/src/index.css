@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+@theme {
+  --color-creme: #FBFAF6;
+  --color-superficie: #F5F1E8;
+  --color-campo: #FFFFFF;
+  --color-verde: #1E3A2E;
+  --color-verde2: #3F5148;
+  --color-dourado: #6E5620;
+  --color-alerta: #8A2E1E;
+  --color-borda: #8C8574;
+  --font-titulo: "Fraunces", Georgia, serif;
+  --font-corpo: "Inter", system-ui, sans-serif;
+}
+
+:root {
+  /* Opacidade do vidro: baixa demais derruba o contraste do texto (tests/contraste.mjs). */
+  --vidro-alfa: 0.8;
+  color-scheme: light;
+}
+
+html { background: var(--color-creme); }
+body {
+  margin: 0;
+  font-family: var(--font-corpo);
+  color: var(--color-verde);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Liquid Glass só na camada funcional (barra de abas, timer): nunca em cartões. */
+.vidro {
+  position: relative;
+  background: rgb(251 250 246 / var(--vidro-alfa));
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  backdrop-filter: blur(18px) saturate(1.6);
+  border: 1px solid rgb(255 255 255 / 0.7);
+  box-shadow:
+    0 10px 30px -10px rgb(30 58 46 / 0.35),
+    0 1px 0 rgb(255 255 255 / 0.9) inset,
+    0 -1px 0 rgb(30 58 46 / 0.06) inset;
+}
+.vidro::before {
+  /* reflexo: luz em diagonal, mais forte no alto */
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(135deg, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0) 45%);
+  mix-blend-mode: soft-light;
+}
+.vidro > * { position: relative; }
+
+@media (prefers-reduced-transparency: reduce) {
+  .vidro { background: var(--color-creme); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .vidro::before { display: none; }
+}
+
+.pressiona { transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.pressiona:active { transform: scale(0.96); }
+@media (prefers-reduced-motion: reduce) {
+  .pressiona, .pressiona:active { transition: none; transform: none; }
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+input[type="number"] { -moz-appearance: textfield; }
+
+:focus-visible { outline: 3px solid var(--color-dourado); outline-offset: 2px; }
