@@ -128,7 +128,8 @@
     var preco = '<div class="h-preco" data-preco>' + (vd.link ? "<b>" + esc(vd.preco) + "</b><span>" + esc(vd.periodo) + " · pela Eduzz · cancele quando quiser</span>" : "<b>Em breve</b><span>As assinaturas abrem em breve. Fale com o Richard para entrar antes.</span>") + "</div>";
     var avisoEmail = vd.link ? '<p class="det" style="margin-top:10px">Compre com o e-mail que você vai usar para entrar. Depois do pagamento, toque em <b>Primeiro acesso</b> e crie a sua senha.</p>' : "";
     tela('<section class="h-heroi" data-home><img src="/assets/foto-forehand.jpg" alt="" width="1179" height="804"><div class="in">' +
-      '<span class="olho">Team Yoda Academy · com Richard Tsukada</span><h1>Você treina. Eu vejo. Você evolui.</h1>' +
+      '<img class="h-logo" src="/assets/logo-yoda-academy.webp" alt="Team Yoda Academy" width="640" height="309" data-logo-academy>' +
+      '<span class="olho">Com Richard Tsukada</span><h1>Você treina. Eu vejo. Você evolui.</h1>' +
       '<p class="lead">A maior parte da evolução acontece quando você está em quadra sem treinador. Na Team Yoda Academy, você recebe a direção: uma trilha em fases, o exercício da semana e, a cada 6 semanas, o meu olhar no seu vídeo.</p>' +
       preco + '<div class="acoes">' + btAssinar("topo") + btZap("btn-linha") + "</div>" + avisoEmail +
       '<p class="entrar">Já é da Team Yoda Academy? <button class="link" type="button" data-modo-ent="entrar">Entrar</button> · Acabou de assinar? <button class="link" type="button" data-modo-ent="primeiro">Primeiro acesso</button></p></div></section>' +
