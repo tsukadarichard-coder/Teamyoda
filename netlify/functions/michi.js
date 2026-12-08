@@ -93,10 +93,10 @@ async function tratar(event, deps) {
   let b; try { b = JSON.parse(event.body || "{}"); } catch (e) { return resposta(400, { erro: "Pedido inválido." }); }
   if (b.acao === "gravar") {
     const valor = M.validarDoc(b.id, b.valor), ref = r.collection("docs").doc(b.id);
-    const novoDia = !t.dono && M.ID_DIA.test(b.id) && valor.energia && !(await ref.get()).exists;
+    const novoDia = !t.dono && M.ID_DIA.test(b.id) && M.temRegistro(valor) && !(await ref.get()).exists;
     await ref.set(valor);
     if (novoDia) {
-      const snap = await r.collection("docs").get(); let n = 0; snap.forEach((d) => { if (M.ID_DIA.test(d.id) && d.data() && d.data().energia) n++; });
+      const snap = await r.collection("docs").get(); let n = 0; snap.forEach((d) => { if (M.ID_DIA.test(d.id) && M.temRegistro(d.data())) n++; });
       if (M.METRICAS.includes("registros" + n)) await contar("registros" + n, agoraISO);
     }
     return resposta(200, { ok: true });
@@ -145,7 +145,7 @@ async function tratar(event, deps) {
       if (!dup) return resposta(200, { dupla: null });
       const outro = M.outroDaDupla(dup, t.uid);
       if (!outro) return resposta(200, { dupla: { codigo, esperando: true } });
-      const sem = M.semanaDe(hoje).filter((x) => x <= hoje), tem = async (uid, dia) => { const d = await raiz(uid).collection("docs").doc(dia).get(); return !!(d.exists && d.data() && d.data().energia); };
+      const sem = M.semanaDe(hoje).filter((x) => x <= hoje), tem = async (uid, dia) => { const d = await raiz(uid).collection("docs").doc(dia).get(); return !!(d.exists && M.temRegistro(d.data())); };
       const semana = await Promise.all(sem.map(async (dia) => ({ data: dia, eu: await tem(t.uid, dia), outro: await tem(outro.uid, dia) })));
       return resposta(200, { dupla: { codigo, esperando: false, outro: outro.nome, semana, toqueHoje: ((dup.toques || {})[t.uid] || "") === hoje } });
     }

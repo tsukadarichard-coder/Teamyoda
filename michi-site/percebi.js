@@ -14,18 +14,20 @@
   const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
   const nomeMes = (m) => MESES[+String(m).slice(5, 7) - 1] || "";
   const diaMes = (k) => +String(k).slice(8, 10) + " de " + nomeMes(k);
-  const comEnergia = (dias) => Object.keys(dias || {}).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k) && dias[k] && dias[k].energia).sort();
+  /* um dia está registrado com energia, com o estado de chegada ou com uma frase (a energia é opcional desde 8/12/2026) */
+  const temRegistro = (x) => !!(x && (x.energia || x.chegada || String(x.texto || "").trim()));
+  const comEnergia = (dias) => Object.keys(dias || {}).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k) && temRegistro(dias[k])).sort();
 
   /* ── Minha semana em luz: uma lua por dia da semana (segunda a domingo), "·" sem registro ── */
   function segundaDe(k) { const d = dt(k); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return chave(d); }
   function semanaEmLuz(dias, hoje) {
     const ini = segundaDe(hoje), out = [];
-    for (let i = 0; i < 7; i++) { const k = somaDias(ini, i); out.push({ k, futuro: k > hoje, e: dias && dias[k] && dias[k].energia || 0 }); }
+    for (let i = 0; i < 7; i++) { const k = somaDias(ini, i); out.push({ k, futuro: k > hoje, e: dias && dias[k] && dias[k].energia || 0, reg: temRegistro(dias && dias[k]) }); }
     return out;
   }
   function textoSemana(dias, hoje, url) {
-    const s = semanaEmLuz(dias, hoje), n = s.filter((x) => x.e).length;
-    return "Minha semana em luz\n" + s.map((x) => (x.futuro ? "◽" : lua(x.e))).join("") + "\nseg ter qua qui sex sáb dom · " + n + (n === 1 ? " dia percebido" : " dias percebidos") + (url ? "\n" + url : "");
+    const s = semanaEmLuz(dias, hoje), n = s.filter((x) => x.reg).length;
+    return "Minha semana em luz\n" + s.map((x) => (x.futuro ? "◽" : x.reg && !x.e ? "○" : lua(x.e))).join("") + "\nseg ter qua qui sex sáb dom · " + n + (n === 1 ? " dia percebido" : " dias percebidos") + (url ? "\n" + url : "");
   }
 
   /* ── palavras dos registros: minúsculas, sem as palavras de ligação; a palavra mostrada é a escrita mais comum ── */
@@ -93,10 +95,10 @@
     const ks = comEnergia(dias).filter((k) => k.startsWith(mes));
     if (!ks.length) return null;
     const top = contarPalavras(ks.map((k) => textoDoDia(dias[k])))[0];
-    const melhor = ks.slice().sort((a, b) => dias[b].energia - dias[a].energia || a.localeCompare(b))[0];
-    const media = ks.reduce((s, k) => s + dias[k].energia, 0) / ks.length;
-    return { mes, nome: nomeMes(mes), n: ks.length, palavra: top && top.n >= 2 ? top.palavra : "", vezesPalavra: top ? top.n : 0, melhorDia: melhor, melhorEnergia: dias[melhor].energia, melhorTexto: String(dias[melhor].texto || "").trim(),
-      luas: ks.map((k) => lua(dias[k].energia)).join(""), media: Math.round(media * 10) / 10, padrao: padraoDoMes(dias, mes) };
+    const melhor = ks.slice().sort((a, b) => (dias[b].energia || 0) - (dias[a].energia || 0) || a.localeCompare(b))[0];
+    const comE = ks.filter((k) => dias[k].energia), media = comE.length ? comE.reduce((s, k) => s + dias[k].energia, 0) / comE.length : 0;
+    return { mes, nome: nomeMes(mes), n: ks.length, palavra: top && top.n >= 2 ? top.palavra : "", vezesPalavra: top ? top.n : 0, melhorDia: melhor, melhorEnergia: dias[melhor].energia || 0, melhorTexto: String(dias[melhor].texto || "").trim(),
+      luas: ks.map((k) => (dias[k].energia ? lua(dias[k].energia) : "○")).join(""), media: Math.round(media * 10) / 10, padrao: padraoDoMes(dias, mes) };
   }
   /* o mês aparece no Hoje nos 2 últimos dias dele e nos 6 primeiros do mês seguinte (o mês que terminou), com 5+ registros */
   function mesParaMostrar(dias, hoje) {
@@ -188,10 +190,13 @@
 
   /* ═════ cartões em imagem (só no navegador) ═════ */
   const W = 1080, H = 1920;
-  const FONTE = '"Plus Jakarta Sans", system-ui, sans-serif', MAO = 'Caveat, "Segoe Print", cursive';
+  /* marca de 8/12/2026: ameixa, lavanda e marfim, com damasco nas paisagens; Spectral nas frases, Source Sans 3 no resto */
+  const AMEIXA = "#3A1336", AMEIXA2 = "#55234F", AMEIXA0 = "#2A0C27", LAVANDA = "#DCC8F5", LAV_ESC = "#6E4C9A", LAV_FIO = "#B9A0DE", MARFIM = "#F8F1E8", DAMASCO = "#F2B38A";
+  const SANS = '"Source Sans 3", system-ui, sans-serif', SERIF = 'Spectral, Georgia, "Times New Roman", serif';
+  const FONTE = SANS, MAO = SERIF;
   function carregarFontes() {
     if (typeof document === "undefined" || !document.fonts) return Promise.resolve();
-    return Promise.all(["800 60px \"Plus Jakarta Sans\"", "600 60px \"Plus Jakarta Sans\"", "600 80px Caveat"].map((f) => document.fonts.load(f).catch(() => {}))).then(() => {});
+    return Promise.all(["700 60px \"Source Sans 3\"", "600 60px \"Source Sans 3\"", "500 80px Spectral", "italic 400 60px Spectral", "600 60px Spectral"].map((f) => document.fonts.load(f).catch(() => {}))).then(() => {});
   }
   function quebrar(ctx, texto, larg) {
     const linhas = []; String(texto || "").split("\n").forEach((par) => {
@@ -207,17 +212,30 @@
     return linhas.length * alt;
   }
   function ceu(ctx, cores) {
-    const g = ctx.createLinearGradient(0, 0, 0, H); (cores || ["#2B2350", "#5A3F7C", "#A9473A", "#F5B53F"]).forEach((c, i, l) => g.addColorStop(i / (l.length - 1), c));
+    const g = ctx.createLinearGradient(0, 0, 0, H); (cores || [AMEIXA, "#6B3A66", "#8C5A86", DAMASCO]).forEach((c, i, l) => g.addColorStop(i / (l.length - 1), c));
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   }
-  /* o símbolo do Percebi: meio sol dourado e o horizonte coral */
-  function sol(ctx, x, y, r) {
-    ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, Math.PI, 0); ctx.closePath(); ctx.fillStyle = "#FFC24B"; ctx.fill();
-    ctx.beginPath(); ctx.moveTo(x - r * 1.45, y + r * 0.18); ctx.quadraticCurveTo(x, y - r * 0.25, x + r * 1.45, y + r * 0.18);
-    ctx.strokeStyle = "#F26B4F"; ctx.lineWidth = r * 0.3; ctx.lineCap = "round"; ctx.stroke(); ctx.restore();
+  /* o símbolo do Percebi (8/12/2026): duas curvas lavanda, ")(", com pontas arredondadas; h = altura; respira (-1..1) mexe o meio */
+  function simbolo(ctx, cx, cy, h, cor, respira) {
+    /* proporções do símbolo do Richard: altura total = h; as curvas se aproximam no meio sem se tocar; respira = -1..1 aproxima e afasta um pouco */
+    const r = respira || 0, dx = h * 0.239, alto = h * 0.37, ctrl = h * (0.101 - r * 0.025);
+    ctx.save(); ctx.strokeStyle = cor || LAVANDA; ctx.lineWidth = h * 0.264; ctx.lineCap = "round";
+    [-1, 1].forEach((lado) => { ctx.beginPath(); ctx.moveTo(cx + lado * dx, cy - alto); ctx.quadraticCurveTo(cx + lado * ctrl, cy, cx + lado * dx, cy + alto); ctx.stroke(); });
+    ctx.restore();
   }
-  function marca(ctx, x, y, cor) { sol(ctx, x + 34, y + 44, 30); ctx.font = "800 46px " + FONTE; ctx.fillStyle = cor || "#fff"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText("Percebi", x + 90, y + 40); }
-  function rodape(ctx, texto, cor) { ctx.font = "600 34px " + FONTE; ctx.fillStyle = cor || "rgba(255,255,255,.88)"; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.fillText(texto, 90, H - 110); }
+  const sol = (ctx, x, y, r) => simbolo(ctx, x, y, r * 2.2, LAVANDA);
+  /* assinatura discreta: símbolo + "Percebi by Alvor" */
+  function assinatura(ctx, x, y, o) {
+    o = o || {}; const tam = o.tam || 44, cor = o.cor || MARFIM;
+    if (o.circulo) { ctx.beginPath(); ctx.arc(x + tam * 1.05, y, tam * 1.05, 0, Math.PI * 2); ctx.fillStyle = AMEIXA; ctx.fill(); simbolo(ctx, x + tam * 1.05, y, tam * 1.1, LAVANDA, o.respira); }
+    else simbolo(ctx, x + tam * 0.6, y, tam * 1.35, LAVANDA, o.respira);
+    const tx = x + (o.circulo ? tam * 2.5 : tam * 1.6);
+    ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillStyle = cor;
+    ctx.font = "500 " + tam + "px " + SERIF; ctx.fillText("Percebi", tx, y + 2);
+    const w = ctx.measureText("Percebi ").width; ctx.font = "italic 400 " + Math.round(tam * 0.82) + "px " + SERIF; ctx.globalAlpha = 0.85; ctx.fillText("by Alvor", tx + w, y + 3); ctx.globalAlpha = 1;
+  }
+  function marca(ctx, x, y, cor) { assinatura(ctx, x, y + 40, { tam: 46, cor: cor || MARFIM }); }
+  function rodape(ctx, texto, cor) { texto = String(texto || "").replace(/[a-z0-9.-]+\.netlify\.app( · )?|localhost:\d+( · )?|^(percebi · )/gi, "").replace(/^ · | · $/g, "") || "Percebi by Alvor"; ctx.font = "600 34px " + FONTE; ctx.fillStyle = cor || "rgba(255,255,255,.88)"; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.fillText(texto, 90, H - 110); }
   function novoCanvas() { const c = document.createElement("canvas"); c.width = W; c.height = H; return c; }
   function rotulo(ctx, t, x, y, cor) { ctx.font = "800 34px " + FONTE; ctx.fillStyle = cor || "rgba(255,255,255,.85)"; ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.fillText(String(t).toUpperCase(), x, y); }
   function caixa(ctx, x, y, w, h, r, cor) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); ctx.fillStyle = cor; ctx.fill(); }
@@ -232,20 +250,20 @@
       if (d.energia) { ctx.font = "120px serif"; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.fillText(lua(d.energia), 84, H - 250); }
       rodape(ctx, (host || "percebi") + " · escreva a sua");
     } else if (d.tipo === "corrente") {
-      ceu(ctx, ["#C9472E", "#F26B4F", "#F5B53F"]);
-      ctx.save(); ctx.translate(W / 2, H / 2 - 40); ctx.rotate(-0.035); caixa(ctx, -440, -420, 880, 840, 48, "#FFFFFF");
-      ctx.font = "800 36px " + FONTE; ctx.fillStyle = "#B8432B"; ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.fillText("ADICIONE O SEU", 0, -360);
-      ctx.font = "800 64px " + FONTE; ctx.fillStyle = "#1D1A2B"; ctx.fillText("Hoje eu percebi…", 0, -290);
-      bloco(ctx, d.texto, 0, -180, 760, { tam: 84, fonte: MAO, max: 6, cor: "#1D1A2B", alinhar: "center", lh: 1.12 });
-      if (d.sub) { ctx.font = "700 32px " + FONTE; ctx.fillStyle = "#7A3A2A"; ctx.textAlign = "center"; ctx.fillText(d.sub, 0, 330); }
+      ceu(ctx, ["#7B4A80", "#B98AB8", DAMASCO]);
+      ctx.save(); ctx.translate(W / 2, H / 2 - 40); ctx.rotate(-0.035); caixa(ctx, -440, -420, 880, 840, 48, MARFIM);
+      ctx.font = "800 36px " + FONTE; ctx.fillStyle = LAV_ESC; ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.fillText("ADICIONE O SEU", 0, -360);
+      ctx.font = "800 64px " + FONTE; ctx.fillStyle = AMEIXA; ctx.fillText("Hoje eu percebi…", 0, -290);
+      bloco(ctx, d.texto, 0, -180, 760, { tam: 84, fonte: MAO, max: 6, cor: AMEIXA, alinhar: "center", lh: 1.12 });
+      if (d.sub) { ctx.font = "700 32px " + FONTE; ctx.fillStyle = AMEIXA2; ctx.textAlign = "center"; ctx.fillText(d.sub, 0, 330); }
       ctx.restore(); marca(ctx, 90, 120); rodape(ctx, (host || "percebi") + " · escreva a sua");
     } else if (d.tipo === "palavra") {
-      ceu(ctx, ["#FFF3E2", "#FFFAF4"]); marca(ctx, 90, 120, "#2B2350"); rotulo(ctx, "Seu dia numa palavra", 90, 620, "#9A5B12");
-      bloco(ctx, d.palavra, 90, 700, 900, { tam: 190, peso: 800, max: 2, cor: "#C9472E", lh: 1.02 });
-      bloco(ctx, d.sub || "", 90, 1180, 900, { tam: 46, peso: 500, max: 5, cor: "#2B2350" });
-      rodape(ctx, host || "percebi", "#625C70");
+      ceu(ctx, [MARFIM, "#FBF7F1"]); marca(ctx, 90, 120, AMEIXA); rotulo(ctx, "Seu dia numa palavra", 90, 620, LAV_ESC);
+      bloco(ctx, d.palavra, 90, 700, 900, { tam: 190, peso: 800, max: 2, cor: "#7B4A80", lh: 1.02 });
+      bloco(ctx, d.sub || "", 90, 1180, 900, { tam: 46, peso: 500, max: 5, cor: AMEIXA });
+      rodape(ctx, host || "percebi", "#7A6577");
     } else if (d.tipo === "bomdia") {
-      ceu(ctx, ["#F5B53F", "#F26B4F", "#5A3F7C"]); marca(ctx, 90, 120); rotulo(ctx, "Bom dia", 90, 640);
+      ceu(ctx, [DAMASCO, "#B98AB8", "#6B3A66"]); marca(ctx, 90, 120); rotulo(ctx, "Bom dia", 90, 640);
       bloco(ctx, d.texto, 90, 720, 900, { tam: 100, fonte: MAO, max: 8, lh: 1.12 }); rodape(ctx, "Percebi · uma frase por dia" + (host ? " · " + host : ""));
     } else if (d.tipo === "teste") {
       ceu(ctx); marca(ctx, 90, 120); rotulo(ctx, "Meu jeito de perceber", 90, 520);
@@ -259,11 +277,11 @@
       [["Onde vocês se ajudam", d.ajudam], ["Onde vocês se esbarram", d.esbarram]].forEach(([t, x]) => { if (!x) return; rotulo(ctx, t, 90, y); y += 60 + bloco(ctx, x, 90, y + 56, 900, { tam: 42, peso: 500, max: 7 }) + 50; });
       rodape(ctx, (host || "percebi") + " · façam o de vocês");
     } else if (d.tipo === "elogio") {
-      ceu(ctx, ["#5A3F7C", "#C9472E", "#F5B53F"]); marca(ctx, 90, 120); rotulo(ctx, (d.de || "Alguém") + " percebeu em você", 90, 640);
+      ceu(ctx, ["#6B3A66", "#7B4A80", DAMASCO]); marca(ctx, 90, 120); rotulo(ctx, (d.de || "Alguém") + " percebeu em você", 90, 640);
       bloco(ctx, d.texto, 90, 720, 900, { tam: 100, fonte: MAO, max: 7, lh: 1.12 }); rodape(ctx, "Para " + (d.para || "você") + " · " + (host || "percebi"));
     } else if (d.tipo === "mes") {
       ceu(ctx); marca(ctx, 90, 120); rotulo(ctx, "Seu " + d.nome + " percebido · " + d.pagina + " de 4", 90, 260);
-      for (let i = 0; i < 4; i++) caixa(ctx, 90 + i * 230, 330, 210, 8, 4, i < d.pagina ? "#FFFFFF" : "rgba(255,255,255,.35)");
+      for (let i = 0; i < 4; i++) caixa(ctx, 90 + i * 230, 330, 210, 8, 4, i < d.pagina ? MARFIM : "rgba(255,255,255,.35)");
       if (d.pagina === 1) { bloco(ctx, String(d.n), 90, 700, 900, { tam: 300, peso: 800, max: 1 }); bloco(ctx, d.n === 1 ? "percepção em " + d.nome : "percepções em " + d.nome, 90, 1040, 900, { tam: 64, peso: 700, max: 2 }); }
       if (d.pagina === 2) { bloco(ctx, "A palavra que mais voltou", 90, 640, 900, { tam: 48, peso: 600, max: 2 }); bloco(ctx, d.palavra || "presença", 90, 740, 900, { tam: 170, peso: 800, max: 2, lh: 1 }); bloco(ctx, d.palavra ? d.vezes + " vezes nos seus registros" : "ainda sem uma palavra que se repete", 90, 1120, 900, { tam: 44, peso: 500, max: 2 }); }
       if (d.pagina === 3) { bloco(ctx, "Seu dia de mais energia", 90, 560, 900, { tam: 48, peso: 600, max: 2 }); bloco(ctx, d.melhor, 90, 650, 900, { tam: 110, peso: 800, max: 2 }); if (d.texto) bloco(ctx, "“" + d.texto + "”", 90, 960, 900, { tam: 78, fonte: MAO, max: 6, lh: 1.12 }); }
@@ -276,6 +294,90 @@
       rodape(ctx, (host || "percebi") + " · " + (d.sub || "desafio concluído"));
     }
     return c;
+  }
+
+  /* ═════ formatos de compartilhar uma percepção: Post, Story, Fio e Vídeo (8/12/2026) ═════
+     Só o texto escolhido pela pessoa entra na arte: sem nome, energia, histórico, endereço técnico, avatar ou contadores. */
+  const POST = 1080;
+  /* acha o maior tamanho de letra em que o texto cabe na caixa; null quando nem o mínimo cabe (aí o editor oferece o fio).
+     Mínimos: 72 px no Post e 76 px no Story (cerca de 24 px na tela do celular); abaixo disso a frase fica pequena demais para ler no feed. */
+  function ajustar(ctx, texto, larg, alt, o) {
+    const max = o.max || 150, min = o.min || 56, lh = o.lh || 1.12, fonte = o.fonte || SERIF, peso = o.peso || 500;
+    for (let tam = max; tam >= min; tam -= 4) {
+      ctx.font = peso + " " + tam + "px " + fonte; const linhas = quebrar(ctx, texto, larg);
+      if (linhas.length * tam * lh <= alt && linhas.every((l) => ctx.measureText(l).width <= larg + 2)) return { tam, linhas, lh, fonte, peso };
+    }
+    return null;
+  }
+  function escrever(ctx, aj, x, y, cor) { ctx.font = aj.peso + " " + aj.tam + "px " + aj.fonte; ctx.fillStyle = cor; ctx.textAlign = "left"; ctx.textBaseline = "top"; aj.linhas.forEach((l, i) => ctx.fillText(l, x, y + i * aj.tam * aj.lh)); return aj.linhas.length * aj.tam * aj.lh; }
+  function canvasDe(w, h, alvo) { const c = alvo || document.createElement("canvas"); if (c.width !== w) c.width = w; if (c.height !== h) c.height = h; return c; }
+  /* POST e cartão do FIO: marfim, texto ameixa à esquerda, cabeçalho compacto com o símbolo no círculo; parte = { i, n } no fio */
+  function artePost(texto, o, alvo) {
+    o = o || {}; const c = canvasDe(POST, POST, alvo), ctx = c.getContext("2d"), m = 96;
+    ctx.fillStyle = MARFIM; ctx.fillRect(0, 0, POST, POST);
+    assinatura(ctx, m, m + 46, { tam: 40, cor: AMEIXA, circulo: true });
+    if (o.parte) { ctx.font = "600 38px " + SANS; ctx.fillStyle = AMEIXA; ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.fillText(o.parte.i + "/" + o.parte.n, POST - m, m + 48); }
+    ctx.fillStyle = LAV_FIO; ctx.fillRect(m, m + 128, POST - 2 * m, 4);
+    const topo = m + 196, base = POST - m - (o.convite ? 92 : 0);
+    const aj = ajustar(ctx, String(texto || "").trim(), POST - 2 * m, base - topo, { max: o.parte ? 112 : 150, min: 72, lh: 1.1 });
+    const usado = aj || { tam: 56, lh: 1.1, fonte: SERIF, peso: 500, linhas: (ctx.font = "500 56px " + SERIF, quebrar(ctx, texto, POST - 2 * m)).slice(0, Math.floor((base - topo) / 61.6)) };
+    escrever(ctx, usado, m, topo, AMEIXA);
+    if (o.convite) { ctx.font = "600 40px " + SANS; ctx.fillStyle = LAV_ESC; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.fillText("Escreva a sua · Hoje eu percebi…", m, POST - m + 6); }
+    c.cabe = !!aj; return c;
+  }
+  /* montanhas em tinta no terço de baixo, com o damasco atrás; t (segundos) desliza as camadas devagar no vídeo */
+  function montanhas(ctx, W2, H2, t) {
+    const topo = H2 * 0.66, g = ctx.createRadialGradient(W2 * 0.62, topo + 90, 20, W2 * 0.62, topo + 90, W2 * 0.75);
+    g.addColorStop(0, "rgba(242,179,138,.55)"); g.addColorStop(0.45, "rgba(242,179,138,.16)"); g.addColorStop(1, "rgba(242,179,138,0)");
+    ctx.fillStyle = g; ctx.fillRect(0, topo - 260, W2, H2 - topo + 260);
+    const camadas = [["rgba(214,190,232,.16)", 60, 60, 0.006], ["rgba(170,128,190,.24)", 150, 75, 0.008], ["rgba(118,72,128,.38)", 260, 90, 0.0105], ["rgba(70,30,70,.62)", 380, 95, 0.013], ["rgba(42,12,39,.9)", 500, 90, 0.017]];
+    camadas.forEach(([cor, dy, amp, f], i) => {
+      const off = (t || 0) * (6 + i * 7), y0 = topo + dy; ctx.beginPath(); ctx.moveTo(0, H2);
+      for (let x = 0; x <= W2; x += 12) { const xx = x + off; const y = y0 - amp * (0.55 * Math.sin(xx * f + i * 1.7) + 0.3 * Math.sin(xx * f * 2.3 + i) + 0.15 * Math.sin(xx * f * 5.1 + i * 3)); ctx.lineTo(x, y); }
+      ctx.lineTo(W2, H2); ctx.closePath(); ctx.fillStyle = cor; ctx.fill();
+    });
+  }
+  /* STORY e quadro do VÍDEO: ameixa, "Hoje eu percebi" acima da frase, montanhas embaixo; fora das áreas que as redes cobrem (topo 250, rodapé 340) */
+  function arteStory(texto, o, alvo, t) {
+    o = o || {}; const c = canvasDe(W, H, alvo), ctx = c.getContext("2d"), m = 96;
+    const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, AMEIXA0); g.addColorStop(0.55, AMEIXA); g.addColorStop(1, "#4A1D45"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    montanhas(ctx, W, H, t);
+    const resp = t == null ? 0 : Math.sin((t / 9) * Math.PI * 4);
+    assinatura(ctx, m, 290, { tam: 44, cor: MARFIM, respira: resp });
+    ctx.font = "italic 400 54px " + SERIF; ctx.fillStyle = "rgba(248,241,232,.92)"; ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.fillText("Hoje eu percebi", m, 440);
+    ctx.fillStyle = LAV_FIO; ctx.fillRect(m, 528, 300, 4);
+    const topo = 590, base = H * 0.66 - (o.convite ? 120 : 40);
+    const aj = ajustar(ctx, String(texto || "").trim(), W - 2 * m, base - topo, { max: 150, min: 76, lh: 1.08 });
+    const usado = aj || { tam: 64, lh: 1.08, fonte: SERIF, peso: 500, linhas: (ctx.font = "500 64px " + SERIF, quebrar(ctx, texto, W - 2 * m)).slice(0, Math.floor((base - topo) / 69)) };
+    const altura = escrever(ctx, usado, m, topo, MARFIM);
+    if (o.convite) { ctx.font = "600 44px " + SANS; ctx.fillStyle = LAVANDA; ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.fillText("Escreva a sua →", m, Math.min(topo + altura + 56, base + 60)); }
+    c.cabe = !!aj; return c;
+  }
+  /* divide um texto longo em partes para o fio (frases inteiras, até ~140 letras por parte, no máximo 6 partes) */
+  function dividirEmPartes(texto, limite) {
+    limite = limite || 140; const t = String(texto || "").replace(/\s+/g, " ").trim(); if (!t) return [];
+    const frases = t.match(/[^.!?…]+[.!?…]+["”»)]*|[^.!?…]+$/g) || [t], partes = [];
+    frases.map((f) => f.trim()).filter(Boolean).forEach((f) => {
+      if (f.length > limite) { let l = ""; f.split(" ").forEach((w) => { if ((l + " " + w).trim().length > limite && l) { partes.push(l.trim()); l = w; } else l = (l + " " + w).trim(); }); if (l) partes.push(l); return; }
+      const ult = partes[partes.length - 1]; if (ult && (ult + " " + f).length <= limite) partes[partes.length - 1] = ult + " " + f; else partes.push(f);
+    });
+    if (partes.length <= 6) return partes;
+    return partes.slice(0, 5).concat([partes.slice(5).join(" ")]);
+  }
+  /* VÍDEO de 9 s: a frase legível desde o primeiro quadro, montanhas deslizando devagar e o símbolo respirando */
+  function videoQuadro(texto, o, alvo, t) { return arteStory(texto, o, alvo, t); }
+  async function gravarVideoStory(texto, o, aoProgresso) {
+    await carregarFontes();
+    const c = canvasDe(W, H), ctx = c.getContext("2d");
+    const tipos = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm"], mime = tipos.find((m) => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || "";
+    const st = c.captureStream(30), rec = new MediaRecorder(st, mime ? { mimeType: mime, videoBitsPerSecond: 6e6 } : undefined), partes = [];
+    rec.ondataavailable = (e) => { if (e.data && e.data.size) partes.push(e.data); };
+    const fim = new Promise((ok) => { rec.onstop = ok; });
+    arteStory(texto, o, c, 0); rec.start(250);
+    const t0 = performance.now();
+    await new Promise((ok) => { const passo = () => { const t = (performance.now() - t0) / 1000; arteStory(texto, o, c, Math.min(t, 9)); if (aoProgresso) aoProgresso(Math.min(1, t / 9)); if (t >= 9) ok(); else requestAnimationFrame(passo); }; requestAnimationFrame(passo); });
+    rec.stop(); await fim; void ctx;
+    return new Blob(partes, { type: (rec.mimeType || mime || "video/webm").split(";")[0] });
   }
   const paraBlob = (c, tipo) => new Promise((ok) => c.toBlob((b) => ok(b), tipo || "image/png"));
 
@@ -316,5 +418,6 @@
 
   root.Percebi = { LUAS, lua, semanaEmLuz, textoSemana, palavrasDe, contarPalavras, palavraDoDia, temasDo, padraoDoMes, mesPercebido, mesParaMostrar, JEITO, dominanteDe, meuJeito, resultadoDupla,
     codificar, decodificar, validarElogio, validarTeste, validarCorrente, novoId, pausaHorario, pausaAberta, pausaPassou, TEMAS7, TEMAS30, DESAFIOS, palavraDaNota, nomeMes, diaMes,
-    carregarFontes, cartao, paraBlob, videoSuportado, gravarVideo, compartilhar };
+    carregarFontes, cartao, paraBlob, videoSuportado, gravarVideo, compartilhar,
+    temRegistro, artePost, arteStory, videoQuadro, gravarVideoStory, dividirEmPartes, simbolo, CORES: { AMEIXA, AMEIXA2, AMEIXA0, LAVANDA, LAV_ESC, LAV_FIO, MARFIM, DAMASCO } };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -111,12 +111,12 @@ const diaDoAno = (data) => Math.floor((Date.parse(data + "T12:00:00Z") - Date.pa
 function mensagemManha(perfil, exp, data) { const l = itensManha(perfil, exp); return l[diaDoAno(data) % l.length]; }
 function avisosDevidos(ctx) {
   const { perfil, dias, exp, rev, agora } = ctx, enviados = ctx.enviados || {}, pr = prefsAvisos(perfil), out = [];
-  const feitos = Object.keys(dias || {}).filter((k) => ID_DIA.test(k) && dias[k] && dias[k].energia);
+  const feitos = Object.keys(dias || {}).filter((k) => ID_DIA.test(k) && temRegistro(dias[k]));
   const add = (chave, aviso) => { if (!enviados[chave]) out.push({ chave, aviso: Object.assign({ titulo: "Percebi" }, aviso) }); };
   if (pr.manha && naJanela(agora.hora, pr.horaManha))
     add("manha:" + agora.data, { titulo: "Bom dia", corpo: mensagemManha(perfil, exp, agora.data) + " Toque para um minuto de começo de dia.", url: "/#manha", tag: "michi-manha" });
   if (pr.checkin && naJanela(agora.hora, pr.hora) && !feitos.includes(agora.data))
-    add("checkin:" + agora.data, { corpo: feitos.length ? "Como foi o seu dia? Dois minutos para guardar uma cena." : "Que tal começar o seu diário hoje? Dois minutos: a energia e uma cena do dia.", url: "/", tag: "michi-checkin" });
+    add("checkin:" + agora.data, { corpo: feitos.length ? "Uma pausa: como você chega agora e o que percebeu hoje?" : "Que tal começar hoje? Uma pausa: como você chega agora e o que percebeu.", url: "/", tag: "michi-checkin" });
   if (pr.pausaJuntos && naJanela(agora.hora, pausaHorario(agora.data), 15))
     add("pausa:" + agora.data, { titulo: "Pausa juntos", corpo: "Pare 1 minuto: o que você está percebendo agora?", url: "/#pausa", tag: "michi-pausa" });
   const revs = (rev && Array.isArray(rev.lista) ? rev.lista : []), ult = revs.length ? revs[revs.length - 1].em : "";
@@ -151,7 +151,9 @@ function outroDaDupla(dup, uid) { if (!dup) return null; if (dup.a && dup.a.uid 
 const ehDaDupla = (dup, uid) => !!dup && ((dup.a && dup.a.uid === uid) || (dup.b && dup.b.uid === uid));
 /* corrente "Adicione o seu": só um número por corrente, sem texto nem quem é */
 const ID_CORRENTE = /^[a-z0-9]{8,16}$/;
+/* um dia está registrado com energia, com o estado de chegada ou com uma frase (a energia é opcional desde 8/12/2026; igual ao percebi.js) */
+const temRegistro = (x) => !!(x && (x.energia || x.chegada || String(x.texto || "").trim()));
 
 /* caminho de quem chega (contadores anônimos em michiConfig/metricas): visita à apresentação, conta aceita e registros 1, 2, 3, 7, 14 e 30 */
 const METRICAS = ["visita", "contas", "registros1", "registros2", "registros3", "registros7", "registros14", "registros30"];
-module.exports = { pausaHorario, LETRAS_CODIGO, CODIGO, gerarCodigo, nomeDupla, semanaDe, outroDaDupla, ehDaDupla, ID_CORRENTE, METRICAS, itensManha, mensagemManha, tetoGeral, abertoDe, ehDono, MAX_TESTADORES, normalizarEmail, adicionarTestador, removerTestador, HORA, endpointValido, inscricaoValida, prefsAvisos, agoraSP, naJanela, avisosDevidos, marcarEnviados, Erro, IDS_FIXOS, ID_DIA, MAX_PROMPT, MODELO: AG.MODELO, donos, podeEntrar, idValido, validarDoc, mesDe, teto, dentroDoTeto, somarGasto, custoUSD, esforco, validarPrompt };
+module.exports = { temRegistro, pausaHorario, LETRAS_CODIGO, CODIGO, gerarCodigo, nomeDupla, semanaDe, outroDaDupla, ehDaDupla, ID_CORRENTE, METRICAS, itensManha, mensagemManha, tetoGeral, abertoDe, ehDono, MAX_TESTADORES, normalizarEmail, adicionarTestador, removerTestador, HORA, endpointValido, inscricaoValida, prefsAvisos, agoraSP, naJanela, avisosDevidos, marcarEnviados, Erro, IDS_FIXOS, ID_DIA, MAX_PROMPT, MODELO: AG.MODELO, donos, podeEntrar, idValido, validarDoc, mesDe, teto, dentroDoTeto, somarGasto, custoUSD, esforco, validarPrompt };
