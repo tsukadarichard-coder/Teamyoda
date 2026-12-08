@@ -111,14 +111,26 @@ function planoDaLinha(sa, l) {
   return pt ? { pagasMes: pt.pagasMes, feitasNoMes: pt.feitasNoMes, credito: pt.credito, aRepor: pt.aRepor, todas: pt.tipo === "todas" } : null;
 }
 /* para a tela do plano do aluno (dono e administrativo): cada aluno, as turmas dele e os planos para editar */
+/* plano sem aula marcada (8/12/2026, implantação: o administrativo cadastra o aluno e o preço antes de o professor pôr a aula):
+   individual sem horário fixo e sem aula individual na Agenda daqui para a frente; turma/dupla sem horário e sem aula na Agenda */
+function semAulaDoAluno(a, planos, turmas, futuras) {
+  return (planos || []).filter((p) => {
+    if (p.tipo === "individual") return !QP.diasDaSemana(a.horarios).length && !futuras.has("individual:" + a.id);
+    const t = turmas.find((x) => x && x.id === p.turmaId);
+    return !t || (!QP.diasDaSemana(t.horarios).length && !futuras.has("turma:" + t.id));
+  }).map((p) => QP.rotuloPlano(p, turmas));
+}
 function alunosParaPlanos(dados, config) {
-  const turmas = dados.turmas || [];
+  const turmas = dados.turmas || [], hoje = QA_MARCO.hojeSP();
+  const futuras = new Set((dados.ocorrencias || []).filter((o) => o && o.data >= hoje && o.status !== "cancelada").map((o) => o.origemTipo + ":" + o.origemId));
   return (dados.alunos || []).filter((a) => a && a.id && !a.arquivado).map((a) => ({
     id: a.id, nome: a.nome || "Sem nome", professorNome: a.professorNome || "",
     turmas: turmas.filter((t) => (t.membros || []).includes(a.id)).map((t) => ({ id: t.id, nome: t.nome || "Turma", dupla: !!t.dupla, horarios: QP.diasDaSemana(t.horarios).map((dia) => ({ dia })) })),
     horarios: QP.diasDaSemana(a.horarios).map((dia) => ({ dia })), /* só o dia da semana: o editor mostra quantas aulas o mês tem */
     aulasPagasMes: Number(a.aulasPagasMes) || 0,
     planos: QP.planosParaEditar(config, a, turmas), temPlano: !!((config.planos || {})[a.id] || []).length,
+    semAula: semAulaDoAluno(a, QP.planosParaEditar(config, a, turmas), turmas, futuras),
+    ...(a.origem === "gestao" && a.soCadastro ? { novoNaGestao: true } : {}),
   })).sort((x, y) => x.nome.localeCompare(y.nome));
 }
 
@@ -147,6 +159,7 @@ function visaoAdmin(org, nome, dados, resumo, config) {
       horasAuxiliar: p.horasAuxiliar, horasExtra: p.horasExtra, valor: p.valor, pago: p.pago, configurado: p.configurado }));
   const pend = resumo.pendencias.abertas.map((p) => { const a = alunoPor.get(p.alunoId) || {}; return Object.assign({}, p, { contato: a.telefoneResponsavel || a.telefone || "" }); });
   return { org, nome, cobrar, pendencias: pend, professores, alunos: alunosParaPlanos(dados, config),
+    equipe: (dados.professores || []).map((p) => ({ uid: p.uid, nome: p.nome })).sort((x, y) => x.nome.localeCompare(y.nome)), /* para o "Novo aluno" (8/12/2026) */
     totais: { aReceber: resumo.controle.aReceber, recebido: resumo.controle.recebido, emAberto: resumo.controle.emAberto.length, atrasados: resumo.controle.atrasados,
       valorAtrasado: resumo.controle.valorAtrasado, pendencias: resumo.pendencias.total,
       aPagarProfessores: resumo.despesas.professores.total, pagoProfessores: Math.round(professores.filter((p) => p.pago).reduce((s, p) => s + p.valor, 0) * 100) / 100 } };
@@ -301,6 +314,50 @@ async function handlePlanoSalvar(corpo, claims) {
   return resposta(200, { ok: true, planos, planosAulas: semValores });
 }
 
+/* Novo aluno pela Cobrança (8/12/2026, pedido do Richard: "permitir que o administrador crie novos alunos ou clientes para poder
+   colocar preços... o administrativo irá adiantar isso e depois o professor só adiciona o aluno em uma aula individual, dupla ou turma").
+   Richard e administrativo; o aluno nasce como o Cadastro rápido do app (soCadastro, sem horário nem plano de treino), com o professor
+   (se escolhido) para aparecer para ele no app. Nome repetido não cria: devolve o que já existe (a tela oferece abrir o plano dele). */
+const crypto = require("crypto");
+const EMAIL_ALUNO_OK = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const nomeNormal = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+async function handleAlunoNovo(corpo, claims, papel) {
+  if (!ACADEMIAS.some((a) => a.org === corpo.org)) throw new ErroPublico(400, "Academia desconhecida.");
+  const d = corpo.aluno || {};
+  const nome = txt(d.nome, 80).replace(/\s+/g, " ").trim();
+  if (nome.length < 2) throw new ErroPublico(400, "Escreva o nome do aluno.");
+  const nascimento = /^\d{4}-\d{2}-\d{2}$/.test(String(d.nascimento || "")) && String(d.nascimento) <= QA_MARCO.hojeSP() ? String(d.nascimento) : "";
+  const tel = (v) => txt(v, 30).replace(/[^\d()+\-\s]/g, "").trim();
+  const emails = Array.from(new Set((Array.isArray(d.emails) ? d.emails : []).map((e) => String(e || "").trim().toLowerCase()).filter(Boolean))).slice(0, 2);
+  const ruim = emails.find((e) => !EMAIL_ALUNO_OK.test(e) || e.length > 120);
+  if (ruim) throw new ErroPublico(400, "Confira o e-mail: " + ruim.slice(0, 120));
+  const fs = admin.firestore();
+  let prof = null;
+  if (d.professorUid) {
+    const uid = txt(d.professorUid, 128);
+    const sol = await fs.collection("orgs").doc(corpo.org).collection("solicitacoes").doc(uid).get().catch(() => null);
+    if (!sol || !sol.exists || sol.data().status !== "aprovada") throw new ErroPublico(400, "Esse professor não está na equipe da academia.");
+    prof = { uid, nome: txt(sol.data().nome || sol.data().email || "", 80) };
+  }
+  const base = fs.collection("orgs").doc(corpo.org).collection("dados");
+  let criado = null, repetido = null;
+  await LA.mudarAlunos(fs, base, (lista) => {
+    criado = null; repetido = null;
+    const igual = lista.find((a) => a && !a.arquivado && nomeNormal(a.nome) === nomeNormal(nome));
+    if (igual && !corpo.mesmoAssim) { repetido = { id: igual.id, nome: igual.nome || nome }; return null; }
+    const id = "a" + Date.now().toString(36) + crypto.randomBytes(3).toString("hex");
+    criado = Object.assign(IMP.alunoNovo(id, nome), {
+      nascimento, telefone: tel(d.telefone), telefoneResponsavel: tel(d.telefoneResponsavel), nomeResponsavel: txt(d.nomeResponsavel, 80).trim(),
+      professorUid: prof ? prof.uid : "", professorNome: prof ? prof.nome : "",
+      emailsAcesso: emails, ...(emails.length ? { linkToken: crypto.randomBytes(24).toString("hex") } : {}),
+      soCadastro: true, cadastroConcluido: true, origem: "gestao", criadoEm: new Date().toISOString(), criadoPor: papel === "admin" ? "administrativo" : "richard",
+    });
+    return lista.concat([criado]);
+  });
+  if (repetido) return resposta(200, { ok: false, repetido });
+  return resposta(200, { ok: true, aluno: { id: criado.id, nome: criado.nome, professorNome: criado.professorNome } });
+}
+
 async function handleAcesso(corpo, claims) {
   const lista = (Array.isArray(corpo.admins) ? corpo.admins : []).map((e) => String(e).trim().toLowerCase())
     .filter((e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && donos().indexOf(e) < 0).slice(0, 10);
@@ -380,6 +437,7 @@ exports.handler = async function (event) {
       if (event.httpMethod === "GET") return q.visao === "completa" ? await handleGet(event, "admin") : await handleGetAdmin(event);
       const corpo = lerCorpo(event);
       if (corpo.acao === "planoSalvar") return await handlePlanoSalvar(corpo, claims);
+      if (corpo.acao === "alunoNovo") return await handleAlunoNovo(corpo, claims, "admin");
       if (corpo.acao === "marcar") return await handleMarcar(corpo, claims);
       if (corpo.acao === "acesso") throw new ErroPublico(403, "Quem é da parte administrativa só o Richard escolhe.");
       return await handlePost(event, claims);
@@ -390,6 +448,7 @@ exports.handler = async function (event) {
     const corpo = lerCorpo(event);
     if (corpo.acao === "marcar") return await handleMarcar(corpo, claims);
     if (corpo.acao === "planoSalvar") return await handlePlanoSalvar(corpo, claims);
+    if (corpo.acao === "alunoNovo") return await handleAlunoNovo(corpo, claims, "dono");
     return await handlePost(event, claims);
   } catch (e) {
     if (e instanceof ErroPublico) return resposta(e.status, { erro: e.message });

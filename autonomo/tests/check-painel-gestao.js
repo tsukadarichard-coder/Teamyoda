@@ -28,7 +28,7 @@ const dono = (/const DONOS_FINANCEIRO = \["([^"]+)"/.exec(html) || [])[1];
 }
 assert(dono, "lista de donos do Financeiro");
 const FAKE = `window.firebase = (function () {
-  var store = {}, ouv = [], F = window.__FAKE || {};
+  var F = window.__FAKE || {}, store = F.store ? JSON.parse(JSON.stringify(F.store)) : {}, ouv = [];
   var J = function (v) { return JSON.parse(JSON.stringify(v)); };
   function notificar() { ouv.slice().forEach(function (o) { o(); }); }
   function snapDoc(p) { var v = store[p]; return { id: p.split("/").pop(), exists: v !== undefined, data: function () { return v === undefined ? undefined : J(v); }, metadata: { hasPendingWrites: false }, ref: docRef(p) }; }
@@ -76,10 +76,12 @@ const base = "http://localhost:" + srv.address().port;
 (async () => {
   const b = await chromium.launch({ args: ["--no-sandbox"] });
   const erros = [];
-  const abrir = async (papel, email, caminho, papelFin, org) => {
+  const abrir = async (papel, email, caminho, papelFin, org, extra) => {
+    extra = extra || {};
     const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "block" });
-    if (papelFin) await ctx.route(/\/\.netlify\/functions\/financeiro/, (rota) => pedidosFin.push(rota.request().url()) && rota.fulfill({ contentType: "application/json", body: JSON.stringify(/visao=completa/.test(rota.request().url()) ? { papel: papelFin, mes: "2026-12", academias: [], acesso: null } : { papel: papelFin }) }));
-    await ctx.addInitScript((f) => { window.__FAKE = f; try { localStorage.setItem("ql-onboarding-dispensado", "1"); } catch (e) { /* ok */ } }, { papel, email, org });
+    if (extra.rotaFin) await ctx.route(/\/\.netlify\/functions\/financeiro/, extra.rotaFin);
+    else if (papelFin) await ctx.route(/\/\.netlify\/functions\/financeiro/, (rota) => pedidosFin.push(rota.request().url()) && rota.fulfill({ contentType: "application/json", body: JSON.stringify(/visao=completa/.test(rota.request().url()) ? { papel: papelFin, mes: "2026-12", academias: [], acesso: null } : { papel: papelFin }) }));
+    await ctx.addInitScript((f) => { window.__FAKE = f; try { localStorage.setItem("ql-onboarding-dispensado", "1"); } catch (e) { /* ok */ } }, { papel, email, org, store: extra.store });
     await ctx.route(/^https?:\/\/(?!localhost)/, (rota) => {
       const url = rota.request().url(), nome = url.split("?")[0].split("/").pop();
       if (/firebase-app-compat/.test(url)) return rota.fulfill({ contentType: "text/javascript", body: FAKE });
@@ -179,6 +181,61 @@ const base = "http://localhost:" + srv.address().port;
       assert(pedidosFin.some((x) => /visao=completa/.test(x)), "pede a visão completa: " + pedidosFin.join(","));
     }
     if (capturas) await p.screenshot({ path: path.join(capturas, "painel-total-" + quem + ".png") });
+    await p.close();
+  }
+  /* 3c. implantação pela gestão (8/12/2026): Novo aluno na Cobrança abre o Plano do aluno; filtro "Sem aula marcada";
+     Turmas e duplas sem horário no painel */
+  {
+    const totais = { aReceber: 0, recebido: 0, emAberto: 0, atrasados: 0, valorAtrasado: 0, pendencias: 0, pagoProfessores: 0, aPagarProfessores: 0 };
+    const alunosCob = [{ id: "a1", nome: "Ana Souza", planos: [{ id: "p1", tipo: "individual", valor: 400 }], temPlano: true, semAula: ["Aulas individuais"], professorNome: "Prof Um", turmas: [] }];
+    const posts = [];
+    const rotaFin = (rota) => {
+      const q = rota.request(), url = q.url();
+      if (q.method() === "POST") {
+        const corpo = JSON.parse(q.postData() || "{}"); posts.push(corpo);
+        if (corpo.acao === "alunoNovo" && /ana/i.test(corpo.aluno.nome) && !corpo.mesmoAssim) return rota.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: false, repetido: { id: "a1", nome: "Ana Souza" } }) });
+        if (corpo.acao === "alunoNovo") { alunosCob.push({ id: "a2", nome: corpo.aluno.nome, planos: [], temPlano: false, semAula: [], novoNaGestao: true, professorNome: "Prof Um", turmas: [] }); return rota.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true, aluno: { id: "a2", nome: corpo.aluno.nome } }) }); }
+        return rota.fulfill({ contentType: "application/json", body: '{"ok":true}' });
+      }
+      const corpo = /visao=cobranca/.test(url) ? { papel: "admin", mes: "2026-12", academias: [{ org: "team-yoda", nome: "Team Yoda", cobrar: [], alunos: alunosCob, equipe: [{ uid: "p1", nome: "Prof Um" }], professores: [], pendencias: [], totais }] } : { papel: "admin" };
+      return rota.fulfill({ contentType: "application/json", body: JSON.stringify(corpo) });
+    };
+    const lista = [{ id: "a1", nome: "Ana Souza", horarios: [] }, { id: "a3", nome: "Bia Ramos", horarios: [] }, { id: "a4", nome: "Caio Dias", horarios: [] }];
+    p = await abrir("treinador", "adm@teste.com", "/ty/gestao?aba=cobranca", "admin", null, { rotaFin, store: { "orgs/team-yoda/dados/mty:alunos:v2": { value: JSON.stringify(lista) } } });
+    await p.waitForSelector("[data-menu-lateral]", { timeout: 120000 }); await fechaNovidades(p);
+    await p.getByRole("button", { name: /Sem aula marcada \(1\)/ }).click();
+    assert(/Ana Souza/.test(await p.innerText("[data-cobranca-sem-aula]")) && /Aulas individuais/.test(await p.innerText("[data-cobranca-sem-aula]")), "filtro sem aula marcada");
+    await p.getByRole("button", { name: "+ Novo aluno" }).click();
+    await p.fill("[data-novo-nome]", "Ana Souza");
+    await p.selectOption("[data-novo-professor]", "p1");
+    await p.getByRole("button", { name: "Cadastrar e abrir o plano" }).click();
+    await p.waitForSelector("[data-novo-repetido]");
+    await p.fill("[data-novo-nome]", "Bruno Lima");
+    await p.getByRole("button", { name: "Cadastrar e abrir o plano" }).click();
+    await p.waitForSelector("[data-editor-plano]", { timeout: 20000 });
+    const novo = posts.filter((x) => x.acao === "alunoNovo").pop();
+    assert(novo && novo.org === "team-yoda" && novo.aluno.nome === "Bruno Lima" && novo.aluno.professorUid === "p1", "pedido do aluno novo: " + JSON.stringify(novo));
+    assert(/Bruno Lima/.test(await p.getAttribute("[data-editor-plano]", "aria-label")), "abre o plano do aluno novo");
+    if (capturas) await p.screenshot({ path: path.join(capturas, "painel-novo-aluno-plano.png") });
+    /* Turmas e duplas */
+    assert(/Turmas e duplas/.test(await menu(p)), "menu com Turmas e duplas");
+    await p.goto(base + "/ty/gestao?aba=turmas-gestao"); await p.waitForSelector("[data-turmas-gestao]", { timeout: 60000 }); await fechaNovidades(p);
+    await p.getByRole("button", { name: "+ Nova dupla" }).click();
+    await p.fill("[data-turma-nome]", "Ana e Bia");
+    for (const nome of ["Ana", "Bia", "Caio"]) { await p.fill("[data-turma-busca]", nome); await p.locator("[data-turma-add]").first().click(); }
+    await p.getByRole("button", { name: "Salvar" }).click();
+    assert(/no máximo 2/.test(await p.innerText("[data-form-turma-gestao]")), "dupla com no máximo 2");
+    await p.getByRole("button", { name: "Tirar Caio Dias" }).click();
+    await p.getByRole("button", { name: "Salvar" }).click();
+    await p.waitForSelector("[data-turma-gestao]");
+    const linha = await p.innerText("[data-turma-gestao]");
+    assert(/Ana e Bia/.test(linha) && /Dupla/.test(linha) && /sem horário ainda/.test(linha) && /Ana Souza, Bia Ramos/.test(linha), "dupla criada sem horário: " + linha);
+    if (capturas) await p.screenshot({ path: path.join(capturas, "painel-turmas-duplas.png") });
+    await p.close();
+    /* a coordenação da 39 Ranch não tem Turmas e duplas no painel */
+    p = await abrir("coordenador", "coord@teste.com", "/gestao", null, "39-ranch");
+    await p.waitForSelector("[data-gestao-inicio]", { timeout: 120000 });
+    assert(!/Turmas e duplas/.test(await menu(p)), "coordenação da 39 Ranch sem Turmas e duplas");
     await p.close();
   }
   /* dentro da Central (25/11/2026): o mesmo painel em /ty/gestao; as functions passam por /ty/.netlify/functions; links públicos
