@@ -153,5 +153,17 @@ PUSH.avisar = async (adm, filtro, aviso) => { enviados.push({ filtro, aviso }); 
   t(r.statusCode === 200 && !banco["michiDuplas/" + cod] && banco["michi/ua"].dupla === "" && banco["michi/ub"].dupla === "" && banco["michi/ub/docs/2026-12-08"], "desfazer a dupla vale para os dois e não apaga registros");
   r = await F._tratar(ev("tk-caio", { acao: "duplaToque" }), D8); t(r.statusCode === 400, "sem dupla, sem toque");
 
+  /* redesenho (8/12/2026): registro sem energia e o fio */
+  t(PC.temRegistro({ chegada: "tenso" }) && PC.temRegistro({ texto: "uma frase" }) && PC.temRegistro({ energia: 3 }) && !PC.temRegistro({ texto: "  " }) && !PC.temRegistro(null), "registro: estado, frase ou energia (nenhum obrigatório)");
+  t(M.temRegistro({ chegada: "tenso" }) && !M.temRegistro({ pausa: { min: 3 } }), "a mesma regra no servidor");
+  t(M.avisosDevidos({ perfil: {}, dias: { "2026-12-01": { chegada: "tenso" } }, agora: { data: "2026-12-01", hora: "20:31", dow: 2 } }).length === 0, "dia só com o estado não recebe o lembrete do check-in");
+  const sem = PC.semanaEmLuz({ "2026-12-07": { chegada: "tenso" } }, "2026-12-08").find((x) => x.k === "2026-12-07");
+  t(sem && sem.reg && !sem.e && /○/.test(PC.textoSemana({ "2026-12-07": { chegada: "tenso" } }, "2026-12-08", "")), "semana em luz: dia registrado sem energia aparece como ○");
+  const longo = "Hoje eu percebi que a pressa não me leva mais longe. Quando paro um minuto, a conversa muda de tom. Com o meu filho foi assim no jantar. Com a equipe foi assim na reunião. E à noite percebi que eu também mereço essa calma.";
+  const partes = PC.dividirEmPartes(longo);
+  t(partes.length >= 2 && partes.length <= 6 && partes.every((x) => x.length <= 140) && partes.join(" ") === longo, "dividir em fio: frases inteiras, até 140 letras, nada se perde");
+  t(PC.dividirEmPartes("curta").length === 1 && PC.dividirEmPartes("").length === 0, "texto curto fica numa parte só");
+  t(PC.dividirEmPartes(Array(20).fill("Uma frase com algumas palavras aqui.").join(" ")).length === 6, "no máximo 6 partes");
+
   console.log("check-percebi: " + ok + " verificações ok");
 })().catch((e) => { console.error("FALHA:", e.message); process.exit(1); });

@@ -90,7 +90,7 @@ const F = require(FN + "michi.js");
   t(M.agoraSP(Date.parse("2026-11-30T23:40:00Z")).hora === "20:40" && M.agoraSP(Date.parse("2026-11-30T23:40:00Z")).data === "2026-11-30", "hora de São Paulo");
   const dias3 = { "2026-11-27": { energia: 3 }, "2026-11-28": { energia: 4 }, "2026-11-29": { energia: 2 } };
   let dv = M.avisosDevidos({ perfil: {}, dias: dias3, agora: AG("2026-11-30", "20:31", 1) });
-  t(dv.length === 1 && dv[0].chave === "checkin:2026-11-30" && /Como foi/.test(dv[0].aviso.corpo), "check-in do dia no horário");
+  t(dv.length === 1 && dv[0].chave === "checkin:2026-11-30" && /como você chega agora/.test(dv[0].aviso.corpo), "check-in do dia no horário");
   t(M.avisosDevidos({ perfil: {}, dias: Object.assign({ "2026-11-30": { energia: 4 } }, dias3), agora: AG("2026-11-30", "20:31", 1) }).length === 0, "dia já registrado: sem lembrete");
   t(M.avisosDevidos({ perfil: {}, dias: dias3, agora: AG("2026-11-30", "20:31", 1), enviados: { "checkin:2026-11-30": "x" } }).length === 0, "não repete o mesmo aviso");
   t(M.avisosDevidos({ perfil: { avisos: { checkin: false } }, dias: dias3, agora: AG("2026-11-30", "20:31", 1) }).length === 0, "check-in desligado");
