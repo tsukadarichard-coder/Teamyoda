@@ -26402,7 +26402,7 @@ function TelaEquipes({ alunos, setAlunos, uidAtual, papelAtual, identidade, aoAb
   );
 }
 /* Novidades do Team Yoda (abre ao entrar; nova versão da lista volta a aparecer) */
-const NOVIDADES_TY_VERSAO = "ty-2026-12-head";
+const NOVIDADES_TY_VERSAO = "ty-2026-12-fin-adm";
 /* Itens com `so: "financeiro"` só aparecem para o dono e para a parte administrativa. Enquanto o item novo do topo for um
    desses, quem não o vê continua na versão da equipe abaixo (a janela não reabre vazia para os professores). */
 const NOVIDADES_TY_VERSAO_EQUIPE = "ty-2026-12-head";
@@ -26411,7 +26411,8 @@ function novidadesTYPara(veFinanceiro) {
   return { itens, versao: itens.some((x) => x.novo) ? NOVIDADES_TY_VERSAO : NOVIDADES_TY_VERSAO_EQUIPE };
 }
 const NOVIDADES_TY = [
-  { novo: true, t: "Chamados da Ajuda vão para o Head Trainer", d: "Agora o Davi é o Head Trainer do Team Yoda. O que você mandar em Mais › Ajuda › Relatar um problema chega primeiro para ele, e a resposta dele aparece no celular e em Meus chamados, com o nome de quem respondeu. Quando for erro do app ou uma decisão do Richard, o Head Trainer encaminha para o Richard. O resto da Ajuda (Como fazer, Me leve lá e Pergunte à Ajuda) continua igual.", onde: "Mais › Ajuda", aba: "ajuda" },
+  { novo: true, so: "financeiro", t: "Financeiro também para o administrativo", d: "O administrativo agora abre o Financeiro completo, além da Cobrança: edita a tabela de preços (mensalidades das turmas, pacotes, quadras, professores, despesas fixas e imposto), lança entradas e saídas, vê o resultado do mês e a Visão geral e pode importar a planilha. Só a escolha de quem é da parte administrativa continua com o Richard. Na Central, entre em Gestão do Team Yoda e toque em Financeiro no menu.", onde: "Central › Gestão do Team Yoda › Financeiro", aba: "financeiro" },
+  { t: "Chamados da Ajuda vão para o Head Trainer", d: "Agora o Davi é o Head Trainer do Team Yoda. O que você mandar em Mais › Ajuda › Relatar um problema chega primeiro para ele, e a resposta dele aparece no celular e em Meus chamados, com o nome de quem respondeu. Quando for erro do app ou uma decisão do Richard, o Head Trainer encaminha para o Richard. O resto da Ajuda (Como fazer, Me leve lá e Pergunte à Ajuda) continua igual.", onde: "Mais › Ajuda", aba: "ajuda" },
   { t: "Ajuda nova: como fazer, perguntas e problemas", d: "Em Mais › Ajuda, procure o que você quer fazer (por exemplo, cadastrar aluno, fechar aula, marcar reposição): cada guia mostra os passos e, com Me leve lá, o app abre a tela certa, acende o botão e deixa o passo a passo na tela. Em Pergunte à Ajuda, escreva a dúvida do seu jeito e a resposta diz onde tocar. Se algo não salvou, travou ou apareceu errado, use Relatar um problema (dá para anexar um print): a resposta chega no celular e fica em Meus chamados. Se uma tela der erro, o app mostra Algo deu errado nesta tela com o botão para mandar o problema, e o resto do app continua funcionando.", onde: "Mais › Ajuda", aba: "ajuda" },
   { t: "Alto rendimento: montar o plano na hora da sessão", d: "Na sessão da turma (ou na Sessão do dia) do alto rendimento, quem estava sem plano individual ficava de fora da montagem, e a sessão saía sem o planejamento dele. Agora aparece o botão Montar o plano ao lado do nome (e Montar os planos, quando são vários): o plano sai na hora, pelo calendário de torneios e pela ficha do atleta, sem IA, já vale e o atleta entra na sessão. Depois, se quiser, gere o plano com a IA na ficha do atleta (Alto rendimento › Plano individual).", onde: "Mais › Grupos › Alto rendimento › Sessão da turma", aba: "equipes" },
   { so: "financeiro", t: "Professores por hora, fixo + extra e auxiliar", d: "No Financeiro, em Preços › Professores, cada professor ganhou duas formas novas de pagamento: Por hora (um valor por hora de aula individual e outro de turma, pela duração de cada aula dada na Agenda: 1h30 conta 1,5 h) e Fixo + horas extras (o fixo cobre as horas que você puser no mês; o que passar vai pelo valor por hora). E um campo R$/h auxiliar, que vale em qualquer forma: as horas em que ele foi auxiliar numa aula dada entram à parte. A reposição de 30 min a mais conta como tempo; a reposição feita junto na mesma aula, não. No mês, a tabela dos professores mostra as horas (individual, turma, além do fixo e como auxiliar) e quanto é do auxiliar. A planilha de migração (Importar planilha) também aceita: na aba Professores, as colunas Valor por hora individual, Valor por hora de turma, Horas que o fixo cobre e Valor por hora de auxiliar. Nada muda no que os alunos pagam.", onde: "Central › Gestão do Team Yoda › Financeiro › Preços", aba: "financeiro" },
@@ -28429,7 +28430,7 @@ function TelaAcademiaDigital() {
   );
 }
 
-/* ── FINANCEIRO (só controle; só o dono vê) ───────────────────────────────
+/* ── FINANCEIRO (só controle; o dono e, desde 8/12/2026, o administrativo) ───────────────────────────────
    Entradas e saídas do mês do Team Yoda e do 39 Ranch, calculadas sozinhas a
    partir do que o app já registra (turmas, aulas, reservas, torneios,
    eventos, professores) e da tabela de preços que o dono preenche. Tudo
@@ -29467,7 +29468,7 @@ function TelaPadraoAtendimento({ alunos, turmas, ocorrencias, irParaAluno, irPar
   );
 }
 
-function TelaFinanceiro() {
+function TelaFinanceiro({ dono = true } = {}) {
   const [mes, setMes] = useState(() => (mesISOAtual() < FINANCEIRO_INICIO ? FINANCEIRO_INICIO : mesISOAtual()));
   const [dados, setDados] = useState(null);
   const [erro, setErro] = useState("");
@@ -29484,7 +29485,7 @@ function TelaFinanceiro() {
 
   async function carregar(m) {
     setCarregando(true); setErro("");
-    try { const d = await chamarFinanceiro("GET", m || mes); setDados(d); setRascunho({}); }
+    try { const d = await chamarFinanceiro("GET", (m || mes) + "&visao=completa"); setDados(d); setRascunho({}); }
     catch (e) { setErro(String(e.message || e)); }
     setCarregando(false);
   }
@@ -29529,7 +29530,7 @@ function TelaFinanceiro() {
     <div>
       <h1 style={{ fontFamily: ARCH, fontSize: 30, fontWeight: 700, letterSpacing: "-0.02em", marginBottom: 4 }}>Financeiro</h1>
       <p style={{ ...prosa, fontSize: 13.5, color: C.grafite, marginBottom: 12 }}>
-        Só você vê tudo. Os números saem do que o app registra, com os preços de “Preços”. Nada aqui cobra ninguém.
+        {dono ? "Só você e o administrativo veem tudo." : "Você e o Richard veem tudo."} Os números saem do que o app registra, com os preços de “Preços”. Nada aqui cobra ninguém.
       </p>
 
       <div className="flex flex-wrap gap-2 items-center mb-3">
@@ -29539,7 +29540,7 @@ function TelaFinanceiro() {
         {dados && <Botao pequeno variante="vazio" onClick={csvMes}>Baixar CSV do mês</Botao>}
       </div>
       <div data-abas style={{ display: "flex", gap: 8, overflowX: "auto", WebkitOverflowScrolling: "touch", scrollbarWidth: "none", marginBottom: 10, paddingBottom: 4 }}>
-        {[{ v: "team-yoda", r: "Team Yoda" }, { v: "39-ranch", r: "39 Ranch" }, { v: "geral", r: "Visão geral" }, { v: "importar", r: "Importar planilha" }, { v: "acessos", r: "Acesso administrativo" }].map((t) => (
+        {[{ v: "team-yoda", r: "Team Yoda" }, { v: "39-ranch", r: "39 Ranch" }, { v: "geral", r: "Visão geral" }, { v: "importar", r: "Importar planilha" }, ...(dono ? [{ v: "acessos", r: "Acesso administrativo" }] : [])].map((t) => (
           <button key={t.v} style={{ ...chipF(aba === t.v), whiteSpace: "nowrap", flex: "none" }} onClick={() => { if (alterado && !confirm("Há alterações não salvas nesta academia. Sair mesmo assim?")) return; setRascunho({}); setAba(t.v); }}>{t.r}</button>
         ))}
       </div>
@@ -29548,7 +29549,7 @@ function TelaFinanceiro() {
       {erro && aba !== "importar" && <Aviso>{erro}</Aviso>}
 
       {aba === "importar" && <div style={CARTAO_BRANCO}><ImportarPlanilhaFin aoConcluir={() => carregar(mes)} /></div>}
-      {dados && !carregando && aba === "acessos" && <div style={CARTAO_BRANCO}><AcessosFin admins={(dados.acesso || {}).admins || []} aoSalvar={(l) => setDados({ ...dados, acesso: { admins: l } })} /></div>}
+      {dados && !carregando && dono && aba === "acessos" && <div style={CARTAO_BRANCO}><AcessosFin admins={(dados.acesso || {}).admins || []} aoSalvar={(l) => setDados({ ...dados, acesso: { admins: l } })} /></div>}
 
       {dados && !carregando && aba === "geral" && (() => {
         const g = dados.geral, A = dados.academias;
@@ -30722,7 +30723,8 @@ function App() {
   /* quem usa o painel de gestão: coordenação, o Richard (Financeiro) e o administrativo (Cobrança) */
   const podeGestao = PAINEL_GESTAO ? (gestaoPainel || headPainel || (!gestaoSoCentral && ehCoordenador)) : (ehCoordenador || ehDonoFinanceiro() || papelFin === "admin");
   const itensGestao = headPainel ? [{ v: "atendimento", r: "Padrão de atendimento" }, { v: "aulas-equipe", r: "Aulas da equipe" }, { v: "relatorio", r: "Relatório de aulas" }] : [
-    ...(ehDonoFinanceiro() ? [{ v: "financeiro", r: "Financeiro" }, { v: "cobranca", r: "Cobrança" }] : papelFin === "admin" ? [{ v: "cobranca", r: "Cobrança" }] : []),
+    /* o administrativo também abre o Financeiro completo (8/12/2026); só "Acesso administrativo" continua do Richard */
+    ...(ehDonoFinanceiro() || papelFin === "admin" ? [{ v: "financeiro", r: "Financeiro" }, { v: "cobranca", r: "Cobrança" }] : []),
     ...(mostraQuadras ? [{ v: "quadras", r: "Quadras" }, { v: "grade-aulas", r: "Horários recorrentes" }] : []),
     ...(mostraQuadras || mostraTorneiosEventos ? [{ v: "clientes", r: "Clientes" }] : []),
     ...(mostraTorneiosEventos ? [{ v: "torneios", r: "Torneios" }, { v: "eventos", r: "Eventos" }] : []),
@@ -31217,7 +31219,7 @@ function App() {
       </div>
 
       {(() => { const nv = novidadesTYPara(ehDonoFinanceiro() || papelFin === "admin");
-        return <JanelaNovidades key={novidadesChave + ":" + nv.versao} nomeApp="Team Yoda" versao={nv.versao} itens={nv.itens} irPara={(v) => { setAba(v === "financeiro" && !ehDonoFinanceiro() ? "cobranca" : v); setAbertoId(null); }} />; })()}
+        return <JanelaNovidades key={novidadesChave + ":" + nv.versao} nomeApp="Team Yoda" versao={nv.versao} itens={nv.itens} irPara={(v) => { setAba(v === "financeiro" && !ehDonoFinanceiro() && papelFin !== "admin" ? "cobranca" : v); setAbertoId(null); }} />; })()}
       <main className="mty-main px-5 py-6 mty-nav-anim" style={{ maxWidth: aba === "gestao-inicio" && PAINEL_GESTAO ? 1180 : lateralVisivel && menuRecolhido ? 940 : 760, marginLeft: larguraLateral,
         paddingBottom: modoTela === "celular" ? "calc(84px + env(safe-area-inset-bottom))" : undefined }}>
         <AvisoEnderecoNovo orgAtual={orgAtual} />
@@ -31260,7 +31262,7 @@ function App() {
            irPara={(id) => { setAba("alunos"); setAbertoId(id); setSubaba("plano"); }}
            irParaCaderno={(id) => { setAba("alunos"); setAbertoId(id); setSubaba("registro"); }}
            irParaTurma={(id) => { setTurmaAbertaAlvo(id); setAba("turmas"); }} irParaManual={irParaManual} /> :
-         aba === "financeiro" && ehDonoFinanceiro() ? <TelaFinanceiro /> :
+         aba === "financeiro" && (ehDonoFinanceiro() || papelFin === "admin") ? <TelaFinanceiro dono={ehDonoFinanceiro()} /> :
          aba === "atendimento" && (ehDonoFinanceiro() || gestaoPainel || headPainel) && window.MTYAtendimento ? <TelaPadraoAtendimento alunos={alunos} turmas={turmas} ocorrencias={ocorrencias}
            autorMensagem={headPainel && papelCentral.nome ? papelCentral.nome : "Richard Tsukada"}
            irParaAluno={(id) => { setAba("alunos"); setAbertoId(id); setSubaba("registro"); }}

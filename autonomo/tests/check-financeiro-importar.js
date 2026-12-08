@@ -163,7 +163,9 @@ const post = (token, corpo) => chamar("POST", token, { body: JSON.stringify(corp
   const sim = await post("dono", { acao: "importar", planilha: { abas }, simular: true });
   assert.strictEqual(sim.status, 200); assert.strictEqual(sim.corpo.simulado, true);
   assert.strictEqual(sim.corpo.relatorio["team-yoda"].alunosNovos, 2); assert(!gravacoes.some((g) => /dados|financeiro\/team/.test(g)), "simular não grava");
-  assert.strictEqual((await post("adm", { acao: "importar", planilha: { abas }, simular: false })).status, 403, "administrativo não importa");
+  /* desde 8/12/2026 o administrativo também importa (Financeiro completo); aqui só simula, sem gravar */
+  const simAdm = await post("adm", { acao: "importar", planilha: { abas }, simular: true });
+  assert.strictEqual(simAdm.status, 200, "administrativo simula a importação"); assert.strictEqual(simAdm.corpo.simulado, true);
 
   /* importar de verdade */
   const imp = await post("dono", { acao: "importar", planilha: { abas }, simular: false });
@@ -192,8 +194,21 @@ const post = (token, corpo) => chamar("POST", token, { body: JSON.stringify(corp
   const cfg = banco["financeiro/team-yoda"].config;
   assert.strictEqual(cfg.meses["2026-11"].recebidos[linhaBia.chave], true); assert(!cfg.meses["2026-11"].recebidos["m:inventado:x"], "chave que não existe no mês não entra");
   assert.strictEqual(cfg.pendencias[0].quitada, true); assert.strictEqual(cfg.cobranca[bia2.id].forma, "boleto"); assert.strictEqual(cfg.cobranca[bia2.id].venc, 10, "o resto da cobrança fica");
-  assert.strictEqual((await post("adm", { org: "team-yoda", config: { turmas: {} } })).status, 403, "administrativo não grava preços");
   assert.strictEqual(cfg.turmas.t1.preco, 500, "preço continua");
+
+  /* Financeiro completo para o administrativo (8/12/2026): abre com ?visao=completa, edita preços; quem tem acesso continua do dono */
+  const vc = await chamar("GET", "adm", { queryStringParameters: { mes: "2026-11", visao: "completa" } });
+  assert.strictEqual(vc.status, 200); assert.strictEqual(vc.corpo.papel, "admin");
+  assert.strictEqual(vc.corpo.acesso, null, "o administrativo não recebe a lista de acessos");
+  const cfgAdm = vc.corpo.academias.find((a) => a.org === "team-yoda").config;
+  assert(cfgAdm && cfgAdm.turmas && vc.corpo.geral, "recebe a config e a visão geral");
+  cfgAdm.turmas.t1.preco = 520;
+  const gp = await post("adm", { org: "team-yoda", config: cfgAdm });
+  assert.strictEqual(gp.status, 200, "administrativo grava preços");
+  assert.strictEqual(banco["financeiro/team-yoda"].config.turmas.t1.preco, 520, "preço novo gravado");
+  assert.strictEqual(banco["financeiro/team-yoda"].config.cobranca[bia2.id].forma, "boleto", "o resto da tabela fica");
+  assert.strictEqual((await post("adm", { acao: "acesso", admins: ["outro@x.com"] })).status, 403, "administrativo não muda quem tem acesso");
+  assert.strictEqual((await chamar("GET", "adm", { queryStringParameters: { mes: "2026-11" } })).corpo.academias[0].cobrar !== undefined, true, "sem visao=completa segue a visão da Cobrança");
 
   /* dono continua vendo tudo, com a lista de acesso */
   const vd = await chamar("GET", "dono", { queryStringParameters: { mes: "2026-11" } });
