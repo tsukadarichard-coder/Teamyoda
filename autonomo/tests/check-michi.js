@@ -86,7 +86,7 @@ const F = require(FN + "michi.js");
   /* ── lembretes no celular ── */
   const AG = (data, hora, dow) => ({ data, hora, dow });
   t(M.naJanela("20:30", "20:30") && M.naJanela("20:59", "20:30") && !M.naJanela("21:00", "20:30") && !M.naJanela("20:29", "20:30"), "janela de 30 minutos");
-  t(JSON.stringify(M.prefsAvisos({})) === JSON.stringify({ checkin: true, hora: "20:30", revisao: true, teste: true, manha: false, horaManha: "07:00" }) && M.prefsAvisos({ avisos: { hora: "25:00", checkin: false } }).hora === "20:30" && M.prefsAvisos({ avisos: { checkin: false } }).checkin === false, "preferências com padrão e hora validada");
+  t(JSON.stringify(M.prefsAvisos({})) === JSON.stringify({ checkin: true, hora: "20:30", revisao: true, teste: true, manha: false, horaManha: "07:00", pausaJuntos: false }) && M.prefsAvisos({ avisos: { hora: "25:00", checkin: false } }).hora === "20:30" && M.prefsAvisos({ avisos: { checkin: false } }).checkin === false, "preferências com padrão e hora validada");
   t(M.agoraSP(Date.parse("2026-11-30T23:40:00Z")).hora === "20:40" && M.agoraSP(Date.parse("2026-11-30T23:40:00Z")).data === "2026-11-30", "hora de São Paulo");
   const dias3 = { "2026-11-27": { energia: 3 }, "2026-11-28": { energia: 4 }, "2026-11-29": { energia: 2 } };
   let dv = M.avisosDevidos({ perfil: {}, dias: dias3, agora: AG("2026-11-30", "20:31", 1) });

@@ -130,8 +130,8 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
       </div>
       <div class="extremos" aria-hidden="true"><span>Muito baixa</span><span>Muito alta</span></div>
       <div class="cena" id="cena" hidden>
-        <label for="texto">Que cena do seu dia ficou com você?</label><small id="dica">Uma frase já basta.</small>
-        <textarea id="texto" aria-describedby="dica" maxlength="4000"></textarea>
+        <label for="texto">Hoje eu percebi…</label><small id="dica">Uma frase já basta. Sem cadastro agora: a conta vem depois.</small>
+        <textarea id="texto" aria-describedby="dica" maxlength="4000" placeholder="que…"></textarea>
         <button class="btn" type="submit" id="salvar">Salvar meu primeiro registro</button>
         <p class="estado" id="estado" role="status"></p>
         <p class="privado">Para guardar, você entra ou cria a sua conta no próximo passo. O que você escreve fica guardado só para você.</p>
@@ -178,7 +178,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 <script>
 (function () {
   /* o mesmo rascunho do Hoje do app (index.html: lerRascunho/guardarRascunho) */
-  var CHAVE = "michi:rascunho", PERGUNTA = "Que cena do seu dia ficou com você?";
+  var CHAVE = "michi:rascunho", PERGUNTA = "Hoje eu percebi…";
   var d = new Date(), HOJE = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   var $ = function (id) { return document.getElementById(id); };
   var botoes = Array.prototype.slice.call(document.querySelectorAll("#escala button"));
