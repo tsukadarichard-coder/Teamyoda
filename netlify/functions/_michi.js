@@ -1,8 +1,8 @@
-/* Michi by Alvor (teamyoda.com.br/michi): regras puras, sem Firebase e sem IA (testadas em autonomo/tests/check-michi.js).
+/* Percebi by Alvor (teamyoda.com.br/michi): regras puras, sem Firebase e sem IA (testadas em autonomo/tests/check-michi.js).
 
    Uso pessoal do Richard por enquanto: só entra quem está em MICHI_DONOS (ou, sem ela, FINANCEIRO_DONOS; padrão o e-mail
    do Richard). Os registros ficam em michi/{uid}/docs/{id} (fora de orgs/, então as regras do Firestore já fecham o acesso
-   pelo navegador; tudo passa pela function michi.js). Os ids são os mesmos documentos da versão do Michi no Claude:
+   pelo navegador; tudo passa pela function michi.js). Os ids são os mesmos documentos da versão do Percebi no Claude:
    um por dia (AAAA-MM-DD), perfil, caminhos, experimentos, revisoes e retornos. */
 const AG = require("./_central-agentes");
 
@@ -25,7 +25,7 @@ function ehDono(token) { return !!emailDe(token) && donos().includes(emailDe(tok
 /* teste fechado (30/11/2026, "permissão para mais pessoas testarem"): além dos donos, os e-mails que o Richard libera em
    michiConfig/testadores ({ lista: [{ email, nome, em }] }); tirar da lista corta a entrada e guarda os registros */
 /* teste aberto (30/11/2026, "permitir que qq pessoa possa acessar p teste usando uma conta própria"): com `aberto`, qualquer
-   conta com e-mail entra (a pessoa cria a conta na entrada do Michi); o Richard fecha no Perfil e aí só a lista entra */
+   conta com e-mail entra (a pessoa cria a conta na entrada do Percebi); o Richard fecha no Perfil e aí só a lista entra */
 function podeEntrar(token, testadores, aberto) {
   const e = emailDe(token); if (!e) return false;
   return ehDono(token) || !!aberto || (Array.isArray(testadores) ? testadores : []).some((t) => t && String(t.email).toLowerCase() === e);
@@ -37,7 +37,7 @@ function adicionarTestador(lista, email, nome, iso) {
   const l = (Array.isArray(lista) ? lista : []).filter((t) => t && t.email), e = normalizarEmail(email), n = String(nome || "").trim().slice(0, 80);
   const i = l.findIndex((t) => t.email === e);
   if (i >= 0) { l[i] = Object.assign({}, l[i], n ? { nome: n } : {}); return l; }
-  if (donos().includes(e)) throw new Erro(400, "Este e-mail já é do dono do Michi.");
+  if (donos().includes(e)) throw new Erro(400, "Este e-mail já é do dono do Percebi.");
   if (l.length >= MAX_TESTADORES) throw new Erro(400, "O teste fechado tem no máximo " + MAX_TESTADORES + " pessoas. Tire alguém antes.");
   return l.concat([{ email: e, nome: n, em: iso }]);
 }
@@ -95,7 +95,7 @@ const minutos = (h) => +String(h).slice(0, 2) * 60 + +String(h).slice(3, 5);
 const naJanela = (agora, alvo, janela) => { const d = minutos(agora) - minutos(alvo); return d >= 0 && d < (janela || 30); };
 const diasEntre = (a, b) => Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 864e5);
 /* o que mandar agora para uma pessoa: [{ chave, aviso }] — cada chave sai uma vez só (enviados) */
-/* "Bom dia do Michi" (30/11/2026): uma frase curta tirada do que a pessoa vem escrevendo, em rodízio pelo dia; a mesma
+/* "Bom dia do Percebi" (30/11/2026): uma frase curta tirada do que a pessoa vem escrevendo, em rodízio pelo dia; a mesma
    lista está na tela de manhã do app (michi-site/index.html, itensManha). Termina sempre sem pressa e sem tela. */
 function itensManha(perfil, exp) {
   const out = [], p = perfil || {}, vs = Array.isArray(p.voltas) ? p.voltas : [], ult = vs[vs.length - 1], a = exp && exp.ativo;
@@ -112,7 +112,7 @@ function mensagemManha(perfil, exp, data) { const l = itensManha(perfil, exp); r
 function avisosDevidos(ctx) {
   const { perfil, dias, exp, rev, agora } = ctx, enviados = ctx.enviados || {}, pr = prefsAvisos(perfil), out = [];
   const feitos = Object.keys(dias || {}).filter((k) => ID_DIA.test(k) && dias[k] && dias[k].energia);
-  const add = (chave, aviso) => { if (!enviados[chave]) out.push({ chave, aviso: Object.assign({ titulo: "Michi" }, aviso) }); };
+  const add = (chave, aviso) => { if (!enviados[chave]) out.push({ chave, aviso: Object.assign({ titulo: "Percebi" }, aviso) }); };
   if (pr.manha && naJanela(agora.hora, pr.horaManha))
     add("manha:" + agora.data, { titulo: "Bom dia", corpo: mensagemManha(perfil, exp, agora.data) + " Toque para um minuto de começo de dia.", url: "/#manha", tag: "michi-manha" });
   if (pr.checkin && naJanela(agora.hora, pr.hora) && !feitos.includes(agora.data))

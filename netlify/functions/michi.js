@@ -1,4 +1,4 @@
-/* Michi by Alvor (teamyoda.com.br/michi), uso pessoal do Richard: guarda os registros e chama a IA. Regras em _michi.js.
+/* Percebi by Alvor (teamyoda.com.br/michi), uso pessoal do Richard: guarda os registros e chama a IA. Regras em _michi.js.
 
    Login: a mesma conta do Team Yoda (Firebase Auth do projeto), e só os e-mails de MICHI_DONOS (padrão: FINANCEIRO_DONOS).
    GET                                   → { docs: { id: valor }, ia: bool, gastoMes, teto }
@@ -34,7 +34,7 @@ async function quem(event) {
   if (!tk) throw new M.Erro(401, "Entre com a sua conta.");
   let t; try { t = await admin.auth().verifyIdToken(tk); } catch (e) { throw new M.Erro(401, "Sua sessão expirou. Entre de novo."); }
   t.dono = M.ehDono(t);
-  if (!t.dono) { const cfg = await lerConfig(); if (!M.podeEntrar(t, cfg.lista, cfg.aberto)) throw new M.Erro(403, "O teste do Michi está fechado para contas novas agora. Peça o acesso a quem te convidou."); }
+  if (!t.dono) { const cfg = await lerConfig(); if (!M.podeEntrar(t, cfg.lista, cfg.aberto)) throw new M.Erro(403, "O teste do Percebi está fechado para contas novas agora. Peça o acesso a quem te convidou."); }
   return t;
 }
 
@@ -99,12 +99,12 @@ async function tratar(event, deps) {
     return resposta(200, { texto: out.texto || "" });
   }
   if (b.acao === "abertoSalvar") {
-    if (!t.dono) return resposta(403, { erro: "Só o dono do Michi abre ou fecha o teste." });
+    if (!t.dono) return resposta(403, { erro: "Só o dono do Percebi abre ou fecha o teste." });
     await refTestadores().set({ aberto: b.aberto !== false, atualizadoEm: agoraISO() }, { merge: true });
     return resposta(200, { aberto: b.aberto !== false });
   }
   if (b.acao === "consentir") {
-    if (!t.dono && b.maior !== true) return resposta(400, { erro: "O teste do Michi é para quem tem 18 anos ou mais." });
+    if (!t.dono && b.maior !== true) return resposta(400, { erro: "O teste do Percebi é para quem tem 18 anos ou mais." });
     if (!t.dono) { const m0 = await r.get(); if (!(m0.exists && m0.data().consentiuEm)) await contar("contas", agoraISO); } await r.set({ consentiuEm: agoraISO(), email: t.email || "" }, { merge: true }); return resposta(200, { ok: true }); }
   if (b.acao === "apagarTudo") {
     const snap = await r.collection("docs").get(), ids = []; snap.forEach((d) => ids.push(d.id));
@@ -112,7 +112,7 @@ async function tratar(event, deps) {
     return resposta(200, { apagados: ids.length });
   }
   if (String(b.acao || "").startsWith("testador")) {
-    if (!t.dono) return resposta(403, { erro: "Só o dono do Michi libera pessoas para o teste." });
+    if (!t.dono) return resposta(403, { erro: "Só o dono do Percebi libera pessoas para o teste." });
     const ref = refTestadores(), lista = await lerTestadores();
     if (b.acao === "testadoresVer") return resposta(200, { lista });
     if (b.acao === "testadorAdicionar") {
@@ -145,7 +145,7 @@ async function tratar(event, deps) {
       return resposta(200, { ok: true });
     }
     if (b.acao === "avisosTeste") {
-      const r = await P.avisar(admin, { app: "michi", uid: t.uid }, { titulo: "Michi", corpo: "Os lembretes estão funcionando neste aparelho.", url: "/", tag: "michi-teste" });
+      const r = await P.avisar(admin, { app: "michi", uid: t.uid }, { titulo: "Percebi", corpo: "Os lembretes estão funcionando neste aparelho.", url: "/", tag: "michi-teste" });
       return resposta(200, { enviados: (r && r.enviados) || 0 });
     }
   }

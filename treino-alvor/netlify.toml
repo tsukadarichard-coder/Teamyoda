@@ -1,0 +1,4 @@
+# Site próprio no Netlify, com "Base directory" = treino-alvor.
+[build]
+  command = "npm ci && npm run build"
+  publish = "dist"

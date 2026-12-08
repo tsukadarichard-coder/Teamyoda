@@ -1,4 +1,4 @@
-/* Michi · plataforma de presença (4/12/2026, pedido do Richard: "Faça tudo mas pense muito bem no UX/UI").
+/* Percebi · plataforma de presença (4/12/2026, pedido do Richard: "Faça tudo mas pense muito bem no UX/UI").
    Conteúdo dos materiais da Alvor (docs/alvor/conteudo-plataforma.md): o teste "Onde está a sua presença?",
    as práticas guiadas por estado da mandala, as rotinas, o fim de dia, o Quando aperta e as trilhas de 7 e 21 dias.
    Só dados e funções puras: o index.html desenha as telas; os testes do node leem este arquivo direto. */

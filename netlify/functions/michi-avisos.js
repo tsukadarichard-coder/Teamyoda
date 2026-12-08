@@ -1,7 +1,7 @@
-/* Michi by Alvor: lembretes no celular, a cada 15 minutos (netlify.toml). Regras em _michi.js (avisosDevidos): check-in do dia no
+/* Percebi by Alvor: lembretes no celular, a cada 15 minutos (netlify.toml). Regras em _michi.js (avisosDevidos): check-in do dia no
    horário escolhido (só se o dia ainda não foi registrado), revisão da semana no domingo às 18h e o teste da semana (próximo passo
    no 2º dia, "como foi?" a partir do 7º, às 12h30). Horário de São Paulo. Cada aviso sai uma vez só (michi/{uid}.avisosEnviados).
-   Só para quem ativou os lembretes no Perfil do Michi (pushInscricoes com app "michi"). */
+   Só para quem ativou os lembretes no Perfil do Percebi (pushInscricoes com app "michi"). */
 const { admin, app } = require("./_firebase-admin");
 const P = require("./_push");
 const M = require("./_michi");

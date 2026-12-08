@@ -1,0 +1,196 @@
+@import "tailwindcss";
+
+@theme {
+  --color-creme: #FBFAF6;
+  --color-superficie: #F5F1E8;
+  --color-campo: #FFFFFF;
+  --color-verde: #1E3A2E;
+  --color-verde2: #3F5148;
+  --color-dourado: #6E5620;
+  --color-alerta: #8A2E1E;
+  --color-borda: #8C8574;
+  --color-mancha-a: #EFE5CF;
+  --color-mancha-b: #E2EADF;
+  --font-titulo: "Fraunces", Georgia, serif;
+  --font-corpo: "Inter", system-ui, sans-serif;
+}
+
+:root {
+  /* Opacidade do vidro: baixa demais derruba o contraste do texto (tests/contraste.mjs). */
+  --vidro-alfa: 0.8;
+  color-scheme: light;
+}
+
+html { background: var(--color-creme); }
+body {
+  margin: 0;
+  font-family: var(--font-corpo);
+  color: var(--color-verde);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Fundo da página: duas manchas de cor bem claras, que andam devagar.
+   Dão ao vidro algo para refratar. Suas cores entram no teste de contraste. */
+.fundo-vivo {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.fundo-vivo span {
+  position: absolute;
+  width: 70vmax;
+  height: 70vmax;
+  border-radius: 50%;
+  filter: blur(60px);
+  opacity: 0.9;
+  will-change: transform;
+}
+.fundo-vivo .m1 { background: var(--color-mancha-a); top: -25vmax; right: -30vmax; animation: deriva1 34s ease-in-out infinite alternate; }
+.fundo-vivo .m2 { background: var(--color-mancha-b); bottom: -30vmax; left: -30vmax; animation: deriva2 41s ease-in-out infinite alternate; }
+@keyframes deriva1 { to { transform: translate(-18vmax, 22vmax) scale(1.15); } }
+@keyframes deriva2 { to { transform: translate(20vmax, -18vmax) scale(0.9); } }
+
+/* Liquid Glass só na camada funcional (barra de abas, timer): nunca em cartões. */
+.vidro {
+  position: relative;
+  isolation: isolate;
+  --luz-x: 30%;
+  --luz-y: 0%;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.35), rgb(255 255 255 / 0) 60%),
+    rgb(251 250 246 / var(--vidro-alfa));
+  -webkit-backdrop-filter: blur(22px) saturate(1.8) brightness(1.04);
+  backdrop-filter: blur(22px) saturate(1.8) brightness(1.04);
+  box-shadow:
+    0 1px 1px rgb(255 255 255 / 0.9) inset,          /* luz na borda de cima */
+    0 -10px 18px -12px rgb(30 58 46 / 0.10) inset,   /* espessura embaixo */
+    0 0 0 0.5px rgb(30 58 46 / 0.10),
+    0 2px 4px rgb(30 58 46 / 0.06),
+    0 18px 40px -14px rgb(30 58 46 / 0.40);
+}
+/* aro de luz: claro em cima à esquerda, some no meio, volta embaixo à direita */
+.vidro::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.25px;
+  pointer-events: none;
+  background: linear-gradient(140deg, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.15) 35%,
+    rgb(255 255 255 / 0) 55%, rgb(110 86 32 / 0.18) 80%, rgb(255 255 255 / 0.7));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  z-index: 2;
+}
+/* reflexo especular: segue o último toque (--luz-x/--luz-y) */
+.vidro::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(120px 60px at var(--luz-x) var(--luz-y), rgb(255 255 255 / 0.75), rgb(255 255 255 / 0) 70%);
+  mix-blend-mode: soft-light;
+  transition: background-position 0.4s;
+  z-index: 1;
+}
+.vidro > * { position: relative; z-index: 3; }
+
+/* Pílula da aba ativa: desliza com mola e estica como líquido no caminho. */
+.lente {
+  position: absolute;
+  top: 0.375rem;
+  bottom: 0.375rem;
+  left: 0.375rem;
+  width: calc((100% - 0.75rem) / 4);
+  border-radius: 9999px;
+  background: var(--color-verde);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.25) inset, 0 6px 14px -6px rgb(30 58 46 / 0.6);
+  transition: transform 0.55s cubic-bezier(0.34, 1.4, 0.5, 1);
+  z-index: 3;
+}
+.lente > i {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.18), rgb(255 255 255 / 0) 55%);
+  animation: estica 0.55s cubic-bezier(0.3, 0.7, 0.4, 1);
+}
+.lente.estica { animation: estica 0.55s cubic-bezier(0.3, 0.7, 0.4, 1); }
+@keyframes estica {
+  0% { scale: 1 1; }
+  35% { scale: 1.22 0.86; }
+  70% { scale: 0.96 1.04; }
+  100% { scale: 1 1; }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .vidro { background: var(--color-creme); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .vidro::before, .vidro::after { display: none; }
+  .fundo-vivo { display: none; }
+}
+
+/* ---------- Movimento ---------- */
+.mola { transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+/* Troca de tela e cartões entrando em sequência */
+.tela { animation: telaEntra 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes telaEntra { from { opacity: 0; transform: translateY(10px); filter: blur(4px); } }
+.tela > * { animation: sobe 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.tela > *:nth-child(2) { animation-delay: 50ms; }
+.tela > *:nth-child(3) { animation-delay: 100ms; }
+.tela > *:nth-child(4) { animation-delay: 150ms; }
+.tela > *:nth-child(5) { animation-delay: 200ms; }
+.tela > *:nth-child(6) { animation-delay: 250ms; }
+.tela > *:nth-child(n + 7) { animation-delay: 300ms; }
+@keyframes sobe { from { opacity: 0; transform: translateY(18px) scale(0.98); } }
+.lista-entra > * { animation: sobe 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 40ms + 120ms); }
+
+/* Marca de feito: o círculo pulsa e o visto se desenha */
+.marca-pop { animation: pop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes pop { 0% { scale: 0.6; } 60% { scale: 1.15; } 100% { scale: 1; } }
+.risco { stroke-dasharray: 24; stroke-dashoffset: 0; animation: risca 0.35s 0.08s ease-out both; }
+@keyframes risca { from { stroke-dashoffset: 24; } }
+
+/* Abre e fecha (refeições, planos) */
+.abre { animation: abre 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; transform-origin: top; }
+@keyframes abre { from { opacity: 0; transform: translateY(-6px) scaleY(0.96); } }
+.gira { transition: rotate 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+/* Gráfico: linhas se desenham da esquerda para a direita, pontos surgem em seguida */
+.desenha { animation: desenha 1.3s cubic-bezier(0.6, 0, 0.2, 1) 0.2s both; }
+@keyframes desenha { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.ponto { transform-box: fill-box; transform-origin: center; animation: ponto 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes ponto { from { scale: 0; opacity: 0; } }
+
+/* Timer: surge da barra como uma gota */
+.gota { animation: gota 0.5s cubic-bezier(0.34, 1.4, 0.5, 1) both; transform-origin: bottom center; }
+@keyframes gota { from { opacity: 0; transform: translateY(26px) scale(0.6, 0.4); filter: blur(6px); } }
+.anel { transition: stroke-dasharray 0.3s linear; }
+.ultimos { animation: pulsa 1s ease-in-out infinite; }
+@keyframes pulsa { 50% { scale: 1.08; } }
+.onda { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; animation: onda 1.2s ease-out 2; box-shadow: 0 0 0 0 rgb(30 58 46 / 0.35); }
+@keyframes onda { to { box-shadow: 0 0 0 18px rgb(30 58 46 / 0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .fundo-vivo span { animation: none; }
+}
+
+.pressiona {
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+}
+.pressiona:active { transform: scale(0.96); }
+@media (prefers-reduced-motion: reduce) {
+  .pressiona, .pressiona:active { transition: none; transform: none; }
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+input[type="number"] { -moz-appearance: textfield; }
+
+:focus-visible { outline: 3px solid var(--color-dourado); outline-offset: 2px; }
