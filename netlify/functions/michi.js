@@ -16,7 +16,16 @@
    POST { acao: "testadorRemover", email }            → { lista }     (os registros da pessoa ficam guardados)
    POST { acao: "consentir", maior: true }           → { ok }        (a pessoa do teste aceitou como o teste funciona e tem 18+)
    POST { acao: "abertoSalvar", aberto }              → { aberto }    (só o dono: qualquer pessoa pode criar conta, ou só a lista)
-   POST { acao: "apagarTudo" }                        → { apagados }  (apaga todos os registros da própria conta) */
+   POST { acao: "apagarTudo" }                        → { apagados }  (apaga todos os registros da própria conta)
+   Juntos (8/12/2026, ideias do protótipo do Percebi):
+   POST { acao: "corrente", id, somar }               → { n }         (sem login: quantas pessoas adicionaram a sua numa corrente; só o número)
+   POST { acao: "pausaEstado" }                       → { horario, aberta, n, eu }   (Pausa juntos: o horário só vai depois que passou)
+   POST { acao: "pausaParei" }                        → { n }         (conta a pessoa uma vez por dia em michiPausa/{data})
+   POST { acao: "duplaEstado" }                       → { dupla: null | { codigo, esperando, outro, semana: [{ data, eu, outro }], toqueHoje } }
+   POST { acao: "duplaCriar", nome }                  → { codigo }    (michiDuplas/{codigo}; a outra pessoa entra pelo link)
+   POST { acao: "duplaEntrar", codigo, nome }         → { ok, outro }
+   POST { acao: "duplaToque" }                        → { enviados }  (um toque por dia para a outra pessoa, aviso no celular)
+   POST { acao: "duplaSair" }                         → { ok }        (desfaz a dupla para os dois; nada dos registros muda) */
 const { admin, app } = require("./_firebase-admin");
 const M = require("./_michi");
 const P = require("./_push");
@@ -64,6 +73,13 @@ async function tratar(event, deps) {
   const ia = deps.ia, agoraISO = deps.agoraISO || (() => new Date().toISOString());
   /* a página de apresentação conta a visita sem login (uma vez por aparelho, controlada na página) */
   if (event.httpMethod === "POST" && /"acao"\s*:\s*"visita"/.test(event.body || "")) { await contar("visita", agoraISO); return resposta(200, { ok: true }); }
+  if (event.httpMethod === "POST" && /"acao"\s*:\s*"corrente"/.test(event.body || "")) {
+    let c; try { c = JSON.parse(event.body || "{}"); } catch (e) { return resposta(400, { erro: "Pedido inválido." }); }
+    if (!M.ID_CORRENTE.test(String(c.id || ""))) return resposta(400, { erro: "Corrente inválida." });
+    const ref = admin.firestore().collection("michiCorrente").doc(c.id), FV = admin.firestore.FieldValue;
+    if (c.somar === true) { if (FV && FV.increment) await ref.set({ n: FV.increment(1), atualizadoEm: agoraISO() }, { merge: true }); else { const d0 = await ref.get(); await ref.set({ n: ((d0.exists && d0.data().n) || 0) + 1, atualizadoEm: agoraISO() }, { merge: true }); } }
+    const d = await ref.get(); return resposta(200, { n: (d.exists && d.data().n) || 0 });
+  }
   const t = await quem(event), r = raiz(t.uid);
   if (event.httpMethod === "GET") {
     const [snap, meta] = await Promise.all([r.collection("docs").get(), r.get()]);
@@ -77,10 +93,10 @@ async function tratar(event, deps) {
   let b; try { b = JSON.parse(event.body || "{}"); } catch (e) { return resposta(400, { erro: "Pedido inválido." }); }
   if (b.acao === "gravar") {
     const valor = M.validarDoc(b.id, b.valor), ref = r.collection("docs").doc(b.id);
-    const novoDia = !t.dono && M.ID_DIA.test(b.id) && valor.energia && !(await ref.get()).exists;
+    const novoDia = !t.dono && M.ID_DIA.test(b.id) && M.temRegistro(valor) && !(await ref.get()).exists;
     await ref.set(valor);
     if (novoDia) {
-      const snap = await r.collection("docs").get(); let n = 0; snap.forEach((d) => { if (M.ID_DIA.test(d.id) && d.data() && d.data().energia) n++; });
+      const snap = await r.collection("docs").get(); let n = 0; snap.forEach((d) => { if (M.ID_DIA.test(d.id) && M.temRegistro(d.data())) n++; });
       if (M.METRICAS.includes("registros" + n)) await contar("registros" + n, agoraISO);
     }
     return resposta(200, { ok: true });
@@ -110,6 +126,65 @@ async function tratar(event, deps) {
     const snap = await r.collection("docs").get(), ids = []; snap.forEach((d) => ids.push(d.id));
     for (const id of ids) await r.collection("docs").doc(id).delete();
     return resposta(200, { apagados: ids.length });
+  }
+  if (b.acao === "pausaEstado" || b.acao === "pausaParei") {
+    const sp = M.agoraSP(Date.parse(agoraISO())), horario = M.pausaHorario(sp.data), ref = admin.firestore().collection("michiPausa").doc(sp.data);
+    const passou = sp.hora >= horario;
+    if (b.acao === "pausaParei") {
+      if (!passou) return resposta(400, { erro: "A pausa de hoje ainda não chegou." });
+      await ref.set({ uids: { [t.uid]: agoraISO() } }, { merge: true });
+    }
+    const d = await ref.get(), uids = (d.exists && d.data().uids) || {};
+    return resposta(200, { horario: passou ? horario : "", aberta: passou, n: Object.keys(uids).length, eu: !!uids[t.uid] });
+  }
+  if (String(b.acao || "").startsWith("dupla")) {
+    const db = admin.firestore(), col = db.collection("michiDuplas"), meta = await r.get(), codigo = (meta.exists && meta.data().dupla) || "";
+    const hoje = M.agoraSP(Date.parse(agoraISO())).data;
+    let dup = null; if (codigo) { const d = await col.doc(codigo).get(); dup = d.exists && M.ehDaDupla(d.data(), t.uid) ? d.data() : null; }
+    if (b.acao === "duplaEstado") {
+      if (!dup) return resposta(200, { dupla: null });
+      const outro = M.outroDaDupla(dup, t.uid);
+      if (!outro) return resposta(200, { dupla: { codigo, esperando: true } });
+      const sem = M.semanaDe(hoje).filter((x) => x <= hoje), tem = async (uid, dia) => { const d = await raiz(uid).collection("docs").doc(dia).get(); return !!(d.exists && M.temRegistro(d.data())); };
+      const semana = await Promise.all(sem.map(async (dia) => ({ data: dia, eu: await tem(t.uid, dia), outro: await tem(outro.uid, dia) })));
+      return resposta(200, { dupla: { codigo, esperando: false, outro: outro.nome, semana, toqueHoje: ((dup.toques || {})[t.uid] || "") === hoje } });
+    }
+    if (b.acao === "duplaCriar") {
+      if (dup) return resposta(400, { erro: "Você já tem uma dupla. Desfaça antes de criar outra." });
+      const nome = M.nomeDupla(b.nome); let novo = "";
+      for (let i = 0; i < 6 && !novo; i++) { const c = M.gerarCodigo(); if (!(await col.doc(c).get()).exists) novo = c; }
+      if (!novo) return resposta(500, { erro: "Não deu para criar agora. Tente de novo." });
+      await col.doc(novo).set({ a: { uid: t.uid, nome }, b: null, criadoEm: agoraISO(), toques: {} });
+      await r.set({ dupla: novo }, { merge: true });
+      return resposta(200, { codigo: novo });
+    }
+    if (b.acao === "duplaEntrar") {
+      const c = String(b.codigo || "").toUpperCase();
+      if (!M.CODIGO.test(c)) return resposta(400, { erro: "Este convite não é válido." });
+      if (dup && c !== codigo) return resposta(400, { erro: "Você já tem uma dupla. Desfaça antes de entrar em outra." });
+      const ref = col.doc(c), d = await ref.get(); if (!d.exists) return resposta(404, { erro: "Este convite não existe mais." });
+      const x = d.data(); if (M.ehDaDupla(x, t.uid)) return resposta(200, { ok: true, outro: (M.outroDaDupla(x, t.uid) || {}).nome || "" });
+      if (x.b) return resposta(400, { erro: "Esta dupla já está completa." });
+      const nome = M.nomeDupla(b.nome);
+      await ref.set({ b: { uid: t.uid, nome } }, { merge: true }); await r.set({ dupla: c }, { merge: true });
+      try { await P.avisar(admin, { app: "michi", uid: x.a.uid }, { titulo: "Percebi", corpo: nome + " entrou na sua dupla de percepção.", url: "/#juntos", tag: "michi-dupla" }); } catch (e) {}
+      return resposta(200, { ok: true, outro: x.a.nome });
+    }
+    if (!dup) return resposta(400, { erro: "Você não tem uma dupla agora." });
+    if (b.acao === "duplaToque") {
+      const outro = M.outroDaDupla(dup, t.uid); if (!outro) return resposta(400, { erro: "A sua dupla ainda não entrou." });
+      if (((dup.toques || {})[t.uid] || "") === hoje) return resposta(200, { enviados: 0, jaHoje: true });
+      const eu = dup.a.uid === t.uid ? dup.a.nome : dup.b.nome;
+      await col.doc(codigo).set({ toques: { [t.uid]: hoje } }, { merge: true });
+      const env = await P.avisar(admin, { app: "michi", uid: outro.uid }, { titulo: "Percebi", corpo: eu + " te deu um toque: que tal perceber o dia de hoje?", url: "/", tag: "michi-toque" });
+      return resposta(200, { enviados: (env && env.enviados) || 0 });
+    }
+    if (b.acao === "duplaSair") {
+      const outro = M.outroDaDupla(dup, t.uid);
+      await col.doc(codigo).delete(); await r.set({ dupla: "" }, { merge: true });
+      if (outro) await raiz(outro.uid).set({ dupla: "" }, { merge: true });
+      return resposta(200, { ok: true });
+    }
   }
   if (String(b.acao || "").startsWith("testador")) {
     if (!t.dono) return resposta(403, { erro: "Só o dono do Percebi libera pessoas para o teste." });

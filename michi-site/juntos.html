@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#F8F1E8">
+<title>Percebi</title>
+<link rel="icon" type="image/svg+xml" href="/percebi-icone.svg">
+<link rel="apple-touch-icon" href="icone-180.png">
+<!-- Percebi · Juntos (8/12/2026, "Faça tudo" das ideias do protótipo). Página aberta, sem login, onde chegam os links que as
+     pessoas mandam de dentro do app. Tudo o que aparece vem no próprio endereço (percebi.js: codificar/decodificar); nada é
+     guardado no servidor, a não ser o número de pessoas de cada corrente (michiCorrente, só o número).
+     #corrente=…  "Hoje eu percebi…" de alguém (sem nome): a pessoa escreve o dela, gera o cartão e segue a corrente.
+     #elogio=…    "Percebi em você" (sempre com o nome de quem mandou): ver e responder.
+     #teste=…     o teste "Onde está a sua presença?" com alguém: as 20 frases aqui, e o resultado de vocês dois no fim.
+     #par=…       o resultado dos dois, para quem mandou o teste ver.
+     Sem preço, sem depoimento e sem número inventado. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&family=Spectral:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--fundo:#F8F1E8;--papel:#FFFCF7;--tinta:#2A0E27;--suave:#6E5A6B;--linha:#E8DCD6;--verde:#3A1336;--verde-claro:#EFE6F7;--barro:#6E4C9A;--ouro:#F2B38A;--ourot:#9A4E22}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--fundo);color:var(--tinta);font:400 1.0625rem/1.55 "Source Sans 3",system-ui,sans-serif}
+main{max-width:34rem;margin:0 auto;padding:1.2rem 16px 3rem}
+a{color:var(--verde)}
+h1,h2{color:var(--verde);line-height:1.12;margin:0}
+h1{font-size:clamp(1.9rem,8vw,2.5rem);font-weight:800;letter-spacing:-.02em}
+h2{font-size:1.3rem}
+.marca{display:flex;align-items:center;gap:.6rem;text-decoration:none;color:var(--verde);font-weight:800;font-size:1.25rem;margin-bottom:1.6rem}
+.marca img{width:2.4rem;height:2.4rem;border-radius:22%}
+.rotulo{font-size:.875rem;font-weight:700;color:var(--ourot);letter-spacing:.02em;margin:0 0 .4rem}
+.nota{color:var(--suave);font-size:.95rem}
+.mao{font:500 2rem/1.18 Spectral,Georgia,serif;color:var(--tinta)}
+.cartao{margin:1rem 0;padding:1.2rem;border-radius:22px;background:linear-gradient(160deg,#3A1336,#55234F 55%,#6E4C9A 85%,#F2B38A);color:#fff;box-shadow:0 16px 34px -18px #3A1336aa}
+.cartao .rotulo{color:rgba(255,255,255,.85)}
+.cartao .mao{color:#fff;margin:.3rem 0 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:3.1rem;padding:.7rem 1.4rem;border-radius:999px;background:var(--verde);color:#fff;border:1.5px solid var(--verde);font:700 1rem/1.2 "Source Sans 3",sans-serif;text-decoration:none;cursor:pointer;width:100%;margin-top:.7rem}
+.btn.leve{background:transparent;color:var(--verde)}
+.btn:disabled{opacity:.6;cursor:default}
+label{display:block;font-weight:700;color:var(--verde);margin:1rem 0 .3rem}
+textarea,input{width:100%;padding:.75rem .9rem;border:1.5px solid var(--linha);border-radius:14px;background:#fff;font:inherit;color:inherit}
+textarea{min-height:5.5rem;resize:vertical}
+textarea.mao{font-size:1.8rem;line-height:1.2}
+.estado{min-height:1.2rem;font-size:.9rem;color:var(--suave);margin:.6rem 0 0}
+.opcoes{display:grid;gap:.5rem;margin-top:1rem}
+.opcoes button{min-height:3.1rem;padding:.6rem 1rem;border-radius:14px;border:1.5px solid var(--linha);background:#fff;font:600 1rem "Source Sans 3",sans-serif;cursor:pointer;text-align:left}
+.opcoes button:hover{border-color:var(--verde)}
+.barra{height:6px;border-radius:3px;background:var(--linha);overflow:hidden;margin:.6rem 0 1rem}
+.barra i{display:block;height:100%;background:linear-gradient(90deg,var(--verde),var(--barro))}
+.frase{font-size:1.35rem;font-weight:700;color:var(--tinta);min-height:5.5rem}
+.caixa{margin-top:.8rem;padding:1rem 1.1rem;border-radius:16px;border:1px solid var(--linha);background:#fff}
+.caixa b{display:block;color:var(--verde);margin-bottom:.2rem}
+.previa{display:flex;justify-content:center;margin-top:1rem}
+.previa canvas{width:min(60vw,15rem);height:auto;border-radius:16px;box-shadow:0 10px 24px -14px #0008}
+.n-corrente{font-weight:700;color:var(--barro);margin:.4rem 0 0}
+footer{margin-top:2.4rem;padding-top:1.2rem;border-top:1px solid var(--linha);font-size:.85rem;color:var(--suave);text-align:center}
+:focus-visible{outline:3px solid var(--ouro);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+<main>
+  <a class="marca" href="/conheca.html"><img src="percebi-icone.svg" alt="" width="64" height="64">Percebi</a>
+  <div id="tela" tabindex="-1"></div>
+  <footer>O Percebi é uma ferramenta de reflexão. Não faz diagnóstico e não substitui tratamento. Em crise, ligue 188 (CVV, 24 horas, gratuito).<br><a href="/conheca.html">Conhecer o Percebi</a></footer>
+</main>
+<script src="presenca.js"></script>
+<script src="percebi.js"></script>
+<script>
+(function () {
+  "use strict";
+  const PC = window.Percebi, MP = window.MichiPresenca, $ = (id) => document.getElementById(id), tela = $("tela");
+  const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const URL_BASE = location.origin, link = (tipo, o) => URL_BASE + "/juntos.html#" + tipo + "=" + PC.codificar(o);
+  const hoje = (() => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); })();
+  const ls = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+  async function previa(alvo, dados) { await PC.carregarFontes(); alvo.innerHTML = ""; const c = PC.cartao(Object.assign({ url: URL_BASE }, dados)); c.setAttribute("role", "img"); c.setAttribute("aria-label", "Prévia do cartão"); alvo.appendChild(c); return c; }
+  async function compartilharCartao(dados, texto, nome, st) {
+    try { await PC.carregarFontes(); const blob = await PC.paraBlob(PC.cartao(Object.assign({ url: URL_BASE }, dados))); const r = await PC.compartilhar([{ blob, nome: nome + ".png" }], texto); st.textContent = r === "compartilhado" ? "Pronto." : r === "baixado" ? "Imagem salva no aparelho." : ""; return r; }
+    catch (e) { st.textContent = "Não deu para gerar agora. Tente de novo."; return "erro"; }
+  }
+  async function mandarTexto(t, st) { if (navigator.share) { try { await navigator.share({ text: t }); return; } catch (e) { if (e && e.name === "AbortError") return; } } try { await navigator.clipboard.writeText(t); st.textContent = "Mensagem copiada. Cole no WhatsApp."; } catch (e) { st.textContent = t; } }
+  /* guardar no diário: o mesmo rascunho do Hoje (como a página de apresentação) e o app salva depois do login */
+  function guardarNoDiario(texto, energia) {
+    try { localStorage.setItem("michi:rascunho", JSON.stringify({ data: hoje, energia: energia || 0, texto, pergunta: "Hoje eu percebi…", amigo: "", movimento: null, pausa: null, solto: "", flui: "", passo: "", frase: "", etapa: 0 })); if (energia) localStorage.setItem("michi:salvarPrimeiro", hoje); } catch (e) {}
+    location.href = energia ? "/#primeiro" : "/";
+  }
+  const cta = '<div class="caixa"><b>O que é o Percebi</b>Uma frase por dia para entender o que você sente e, aos poucos, encontrar uma direção. <a href="/conheca.html">Conhecer</a></div>';
+
+  /* ── corrente "Adicione o seu" ── */
+  async function corrente(o) {
+    const vista = ls.get("percebi:corrente:" + o.id);
+    tela.innerHTML = '<p class="rotulo">Adicione o seu</p><div class="cartao"><p class="rotulo">Alguém percebeu hoje</p><p class="mao">“Hoje eu percebi… ' + esc(o.t) + '”</p></div><p class="n-corrente" id="nCor" aria-live="polite"></p>' +
+      '<h1 style="margin-top:1.2rem">E você, o que percebeu hoje?</h1><label for="txt">Hoje eu percebi…</label><textarea id="txt" class="mao" maxlength="160" placeholder="que…"></textarea>' +
+      '<div class="previa" id="prev"></div><button class="btn" id="btCom" type="button">Gerar o meu cartão e seguir a corrente</button><button class="btn leve" id="btLink" type="button">Copiar o link da minha corrente</button><p class="estado" id="st" role="status"></p>' +
+      '<p class="rotulo" style="margin-top:1.4rem">Quer guardar só para você?</p><p class="nota" style="margin:0">Marque a sua energia de hoje e guarde a frase no seu diário do Percebi.</p><div class="opcoes" style="grid-template-columns:repeat(5,1fr)" id="en" role="group" aria-label="Energia de 1 a 5">' + [1, 2, 3, 4, 5].map((n) => '<button type="button" data-n="' + n + '" aria-pressed="false">' + n + "</button>").join("") + '</div><button class="btn leve" id="btGuardar" type="button">Guardar no meu diário</button>' + cta;
+    const nCor = $("nCor"), mostrarN = (n) => { nCor.textContent = n > 0 ? n + (n === 1 ? " pessoa já adicionou a sua nesta corrente." : " pessoas já adicionaram a sua nesta corrente.") : ""; };
+    try { const r = await fetch("/api/michi", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ acao: "corrente", id: o.id }) }); mostrarN((await r.json()).n || 0); } catch (e) {}
+    let energia = 0, tm = null;
+    const txt = $("txt"), prev = $("prev"), st = $("st");
+    txt.addEventListener("input", () => { clearTimeout(tm); tm = setTimeout(() => { if (txt.value.trim()) previa(prev, { tipo: "corrente", texto: txt.value.trim(), sub: "Responda nos Stories" }); else prev.innerHTML = ""; }, 250); });
+    $("en").addEventListener("click", (ev) => { const b = ev.target.closest("button"); if (!b) return; energia = +b.dataset.n; $("en").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); });
+    const meuLink = () => link("corrente", { t: txt.value.trim().slice(0, 160), id: o.id });
+    $("btCom").onclick = async () => {
+      const t = txt.value.trim(); if (!t) { st.textContent = "Escreva primeiro o seu “Hoje eu percebi…”."; txt.focus(); return; }
+      $("btCom").disabled = true;
+      const r = await compartilharCartao({ tipo: "corrente", texto: t, sub: "Responda nos Stories" }, "Hoje eu percebi… " + t + "\nAdicione o seu: " + meuLink(), "percebi-corrente", st);
+      if (r !== "cancelado" && r !== "erro" && !vista) { ls.set("percebi:corrente:" + o.id, "1"); try { const x = await fetch("/api/michi", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ acao: "corrente", id: o.id, somar: true }) }); mostrarN((await x.json()).n || 0); } catch (e) {} }
+      $("btCom").disabled = false;
+    };
+    $("btLink").onclick = async () => { const t = txt.value.trim(); if (!t) { st.textContent = "Escreva primeiro o seu “Hoje eu percebi…”."; return; } try { await navigator.clipboard.writeText(meuLink()); st.textContent = "Link copiado. Cole na figurinha de link do Story."; } catch (e) { st.textContent = meuLink(); } };
+    $("btGuardar").onclick = () => { const t = txt.value.trim(); if (!t) { st.textContent = "Escreva primeiro o seu “Hoje eu percebi…”."; txt.focus(); return; } if (!energia) { st.textContent = "Marque a sua energia de 1 a 5."; return; } guardarNoDiario(t, energia); };
+  }
+
+  /* ── Percebi em você ── */
+  function elogio(o) {
+    tela.innerHTML = '<p class="rotulo">Para ' + esc(o.para) + '</p><div class="cartao"><p class="rotulo">' + esc(o.de) + ' percebeu em você</p><p class="mao">' + esc(o.t) + "</p></div>" +
+      '<h2 style="margin-top:1.4rem">Responder para ' + esc(o.de) + "</h2>" +
+      '<label for="rt">Percebi que você…</label><textarea id="rt" maxlength="160"></textarea><label for="rn">Seu nome</label><input id="rn" maxlength="40" value="' + esc(o.para) + '">' +
+      '<button class="btn" id="btR" type="button">Mandar a resposta</button><p class="estado" id="st" role="status"></p>' + cta;
+    $("btR").onclick = () => { const r = PC.validarElogio({ de: $("rn").value, para: o.de, t: $("rt").value }), st = $("st"); if (!r) { st.textContent = "Escreva o que você percebeu e o seu nome."; return; } mandarTexto(r.de + " percebeu em você: " + r.t + "\n" + link("elogio", r), st); };
+  }
+
+  /* ── teste com alguém ── */
+  let resp = [];
+  function teste(o) {
+    const nome = o.n;
+    tela.innerHTML = '<p class="rotulo">' + esc(nome) + ' fez o teste do Percebi</p><h1>Como vocês percebem?</h1><p>Vinte frases, uns 5 minutos. No fim aparece o resultado de vocês dois: onde se ajudam e onde se esbarram.</p>' +
+      '<label for="meuNome">Seu nome</label><input id="meuNome" maxlength="40"><button class="btn" id="btC" type="button">Começar</button><p class="estado" id="st" role="status"></p>' +
+      '<p class="nota" style="margin-top:1rem">Instrumento de autoconhecimento, não é um teste clínico. As respostas ficam neste aparelho; o resultado só sai daqui se você mandar.</p>';
+    $("btC").onclick = () => { const n = $("meuNome").value.trim(); if (!n) { $("st").textContent = "Escreva o seu nome."; $("meuNome").focus(); return; } resp = []; pergunta(o, n.slice(0, 40), 0); };
+  }
+  function pergunta(o, n, i) {
+    if (i >= MP.PERGUNTAS.length) { resultado({ n: o.n, p: o.p }, { n, p: MP.pontuar(resp) }, true); return; }
+    const q = MP.PERGUNTAS[i];
+    tela.innerHTML = '<p class="rotulo">Frase ' + (i + 1) + " de " + MP.PERGUNTAS.length + '</p><div class="barra"><i style="width:' + Math.round(i / MP.PERGUNTAS.length * 100) + '%"></i></div><p class="frase" id="fr" tabindex="-1">' + esc(q.texto) + '</p><div class="opcoes">' + MP.ESCALA.map((t, v) => '<button type="button" data-v="' + v + '">' + esc(t) + "</button>").join("") + "</div>" + (i ? '<button class="btn leve" id="btV" type="button">Voltar</button>' : "");
+    tela.querySelector(".opcoes").onclick = (ev) => { const b = ev.target.closest("button"); if (!b) return; resp[i] = +b.dataset.v; pergunta(o, n, i + 1); };
+    if (i) $("btV").onclick = () => pergunta(o, n, i - 1);
+    $("fr").focus();
+  }
+  function resultado(a, b, souB) {
+    const r = PC.resultadoDupla(a, b), jb = PC.meuJeito(b.p);
+    tela.innerHTML = '<p class="rotulo">Como vocês percebem</p><h1>' + esc(r.titulo) + "</h1>" +
+      (r.ajudam ? '<div class="caixa"><b>Onde vocês se ajudam</b>' + esc(r.ajudam) + "</div>" : "") + (r.esbarram ? '<div class="caixa"><b>Onde vocês se esbarram</b>' + esc(r.esbarram) + "</div>" : "") +
+      (souB && jb ? '<div class="caixa"><b>O seu jeito</b>' + esc(jb.titulo) + ". " + esc(jb.desc) + "</div>" : "") +
+      '<div class="previa" id="prev"></div>' +
+      (souB ? '<button class="btn" id="btVolta" type="button">Mandar o resultado para ' + esc(a.n) + "</button>" : "") +
+      '<button class="btn leve" id="btCartao" type="button">Compartilhar o cartão</button><p class="estado" id="st" role="status"></p>' +
+      '<p class="nota" style="margin-top:1rem">Não é um diagnóstico: é um retrato de como cada um anda percebendo as coisas agora.</p>' + cta;
+    const dados = { tipo: "dupla", titulo: r.titulo, ajudam: r.ajudam, esbarram: r.esbarram };
+    previa($("prev"), dados);
+    if (souB) $("btVolta").onclick = () => mandarTexto("Fiz o teste do Percebi com você! " + r.titulo + " Veja o nosso resultado: " + link("par", { a, b }), $("st"));
+    $("btCartao").onclick = () => compartilharCartao(dados, "", "percebi-nos-dois", $("st"));
+  }
+
+  /* abrir outro link na mesma aba só troca o #: desenha de novo */
+  function abrir() {
+    const h = location.hash.replace(/^#/, ""), [tipo, val] = [h.slice(0, h.indexOf("=")), h.slice(h.indexOf("=") + 1)];
+    const o = PC.decodificar(val);
+    if (tipo === "corrente" && PC.validarCorrente(o)) corrente(PC.validarCorrente(o));
+    else if (tipo === "elogio" && PC.validarElogio(o)) elogio(PC.validarElogio(o));
+    else if (tipo === "teste" && PC.validarTeste(o)) teste(PC.validarTeste(o));
+    else if (tipo === "par" && o && PC.validarTeste(o.a) && PC.validarTeste(o.b)) resultado(PC.validarTeste(o.a), PC.validarTeste(o.b), false);
+    else location.replace("/conheca.html");
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener("hashchange", abrir);
+  abrir();
+})();
+</script>
+</body>
+</html>
