@@ -62,7 +62,7 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "tela de manhã sem rolagem lateral");
   await p.goto(base + "/#hoje"); await p.waitForTimeout(400);
   ok(await p.isVisible("text=De manhã você quis") && await p.isVisible("text=Almoçar sem o celular."), "à noite o check-in lembra a intenção da manhã");
-  ok(await p.isVisible("text=Como está sua energia hoje?"), "depois do login abre o Hoje");
+  ok(await p.isVisible("text=Hoje eu percebi…"), "depois do login abre o Hoje");
   await p.click(".circulos button:nth-child(4)"); await p.fill("#textoHoje", "Caminhei cedo e voltei com mais disposição.");
   await p.click("#btnGuardar"); await p.waitForTimeout(800);
   ok(await p.isVisible("text=Seu dia está guardado"), "check-in guardado");
@@ -237,7 +237,7 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
     ok(!(await q.isVisible("text=Desafio Zanshin · dia 1 de 7")), "dia feito sai do próximo passo");
     await q.goto(base + "/#caminhos"); await q.clock.runFor(700);
     ok(/Estar presente/.test(await q.textContent(".peca-semana")) && /Ichigo Ichie/.test(await q.textContent(".peca-semana")) && await q.isVisible("text=O que permanece") && await q.isVisible("text=Um passo · Kaizen") && await q.isVisible(".fasesv >> text=Voltar"), "aba Espiral: a peça da semana, as quatro semanas e o Voltar");
-    ok(await q.isVisible(".nav a[data-tab=caminhos] >> text=Espiral"), "o menu chama a aba de Espiral");
+    ok(/Hoje.*Percepções.*Práticas.*Eu/s.test(await q.textContent(".nav")) && !(/Espiral/.test(await q.textContent(".nav"))), "o menu é Hoje · Percepções · Práticas · Eu (a Espiral fica em Práticas)");
     await q.goto(base + "/#revisao"); await q.clock.runFor(600);
     ok(await q.isVisible("h1 >> text=Soltar a semana"), "a revisão de domingo virou Soltar a semana");
     await q.fill("#boa1", "Almoço com calma."); await q.fill("#revSolto", "A reunião de terça."); await q.click("[data-a=revisao]"); await q.clock.runFor(800);
@@ -305,7 +305,7 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
     ok(await q8.isVisible("text=“Caminhar 10 minutos”") && await q8.isVisible("text=Deu para fazer?"), "Hoje lembra o passo de ontem");
     await q8.click('[data-a=passoFeito][data-v="parte"]'); await q8.waitForTimeout(300);
     ok(d8[k(1)].passoFeito === "parte" && !(await q8.isVisible("text=Deu para fazer?")), "o passo de ontem fica marcado como feito em parte");
-    ok((await q8.$$(".trilha-z li")).length === 5 && await q8.isVisible("text=Seguir · Soltar"), "o check-in mostra as cinco peças do Zanshin");
+    ok(await q8.isVisible("text=Hoje eu percebi…") && await q8.isVisible("text=Organizar pelo Zanshin"), "o check-in pergunta Hoje eu percebi… e oferece o caminho do Zanshin");
     await q8.click("[data-a=zSeguir]"); ok(/energia/.test(await q8.textContent("#estCheck")), "seguir pede a energia primeiro");
     await q8.click(".circulos button:nth-child(4)"); await q8.fill("#textoHoje", "Discuti o prazo com meu sócio."); await q8.click("[data-a=zSeguir]"); await q8.waitForTimeout(200);
     ok(await q8.isVisible("h1 >> text=O que disso já passou ou não depende de você?") && await q8.isVisible(".z-antes >> text=Discuti o prazo com meu sócio.") && await q8.isVisible('a[href="#pratica-rio"]'), "Soltar · Mujō: a pergunta, o fato à vista e a prática de apoio");

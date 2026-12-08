@@ -513,6 +513,94 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .nav a[aria-current=page]{background:light-dark(rgba(255,255,255,.62),rgba(255,255,255,.12));background-image:linear-gradient(180deg,var(--lg-reflexo),transparent 60%);box-shadow:inset 0 1px 0 var(--lg-aro1),inset 0 -1px 0 var(--lg-aro2),0 3px 10px var(--lg-sombra)}
 @media(prefers-reduced-motion:reduce){body::before{animation:none}.btn{transition:none}.btn:active,.chip:active,.circulos button:active,.opcoes button:active{transform:none}}
 @media(prefers-reduced-transparency:reduce){body::before{display:none}.cartao::after,.peca-semana::after,.desafio-card::after,.faixa-jornada::after,.linha-estado::after,.lista-prat::after,.dia-organizado::after,.passo-ontem::after,.passo-dia::after,.aperta-card::after,.nav::after,.pill-aperta::after,.toast-selo::after{display:none}.cartao,.peca-semana,.desafio-card,.faixa-jornada,.linha-estado,.lista-prat,.dia-organizado,.passo-ontem,.passo-dia,.aperta-card,.nav,.pill-aperta,.toast-selo,.chip,.opcoes button,.circulos button,.btn.sec,.btn.leve{background-color:var(--papel);background-image:none;-webkit-backdrop-filter:none;backdrop-filter:none}.aperta-card{background:var(--barro2)}.passo-dia:not(.claro){background:var(--verde)}.campo,textarea,input[type=text]{background-color:var(--papel);-webkit-backdrop-filter:none;backdrop-filter:none}}
+
+/* Percebi (8/12/2026): Hoje eu percebi…, compartilhar, Juntos, Pausa juntos, mês percebido (percebi.js e percebi-telas.js) */
+.mao{font:500 1.6rem/1.2 Caveat,"Segoe Print",cursive;color:var(--tinta)}
+.titulo-percebi{margin-bottom:.6rem}
+textarea.campo-percebi{font:500 1.9rem/1.25 Caveat,"Segoe Print",cursive;min-height:6.5rem}
+.apoio-pergunta{margin:.5rem 0 0;font-style:italic}
+.titulo-energia-p{margin-top:1.4rem}
+.tema-desafio{margin:-.2rem 0 .7rem;font-weight:600;color:var(--barro)}
+.tema-desafio a{color:inherit}
+.percebi-ok{font-size:clamp(2.6rem,11vw,3.3rem);background:linear-gradient(100deg,var(--verde),var(--barro) 70%,var(--ouro));-webkit-background-clip:text;background-clip:text;color:transparent;margin:.1rem 0 .3rem}
+.frase-hoje{font-size:1.9rem;margin:.2rem 0 1rem}
+.compart-hoje{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1.2rem;margin-top:1rem}
+.pausa-agora{display:flex;align-items:center;gap:.9rem;margin:.9rem 0;padding:1rem 1.1rem;border-radius:18px;background:linear-gradient(135deg,#2B2350,#5A3F7C);color:#fff;text-decoration:none}
+.pausa-agora .rotulo,.pausa-agora .nota{color:rgba(255,255,255,.82)}
+.pausa-agora b{display:block;margin:.15rem 0}
+.sol-mini{flex:none;width:2.6rem;height:2.6rem;border-radius:12px;background:url(percebi-icone.svg) center/cover;box-shadow:0 0 24px #FFC24B88}
+.sol-grande{display:block;width:7rem;height:7rem;margin:1.4rem auto 1rem;border-radius:26px;background:url(percebi-icone.svg) center/cover;box-shadow:0 0 60px #FFC24B88}
+.semana-luz{margin-top:1rem;padding:1rem 1.1rem;border:1px solid var(--linha);border-radius:18px;background:var(--papel)}
+.semana-luz .cab{display:flex;justify-content:space-between;align-items:baseline;gap:.6rem;flex-wrap:wrap}
+.semana-luz h2{font-size:1.15rem;margin:0}
+.luas{display:grid;grid-template-columns:repeat(7,1fr);gap:.2rem;margin-top:.7rem;text-align:center}
+.luas span{display:flex;flex-direction:column;align-items:center;gap:.15rem}
+.luas b{font-size:1.65rem;line-height:1;font-weight:400}
+.luas .sem b{color:var(--suave)}
+.luas .fut{opacity:.4}
+.luas small{font-size:.78rem;color:var(--suave);font-weight:700}
+.padrao-box{margin-top:1rem;padding:1rem 1.1rem;border-radius:18px;background:var(--barro2);border:1px solid color-mix(in srgb,var(--barro) 25%,transparent)}
+.padrao-box p{margin:.2rem 0 0}
+.mural{list-style:none;padding:0;margin:1.1rem 0 0;display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
+.nota-mural{display:flex;flex-direction:column;justify-content:space-between;gap:.5rem;width:100%;min-height:7.5rem;padding:.8rem .9rem;border-radius:14px;border:1px solid var(--linha);background:var(--papel) repeating-linear-gradient(transparent 0 1.55rem,color-mix(in srgb,var(--linha) 70%,transparent) 1.55rem 1.6rem);text-align:left;cursor:pointer;color:inherit}
+.nota-mural .mao{font-size:1.35rem;line-height:1.15}
+.nota-mural small{color:var(--suave);font-weight:600}
+.pagina-diario{position:relative;margin:1rem 0 .6rem;padding:1.1rem 1.2rem 2.4rem;border-radius:16px;background:#FDF7EC repeating-linear-gradient(transparent 0 2.15rem,#E8DCC8 2.15rem 2.2rem);color:#1D1A2B;box-shadow:0 10px 26px -18px #2B235066}
+.pagina-diario .rotulo{color:#7A6C5C}
+.pagina-diario .mao{color:#1D1A2B;margin:.3rem 0 0;line-height:2.2rem;font-size:1.55rem}
+.pagina-diario .mao.grande{font-size:1.9rem}
+.marca-pagina{position:absolute;right:1rem;bottom:.6rem;margin:0;display:flex;align-items:center;gap:.35rem;font-weight:800;font-size:.9rem;color:#2B2350}
+.marca-pagina img{border-radius:5px}
+.palavra-dia{margin-top:1.2rem;padding:1.1rem 1.2rem;border-radius:18px;background:linear-gradient(180deg,#FFF3E2,transparent);border:1px solid var(--linha)}
+.palavra-dia .palavra{font-size:clamp(2.6rem,12vw,3.6rem);font-weight:800;letter-spacing:-.03em;line-height:1;color:var(--barro);margin:.2rem 0 .4rem}
+.bom-dia{margin-top:1rem;padding:1rem 1.2rem;border-radius:18px;border:1px solid var(--linha)}
+.bom-dia .mao{margin:.3rem 0 .8rem;font-size:1.7rem}
+.jeito{margin-top:1.2rem;padding:1.2rem;border-radius:20px;background:linear-gradient(160deg,#2B2350,#5A3F7C 60%,#A9473A);color:#fff}
+.jeito .rotulo,.jeito .nota{color:rgba(255,255,255,.82)}
+.jeito h3{font-size:1.6rem;margin:.2rem 0 .4rem;color:#fff}
+.jeito .acoes{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:.9rem}
+.jeito .btn.leve{color:#fff;border-color:rgba(255,255,255,.6)}
+.dupla-linha{display:flex;align-items:center;gap:.8rem;padding:.7rem .9rem;margin-top:.6rem;border:1px solid var(--linha);border-radius:14px;background:var(--papel)}
+.dupla-linha>span:nth-child(2){flex:1}
+.av{flex:none;display:grid;place-items:center;width:2.6rem;height:2.6rem;border-radius:50%;background:#6D4A8A;color:#fff;font-weight:800;font-size:.9rem}
+.av.eu{background:linear-gradient(135deg,var(--barro),var(--ouro))}
+.chip-ok{padding:.2rem .7rem;border-radius:999px;background:#FFE8A8;color:#7A5600;font-weight:700;font-size:.85rem}
+.dias-dupla{display:flex;gap:.4rem;margin:.4rem 0 .3rem}
+.dias-dupla span{display:grid;place-items:center;width:2.3rem;height:2.3rem;border-radius:50%;border:1.5px solid var(--linha);font-weight:700;font-size:.85rem;color:var(--suave)}
+.dias-dupla .ok{background:var(--verde);border-color:var(--verde);color:var(--fundo)}
+.dias-dupla .meio{background:var(--verde2);border-color:var(--verde);color:var(--verde)}
+.lista-correntes{list-style:none;padding:0;margin:.8rem 0 0;display:grid;gap:.5rem}
+.lista-correntes li{display:flex;flex-direction:column;padding:.7rem .9rem;border:1px solid var(--linha);border-radius:14px}
+.pausa-tela{text-align:center;margin-top:.6rem}
+.pausa-tela h1{font-size:clamp(1.8rem,7.5vw,2.4rem)}
+.pausa-tela label{text-align:left}
+.contador{font-size:4rem;font-weight:800;margin:.4rem 0;color:var(--barro);font-variant-numeric:tabular-nums}
+.juntos-n{font-size:1.4rem;font-weight:800;margin:.6rem 0 .1rem}
+.mes-numeros{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;margin:1rem 0}
+.mes-numeros div{padding:.9rem;border:1px solid var(--linha);border-radius:14px;display:flex;flex-direction:column;gap:.2rem}
+.mes-numeros b{font-size:1.4rem;overflow-wrap:anywhere}
+.mes-numeros span{color:var(--suave);font-size:.9rem}
+.luas-mes{font-weight:400!important;font-size:1.1rem!important;letter-spacing:.05em}
+.mural-desafio{margin-top:1.2rem;padding:1rem 1.1rem;border-radius:18px;border:1px solid var(--linha)}
+.mural-desafio .palavras{display:grid;grid-template-columns:repeat(auto-fill,minmax(7rem,1fr));gap:.4rem;margin:.6rem 0 .9rem}
+.mural-desafio .palavras span{padding:.3rem .6rem;border-radius:10px;background:var(--verde2);font-size:1.35rem}
+body.sem-rolar{overflow:hidden}
+.compart{position:fixed;inset:0;z-index:60;background:rgba(18,16,25,.55);display:flex;align-items:flex-end;justify-content:center}
+.compart[hidden]{display:none}
+.cp-caixa{width:min(100%,34rem);max-height:94dvh;overflow:auto;background:var(--fundo);border-radius:22px 22px 0 0;padding:1rem 1rem calc(1.2rem + env(safe-area-inset-bottom));box-shadow:0 -12px 40px -10px #0006}
+@media(min-width:40rem){.compart{align-items:center}.cp-caixa{border-radius:22px}}
+.cp-topo{display:flex;justify-content:space-between;align-items:center;gap:1rem}
+.cp-topo h2{margin:0;font-size:1.35rem}
+.cp-fechar{min-width:2.75rem;min-height:2.75rem;border-radius:50%;border:1px solid var(--linha);background:var(--papel);cursor:pointer;font-size:1.1rem}
+.cp-nota{margin:.4rem 0 .6rem}
+.cp-previa{display:flex;gap:.6rem;overflow-x:auto;padding:.8rem 0 .4rem;scroll-snap-type:x mandatory}
+.cp-previa:has(> :only-child){justify-content:center}
+.cp-previa canvas{flex:none;width:min(46vw,13rem);height:auto;border-radius:14px;box-shadow:0 8px 20px -12px #0007;scroll-snap-align:start}
+.cp-video{display:flex;gap:.4rem}
+.cp-video span{flex:1;min-height:9rem;display:grid;place-items:center;padding:.6rem;border-radius:12px;color:#fff;font-weight:700;text-align:center;font-size:.9rem}
+.cp-video .c0{background:linear-gradient(180deg,#2B2350,#A9473A)}.cp-video .c1{background:#3D3560;font:600 1.2rem/1.1 Caveat,cursive}.cp-video .c2{background:#C9472E}
+.cp-acoes{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:.6rem}
+.cp-acoes .btn{flex:1 1 auto}
 </style>
 </head>
 <body>
@@ -520,9 +608,8 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
   <nav class="nav" aria-label="Principal">
     <a class="marca" href="#hoje" aria-label="Percebi, início"><img src="percebi-icone.svg" alt="" width="192" height="192"><span><b>Percebi</b><small>by Alvor</small></span></a>
     <a href="#hoje" data-tab="hoje"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="f" d="M6.5 17.5a5.5 5.5 0 0 1 11 0z"/><path d="M3 17.5h18M8.5 20.5h7M12 5v2.2M5.3 8.6l1.6 1.5M18.7 8.6l-1.6 1.5"/></svg></span><span class="nome">Hoje</span></a>
-    <a href="#caminhos" data-tab="caminhos"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12.2c.9 0 1.4-.7 1.2-1.5-.3-1.2-1.9-1.6-3-.9-1.6 1-1.4 3.4.1 4.4 2.1 1.4 5 .4 5.9-1.9 1.1-2.9-.8-6-3.8-6.5-3.7-.6-6.9 2.3-6.8 6 .1 4.3 4 7.4 8.2 6.9 4.9-.6 8-5.4 6.9-10.2"/></svg></span><span class="nome">Espiral</span></a>
+    <a href="#diario" data-tab="diario"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="f" d="M5.5 4h11.5a1.5 1.5 0 0 1 1.5 1.5v13a1.5 1.5 0 0 1-1.5 1.5H5.5z"/><path d="M8.5 4v16M15 4v5.5l-1.6-1.2-1.6 1.2V4"/></svg></span><span class="nome">Percepções</span></a>
     <a href="#praticas" data-tab="praticas"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="f" d="M12 20.5c-4.2 0-7.5-2.6-7.5-6 2.6 0 5.1 1.3 7.5 4 2.4-2.7 4.9-4 7.5-4 0 3.4-3.3 6-7.5 6z"/><path d="M12 18.5c-1.9-2.4-2.6-5.3-2-8.5.6-2.4 1.3-4 2-5.5.7 1.5 1.4 3.1 2 5.5.6 3.2-.1 6.1-2 8.5z"/></svg></span><span class="nome">Práticas</span></a>
-    <a href="#diario" data-tab="diario"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="f" d="M5.5 4h11.5a1.5 1.5 0 0 1 1.5 1.5v13a1.5 1.5 0 0 1-1.5 1.5H5.5z"/><path d="M8.5 4v16M15 4v5.5l-1.6-1.2-1.6 1.2V4"/></svg></span><span class="nome">Diário</span></a>
     <a href="#perfil" data-tab="perfil"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="f" cx="12" cy="8.2" r="3.7"/><path class="f" d="M4.6 20.2c1.1-3.5 4-5.6 7.4-5.6s6.3 2.1 7.4 5.6z"/></svg></span><span class="nome">Eu</span></a>
   </nav>
   <main id="tela" tabindex="-1"></main>
@@ -563,6 +650,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 <script src="/mty-nuvem.js"></script>
 <script src="presenca.js"></script>
 <script src="decisoes.js"></script>
+<script src="percebi.js"></script>
 <script>
 {
 const $ = (id) => document.getElementById(id);
@@ -736,6 +824,294 @@ function mandalaSVG(c, tam, destaque) {
 /* plataforma de presença (4/12/2026): conteúdo em presenca.js */
 const MP = window.MichiPresenca;
 const MD = window.MichiDecisoes; /* programa Decisões Aprendidas (7/12/2026): conteúdo em decisoes.js */
+// ---------- Percebi: Juntos, compartilhar, Pausa juntos, mês percebido (8/12/2026, "Faça tudo" das ideias do protótipo) ----------
+/* Regras puras e cartões em imagem: percebi.js (window.Percebi). Ações próprias (data-a começando com "pc").
+   Cuidados: nada sai sem a pessoa escolher (a folha abre para editar antes); em dia de energia baixa o app não sugere
+   postar; contadores só com números de verdade; "Percebi em você" sempre com o nome de quem manda. */
+const PC = window.Percebi;
+const URL_BASE = () => location.origin;
+const horaAgora = () => { const n = new Date(); return String(n.getHours()).padStart(2, "0") + ":" + String(n.getMinutes()).padStart(2, "0"); };
+const linkJuntos = (tipo, obj) => URL_BASE() + "/juntos.html#" + tipo + "=" + PC.codificar(obj);
+const nomeJuntos = () => (S.perfil && S.perfil.nomeJuntos) || "";
+async function guardarNomeJuntos(n) { n = String(n || "").trim().slice(0, 40); if (!n || demo || n === nomeJuntos()) return; S.perfil.nomeJuntos = n; try { await gravar("perfil", S.perfil); } catch (e) {} }
+const textoHoje = (x) => { const t = String((x && x.texto) || "").trim(); return t.replace(/^hoje eu percebi\s*/i, "").replace(/^…\s*/, ""); };
+
+/* ═════ folha de compartilhar: prévia, campos para editar, compartilhar ou salvar ═════ */
+let CP = null, cpTimer = null;
+function folha() {
+  let f = document.getElementById("compart");
+  if (!f) { f = document.createElement("div"); f.id = "compart"; f.className = "compart"; f.hidden = true; f.setAttribute("role", "dialog"); f.setAttribute("aria-modal", "true"); f.setAttribute("aria-labelledby", "cpTit"); document.body.appendChild(f); }
+  return f;
+}
+/* cfg = { titulo, campos: [{ id, rot, valor, max, linhas }], estilos: [[id, rótulo]], montar(vals, estilo) → [cartões] | { video: [l1, l2] },
+   texto(vals, estilo) → texto que acompanha, link(vals, estilo) → link para copiar, nota, nome } */
+function abrirCompart(cfg) {
+  CP = Object.assign({ vals: {} }, cfg); (cfg.campos || []).forEach((c) => { CP.vals[c.id] = c.valor || ""; }); CP.estilo = cfg.estilos ? cfg.estilos[0][0] : "";
+  CP.voltarFoco = document.activeElement;
+  desenharFolha(); folha().hidden = false; document.body.classList.add("sem-rolar"); previa();
+  const t = document.getElementById("cpTit"); if (t) t.focus();
+}
+function fecharCompart() { const f = folha(); f.hidden = true; f.innerHTML = ""; document.body.classList.remove("sem-rolar"); if (CP && CP.voltarFoco && CP.voltarFoco.focus) try { CP.voltarFoco.focus(); } catch (e) {} CP = null; }
+function desenharFolha() {
+  const f = folha();
+  f.innerHTML = '<div class="cp-caixa"><div class="cp-topo"><h2 id="cpTit" tabindex="-1">' + esc(CP.titulo || "Compartilhar") + '</h2><button class="cp-fechar" data-a="pcFechar" type="button" aria-label="Fechar">✕</button></div>' +
+    '<p class="nota cp-nota">' + esc(CP.nota || "Nada sai do Percebi sem você escolher. Edite antes, se quiser.") + "</p>" +
+    (CP.estilos ? '<div class="opcoes" role="radiogroup" aria-label="Estilo">' + CP.estilos.map(([id, rot]) => '<button type="button" role="radio" aria-checked="' + (id === CP.estilo) + '" data-a="pcEstilo" data-v="' + id + '">' + esc(rot) + "</button>").join("") + "</div>" : "") +
+    (CP.campos || []).map((c) => '<div class="cp-campo"' + (c.so ? ' data-so="' + c.so + '"' + (c.so !== CP.estilo ? " hidden" : "") : "") + '><label for="cp-' + c.id + '">' + esc(c.rot) + "</label>" + ((c.linhas || 2) > 1 ? '<textarea id="cp-' + c.id + '" class="curto" data-cp="' + c.id + '" maxlength="' + (c.max || 160) + '">' + esc(CP.vals[c.id]) + "</textarea>" : '<input type="text" id="cp-' + c.id + '" data-cp="' + c.id + '" maxlength="' + (c.max || 60) + '" value="' + esc(CP.vals[c.id]) + '">') + "</div>").join("") +
+    '<div class="cp-previa" id="cpPrevia" aria-label="Prévia"></div>' +
+    '<div class="cp-acoes"><button class="btn cheio" data-a="pcCompartilhar" type="button" id="cpBotao">Compartilhar</button>' + (CP.texto ? '<button class="btn leve" data-a="pcCopiar" type="button">Copiar a mensagem</button>' : "") + (CP.link ? '<button class="btn leve" data-a="pcLink" type="button">Copiar o link</button>' : "") + "</div>" +
+    '<p class="estado" id="cpEstado" role="status"></p></div>';
+}
+async function previa() {
+  if (!CP) return; const alvo = document.getElementById("cpPrevia"); if (!alvo) return;
+  const m = CP.montar(CP.vals, CP.estilo);
+  if (m && m.video) { alvo.innerHTML = '<div class="cp-video">' + ["POV: hoje eu percebi…", "…" + esc(m.video[0] || ""), esc(m.video[1] || "e guardei.")].map((t, i) => '<span class="c' + i + '">' + t + "</span>").join("") + '</div><p class="nota">Vídeo de 9 segundos em três cenas, sem música: ponha a sua no Reels ou no TikTok. Ele é gerado quando você toca em Compartilhar.</p>'; return; }
+  await PC.carregarFontes(); if (!CP) return;
+  alvo.innerHTML = ""; (m || []).forEach((c) => { const cv = PC.cartao(c); cv.setAttribute("role", "img"); cv.setAttribute("aria-label", "Prévia do cartão"); alvo.appendChild(cv); });
+}
+async function compartilharAgora() {
+  const b = $("cpBotao"), st = $("cpEstado"), m = CP.montar(CP.vals, CP.estilo), texto = CP.texto ? CP.texto(CP.vals, CP.estilo) : "", nome = (CP.nome || "percebi");
+  b.disabled = true;
+  try {
+    let arqs;
+    if (m && m.video) {
+      if (!PC.videoSuportado()) { st.textContent = "Este navegador não grava vídeo. Use o estilo de cartão."; b.disabled = false; return; }
+      const blob = await PC.gravarVideo(m.video, (p) => { b.textContent = "Gerando o vídeo… " + Math.round(p * 100) + "%"; });
+      arqs = [{ blob, nome: nome + (blob.type.includes("mp4") ? ".mp4" : ".webm") }];
+    } else {
+      await PC.carregarFontes();
+      arqs = await Promise.all(m.map(async (c, i) => ({ blob: await PC.paraBlob(PC.cartao(c)), nome: nome + (m.length > 1 ? "-" + (i + 1) : "") + ".png" })));
+    }
+    const r = await PC.compartilhar(arqs, texto);
+    st.textContent = r === "compartilhado" ? "Pronto." : r === "baixado" ? "Imagem salva no aparelho." + (texto ? " A mensagem está no botão Copiar." : "") : "";
+    if (r !== "cancelado" && CP.depois) CP.depois(CP.vals, CP.estilo);
+  } catch (e) { st.textContent = "Não deu para gerar agora. Tente de novo."; }
+  b.disabled = false; b.textContent = "Compartilhar";
+}
+async function copiar(t, st) { try { await navigator.clipboard.writeText(t); st.textContent = "Copiado."; } catch (e) { st.textContent = "Não deu para copiar aqui. Selecione e copie: " + t; } }
+
+/* a percepção do dia: Story, corrente "Adicione o seu" ou vídeo de 9 s */
+function compartPercepcao(k) {
+  const x = D().dias[k] || {}, id = PC.novoId();
+  abrirCompart({ titulo: "Compartilhar minha percepção", nome: "percebi-" + k,
+    estilos: [["story", "Story"], ["corrente", "Adicione o seu"]].concat(PC.videoSuportado() ? [["video", "Vídeo 9 s"]] : []),
+    campos: [{ id: "t", rot: "Hoje eu percebi…", valor: textoHoje(x).slice(0, 160), max: 160 }, { id: "fim", so: "video", rot: "No vídeo, como termina (opcional)", valor: x.passo ? "e amanhã: " + String(x.passo).slice(0, 60) : "", max: 80, linhas: 1 }],
+    montar: (v, e) => e === "video" ? { video: [v.t, v.fim] } : [{ tipo: e === "corrente" ? "corrente" : "percepcao", texto: v.t, energia: x.energia, url: URL_BASE(), sub: e === "corrente" ? "Responda nos Stories" : "" }],
+    texto: (v, e) => e === "corrente" ? "Hoje eu percebi… " + v.t + "\nAdicione o seu: " + linkJuntos("corrente", { t: v.t, id }) : "",
+    link: (v, e) => e === "corrente" ? linkJuntos("corrente", { t: v.t, id }) : "",
+    depois: async (v, e) => { if (e !== "corrente" || demo) return; const l = (S.perfil.correntes || []).filter((c) => c.id !== id); S.perfil.correntes = l.concat([{ id, t: v.t, em: HOJE }]).slice(-20); try { await gravar("perfil", S.perfil); } catch (er) {} } });
+}
+
+/* ═════ Hoje ═════ */
+function pausaHojeHTML() {
+  if (demo || !usuario || !PC.pausaAberta(HOJE, horaAgora())) return "";
+  return '<a class="pausa-agora" href="#pausa"><span class="sol-mini" aria-hidden="true"></span><span><span class="rotulo">Pausa juntos · agora</span><b>Pare 1 minuto: o que você está percebendo agora?</b><span class="nota">Todo mundo do Percebi para no mesmo horário surpresa.</span></span><span class="seta" aria-hidden="true">›</span></a>';
+}
+function mesHojeHTML(d) {
+  const m = PC.mesParaMostrar(d.dias, HOJE); if (!m) return "";
+  return '<a class="descobrir" href="#mes-' + m + '"><span><span class="rotulo">Seu mês percebido</span><b>' + esc(PC.nomeMes(m + "-01").replace(/^./, (c) => c.toUpperCase())) + " em quatro cartões</b><span class=\"nota\">A palavra que mais voltou, o seu melhor dia e a energia de cada dia.</span></span><span class=\"seta\" aria-hidden=\"true\">›</span></a>";
+}
+function compartHojeHTML(d) {
+  const x = d.dias[HOJE]; if (demo || !x || !textoHoje(x)) return "";
+  if (x.energia <= 2) return ""; /* nunca sugerir postar em dia pesado */
+  return '<div class="compart-hoje"><button class="btn sec" data-a="pcPercepcao" data-k="' + HOJE + '" type="button">Compartilhar minha percepção</button><a class="link" href="#juntos">Fazer junto com alguém</a></div>';
+}
+/* tema do desafio "percebendo" ativo (aparece no Hoje antes de escrever) */
+function desafioPercebendoHoje(d) {
+  for (const id of ["percebendo7", "percebendo30"]) { const e = estadoDesafio(d, id); if (e.ativo && !e.feitoHoje && !e.completo) return { id, n: e.n, total: DESAFIOS[id].dias.length, tema: DESAFIOS[id].dias[e.n - 1][0], pergunta: DESAFIOS[id].dias[e.n - 1][1] }; }
+  return null;
+}
+async function marcarPercebendo(texto) {
+  const p = desafioPercebendoHoje(S); if (!p) return;
+  if (await marcarDesafio(p.id, { nota: String(texto || "").trim().slice(0, 300) })) conferirSelos();
+}
+
+/* ═════ Percepções (antes Diário): semana em luz, um padrão e o mural ═════ */
+function semanaLuzHTML(d) {
+  const s = PC.semanaEmLuz(d.dias, HOJE);
+  return '<div class="semana-luz"><div class="cab"><h2>Minha semana em luz</h2><button class="link" data-a="pcSemana" type="button">Copiar para o WhatsApp</button></div>' +
+    '<div class="luas" role="img" aria-label="' + esc(s.map((x) => fmt(x.k) + ": " + (x.futuro ? "ainda não chegou" : x.e ? "energia " + x.e : "sem registro")).join("; ")) + '">' + s.map((x) => '<span class="' + (x.futuro ? "fut" : x.e ? "" : "sem") + '"><b aria-hidden="true">' + (x.futuro ? "◽" : PC.lua(x.e)) + "</b><small>" + "STQQSSD"[(dt(x.k).getDay() + 6) % 7] + "</small></span>").join("") + "</div>" +
+    '<p class="nota" style="margin:.4rem 0 0">Só as luas da energia de cada dia. Nada do que você escreveu sai daqui.</p><p class="estado" id="estSemana" role="status"></p></div>';
+}
+function padraoHTML(d, mes) { const p = PC.padraoDoMes(d.dias, mes); if (!p) return ""; return '<div class="padrao-box"><p class="rotulo">Um padrão</p><p>' + esc(p.texto) + "</p>" + (p.dias.length ? '<button class="link" data-a="pcPadrao" data-m="' + mes + '" type="button">Ver estes dias</button>' : "") + "</div>"; }
+function cartaoPercepcao(d, k) {
+  const x = d.dias[k], dd = dt(k), t = textoHoje(x) || "Sem texto.";
+  return '<li><button class="nota-mural" type="button" data-a="relato" data-k="' + k + '"><span class="mao">' + esc(t.length > 120 ? t.slice(0, 118) + "…" : t) + '</span><small>' + dd.getDate() + " " + dd.toLocaleDateString("pt-BR", { month: "short" }).replace(".", "") + " · <span aria-hidden=\"true\">" + PC.lua(x.energia) + '</span><span class="sr">energia ' + x.energia + "</span></small></button></li>";
+}
+function muralHTML(d, ks) { return '<ul class="mural">' + ks.map((k) => cartaoPercepcao(d, k)).join("") + "</ul>"; }
+
+/* página de diário para print (relato do dia) */
+function paginaDiarioHTML(x, k) {
+  const t = textoHoje(x), comeca = /^(que|como|quando|onde|o |a |os |as |um |uma |minha |meu )/i.test(t);
+  return '<div class="pagina-diario"><p class="rotulo">' + esc(fmtLongo(k)) + '</p><p class="mao grande">' + (t ? (comeca ? "Hoje eu percebi " + esc(t) : esc(t)) : "Sem texto.") + "</p>" +
+    (x.solto ? '<p class="mao">Soltei: ' + esc(x.solto) + "</p>" : "") + (x.flui ? '<p class="mao">Fluiu: ' + esc(x.flui) + "</p>" : "") + (x.passo ? '<p class="mao">Amanhã: ' + esc(x.passo) + "</p>" : "") + (x.percebiAgora ? '<p class="mao">Na pausa: ' + esc(x.percebiAgora) + "</p>" : "") +
+    '<p class="marca-pagina"><img src="percebi-icone.svg" alt="" width="20" height="20">Percebi</p></div>';
+}
+
+/* ═════ manhã: o dia numa palavra e o Bom dia para encaminhar ═════ */
+function manhaExtrasHTML(d) {
+  const p = PC.palavraDoDia(d.dias, HOJE), fr = fraseDoDia();
+  return '<div class="palavra-dia"><p class="rotulo">Seu dia numa palavra</p><p class="palavra">' + esc(p.palavra) + '</p><p class="nota">' + esc(p.texto) + '</p><button class="link" data-a="pcPalavra" type="button">Compartilhar minha palavra</button></div>' +
+    '<div class="bom-dia"><p class="rotulo">Bom dia do Percebi</p><p class="mao">' + esc(fr[1]) + '</p><button class="btn leve" data-a="pcBomDia" type="button">Encaminhar no grupo ou no status</button></div>';
+}
+
+/* ═════ resultado do teste: meu jeito de perceber ═════ */
+function jeitoHTML(u) {
+  const j = u && PC.meuJeito(u.p); if (!j) return "";
+  return '<div class="jeito"><p class="rotulo">Meu jeito de perceber</p><h3>' + esc(j.titulo) + "</h3><p>" + esc(j.desc) + '</p><p class="nota">' + esc(j.combina) + '</p><div class="acoes"><button class="btn sec" data-a="pcTeste" type="button">Compartilhar resultado</button><button class="btn leve" data-a="pcComAlguem" type="button">Fazer com alguém</button></div></div>';
+}
+
+/* ═════ Juntos: dupla, Percebi em você, teste a dois, Pausa juntos e correntes ═════ */
+let duplaInfo = null, duplaCarregando = false, correntesN = {}, linkDupla = "";
+async function carregarDupla() {
+  if (demo || !usuario || duplaCarregando) return; duplaCarregando = true;
+  try { duplaInfo = (await api({ acao: "duplaEstado" })).dupla || { nenhuma: true }; } catch (e) { duplaInfo = { erro: e.message || "Não deu para ver a dupla agora." }; }
+  duplaCarregando = false; if (rota() === "juntos") render(true);
+}
+async function carregarCorrentes() {
+  const l = (S.perfil.correntes || []).slice(-5); if (!l.length || demo) return;
+  let mudou = false;
+  for (const c of l) { if (c.id in correntesN) continue; try { const r = await fetch("/api/michi", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ acao: "corrente", id: c.id }) }); correntesN[c.id] = (await r.json()).n || 0; mudou = true; } catch (e) { correntesN[c.id] = null; } }
+  if (mudou && rota() === "juntos") render(true);
+}
+function duplaHTML() {
+  let h = '<div class="secao" id="dupla"><h2>Dupla de percepção</h2><p class="nota" style="margin:.2rem 0 .8rem">Vocês veem só se o outro registrou o dia. O que cada um escreve é só de quem escreveu. Faltar um dia não zera nada.</p>';
+  if (demo || !usuario) return h + '<p class="nota">Entre com a sua conta para ter uma dupla.</p></div>';
+  if (!duplaInfo) { setTimeout(carregarDupla, 0); return h + '<p class="nota">Carregando…</p></div>'; }
+  if (duplaInfo.erro) return h + '<p class="nota">' + esc(duplaInfo.erro) + "</p></div>";
+  if (duplaInfo.nenhuma) return h + '<label for="pcNomeDupla">Como a sua dupla chama você</label><input type="text" id="pcNomeDupla" maxlength="40" value="' + esc(nomeJuntos()) + '"><button class="btn" style="margin-top:.8rem" data-a="pcDuplaCriar" type="button">Criar o convite</button><p class="estado" id="estDupla" role="status"></p></div>';
+  const link = URL_BASE() + "/#dupla-" + duplaInfo.codigo;
+  if (duplaInfo.esperando) return h + '<p>Convite criado. Mande o link para a pessoa: ela entra com a conta dela e a dupla começa.</p><p class="msg">' + esc(link) + '</p><div class="acoes"><button class="btn" data-a="pcDuplaMandar" type="button">Mandar o convite</button><button class="link" data-a="pcDuplaSair" type="button">Cancelar o convite</button></div><p class="estado" id="estDupla" role="status"></p></div>';
+  const sem = duplaInfo.semana || [], hoje = sem.find((x) => x.data === HOJE) || {};
+  return h + '<div class="dupla-linha"><span class="av eu" aria-hidden="true">EU</span><span><b>Você</b><br><span class="nota">' + (hoje.eu ? "percebeu hoje" : "ainda não hoje") + '</span></span>' + (hoje.eu ? '<span class="chip-ok">feito</span>' : '<a class="link" href="#hoje">escrever</a>') + "</div>" +
+    '<div class="dupla-linha"><span class="av" aria-hidden="true">' + esc(String(duplaInfo.outro || "?").slice(0, 1).toUpperCase()) + "</span><span><b>" + esc(duplaInfo.outro) + '</b><br><span class="nota">' + (hoje.outro ? "percebeu hoje" : "ainda não hoje") + "</span></span>" + (hoje.outro ? '<span class="chip-ok">feito</span>' : duplaInfo.toqueHoje ? '<span class="nota">toque dado</span>' : '<button class="chip" data-a="pcToque" type="button">dar um toque</button>') + "</div>" +
+    '<p class="rotulo" style="margin-top:1rem">Esta semana juntos</p><div class="dias-dupla">' + PC.semanaEmLuz({}, HOJE).map((x) => { const s = sem.find((y) => y.data === x.k) || {}; return '<span class="' + (s.eu && s.outro ? "ok" : s.eu || s.outro ? "meio" : "") + '" title="' + esc(fmt(x.k)) + '">' + "STQQSSD"[(dt(x.k).getDay() + 6) % 7] + "</span>"; }).join("") + '</div><p class="nota">Cheio: os dois registraram. Meio: só um.</p>' +
+    '<p class="estado" id="estDupla" role="status"></p><p style="margin:.6rem 0 0"><button class="link" data-a="pcDuplaSair" type="button">Desfazer a dupla</button></p></div>';
+}
+function telaJuntos() {
+  const d = D(), u = ultimaPresenca(d), p = prefsAv(), corr = (S.perfil.correntes || []).slice(-5).reverse();
+  if (corr.length) setTimeout(carregarCorrentes, 0);
+  let h = '<button class="voltar" data-a="voltar" data-p="perfil" type="button">← Eu</button>' + bandaExemplo() + '<h1 style="margin-top:.6rem">Juntos</h1><p class="sub">Perceber com alguém, sem expor ninguém.</p>';
+  h += duplaHTML();
+  h += '<div class="secao"><h2>Percebi em você</h2><p class="nota" style="margin:.2rem 0 .8rem">Um elogio verdadeiro para alguém. Sempre com o seu nome, e começando por algo bom.</p>' +
+    '<label for="pcPara">Para</label><input type="text" id="pcPara" maxlength="40" placeholder="Nome de quem vai receber">' +
+    '<label for="pcElogio">Percebi que você…</label><textarea id="pcElogio" class="curto" maxlength="160" placeholder="sempre escuta sem pressa, mesmo nos dias corridos"></textarea>' +
+    '<label for="pcDe">Seu nome</label><input type="text" id="pcDe" maxlength="40" value="' + esc(nomeJuntos()) + '">' +
+    '<button class="btn" style="margin-top:.8rem" data-a="pcElogioMandar" type="button"' + (demo ? " disabled" : "") + '>Preparar o envio</button><p class="estado" id="estElogio" role="status"></p></div>';
+  h += '<div class="secao"><h2>Como vocês percebem</h2>' + (u && PC.meuJeito(u.p) ? '<p>Mande o teste para alguém. O resultado de vocês dois só aparece quando a outra pessoa termina.</p><button class="btn sec" data-a="pcComAlguem" type="button">Fazer com alguém</button>' : u ? '<p class="nota">O seu último teste ficou sem um padrão forte. Refaça o teste com calma para comparar com alguém.</p><a class="btn sec" href="#presenca">Refazer o teste</a>' : '<p>Primeiro faça o seu teste. Depois, mande para alguém e vejam onde vocês se ajudam e onde se esbarram.</p><a class="btn sec" href="#presenca">Fazer o teste · 5 minutos</a>') + "</div>";
+  h += '<div class="secao"><h2>Pausa juntos</h2><p>Uma vez por dia, num horário surpresa, todo mundo do Percebi para 1 minuto ao mesmo tempo.</p>' +
+    (usuario && !demo ? '<div class="opcoes" role="radiogroup" aria-label="Aviso da Pausa juntos"><button type="button" role="radio" aria-checked="' + !!p.pausaJuntos + '" data-a="avisoPref" data-c="pausaJuntos" data-v="true">Me avisar</button><button type="button" role="radio" aria-checked="' + !p.pausaJuntos + '" data-a="avisoPref" data-c="pausaJuntos" data-v="false">Não avisar</button></div><p class="nota">O aviso chega pelos lembretes do celular (Eu › Lembretes no celular).</p>' : "") +
+    '<a class="btn leve" href="#pausa">Abrir a pausa de hoje</a></div>';
+  h += '<div class="secao"><h2>Corrente “Adicione o seu”</h2><p>Depois de salvar o dia, toque em Compartilhar minha percepção e escolha “Adicione o seu”. Quem abrir o link escreve o próprio “Hoje eu percebi…”.</p>' +
+    (corr.length ? '<ul class="lista-correntes">' + corr.map((c) => '<li><span class="mao">' + esc(c.t) + '</span><span class="nota">' + esc(fmt(c.em)) + " · " + (correntesN[c.id] == null ? "…" : correntesN[c.id] === 0 ? "ninguém adicionou ainda" : correntesN[c.id] + " " + plural(correntesN[c.id], "pessoa adicionou", "pessoas adicionaram")) + "</span></li>").join("") + "</ul>" : "") + "</div>";
+  return h;
+}
+function telaDuplaConvite(cod) {
+  if (demo || !usuario) return '<p class="nota">Entre com a sua conta para aceitar o convite.</p>';
+  return '<button class="voltar" data-a="voltar" data-p="hoje" type="button">← Hoje</button><p class="rotulo" style="margin-top:.8rem">Convite</p><h1>Uma dupla de percepção</h1><p class="sub">Alguém chamou você para perceberem juntos. Vocês veem só se o outro registrou o dia, nunca o que escreveu. Faltar um dia não zera nada.</p>' +
+    '<label for="pcNomeEntrar">Como a sua dupla chama você</label><input type="text" id="pcNomeEntrar" maxlength="40" value="' + esc(nomeJuntos()) + '"><button class="btn cheio" style="margin-top:.9rem" data-a="pcDuplaEntrar" data-c="' + esc(cod) + '" type="button">Entrar na dupla</button><p class="estado" id="estDupla" role="status"></p>';
+}
+
+/* ═════ Pausa juntos ═════ */
+let pausaInfo = null, pausaCarregando = false, pausaTimer = null, pausaFim = 0;
+async function carregarPausa() {
+  if (demo || !usuario || pausaCarregando) return; pausaCarregando = true;
+  try { pausaInfo = await api({ acao: "pausaEstado" }); } catch (e) { pausaInfo = { erro: true }; }
+  pausaCarregando = false; if (rota() === "pausa") render(true);
+}
+function telaPausa() {
+  let h = '<button class="voltar" data-a="voltar" data-p="hoje" type="button">← Hoje</button>' + bandaExemplo();
+  if (demo || !usuario) return h + '<h1 style="margin-top:.6rem">Pausa juntos</h1><p class="sub">Entre com a sua conta para fazer a pausa.</p>';
+  if (!pausaInfo) { setTimeout(carregarPausa, 0); return h + '<h1 style="margin-top:.6rem">Pausa juntos</h1><p class="nota">Carregando…</p>'; }
+  if (pausaInfo.erro) return h + '<h1 style="margin-top:.6rem">Pausa juntos</h1><p class="nota">Não deu para abrir agora. Confira a conexão.</p>';
+  if (!pausaInfo.aberta) return h + '<div class="pausa-tela"><span class="sol-grande" aria-hidden="true"></span><h1>A pausa de hoje ainda não chegou</h1><p class="sub">Ela vem de surpresa, num horário entre 10h e 19h. Ligue o aviso em Juntos para saber na hora.</p><a class="btn leve" href="#juntos">Ir para Juntos</a></div>';
+  const x = S.dias[HOJE] || {}, outros = Math.max(0, (pausaInfo.n || 0) - (pausaInfo.eu ? 1 : 0));
+  h += '<div class="pausa-tela"><p class="rotulo">Pausa juntos · ' + esc(pausaInfo.horario) + '</p><span class="sol-grande" aria-hidden="true"></span><h1>Pare 1 minuto: o que você está percebendo agora?</h1>';
+  if (!pausaInfo.eu) h += (pausaFim ? '<p class="contador" id="pcContador" aria-live="polite">' + Math.max(0, Math.ceil((pausaFim - Date.now()) / 1000)) + "</p>" : '<button class="btn cheio" data-a="pcPausaComecar" type="button">Começar 1 minuto</button>') + (outros ? '<p class="nota">' + outros + " " + plural(outros, "pessoa já parou", "pessoas já pararam") + " hoje.</p>" : "");
+  else h += '<p class="juntos-n">' + (outros ? "Você e mais " + outros + " " + plural(outros, "pessoa pararam", "pessoas pararam") + " hoje." : "Você foi a primeira pessoa a parar hoje.") + '</p><p class="nota">Número de verdade, contado agora.</p>' +
+    '<label for="pcAgora">Contar o que percebi<small>Fica no seu dia, só para você.</small></label><textarea id="pcAgora" class="curto" maxlength="300">' + esc(x.percebiAgora || "") + '</textarea><button class="btn" style="margin-top:.8rem" data-a="pcPausaGuardar" type="button">Guardar</button><p class="estado" id="estPausa" role="status"></p>';
+  return h + "</div>";
+}
+function tickPausa() {
+  const c = $("pcContador"), falta = Math.ceil((pausaFim - Date.now()) / 1000);
+  if (c) c.textContent = Math.max(0, falta);
+  if (falta <= 0) { clearInterval(pausaTimer); pausaTimer = null; pausaFim = 0; pararPausa(); }
+}
+async function pararPausa() { try { const r = await api({ acao: "pausaParei" }); pausaInfo = Object.assign({}, pausaInfo, { n: r.n, eu: true }); } catch (e) { pausaInfo = null; } if (rota() === "pausa") render(true); }
+
+/* ═════ Seu mês percebido ═════ */
+function cartoesMes(mp, frase) { return [1, 2, 3, 4].map((pagina) => ({ tipo: "mes", pagina, nome: mp.nome, n: mp.n, palavra: mp.palavra, vezes: mp.vezesPalavra, melhor: PC.diaMes(mp.melhorDia), texto: frase, luas: mp.luas, media: mp.media, url: URL_BASE() })); }
+function telaMes(m) {
+  const d = D(), mp = PC.mesPercebido(d.dias, m), nm = PC.nomeMes(m + "-01");
+  let h = '<button class="voltar" data-a="voltar" data-p="diario" type="button">← Percepções</button>' + bandaExemplo();
+  if (!mp) return h + '<h1 style="margin-top:.6rem">Seu ' + esc(nm) + " percebido</h1><p class=\"nota\">Nenhum registro neste mês.</p>";
+  h += '<p class="rotulo" style="margin-top:.8rem">Seu mês percebido</p><h1>' + esc(nm.replace(/^./, (c) => c.toUpperCase())) + "</h1>" +
+    '<div class="mes-numeros"><div><b>' + mp.n + "</b><span>" + plural(mp.n, "percepção", "percepções") + "</span></div><div><b>" + esc(mp.palavra || "—") + "</b><span>a palavra que mais voltou</span></div><div><b>" + esc(PC.diaMes(mp.melhorDia)) + "</b><span>dia de mais energia</span></div><div><b aria-hidden=\"true\" class=\"luas-mes\">" + mp.luas + '</b><span>energia média ' + String(mp.media).replace(".", ",") + "</span></div></div>" +
+    (mp.padrao ? '<div class="padrao-box"><p class="rotulo">Um padrão</p><p>' + esc(mp.padrao.texto) + "</p></div>" : "") +
+    '<button class="btn cheio" data-a="pcMes" data-m="' + m + '" type="button"' + (demo ? " disabled" : "") + ">Postar meu mês</button><p class=\"nota\">Quatro cartões para os Stories. Você vê e edita antes; a frase do melhor dia só vai se você quiser.</p>";
+  return h;
+}
+
+/* ═════ desafio "percebendo": no lugar do "Fiz hoje", escrever o dia; no fim, o mural ═════ */
+function desafioPercebendoHTML(id, e) {
+  if (e.feitoHoje || demo) return "";
+  return '<a class="btn" href="#hoje">Escrever o dia ' + e.n + '</a><p class="nota" style="margin:.6rem 0 0">Escreva o seu “Hoje eu percebi…” no Hoje. Salvar já marca o dia.</p>';
+}
+function muralDesafioHTML(id, e) {
+  const def = DESAFIOS[id], itens = e.feitos.map((f, i) => PC.palavraDaNota(f.nota, def.dias[i] && def.dias[i][0]));
+  return '<div class="mural-desafio"><p class="rotulo">O seu mural dos ' + ext(def.dias.length) + ' dias</p><div class="palavras">' + itens.map((t) => '<span class="mao">' + esc(t) + "</span>").join("") + '</div><button class="btn leve" data-a="pcMural" data-id="' + id + '" type="button">Compartilhar o mural</button></div>';
+}
+
+/* ═════ ações ═════ */
+document.addEventListener("click", async (ev) => {
+  const b = ev.target.closest("[data-a]"); if (!b || !/^pc/.test(b.dataset.a)) return;
+  const a = b.dataset.a, d = D();
+  if (a === "pcFechar") { fecharCompart(); return; }
+  if (a === "pcEstilo") { CP.estilo = b.dataset.v; b.parentElement.querySelectorAll("button").forEach((x) => x.setAttribute("aria-checked", String(x === b))); folha().querySelectorAll("[data-so]").forEach((x) => { x.hidden = x.dataset.so !== CP.estilo; }); previa(); return; }
+  if (a === "pcCompartilhar") { compartilharAgora(); return; }
+  if (a === "pcCopiar") { copiar(CP.texto(CP.vals, CP.estilo), $("cpEstado")); return; }
+  if (a === "pcLink") { const l = CP.link(CP.vals, CP.estilo); if (!l) { $("cpEstado").textContent = "Este estilo não tem link. Escolha “Adicione o seu”."; return; } copiar(l, $("cpEstado")); return; }
+  if (a === "pcPercepcao") { compartPercepcao(b.dataset.k || HOJE); return; }
+  if (a === "pcSemana") { copiar(PC.textoSemana(d.dias, HOJE, URL_BASE()), $("estSemana")); return; }
+  if (a === "pcPadrao") { const p = PC.padraoDoMes(d.dias, b.dataset.m); if (p) abrirLista("Um padrão", p.texto, p.dias.slice().reverse()); return; }
+  if (a === "pcPalavra") { const p = PC.palavraDoDia(d.dias, HOJE); abrirCompart({ titulo: "Seu dia numa palavra", nome: "percebi-palavra", campos: [{ id: "p", rot: "A palavra", valor: p.palavra, max: 24, linhas: 1 }, { id: "s", rot: "Uma frase (opcional)", valor: p.dosRegistros ? "" : "Uma palavra para levar hoje.", max: 120 }], montar: (v) => [{ tipo: "palavra", palavra: v.p, sub: v.s, url: URL_BASE() }] }); return; }
+  if (a === "pcBomDia") { const fr = fraseDoDia(); abrirCompart({ titulo: "Bom dia do Percebi", nome: "percebi-bom-dia", campos: [{ id: "f", rot: "A frase", valor: fr[1], max: 160 }], montar: (v) => [{ tipo: "bomdia", texto: v.f, url: URL_BASE() }], texto: (v) => "Bom dia! " + v.f }); return; }
+  if (a === "pcTeste") { const u = ultimaPresenca(d), j = u && PC.meuJeito(u.p); if (!j) return; abrirCompart({ titulo: "Meu jeito de perceber", nome: "percebi-meu-jeito", montar: () => [{ tipo: "teste", titulo: j.titulo, desc: j.desc, combina: j.combina, url: URL_BASE() }] }); return; }
+  if (a === "pcComAlguem") {
+    const u = ultimaPresenca(d); if (!u || !PC.meuJeito(u.p)) { ir("presenca"); return; }
+    abrirCompart({ titulo: "Fazer com alguém", nome: "percebi-teste", nota: "A pessoa responde as 20 frases pelo link, sem precisar de conta. O resultado de vocês dois aparece quando ela termina.",
+      campos: [{ id: "n", rot: "Seu nome (vai no convite)", valor: nomeJuntos(), max: 40, linhas: 1 }],
+      montar: () => { const j = PC.meuJeito(u.p); return [{ tipo: "teste", titulo: j.titulo, desc: j.desc, combina: j.combina, url: URL_BASE() }]; },
+      texto: (v) => "Fiz o teste do Percebi: " + PC.meuJeito(u.p).titulo.toLowerCase() + ". Faz o seu? Depois a gente vê como nós dois percebemos: " + linkJuntos("teste", { n: v.n || "Alguém", p: u.p }),
+      link: (v) => linkJuntos("teste", { n: v.n || "Alguém", p: u.p }), depois: (v) => guardarNomeJuntos(v.n) });
+    return;
+  }
+  if (a === "pcElogioMandar") {
+    const o = PC.validarElogio({ de: $("pcDe").value, para: $("pcPara").value, t: $("pcElogio").value }), st = $("estElogio");
+    if (!o) { st.textContent = "Escreva para quem é, o que você percebeu e o seu nome."; return; }
+    guardarNomeJuntos(o.de); const link = linkJuntos("elogio", o);
+    abrirCompart({ titulo: "Percebi em você", nome: "percebi-em-voce", nota: "Vai com o seu nome. Quem recebe abre o link e pode responder.", montar: () => [{ tipo: "elogio", texto: o.t, de: o.de, para: o.para, url: URL_BASE() }],
+      texto: () => o.de + " percebeu em você: " + o.t + "\n" + link, link: () => link });
+    return;
+  }
+  if (a === "pcDuplaCriar") { const n = $("pcNomeDupla").value.trim(), st = $("estDupla"); if (!n) { st.textContent = "Escreva como a sua dupla chama você."; return; } b.disabled = true; try { await api({ acao: "duplaCriar", nome: n }); guardarNomeJuntos(n); duplaInfo = null; render(true); } catch (e) { st.textContent = e.message || "Não deu agora."; b.disabled = false; } return; }
+  if (a === "pcDuplaMandar") { const link = URL_BASE() + "/#dupla-" + duplaInfo.codigo, t = "Quer ser minha dupla no Percebi? A gente vê só se o outro registrou o dia, nunca o que escreveu: " + link; if (navigator.share) { try { await navigator.share({ text: t }); return; } catch (e) { if (e && e.name === "AbortError") return; } } copiar(t, $("estDupla")); return; }
+  if (a === "pcDuplaSair") { if (!confirm("Desfazer a dupla? Os seus registros não mudam.")) return; try { await api({ acao: "duplaSair" }); duplaInfo = null; render(true); } catch (e) { $("estDupla").textContent = e.message || "Não deu agora."; } return; }
+  if (a === "pcDuplaEntrar") { const n = $("pcNomeEntrar").value.trim(), st = $("estDupla"); if (!n) { st.textContent = "Escreva como a sua dupla chama você."; return; } b.disabled = true; try { await api({ acao: "duplaEntrar", codigo: b.dataset.c, nome: n }); guardarNomeJuntos(n); duplaInfo = null; location.hash = "juntos"; } catch (e) { st.textContent = e.message || "Não deu agora."; b.disabled = false; } return; }
+  if (a === "pcToque") { b.disabled = true; try { await api({ acao: "duplaToque" }); duplaInfo = Object.assign({}, duplaInfo, { toqueHoje: true }); render(true); $("estDupla").textContent = "Toque enviado."; } catch (e) { b.disabled = false; $("estDupla").textContent = e.message || "Não deu agora."; } return; }
+  if (a === "pcPausaComecar") { pausaFim = Date.now() + 60000; render(true); clearInterval(pausaTimer); pausaTimer = setInterval(tickPausa, 500); return; }
+  if (a === "pcPausaGuardar") { const t = ($("pcAgora").value || "").trim().slice(0, 300), dia = Object.assign({}, S.dias[HOJE] || {}); if (t) dia.percebiAgora = t; else delete dia.percebiAgora; try { S.dias[HOJE] = dia; await gravar(HOJE, dia); $("estPausa").textContent = "Guardado no seu dia."; } catch (e) { $("estPausa").textContent = "Não consegui guardar agora."; } return; }
+  if (a === "pcMes") { const mp = PC.mesPercebido(d.dias, b.dataset.m); if (!mp) return; abrirCompart({ titulo: "Postar meu mês", nome: "percebi-" + mp.mes, campos: [{ id: "f", rot: "Frase do melhor dia (pode editar ou apagar)", valor: mp.melhorTexto.slice(0, 140), max: 140 }], montar: (v) => cartoesMes(mp, v.f) }); return; }
+  if (a === "pcMural") { const id = b.dataset.id, e = estadoDesafio(d, id), def = DESAFIOS[id]; abrirCompart({ titulo: "Mural de " + def.nome, nome: "percebi-mural", montar: () => [{ tipo: "mural", titulo: "Meu mural · " + def.nome, itens: e.feitos.map((f, i) => PC.palavraDaNota(f.nota, def.dias[i] && def.dias[i][0])), sub: def.nome, url: URL_BASE() }] }); return; }
+});
+document.addEventListener("input", (ev) => { const c = ev.target.dataset && ev.target.dataset.cp; if (!c || !CP) return; CP.vals[c] = ev.target.value; clearTimeout(cpTimer); cpTimer = setTimeout(previa, 250); });
+document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && CP) fecharCompart(); });
+window.addEventListener("hashchange", () => {
+  if (CP) fecharCompart();
+  if (location.hash === "#pausa") { if (!pausaFim) pausaInfo = null; } else { clearInterval(pausaTimer); pausaTimer = null; pausaFim = 0; }
+  if (location.hash === "#juntos") duplaInfo = null;
+});
+
 const decDe = (d) => (d && d.perfil && d.perfil.decisoes) || null;
 let presencaDemo = null;
 const presencas = (d) => (demo ? (presencaDemo ? [presencaDemo] : []) : (d.perfil.presenca || []).filter((x) => x && x.p && x.em));
@@ -771,6 +1147,8 @@ const SELOS = [
   { id: "presenca7", k: "在", nome: "7 Dias de Presença", peca: "Kaizen", dica: "Concluir a trilha 7 Dias de Presença.", ok: (d) => !!(desafioDe(d, "presenca7") && desafioDe(d, "presenca7").concluido) },
   { id: "trabalho21", k: "勤", nome: "21 dias no trabalho", peca: "Kaizen", dica: "Concluir os 21 Dias de Presença no Trabalho.", ok: (d) => !!(desafioDe(d, "trabalho21") && desafioDe(d, "trabalho21").concluido) },
   { id: "decisoes", k: "決", nome: "Decisões Aprendidas", peca: "Kaizen", dica: "Concluir as seis semanas do programa Decisões Aprendidas.", ok: (d) => MD.concluido(decDe(d)) },
+  { id: "percebi7", k: "覚", nome: "7 dias percebendo", peca: "Ichigo Ichie", dica: "Concluir o desafio 7 dias percebendo.", ok: (d) => !!(desafioDe(d, "percebendo7") && desafioDe(d, "percebendo7").concluido) },
+  { id: "percebi30", k: "悟", nome: "30 dias percebendo", peca: "Kaizen", dica: "Concluir o desafio 30 dias percebendo.", ok: (d) => !!(desafioDe(d, "percebendo30") && desafioDe(d, "percebendo30").concluido) },
   { id: "reteste", k: "再", nome: "Olhar de novo", peca: "Zanshin", dica: "Refazer o teste de presença e comparar.", ok: (d) => presencas(d).length >= 2 },
   { id: "volta1", k: "円", nome: "Primeira volta", peca: "Zanshin", dica: "Fechar a primeira volta da espiral.", ok: (d) => voltasFeitas(d).length >= 1 },
   { id: "volta3", k: "渦", nome: "Três voltas", peca: "Zanshin", dica: "Fechar três voltas.", ok: (d) => voltasFeitas(d).length >= 3 },
@@ -896,9 +1274,12 @@ const pontos = (e) => '<span class="pts" aria-hidden="true">' + [1, 2, 3, 4, 5].
 function itemRegistro(d, k) { const x = d.dias[k]; return '<li><button class="reg" type="button" data-a="relato" data-k="' + k + '"><span class="d">' + esc(k === HOJE ? "Hoje" : fmt(k)) + '</span><span class="e">' + pontos(x.energia) + "<span>Energia " + x.energia + '</span></span><span class="p">' + esc(x.texto || "Sem texto.") + "</span></button></li>"; }
 function abrirLista(titulo, sub, ks) { nFiltro++; filtros[nFiltro] = { titulo, sub, ks }; ir("lista-" + nFiltro); }
 const perguntaPadrao = (d) => { const f = faseDe(diaJornada(d)); return FASES[f].perguntas[Object.keys(d.dias).length % 3]; };
+/* 8/12/2026: o Hoje pergunta "Hoje eu percebi…"; a pergunta da fase vira apoio em "Precisa de uma ideia?"; com desafio "percebendo", o tema do dia */
+const PERGUNTA_PERCEBI = "Hoje eu percebi…";
+const perguntaInicial = (d) => { const t = desafioPercebendoHoje(d); return t ? t.pergunta : PERGUNTA_PERCEBI; };
 
 // ---------- telas ----------
-function garantirRascunho() { const d = D(), salvo = S.dias[HOJE] || {}; if (!rascunho) rascunho = lerRascunho() || { data: HOJE, energia: salvo.energia || 0, texto: salvo.texto || "", amigo: salvo.amigo || "", movimento: salvo.movimento || null, pausa: salvo.pausa || null, pergunta: salvo.pergunta || perguntaHoje || perguntaPadrao(d), solto: salvo.solto || "", flui: salvo.flui || "", passo: salvo.passo || "", frase: salvo.frase || "", etapa: 0 }; return rascunho; }
+function garantirRascunho() { const d = D(), salvo = S.dias[HOJE] || {}; if (!rascunho) rascunho = lerRascunho() || { data: HOJE, energia: salvo.energia || 0, texto: salvo.texto || "", amigo: salvo.amigo || "", movimento: salvo.movimento || null, pausa: salvo.pausa || null, pergunta: salvo.pergunta || perguntaHoje || perguntaInicial(d), solto: salvo.solto || "", flui: salvo.flui || "", passo: salvo.passo || "", frase: salvo.frase || "", etapa: 0 }; return rascunho; }
 const ROT_E = ["", "1, muito baixa", "2, baixa", "3, ok", "4, boa", "5, muito alta"];
 function energiaHTML(sel) { return '<div class="circulos" role="radiogroup" aria-label="Sua energia, de 1 (muito baixa) a 5 (muito alta)">' + [1, 2, 3, 4, 5].map((n) => '<button type="button" role="radio" aria-checked="' + (sel === n) + '" aria-label="' + ROT_E[n] + '" data-a="energia" data-n="' + n + '">' + n + "</button>").join("") + '</div><div class="extremos" aria-hidden="true"><span>Muito baixa</span><span>Muito alta</span></div>'; }
 let cuidAberto = {};
@@ -974,7 +1355,7 @@ function telaPensar() {
 }
 function telaPensamento(id) {
   const x = pensamentos(D()).find((p) => p.id === id);
-  if (!x) return '<button class="voltar" data-a="voltar" data-p="diario" type="button">← Diário</button><p class="nota">Esse pensamento não foi encontrado.</p>';
+  if (!x) return '<button class="voltar" data-a="voltar" data-p="diario" type="button">← Percepções</button><p class="nota">Esse pensamento não foi encontrado.</p>';
   return '<button class="voltar" data-a="voltar" data-p="diario" type="button">← Voltar</button><p class="rotulo" style="margin-top:.8rem">Pensamento organizado · ' + esc(fmtLongo(x.em)) + '</p><h1 style="font-size:2rem">' + esc(x.texto.length > 70 ? x.texto.slice(0, 67) + "…" : x.texto) + "</h1>" + organizadoHTML(x) +
     (pzLendo === id ? '<p class="estado" role="status">O Percebi está organizando…</p>' : x.leitura ? '<div class="secao"><p class="rotulo">O que o Percebi organizou</p><p class="leitura">' + esc(x.leitura) + "</p></div>" : "") +
     '<div class="acoes" style="margin-top:1.6rem"><a class="btn leve" href="#pensar">Organizar outro</a><button class="link" data-a="pzApagar" data-id="' + esc(x.id) + '" type="button">Apagar este pensamento</button></div>';
@@ -1053,7 +1434,7 @@ function cartaoPasso(d) {
 function telaHoje() {
   const d = D(), ks = feitos(d), hoje = d.dias[HOJE], fr = fraseDoDia();
   if (!demo && (!hoje || !hoje.energia) && (garantirRascunho().etapa || 0) >= 1) return etapaHTML(rascunho, "dia");
-  let h = bandaExemplo() + cabecaHoje(d) + cartaoAjuda(d) + passoOntemHTML(d);
+  let h = bandaExemplo() + cabecaHoje(d) + cartaoAjuda(d) + pausaHojeHTML() + passoOntemHTML(d);
   if (ks.length >= 3 || demo) h += faixaJornada(d);
   if (!demo && (!hoje || !hoje.energia)) {
     const r = garantirRascunho();
@@ -1061,19 +1442,20 @@ function telaHoje() {
     const antes = ks.filter((k) => k < HOJE), gap = antes.length ? entre(antes[antes.length - 1], HOJE) : 0;
     if (gap >= 4) h += '<div class="fukkatsu"><p class="rotulo">Fukkatsu · voltar</p><h3>Bem-vindo de volta.</h3><p style="margin:.3rem 0 0">Faz ' + gap + ' dias desde o último registro. Não há nada para recuperar: este dia é só este dia. Voltar já é a prática.</p></div>';
     if (ks.length) h += '<p class="rotulo semana-peca">Semana de ' + esc(faseAtual(d).nome) + " · " + esc(faseAtual(d).jp) + "</p>";
-    h += trilhaZ(0) + (ks.length < 5 ? '<p class="z-intro">Do fato a um passo, pelas peças do Zanshin. Só o primeiro é obrigatório.</p>' : "");
-    h += '<h1 class="titulo-energia">Como está sua energia hoje?</h1>' + energiaHTML(r.energia) +
-      '<label class="sr" for="textoHoje" id="rotHoje">' + esc(r.pergunta) + '</label><textarea id="textoHoje" class="campo" rows="1" data-campo="texto" placeholder="' + esc(r.pergunta) + '">' + esc(r.texto) + "</textarea>" +
-      '<div class="mini"><button class="link" data-a="outra" type="button" id="btnOutra">Outra pergunta</button></div>' + blocoAmigo(r) + cuidadosHTML(r) +
-      '<button class="btn cheio" data-a="zSeguir" data-m="dia" type="button">Seguir · Soltar</button><button class="link z-pular" data-a="guardar" type="button" id="btnGuardar">Salvar só isso</button><p class="estado" id="estCheck" role="status"></p>';
+    const tema = desafioPercebendoHoje(d), apoio = r.pergunta && r.pergunta !== PERGUNTA_PERCEBI ? r.pergunta : "";
+    h += '<h1 class="titulo-energia titulo-percebi">Hoje eu percebi…</h1>' + (tema ? '<p class="tema-desafio"><a href="#desafio-' + tema.id + '">' + esc(DESAFIOS[tema.id].nome) + " · dia " + tema.n + " de " + tema.total + "</a> · " + esc(tema.tema) + "</p>" : "") +
+      '<label class="sr" for="textoHoje" id="rotHoje">Hoje eu percebi…</label><textarea id="textoHoje" class="campo campo-percebi" rows="2" data-campo="texto" maxlength="4000" placeholder="que…">' + esc(r.texto) + "</textarea>" +
+      '<p class="nota apoio-pergunta" id="apoioPergunta"' + (apoio ? "" : " hidden") + ">Se ajudar: " + esc(apoio) + '</p><div class="mini"><button class="link" data-a="outra" type="button" id="btnOutra">' + (apoio ? "Outra pergunta" : "Precisa de uma ideia?") + "</button></div>" +
+      '<p class="rotulo titulo-energia-p" id="tEnergiaHoje">Como está sua energia?</p>' + energiaHTML(r.energia) + blocoAmigo(r) + cuidadosHTML(r) +
+      '<button class="btn cheio" data-a="guardar" type="button" id="btnGuardar">Salvar minha percepção</button><button class="link z-pular" data-a="zSeguir" data-m="dia" type="button">Organizar pelo Zanshin: soltar, fluir e um passo</button><p class="estado" id="estCheck" role="status"></p>';
     if (!ks.length) h += '<p class="nota" style="margin-top:1.2rem">' + PARA_QUE + ' <button class="link" data-a="exemplo" type="button">Ver um exemplo</button></p>';
   } else {
-    h += '<p class="rotulo" style="margin-top:1rem">Hoje · energia ' + hoje.energia + '</p><h1>Seu dia está guardado</h1>';
+    h += '<p class="rotulo" style="margin-top:1rem">Hoje · energia ' + hoje.energia + '</p><h1 class="percebi-ok">Percebi!</h1><p class="nota" style="margin:-.2rem 0 .8rem">Seu dia está guardado.</p>' + (textoHoje(hoje) ? '<p class="mao frase-hoje">“' + esc(textoHoje(hoje)) + "”</p>" : "");
     if (temOrganizado(hoje)) h += '<div class="dia-organizado"><p class="rotulo">Seu dia, organizado</p>' + organizadoHTML(hoje) + "</div>";
     else if (!demo) h += '<a class="descobrir" href="#checkin"><span><span class="rotulo">Organizar pelo Zanshin · 1 minuto</span><b>O que soltar, o que flui e um passo</b><span class="nota">Seu dia está guardado. Se quiser, complete as outras peças.</span></span><span class="seta" aria-hidden="true">›</span></a>';
     if (lendo) h += '<p class="estado" role="status">O Percebi está lendo o seu dia...</p>';
     else if (hoje.reflexao) h += '<div class="leitura-dia"><p class="rotulo">O que o Percebi notou</p><p class="leitura">' + esc(hoje.reflexao) + "</p></div>";
-    h += cartaoPasso(d);
+    h += cartaoPasso(d) + compartHojeHTML(d) + mesHojeHTML(d);
     h += '<div class="mini" style="margin-top:1rem"><button class="link" data-a="relato" data-k="' + HOJE + '" type="button">Reler o dia</button>' + (demo ? "" : '<a class="link" href="#checkin">Editar</a>') + '<button class="link" data-a="respirar" type="button">Respirar 30 s</button><button class="link" data-a="respirar" data-modo="medita" type="button">Meditar 5 min</button></div>';
     if (!demo) h += '<a class="descobrir" href="#pensar"><span><span class="rotulo">Uma coisa na cabeça?</span><b>Organize um assunto pelo Zanshin</b><span class="nota">Do que está na cabeça a um passo.</span></span><span class="seta" aria-hidden="true">›</span></a>';
     h += chipsChegada();
@@ -1167,11 +1549,12 @@ function telaDiario() {
   const meses = [...new Set(ks.map((k) => k.slice(0, 7)))].sort().reverse(); if (!meses.includes(HOJE.slice(0, 7))) meses.unshift(HOJE.slice(0, 7));
   if (!mesSel || !meses.includes(mesSel)) mesSel = meses[0];
   const nomeMes = (m) => { const t = new Date(+m.slice(0, 4), +m.slice(5) - 1, 1).toLocaleDateString("pt-BR", { month: "long", year: m.slice(0, 4) === HOJE.slice(0, 4) ? undefined : "numeric" }); return t.charAt(0).toUpperCase() + t.slice(1); };
-  let h = bandaExemplo() + '<div class="cab-diario"><h1>Diário</h1><label class="sr" for="mes">Mês</label><select id="mes" class="mes">' + meses.map((m) => '<option value="' + m + '"' + (m === mesSel ? " selected" : "") + ">" + esc(nomeMes(m)) + "</option>").join("") + "</select></div>";
+  let h = bandaExemplo() + '<div class="cab-diario"><h1>Percepções</h1><label class="sr" for="mes">Mês</label><select id="mes" class="mes">' + meses.map((m) => '<option value="' + m + '"' + (m === mesSel ? " selected" : "") + ">" + esc(nomeMes(m)) + "</option>").join("") + "</select></div>";
   const doMes = ks.filter((k) => k.startsWith(mesSel)).reverse();
-  h += doMes.length ? "" : '<p class="nota" style="margin-top:1rem">Nenhum registro neste mês ainda. O primeiro passo é o check-in de hoje.</p>';
-  const sem = {}; doMes.forEach((k) => { const s2 = semanaDe(k); (sem[s2] = sem[s2] || []).push(k); });
-  Object.keys(sem).sort().reverse().forEach((s2, i) => { const fim = new Date(dt(s2)); fim.setDate(fim.getDate() + 6); h += (Object.keys(sem).length > 1 ? '<p class="semana">Semana de ' + dt(s2).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + " a " + fim.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + "</p>" : "") + '<ul class="entradas">' + sem[s2].map((k) => entradaHTML(d, k)).join("") + "</ul>"; });
+  if (mesSel === HOJE.slice(0, 7)) h += semanaLuzHTML(d);
+  h += padraoHTML(d, mesSel);
+  if (doMes.length >= 5 && !demo) h += '<a class="descobrir" href="#mes-' + mesSel + '"><span><span class="rotulo">Seu mês percebido</span><b>' + esc(nomeMes(mesSel)) + ' em quatro cartões</b><span class="nota">Para guardar ou postar nos Stories.</span></span><span class="seta" aria-hidden="true">›</span></a>';
+  h += doMes.length ? muralHTML(d, doMes) : '<p class="nota" style="margin-top:1rem">Nenhuma percepção neste mês ainda. A primeira começa no Hoje.</p>';
   h += pensamentosHTML(d);
   const e14 = []; for (let i = 13; i >= 0; i--) { const k = diasAtras(i); e14.push({ k, e: d.dias[k] && d.dias[k].energia }); }
   const vals = e14.filter((x) => x.e).map((x) => x.e), ps = contarPistas(d);
@@ -1190,7 +1573,7 @@ function telaDiario() {
 }
 function telaRevisao() {
   const d = D(), ps = contarPistas(d);
-  let h = '<button class="voltar" data-a="voltar" data-p="diario" type="button">← Diário</button>' + bandaExemplo() + '<h1 style="margin-top:.6rem">Soltar a semana</h1><p class="sub">Mujō: olhar a semana que passou e deixar ir. Três minutos.</p>';
+  let h = '<button class="voltar" data-a="voltar" data-p="diario" type="button">← Percepções</button>' + bandaExemplo() + '<h1 style="margin-top:.6rem">Soltar a semana</h1><p class="sub">Mujō: olhar a semana que passou e deixar ir. Três minutos.</p>';
   const ult = d.rev.lista[d.rev.lista.length - 1], dias = ult ? entre(ult.em, HOJE) : 99;
   h += '<div class="secao"><div class="cab"><h2>O que a semana mostrou</h2><span class="nota">' + (ult ? (dias >= 7 ? "hora de soltar a semana" : "próxima em " + ext(7 - dias) + " " + plural(7 - dias, "dia", "dias")) : "uma vez por semana") + "</span></div>";
   const grupos = [["O que me dá energia", ["energia"]], ["O que me drena", ["dreno"]], ["Habilidades e valores", ["habilidade", "valor"]]];
@@ -1251,12 +1634,12 @@ function telaAjuda() {
 }
 function telaRelato(k) {
   const d = D(), x = d.dias[k];
-  if (!x) return '<button class="voltar" data-a="voltar" data-p="diario" type="button">← Diário</button><p class="nota">Esse relato não foi encontrado.</p>';
+  if (!x) return '<button class="voltar" data-a="voltar" data-p="diario" type="button">← Percepções</button><p class="nota">Esse relato não foi encontrado.</p>';
   return '<button class="voltar" data-a="voltar" data-p="diario" type="button">← Voltar</button>' + bandaExemplo() +
     '<p class="rotulo" style="margin-top:.8rem">' + esc(fmtLongo(k)) + '</p><h1 style="font-size:2rem">Energia ' + x.energia + " · " + NOMES_E[x.energia] + "</h1>" +
     (x.movimento || x.pausa ? '<p class="nota">' + [x.movimento && x.movimento.min ? "Mexeu o corpo: " + x.movimento.min + " min" + (x.movimento.tipo ? " (" + esc((NOME_MOV[x.movimento.tipo] || "").toLowerCase()) + ")" : "") : "", x.pausa && x.pausa.min ? "Pausa ou meditação: " + x.pausa.min + " min" : ""].filter(Boolean).join(" · ") + "</p>" : "") +
     (x.pergunta ? '<p class="nota" style="font-style:italic;margin-top:1rem">' + esc(x.pergunta) + "</p>" : "") +
-    '<p class="texto">' + esc(x.texto || "Sem texto.") + "</p>" +
+    paginaDiarioHTML(x, k) + (!demo && textoHoje(x) ? '<p style="margin:.2rem 0 0"><button class="link" data-a="pcPercepcao" data-k="' + k + '" type="button">Compartilhar esta percepção</button></p>' : "") +
     (x.amigo ? '<div class="secao"><p class="rotulo">O que você diria a um amigo</p><p class="texto" style="font-size:1.0625rem">' + esc(x.amigo) + "</p></div>" : "") +
     (x.reflexao ? '<div class="secao"><p class="rotulo">O que o Percebi notou</p><p class="leitura">' + esc(x.reflexao) + "</p></div>" : "") +
     ((x.pistas || []).length ? '<div class="secao"><p class="rotulo">Pistas deste relato</p><div class="chips">' + x.pistas.filter((p) => TIPOS[p.tipo]).map((p) => '<button class="chip" data-a="pista" data-id="' + esc(idPista(p)) + '" type="button">' + esc(p.texto) + ' <span class="tipo">· ' + TIPOS[p.tipo] + "</span></button>").join("") + "</div></div>" : "") +
@@ -1264,7 +1647,7 @@ function telaRelato(k) {
 }
 function telaLista(nf) {
   const f = filtros[nf], d = D();
-  if (!f) return '<button class="voltar" data-a="voltar" data-p="diario" type="button">← Diário</button><p class="nota">Abra a lista de novo a partir de uma pista ou caminho.</p>';
+  if (!f) return '<button class="voltar" data-a="voltar" data-p="diario" type="button">← Percepções</button><p class="nota">Abra a lista de novo a partir de uma pista ou caminho.</p>';
   const ks = f.ks.filter((k) => d.dias[k]);
   return '<button class="voltar" data-a="voltar" data-p="diario" type="button">← Voltar</button>' + bandaExemplo() + '<h1 style="font-size:2rem;margin-top:.6rem">' + esc(f.titulo) + '</h1><p class="nota">' + esc(f.sub) + '</p><ul class="lista" style="margin-top:1rem">' + ks.map((k) => itemRegistro(d, k)).join("") + "</ul>";
 }
@@ -1304,7 +1687,7 @@ async function desativarAvisos() {
   try { const reg = await navigator.serviceWorker.getRegistration("/"), sub = reg && (await reg.pushManager.getSubscription()); if (sub) { await api({ acao: "avisosCancelar", endpoint: sub.endpoint }).catch(() => {}); await sub.unsubscribe(); } } catch (e) {}
   avisoAtivo = false; render(true); const e2 = $("estAvisos"); if (e2) e2.textContent = "Lembretes desativados neste aparelho.";
 }
-function prefsAv() { const a = S.perfil.avisos || {}, H = /^([01]\d|2[0-3]):[0-5]\d$/; return { checkin: a.checkin !== false, hora: H.test(a.hora || "") ? a.hora : "20:30", revisao: a.revisao !== false, teste: a.teste !== false, manha: a.manha === true, horaManha: H.test(a.horaManha || "") ? a.horaManha : "07:00" }; }
+function prefsAv() { const a = S.perfil.avisos || {}, H = /^([01]\d|2[0-3]):[0-5]\d$/; return { checkin: a.checkin !== false, hora: H.test(a.hora || "") ? a.hora : "20:30", revisao: a.revisao !== false, teste: a.teste !== false, manha: a.manha === true, horaManha: H.test(a.horaManha || "") ? a.horaManha : "07:00", pausaJuntos: a.pausaJuntos === true }; }
 function avisosHTML() {
   let h = '<div class="secao" id="avisos"><h2>Lembretes no celular</h2>';
   if (demo || !usuario) return h + '<p class="nota" style="margin-top:.4rem">Entre com a sua conta para ligar os lembretes.</p></div>';
@@ -1319,6 +1702,7 @@ function avisosHTML() {
     (p.manha ? '<label for="avisoManha">Horário em que você acorda<small>Uma frase do seu diário e um minuto de começo de dia.</small></label><select id="avisoManha" class="mes" style="font:600 1.0625rem \'Source Sans 3\',sans-serif;border:1px solid var(--linha);border-radius:12px;padding:.6rem 2.2rem .6rem .9rem;background-color:var(--campo)">' + horasManha().map((x) => '<option' + (x === p.horaManha ? " selected" : "") + ">" + x + "</option>").join("") + "</select>" : "") +
     '<p class="rotulo" style="margin-top:1rem" id="avR">Soltar a semana · domingo, 18h</p><div class="opcoes" role="radiogroup" aria-labelledby="avR">' + op("revisao", true, "Ligado") + op("revisao", false, "Desligado") + "</div>" +
     '<p class="rotulo" style="margin-top:1rem" id="avT">Teste da semana · 12h30</p><div class="opcoes" role="radiogroup" aria-labelledby="avT">' + op("teste", true, "Ligado") + op("teste", false, "Desligado") + "</div>" +
+    '<p class="rotulo" style="margin-top:1rem" id="avP">Pausa juntos · horário surpresa</p><div class="opcoes" role="radiogroup" aria-labelledby="avP">' + op("pausaJuntos", true, "Ligado") + op("pausaJuntos", false, "Desligado") + "</div>" +
     '<p style="margin:1rem 0 0"><a class="link" href="#manha">Ver a tela de manhã e ligar ao despertador do iPhone</a></p>' +
     '<div class="acoes" style="margin-top:1.2rem"><button class="btn leve" data-a="testeAviso" type="button">Enviar um lembrete de teste</button><button class="link" data-a="desativarAvisos" type="button">Desativar neste aparelho</button></div><p class="estado" id="estAvisos" role="status"></p></div>';
 }
@@ -1354,7 +1738,8 @@ const cartaoAperta = () => '<div class="aperta-card"><p class="rotulo">Na hora q
 const linhaPratica = (p) => '<a class="linha-prat" href="#pratica-' + p.id + '"><span class="tx"><b>' + esc(p.nome) + '</b><span class="nota">' + esc(p.para) + '</span></span><span class="min">' + MP.minutos(p) + " min</span></a>";
 function telaPraticas() {
   const d = D(), pd = padrao(d), u = ultimaPresenca(d);
-  let h = bandaExemplo() + '<h1>Práticas</h1><p class="sub">Escolha pelo jeito que você chega. Uma só já basta.</p>' + cartaoAperta();
+  let h = bandaExemplo() + '<h1>Práticas</h1><p class="sub">Escolha pelo jeito que você chega. Uma só já basta.</p>' + cartaoAperta() +
+    '<a class="descobrir" href="#caminhos"><span><span class="rotulo">Protocolo Zanshin</span><b>Sua espiral</b><span class="nota">A peça da semana, o que permanece e o seu passo.</span></span><span class="seta" aria-hidden="true">›</span></a>';
   h += '<div class="secao"><h2>Como você chega agora?</h2><div class="estados">' + MP.ESTADOS.map((e) => { const p = MP.pratica(e.principal); return '<a class="linha-estado" href="#estado-' + e.id.toLowerCase() + '"><span class="kj" lang="ja" aria-hidden="true">' + e.kj + '</span><span class="tx"><b>' + esc(e.chega) + '</b><span class="nota">' + esc(e.simples) + " · " + esc(p.nome) + ", " + MP.minutos(p) + " min</span></span>" + (pd && pd.id === e.id ? '<span class="selo-padrao">Seu padrão</span>' : '<span class="seta" aria-hidden="true">›</span>') + "</a>"; }).join("") + "</div>";
   h += u ? '<p class="nota" style="margin:.7rem 0 0">Pelo seu teste de ' + esc(fmt(u.em)) + '. <a class="link" href="#presenca-resultado">Ver o resultado</a></p>' : '<a class="descobrir" href="#presenca"><span><span class="rotulo">Descobrir · 5 minutos</span><b>Não sabe por onde começar?</b><span class="nota">Vinte frases mostram qual padrão aparece mais em você.</span></span><span class="seta" aria-hidden="true">›</span></a>';
   h += "</div>";
@@ -1363,6 +1748,7 @@ function telaPraticas() {
   h += '<div class="secao"><h2>Trilhas</h2><p class="nota" style="margin:.2rem 0 0">Um dia por data. Pulou um dia? Siga de onde parou: nada zera.</p>' + tr.map((id) => cartaoDesafio(d, id)).join("") + "</div>";
   h += '<div class="secao"><h2>Rotinas prontas</h2><p class="nota" style="margin:.2rem 0 0">Uma sessão inteira, guiada do começo ao fim.</p><div class="lista-prat">' + MP.ROTINAS.map((id) => linhaPratica(MP.pratica(id))).join("") + "</div></div>";
   h += '<div class="secao"><h2>Fim do dia</h2><div class="lista-prat">' + MP.FIM_DE_DIA.map((id) => linhaPratica(MP.pratica(id))).join("") + "</div></div>";
+  h += '<div class="secao"><h2>Desafios percebendo</h2><p class="nota" style="margin:.2rem 0 0">Um tema por dia. Escrever o dia no Hoje já marca.</p>' + cartaoDesafio(d, "percebendo7") + cartaoDesafio(d, "percebendo30") + "</div>";
   h += '<div class="secao"><h2>Desafios de 7 dias</h2>' + cartaoDesafio(d, "respirar") + cartaoDesafio(d, "zanshin") + "</div>";
   h += '<div class="secao"><h2>Saber mais</h2><div class="praticas">' +
     '<a class="pratica" href="#respirar"><span class="kj" lang="ja" aria-hidden="true">息</span><span><b>Respirar</b><br><span class="nota">Cinco técnicas de respiração, de 30 segundos a 5 minutos.</span></span></a>' +
@@ -1448,6 +1834,7 @@ function telaPresencaResultado() {
   let h = '<button class="voltar" data-a="voltar" data-p="praticas" type="button">← Práticas</button>' + bandaExemplo() + '<p class="rotulo" style="margin-top:.8rem">Onde está a sua presença · ' + esc(fmt(u.em)) + "</p>";
   if (L.todosBaixos) h += '<h1>Nenhum padrão forte agora</h1><p class="para-que">Todos os blocos ficaram baixos. Ou você já cultiva presença no dia a dia, ou vale responder de novo com mais calma, pensando nos últimos meses.</p>';
   else h += '<div class="estado-topo"><span class="kj" lang="ja" aria-hidden="true">' + e.kj + '</span><div><p class="rotulo">Seu padrão mais forte</p><h1>' + esc(e.bloco) + '</h1></div></div><p class="para-que">' + esc(e.revela) + '</p><div class="comece"><p class="rotulo">Comece por</p><p>' + esc(e.comece) + '</p><p class="nota" style="margin:.5rem 0 0">' + esc(e.simples) + " · " + esc(e.jp) + "</p></div>";
+  h += jeitoHTML(u);
   if (L.empate.length) h += '<p class="nota" style="margin-top:.8rem">Empate entre ' + L.empate.map((k) => MP.estado(k).bloco.toLowerCase()).join(", ").replace(/, ([^,]*)$/, " e $1") + ". Comece pelo que mais incomoda você hoje.</p>";
   if (L.todosAltos) h += '<p class="nota" style="margin-top:.8rem">Todos os blocos ficaram altos. É comum em fases de pressão. Comece por um só e deixe os outros esperarem.</p>';
   h += '<div class="passo-dia"><p class="rotulo">Seu próximo passo · uma semana</p><h3>7 Dias de Presença</h3><p style="margin:.3rem 0 .9rem">Uma prática por dia, de 2 a 5 minutos, passando pelos cinco padrões. No fim, você escolhe com qual ficar.</p>' +
@@ -1490,7 +1877,7 @@ const DESAFIOS = {
   zanshin: { nome: "Desafio Zanshin", peca: "Zanshin", selo: "zanshin7", sobre: "Sete dias, uma peça do Protocolo Zanshin por dia, levada para a vida fora da quadra. Faça e anote em uma frase o que percebeu.",
     dias: [["Zanshin · voltar", "Três vezes hoje, quando perceber que a mente fugiu, volte para o que está fazendo. Só isso. Conte quantas vezes voltou.", ""], ["Ichigo Ichie · um encontro, uma vez", "Viva uma conversa ou uma refeição inteira sem o celular por perto.", ""], ["Mujō · isso também passa", "Quando algo der errado hoje, diga para você: isso também passa. Observe quanto tempo levou para soltar.", ""], ["Mui Shizen · sem forçar", "Escolha uma coisa que você costuma fazer correndo e faça devagar, sem forçar o resultado.", ""], ["Kaizen · um gesto pequeno", "Escolha um hábito de 2 minutos e faça hoje. Amanhã, de novo.", ""], ["Sanshin · três respirações", "Três respirações antes de três momentos do dia: antes de uma conversa, de responder uma mensagem e de dormir.", "tres"], ["O começo do dia", "Comece o dia sem o celular nos primeiros minutos: água, corpo e uma intenção.", ""]] }
 };
-Object.assign(DESAFIOS, MP.TRILHAS);
+Object.assign(DESAFIOS, MP.TRILHAS, PC.DESAFIOS);
 const desafioDe = (d, id) => ((d.perfil.desafios || {})[id]) || null;
 function estadoDesafio(d, id) {
   const x = desafioDe(d, id), def = DESAFIOS[id]; if (!x) return { ativo: false };
@@ -1520,11 +1907,12 @@ function telaDesafio(id) {
   if (!desafioDe(d, id)) return h + '<ol class="dias-desafio">' + def.dias.map((x, i) => "<li><b>Dia " + (i + 1) + " · " + esc(x[0]) + "</b><br>" + esc(x[1]) + "</li>").join("") + '</ol><p class="nota">Um dia de desafio por data. Se pular um dia, continue de onde parou: nada zera.</p><button class="btn cheio" data-a="iniciarDesafio" data-id="' + id + '" type="button"' + (demo ? " disabled" : "") + ">Começar hoje</button>";
   h += pontosDesafio(def, e);
   if (e.completo) {
-    h += '<div class="passo-dia"><p class="rotulo">Concluído</p><h3>' + (def.tipo ? esc(def.nome) : "Sete dias de " + esc(def.peca)) + "</h3>" + resumoDesafio(d, id, e) + "</div>";
+    h += '<div class="passo-dia"><p class="rotulo">Concluído</p><h3>' + (def.tipo ? esc(def.nome) : "Sete dias de " + esc(def.peca)) + "</h3>" + resumoDesafio(d, id, e) + "</div>" + (def.percebendo ? muralDesafioHTML(id, e) : "");
   } else {
     const [tit, txt, tec, pergunta, pid] = def.dias[e.n - 1], pp = pid && MP.pratica(pid);
     h += '<div class="passo-dia"><p class="rotulo">' + semana(e.n) + (e.feitoHoje ? "Feito hoje · amanhã é o dia " + (e.n) : "Hoje · dia " + e.n + " de " + N) + "</p><h3>" + esc(e.feitoHoje ? def.dias[e.feitos.length - 1][0] : tit) + '</h3><p style="margin:.3rem 0 .9rem">' + esc(e.feitoHoje ? "Guardado. Volte amanhã para o próximo dia." : txt) + "</p>";
-    if (!e.feitoHoje && !demo) {
+    if (def.percebendo) h += desafioPercebendoHTML(id, e);
+    else if (!e.feitoHoje && !demo) {
       if (tec && id === "respirar") h += '<button class="btn" data-a="respirar" data-modo="' + tec + '" type="button">Começar: ' + esc(tecnica(tec).nome) + '</button><p class="nota" style="margin:.6rem 0 0">Terminar a técnica já marca o dia.</p>';
       else if (id === "respirar") h += '<div class="opcoes" role="group" aria-label="Escolha a técnica">' + TECNICAS.map((t) => '<button type="button" data-a="respirar" data-modo="' + t.id + '">' + esc(t.nome) + "</button>").join("") + "</div>";
       else h += (pp ? '<a class="btn" style="margin-bottom:1.1rem" href="#pratica-' + pid + '">Prática guiada · ' + MP.minutos(pp) + " min</a>" : tec ? '<p style="margin:0 0 .8rem"><button class="link" data-a="respirar" data-modo="' + tec + '" type="button">Fazer as três respirações agora</button></p>' : "") + '<label for="notaDesafio">' + (pergunta ? "Pergunta da noite: " + esc(pergunta) : "O que você percebeu?") + "<small>Opcional. " + (pergunta ? "Responda em uma frase." : "Uma frase.") + "</small></label>" + '<textarea id="notaDesafio" class="curto" style="width:100%"></textarea><button class="btn" style="margin-top:.8rem" data-a="fizDesafio" data-id="' + id + '" type="button">Fiz hoje</button>';
@@ -1743,7 +2131,7 @@ function atalhoIphoneHTML() {
 function telaManha() {
   const d = D(), dia = d.dias[HOJE] || {}, fr = mensagemManha(d);
   let h = '<button class="voltar" data-a="voltar" data-p="hoje" type="button">← Hoje</button>' + bandaExemplo() +
-    '<p class="rotulo" style="margin-top:.8rem">' + esc(fmtLongo(HOJE).replace(/^./, (c) => c.toUpperCase())) + '</p><h1>Bom dia</h1><p class="para-que" style="margin-top:.6rem">' + esc(fr) + "</p>" +
+    '<p class="rotulo" style="margin-top:.8rem">' + esc(fmtLongo(HOJE).replace(/^./, (c) => c.toUpperCase())) + '</p><h1>Bom dia</h1><p class="para-que" style="margin-top:.6rem">' + esc(fr) + "</p>" + manhaExtrasHTML(d) +
     '<ol class="como3" style="margin-top:1.2rem"><li><span>1</span><div><b>Três respirações</b><br><button class="link" data-a="respirar" type="button">Respirar agora, 30 segundos</button> · <a class="link" href="#respirar">outras técnicas</a></div></li>' +
     '<li><span>2</span><div><b>Uma intenção para hoje</b><br><label class="sr" for="intencaoDia">Qual a sua intenção para hoje?</label><textarea id="intencaoDia" class="curto" placeholder="Qual a sua intenção para hoje? Uma frase." style="margin-top:.4rem;width:100%"' + (demo ? " disabled" : "") + ">" + esc(dia.intencaoManha || "") + "</textarea></div></li>" +
     "<li><span>3</span><div><b>Agora deixe o celular</b><br>Vá fazer o seu começo de dia: água, corpo, silêncio. O Percebi fica aqui até a noite.</div></li></ol>" +
@@ -1761,6 +2149,7 @@ function telaPerfil() {
   const op = (campo, v, rot) => '<button type="button" role="radio" aria-checked="' + (p[campo] === v) + '" data-a="pref" data-c="' + campo + '" data-v="' + v + '">' + rot + "</button>";
   return bandaExemplo() + "<h1>Eu</h1>" +
     '<div class="secao" style="margin-top:1.2rem"><h2>Sobre mim</h2><label for="sobre">Momento de vida, o que você busca e o que precisa respeitar<small>Tempo, saúde, família. O Percebi usa isso para entender você.</small></label><textarea id="sobre"' + (demo ? " disabled" : "") + ">" + esc(S.perfil.sobre || "") + '</textarea><button class="btn leve" style="margin-top:.7rem" data-a="sobre" type="button"' + (demo ? " disabled" : "") + '>Guardar</button><p class="estado" id="estSobre" role="status"></p></div>' +
+    '<a class="descobrir" href="#juntos"><span><span class="rotulo">Juntos</span><b>Dupla, Percebi em você e Pausa juntos</b><span class="nota">Perceber com alguém, sem expor ninguém.</span></span><span class="seta" aria-hidden="true">›</span></a>' +
     avisosHTML() +
     '<div class="secao"><h2>Cuidar da cabeça</h2><p>Se a semana pesar, uma conversa com um médico ou psicólogo é o próximo passo. O Percebi mostra onde procurar e o que dizer.</p><a class="btn sec" href="#ajuda">Conversar com um profissional</a></div>' +
     '<div class="secao"><h2>Preferências</h2><p class="rotulo" style="margin-top:1rem" id="pPerg">Pergunta do dia</p><div class="opcoes" role="radiogroup" aria-labelledby="pPerg">' + op("perguntas", "ia", "Escolhida pelo Percebi") + op("perguntas", "fixas", "Perguntas fixas") + "</div>" +
@@ -1783,13 +2172,14 @@ function telaComo() { return '<button class="voltar" data-a="voltar" data-p="per
 // ---------- roteador ----------
 const ABAS = ["hoje", "caminhos", "praticas", "diario", "perfil"];
 function ir(r) { origemInterna = true; location.hash = r; }
-function rota() { const h = location.hash.replace(/^#/, ""); return /^(hoje|caminhos|diario|perfil|checkin|teste|ajuda|espiral|volta|revisao|ajustes|como|manha|praticas|respirar|zanshin|aperta|pensar|pensamento-[a-z0-9]+|presenca|presenca-resultado|estado-[a-e]|pratica-[a-z0-9]+|desafio-(?:respirar|zanshin|presenca7|trabalho21)|decisoes|decisoes-s[1-6]|decisoes-retorno|relato-\d{4}-\d{2}-\d{2}|lista-\d+)$/.test(h) ? h : "hoje"; }
+function rota() { const h = location.hash.replace(/^#/, ""); return /^(hoje|caminhos|diario|perfil|checkin|teste|ajuda|espiral|volta|revisao|ajustes|como|manha|praticas|respirar|zanshin|aperta|pensar|pensamento-[a-z0-9]+|presenca|presenca-resultado|estado-[a-e]|pratica-[a-z0-9]+|desafio-(?:respirar|zanshin|presenca7|trabalho21|percebendo7|percebendo30)|juntos|pausa|mes-\d{4}-\d{2}|dupla-[A-HJ-NP-Z2-9]{6}|decisoes|decisoes-s[1-6]|decisoes-retorno|relato-\d{4}-\d{2}-\d{2}|lista-\d+)$/.test(h) ? h : "hoje"; }
 function render(manterScroll) {
   const r = rota();
   if (ABAS.includes(telaAtual) && telaAtual !== r) posicao[telaAtual] = window.scrollY;
   if (ABAS.includes(telaAtual) && !ABAS.includes(r)) telaAnterior = telaAtual;
-  const aba = ABAS.includes(r) ? r : r === "checkin" ? "hoje" : r === "teste" ? "caminhos" : r === "ajuda" ? "perfil" : r === "espiral" || r === "volta" || r === "manha" ? "hoje" : r === "pensar" ? "hoje" : r.startsWith("pensamento-") ? "diario" : r === "respirar" || r === "zanshin" || r === "aperta" || r.startsWith("presenca") || r.startsWith("estado-") || r.startsWith("pratica-") || r.startsWith("desafio-") || r.startsWith("decisoes") ? "praticas" : r === "revisao" ? "diario" : r === "ajustes" || r === "como" ? "perfil" : telaAnterior || "diario";
-  const html = r === "hoje" ? telaHoje() : r === "caminhos" ? telaCaminhos() : r === "diario" ? telaDiario() : r === "perfil" ? telaPerfil() : r === "checkin" ? telaCheckin() : r === "teste" ? telaTeste() : r === "ajuda" ? telaAjuda() : r === "espiral" ? telaEspiral() : r === "volta" ? telaVolta() : r === "revisao" ? telaRevisao() : r === "ajustes" ? telaAjustes() : r === "como" ? telaComo() : r === "manha" ? telaManha() : r === "praticas" ? telaPraticas() : r === "respirar" ? telaRespirar() : r === "zanshin" ? telaZanshin() : r === "aperta" ? telaAperta() : r === "pensar" ? telaPensar() : r.startsWith("pensamento-") ? telaPensamento(r.slice(11)) : r === "presenca" ? telaPresenca() : r === "presenca-resultado" ? telaPresencaResultado() : r.startsWith("estado-") ? telaEstado(r.slice(7)) : r.startsWith("pratica-") ? telaPratica(r.slice(8)) : r.startsWith("desafio-") ? telaDesafio(r.slice(8)) : r === "decisoes" ? telaDecisoes() : r === "decisoes-retorno" ? telaRetornoDec() : r.startsWith("decisoes-s") ? telaSemanaDec(Number(r.slice(10))) : r.startsWith("relato-") ? telaRelato(r.slice(7)) : telaLista(r.slice(6));
+  const aba0 = ABAS.includes(r) ? r : r === "checkin" ? "hoje" : r === "teste" ? "caminhos" : r === "ajuda" ? "perfil" : r === "espiral" || r === "volta" || r === "manha" ? "hoje" : r === "pensar" ? "hoje" : r.startsWith("pensamento-") ? "diario" : r === "respirar" || r === "zanshin" || r === "aperta" || r.startsWith("presenca") || r.startsWith("estado-") || r.startsWith("pratica-") || r.startsWith("desafio-") || r.startsWith("decisoes") ? "praticas" : r === "revisao" ? "diario" : r === "ajustes" || r === "como" || r === "juntos" ? "perfil" : r === "pausa" || r.startsWith("dupla-") ? "hoje" : r.startsWith("mes-") ? "diario" : telaAnterior || "diario";
+  const aba = aba0 === "caminhos" ? "praticas" : aba0;
+  const html = r === "hoje" ? telaHoje() : r === "caminhos" ? telaCaminhos() : r === "diario" ? telaDiario() : r === "perfil" ? telaPerfil() : r === "checkin" ? telaCheckin() : r === "teste" ? telaTeste() : r === "ajuda" ? telaAjuda() : r === "espiral" ? telaEspiral() : r === "volta" ? telaVolta() : r === "revisao" ? telaRevisao() : r === "ajustes" ? telaAjustes() : r === "como" ? telaComo() : r === "manha" ? telaManha() : r === "praticas" ? telaPraticas() : r === "respirar" ? telaRespirar() : r === "zanshin" ? telaZanshin() : r === "aperta" ? telaAperta() : r === "pensar" ? telaPensar() : r.startsWith("pensamento-") ? telaPensamento(r.slice(11)) : r === "presenca" ? telaPresenca() : r === "presenca-resultado" ? telaPresencaResultado() : r.startsWith("estado-") ? telaEstado(r.slice(7)) : r.startsWith("pratica-") ? telaPratica(r.slice(8)) : r.startsWith("desafio-") ? telaDesafio(r.slice(8)) : r === "juntos" ? telaJuntos() : r === "pausa" ? telaPausa() : r.startsWith("mes-") ? telaMes(r.slice(4)) : r.startsWith("dupla-") ? telaDuplaConvite(r.slice(6)) : r === "decisoes" ? telaDecisoes() : r === "decisoes-retorno" ? telaRetornoDec() : r.startsWith("decisoes-s") ? telaSemanaDec(Number(r.slice(10))) : r.startsWith("relato-") ? telaRelato(r.slice(7)) : telaLista(r.slice(6));
   const mudou = telaAtual !== r; telaAtual = r;
   $("tela").innerHTML = html;
   document.querySelectorAll(".campo").forEach(crescer);
@@ -1906,7 +2296,7 @@ document.addEventListener("focusout", () => setTimeout(() => { if (!document.act
 // ---------- passo a passo do primeiro acesso ----------
 const PASSOS_GUIA = [
   { img: "montanhas.webp", tit: "Para que serve o Percebi", txt: "<p>" + PARA_QUE + "</p>" + comoHTML() + "<p class=\"nota\">O que você escreve fica guardado só para você.</p>" },
-  { img: "", tit: "Todo dia: energia e uma cena", txt: '<div class="guia-mini" aria-hidden="true"><i>1</i><i>2</i><i>3</i><i class="on">4</i><i>5</i></div><ol><li>Toque no número da sua <b>energia</b>, de 1 a 5.</li><li>Responda à pergunta com <b>uma cena</b> do dia: onde, com quem, o que aconteceu.</li><li>Toque em <b>Salvar meu registro</b>.</li></ol>' },
+  { img: "", tit: "Todo dia: uma frase", txt: '<div class="guia-mini" aria-hidden="true"><i>1</i><i>2</i><i>3</i><i class="on">4</i><i>5</i></div><ol><li>Complete a frase <b>Hoje eu percebi…</b> com uma cena do dia.</li><li>Toque no número da sua <b>energia</b>, de 1 a 5.</li><li>Toque em <b>Salvar minha percepção</b>.</li></ol>' },
   { img: "caminho.webp", cobrir: true, tit: "Depois, um próximo passo", txt: "<p>Depois de salvar, o Percebi conta o que percebeu e mostra <b>um próximo passo</b>: uma pista para confirmar, um caminho para testar, a revisão de domingo. Um de cada vez.</p><p>Não precisa procurar nada nas outras abas.</p>" },
   { img: "pinheiro.webp", tit: "Uma espiral sem fim", txt: "<p>Cada volta de 30 dias passa pelas quatro peças do <b>Protocolo Zanshin</b>, uma por semana: <b>estar presente</b>, <b>soltar</b>, <b>sem forçar</b> e <b>um passo</b>. No fim, você volta e vê o que permaneceu.</p><p>Aqui nada se perde: dia sem registro não apaga nada, e <b>voltar</b> também conta.</p>" }
 ];
@@ -2124,7 +2514,7 @@ async function novaPergunta() {
   }
   perguntaHoje = rascunho.pergunta; guardarRascunho();
   const h = $("pergCheck"); if (h) h.textContent = rascunho.pergunta;
-  const th = $("textoHoje"); if (th) { th.placeholder = rascunho.pergunta; $("rotHoje").textContent = rascunho.pergunta; }
+  const ap = $("apoioPergunta"); if (ap) { ap.hidden = false; ap.textContent = "Se ajudar: " + rascunho.pergunta; }
   if (btn) { btn.disabled = false; btn.textContent = "Outra pergunta"; }
 }
 async function guardarDia() {
@@ -2136,7 +2526,7 @@ async function guardarDia() {
   $("btnGuardar").disabled = true; st.textContent = "Guardando...";
   try {
     if (!S.perfil.inicio) { S.perfil.inicio = HOJE; await gravar("perfil", S.perfil); }
-    S.dias[HOJE] = d; await gravar(HOJE, d); apagarRascunho();
+    S.dias[HOJE] = d; await gravar(HOJE, d); apagarRascunho(); await marcarPercebendo(d.texto);
     lendo = !!sample; location.hash = "hoje"; render();
     if (sample) {
       try {

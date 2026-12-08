@@ -84,7 +84,7 @@ function inscricaoValida(i) { const k = (i && i.keys) || {}; return !!(i && endp
 function prefsAvisos(perfil) {
   const a = (perfil && perfil.avisos) || {};
   return { checkin: a.checkin !== false, hora: HORA.test(String(a.hora || "")) ? a.hora : "20:30", revisao: a.revisao !== false, teste: a.teste !== false,
-    manha: a.manha === true, horaManha: HORA.test(String(a.horaManha || "")) ? a.horaManha : "07:00" };
+    manha: a.manha === true, horaManha: HORA.test(String(a.horaManha || "")) ? a.horaManha : "07:00", pausaJuntos: a.pausaJuntos === true };
 }
 function agoraSP(ms) {
   const p = {}; new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", weekday: "short", hourCycle: "h23" })
@@ -117,6 +117,8 @@ function avisosDevidos(ctx) {
     add("manha:" + agora.data, { titulo: "Bom dia", corpo: mensagemManha(perfil, exp, agora.data) + " Toque para um minuto de começo de dia.", url: "/#manha", tag: "michi-manha" });
   if (pr.checkin && naJanela(agora.hora, pr.hora) && !feitos.includes(agora.data))
     add("checkin:" + agora.data, { corpo: feitos.length ? "Como foi o seu dia? Dois minutos para guardar uma cena." : "Que tal começar o seu diário hoje? Dois minutos: a energia e uma cena do dia.", url: "/", tag: "michi-checkin" });
+  if (pr.pausaJuntos && naJanela(agora.hora, pausaHorario(agora.data), 15))
+    add("pausa:" + agora.data, { titulo: "Pausa juntos", corpo: "Pare 1 minuto: o que você está percebendo agora?", url: "/#pausa", tag: "michi-pausa" });
   const revs = (rev && Array.isArray(rev.lista) ? rev.lista : []), ult = revs.length ? revs[revs.length - 1].em : "";
   if (pr.revisao && agora.dow === 0 && naJanela(agora.hora, "18:00") && feitos.length >= 3 && (!ult || diasEntre(ult, agora.data) >= 6))
     add("revisao:" + agora.data, { corpo: "Domingo de soltar a semana: três coisas boas e o que você deixa ir.", url: "/#diario", tag: "michi-revisao" });
@@ -132,6 +134,24 @@ function avisosDevidos(ctx) {
 /* guarda só as 60 chaves mais recentes */
 function marcarEnviados(enviados, chaves, iso) { const e = Object.assign({}, enviados || {}); chaves.forEach((c) => { e[c] = iso; }); const k = Object.keys(e).sort((x, y) => String(e[y]).localeCompare(String(e[x]))); k.slice(60).forEach((c) => delete e[c]); return e; }
 
+/* ── Pausa juntos (8/12/2026): um horário surpresa por dia, igual para todos, entre 10h e 18h45 de 15 em 15 min, tirado da
+   data. A mesma conta está em michi-site/percebi.js (pausaHorario), conferida em autonomo/tests/check-percebi.js. ── */
+function pausaHorario(data) {
+  let h = 2166136261; for (const c of String(data)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  const m = 10 * 60 + (h % 36) * 15; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+}
+/* ── Dupla de percepção (8/12/2026): duas pessoas veem só se a outra registrou o dia (nunca o que escreveu).
+   michiDuplas/{codigo} { a: {uid, nome}, b: {uid, nome} | null, criadoEm, toques: { uid: data } }; michi/{uid}.dupla = codigo ── */
+const LETRAS_CODIGO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const CODIGO = /^[A-HJ-NP-Z2-9]{6}$/;
+function gerarCodigo(rand) { const r = rand || Math.random; let s = ""; for (let i = 0; i < 6; i++) s += LETRAS_CODIGO[Math.floor(r() * LETRAS_CODIGO.length)]; return s; }
+function nomeDupla(n) { const s = String(n || "").replace(/\s+/g, " ").trim().slice(0, 40); if (!s) throw new Erro(400, "Escreva como a sua dupla chama você."); return s; }
+function semanaDe(data) { const d = new Date(data + "T12:00:00Z"), dow = (d.getUTCDay() + 6) % 7, out = []; for (let i = 0; i < 7; i++) { const x = new Date(d.getTime() + (i - dow) * 864e5); out.push(x.toISOString().slice(0, 10)); } return out; }
+function outroDaDupla(dup, uid) { if (!dup) return null; if (dup.a && dup.a.uid === uid) return dup.b || null; if (dup.b && dup.b.uid === uid) return dup.a || null; return null; }
+const ehDaDupla = (dup, uid) => !!dup && ((dup.a && dup.a.uid === uid) || (dup.b && dup.b.uid === uid));
+/* corrente "Adicione o seu": só um número por corrente, sem texto nem quem é */
+const ID_CORRENTE = /^[a-z0-9]{8,16}$/;
+
 /* caminho de quem chega (contadores anônimos em michiConfig/metricas): visita à apresentação, conta aceita e registros 1, 2, 3, 7, 14 e 30 */
 const METRICAS = ["visita", "contas", "registros1", "registros2", "registros3", "registros7", "registros14", "registros30"];
-module.exports = { METRICAS, itensManha, mensagemManha, tetoGeral, abertoDe, ehDono, MAX_TESTADORES, normalizarEmail, adicionarTestador, removerTestador, HORA, endpointValido, inscricaoValida, prefsAvisos, agoraSP, naJanela, avisosDevidos, marcarEnviados, Erro, IDS_FIXOS, ID_DIA, MAX_PROMPT, MODELO: AG.MODELO, donos, podeEntrar, idValido, validarDoc, mesDe, teto, dentroDoTeto, somarGasto, custoUSD, esforco, validarPrompt };
+module.exports = { pausaHorario, LETRAS_CODIGO, CODIGO, gerarCodigo, nomeDupla, semanaDe, outroDaDupla, ehDaDupla, ID_CORRENTE, METRICAS, itensManha, mensagemManha, tetoGeral, abertoDe, ehDono, MAX_TESTADORES, normalizarEmail, adicionarTestador, removerTestador, HORA, endpointValido, inscricaoValida, prefsAvisos, agoraSP, naJanela, avisosDevidos, marcarEnviados, Erro, IDS_FIXOS, ID_DIA, MAX_PROMPT, MODELO: AG.MODELO, donos, podeEntrar, idValido, validarDoc, mesDe, teto, dentroDoTeto, somarGasto, custoUSD, esforco, validarPrompt };
