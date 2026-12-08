@@ -503,6 +503,16 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .desafio-card,.peca-semana,.passo-ontem,.passo-dia.claro{border-color:light-dark(rgba(203,169,106,.75),rgba(203,169,106,.55))}
 .aperta-card{background-color:light-dark(rgba(240,200,185,.38),rgba(160,80,55,.16))}
 .passo-dia:not(.claro){background-color:light-dark(rgba(58,19,54,.80),rgba(58,19,54,.62));background-image:linear-gradient(160deg,rgba(255,255,255,.22) 0%,transparent 38%,transparent 72%,rgba(255,255,255,.10) 100%);border:0}
+/* cartão roxo (próximo passo, dia do desafio): o fundo é escuro nos dois temas, então o texto e o campo têm cor fixa clara (8/12/2026, "no desafio Zanshin... difícil de ler") */
+.passo-dia:not(.claro){--claro:#F8F1E8;color:var(--claro)}
+.passo-dia:not(.claro) :is(h3,p,label,li,b,.estado,.nota){color:var(--claro)}.passo-dia:not(.claro) small{color:rgba(248,241,232,.82)}.passo-dia:not(.claro) .rotulo{color:#F7C9A6}
+.passo-dia:not(.claro) .link{color:var(--claro);text-decoration-color:rgba(248,241,232,.6)}
+.passo-dia:not(.claro) :is(textarea,input:not([type=radio]):not([type=checkbox])){background:rgba(26,10,25,.45);color:var(--claro);border:1.5px solid rgba(248,241,232,.55)}
+.passo-dia:not(.claro) :is(textarea,input)::placeholder{color:rgba(248,241,232,.72);opacity:1}
+.passo-dia:not(.claro) :is(textarea,input):focus{outline:2px solid #F7C9A6;outline-offset:2px;border-color:#F7C9A6}
+.passo-dia:not(.claro) .btn{background:var(--claro);color:#3A1336;border-color:var(--claro)}
+.passo-dia:not(.claro) .btn.leve,.passo-dia:not(.claro) .btn.sec{background:transparent;color:var(--claro);border-color:rgba(248,241,232,.7)}
+.passo-dia:not(.claro) .opcoes button{color:var(--claro);border-color:rgba(248,241,232,.5);background:transparent}.passo-dia:not(.claro) .opcoes button[aria-checked=true]{background:var(--claro);color:#3A1336}
 .lista-prat .linha-prat+.linha-prat{border-top-color:light-dark(rgba(58,19,54,.08),rgba(255,255,255,.07))}
 .chip,.opcoes button,.circulos button,.btn.sec,.btn.leve{background-color:var(--lg);background-image:linear-gradient(180deg,var(--lg-reflexo),transparent 55%);-webkit-backdrop-filter:blur(10px) saturate(1.8);backdrop-filter:blur(10px) saturate(1.8);box-shadow:inset 0 1px 0 var(--lg-aro1),inset 0 -1px 0 var(--lg-aro2),0 3px 10px var(--lg-sombra)}
 .chip,.opcoes button{border-color:var(--lg-borda)}
