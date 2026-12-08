@@ -78,7 +78,7 @@ const base = "http://localhost:" + srv.address().port;
   const erros = [];
   const abrir = async (papel, email, caminho, papelFin, org) => {
     const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "block" });
-    if (papelFin) await ctx.route(/\/\.netlify\/functions\/financeiro/, (rota) => pedidosFin.push(rota.request().url()) && rota.fulfill({ contentType: "application/json", body: JSON.stringify({ papel: papelFin }) }));
+    if (papelFin) await ctx.route(/\/\.netlify\/functions\/financeiro/, (rota) => pedidosFin.push(rota.request().url()) && rota.fulfill({ contentType: "application/json", body: JSON.stringify(/visao=completa/.test(rota.request().url()) ? { papel: papelFin, mes: "2026-12", academias: [], acesso: null } : { papel: papelFin }) }));
     await ctx.addInitScript((f) => { window.__FAKE = f; try { localStorage.setItem("ql-onboarding-dispensado", "1"); } catch (e) { /* ok */ } }, { papel, email, org });
     await ctx.route(/^https?:\/\/(?!localhost)/, (rota) => {
       const url = rota.request().url(), nome = url.split("?")[0].split("/").pop();
@@ -159,11 +159,19 @@ const base = "http://localhost:" + srv.address().port;
     await p.waitForSelector("[data-gestao-inicio]", { timeout: 120000 }); await fechaNovidades(p); await p.waitForTimeout(600);
     const at = await p.locator("[data-atalho-gestao]").evaluateAll((l) => l.map((x) => x.getAttribute("data-atalho-gestao")));
     assert(TODAS.concat([propria]).every((v) => at.includes(v)), quem + " vê todas as telas: " + at.join(","));
-    assert(quem === "dono" ? at.includes("cobranca") && at.includes("financeiro") : !at.includes("financeiro"), quem + ": Financeiro só do Richard; Cobrança do administrativo e do Richard (1/12/2026, agrupada por aluno)");
+    assert(at.includes("cobranca") && at.includes("financeiro"), quem + ": Financeiro e Cobrança do Richard e do administrativo (Financeiro do administrativo desde 8/12/2026)");
     await p.goto(base + "/ty/gestao?aba=eventos"); await p.waitForSelector("[data-menu-lateral]", { timeout: 60000 }); await p.waitForTimeout(800);
     assert(!(await p.$("[data-gestao-inicio]")) && /Eventos/.test(await p.innerText("main")), quem + " abre Eventos");
     await p.goto(base + "/ty/gestao?aba=equipe"); await p.waitForSelector("[data-menu-lateral]", { timeout: 60000 }); await p.waitForTimeout(800);
     assert(!(await p.$("[data-gestao-inicio]")), quem + " abre Equipe da organização");
+    if (fin === "admin") {
+      /* Financeiro completo para o administrativo (8/12/2026): abre a tela, pede a visão completa, sem "Acesso administrativo" */
+      pedidosFin.length = 0;
+      await p.goto(base + "/ty/gestao?aba=financeiro"); await p.waitForSelector("[data-menu-lateral]", { timeout: 60000 }); await p.waitForTimeout(1200);
+      const tm = await p.innerText("main");
+      assert(/Financeiro/.test(tm) && /Importar planilha/.test(tm) && !/Acesso administrativo/.test(tm) && !(await p.$("[data-gestao-inicio]")), "administrativo abre o Financeiro: " + tm.slice(0, 300));
+      assert(pedidosFin.some((x) => /visao=completa/.test(x)), "pede a visão completa: " + pedidosFin.join(","));
+    }
     if (capturas) await p.screenshot({ path: path.join(capturas, "painel-total-" + quem + ".png") });
     await p.close();
   }

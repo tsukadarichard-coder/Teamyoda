@@ -11,9 +11,13 @@
    Papéis: "dono" (FINANCEIRO_DONOS) vê e edita tudo. "admin" (e-mails que o dono cadastra em financeiro/_acesso) é a pessoa da
    parte administrativa: vê só o que cobrar (mensalidades, pacotes, vencimento, forma, contato, pendências) e o que pagar aos
    professores, e só marca recebido/pago, vencimento e forma. Não vê entradas totais, despesas, imposto, resultado nem margem.
+   Desde 8/12/2026 (pedido do Richard: "o administrador tenha acesso na central a aba financeiro, para ele poder editar preços e
+   tudo mais"), o admin também abre o Financeiro completo com ?visao=completa (preços, despesas, resultado, importar planilha) e
+   grava a tabela; só "quem é da parte administrativa" (acao "acesso") continua do dono.
 
    GET  ?quem=1      → { papel: "dono" | "admin" | null }   (qualquer login; serve para o app mostrar o menu certo)
    GET  ?mes=AAAA-MM&visao=cobranca[&org=] → dono e admin: a visão da Cobrança (o que cobrar, agrupável por aluno, com os planos)
+   GET  ?mes=AAAA-MM&visao=completa → dono e admin: o Financeiro completo (o mesmo formato do dono, sem a lista de acessos para o admin)
    GET  ?mes=AAAA-MM → dono: { mes, academias: [{ org, nome, config, catalogo, mes: resumo, historico }], geral, historicoGeral, acesso }
                        admin: { mes, papel: "admin", academias: [{ org, nome, cobrar, pendencias, professores, totais }] }
    POST { org, config }                                → (dono) grava a tabela de preços/controle daquela academia
@@ -159,7 +163,7 @@ async function handleGetAdmin(event) {
   return resposta(200, { mes, papel: "admin", academias });
 }
 
-async function handleGet(event) {
+async function handleGet(event, papel) {
   const q = event.queryStringParameters || {}, mes = mesValido(q.mes) ? q.mes : mesAtual();
   /* o acompanhamento começa em FINANCEIRO_INICIO (dezembro de 2026, marco zero do Team Yoda): antes disso não há o que comparar */
   const inicio = process.env.FINANCEIRO_INICIO || "2026-12";
@@ -171,7 +175,7 @@ async function handleGet(event) {
     return { org: a.org, nome: a.nome, config, catalogo: Object.assign(catalogo(dados, resumo), { alunosPlanos: alunosParaPlanos(dados, config) }), mes: resumo, historico: meses.map((m) => totais(m === mes ? resumo : F.calcularMes(dados, config, m))) };
   }));
   return resposta(200, {
-    mes, academias, papel: "dono", acesso: { admins: await lerAcesso() },
+    mes, academias, papel: papel || "dono", acesso: papel === "admin" ? null : { admins: await lerAcesso() },
     geral: F.somarMeses(academias.map((a) => a.mes)),
     historicoGeral: meses.map((m, i) => { const l = academias.map((a) => a.historico[i]); const e = l.reduce((s, x) => s + x.entradas, 0), sd = l.reduce((s, x) => s + x.saidas, 0); return { mes: m, entradas: Math.round(e * 100) / 100, saidas: Math.round(sd * 100) / 100, resultado: Math.round((e - sd) * 100) / 100 }; }),
   });
@@ -372,15 +376,17 @@ exports.handler = async function (event) {
     const claims = await login(event), papel = await papelDe(claims);
     if (!papel) throw new ErroPublico(403, "O financeiro é só do dono.");
     if (papel === "admin") {
-      if (event.httpMethod === "GET") return await handleGetAdmin(event);
+      /* Financeiro completo também para o administrativo (8/12/2026); sem ?visao=completa segue a visão da Cobrança de antes */
+      if (event.httpMethod === "GET") return q.visao === "completa" ? await handleGet(event, "admin") : await handleGetAdmin(event);
       const corpo = lerCorpo(event);
       if (corpo.acao === "planoSalvar") return await handlePlanoSalvar(corpo, claims);
-      if (corpo.acao !== "marcar") throw new ErroPublico(403, "A parte administrativa só marca recebido, pago, vencimento e forma de pagamento e edita o plano do aluno.");
-      return await handleMarcar(corpo, claims);
+      if (corpo.acao === "marcar") return await handleMarcar(corpo, claims);
+      if (corpo.acao === "acesso") throw new ErroPublico(403, "Quem é da parte administrativa só o Richard escolhe.");
+      return await handlePost(event, claims);
     }
     /* o dono também abre a Cobrança (agrupada por aluno, 1/12/2026): a mesma visão do administrativo */
     if (event.httpMethod === "GET" && q.visao === "cobranca") return await handleGetAdmin(event);
-    if (event.httpMethod === "GET") return await handleGet(event);
+    if (event.httpMethod === "GET") return await handleGet(event, "dono");
     const corpo = lerCorpo(event);
     if (corpo.acao === "marcar") return await handleMarcar(corpo, claims);
     if (corpo.acao === "planoSalvar") return await handlePlanoSalvar(corpo, claims);
