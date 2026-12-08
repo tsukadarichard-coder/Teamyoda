@@ -13,7 +13,7 @@
 <link rel="icon" type="image/svg+xml" href="/percebi-icone.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="/icone-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/icone-180.png">
-<!-- Percebi by Alvor (michi-alvor.netlify.app): diário de 30 dias, em teste fechado (o Richard e quem ele libera no Perfil). Mesma conta do Team Yoda
+<!-- Percebi by Alvor (percebi.netlify.app): diário de 30 dias, em teste fechado (o Richard e quem ele libera no Perfil). Mesma conta do Team Yoda
      (Firebase Auth do projeto); registros e IA pela function michi.js do site do Team Yoda, que confere o e-mail. Este site só
      tem as páginas: o netlify.toml repassa /api/michi e /mty-nuvem.js para o Team Yoda, como a Central faz. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2419,7 +2419,7 @@ function itensManha(d) {
   return out;
 }
 function mensagemManha(d) { const l = itensManha(d), n = Math.floor((Date.parse(HOJE + "T12:00:00Z") - Date.parse(HOJE.slice(0, 4) + "-01-01T12:00:00Z")) / 864e5); return l[n % l.length]; }
-const URL_MANHA = "https://michi-alvor.netlify.app/#manha";
+const URL_MANHA = "https://percebi.netlify.app/#manha";
 function atalhoIphoneHTML() {
   return '<details class="saiba"><summary>Abrir esta tela ao desligar o despertador (iPhone)</summary><div class="corpo"><ol style="padding-left:1.2rem;margin:.4rem 0">' +
     "<li>Abra o app <b>Atalhos</b> e toque em <b>Automação</b>.</li><li>Toque em <b>Nova automação</b> e escolha <b>Alarme</b>.</li><li>Marque <b>For parado</b> e escolha o seu despertador (ou Qualquer alarme).</li><li>Marque <b>Executar imediatamente</b>.</li><li>Adicione a ação <b>Abrir URLs</b> e cole o endereço abaixo.</li></ol>" +
@@ -2994,7 +2994,7 @@ function telaAceite() {
 // ---------- pessoas no teste (só o dono) ----------
 let testadores = null, convite = null, cfgDono = { aberto: true, gasto: 0, teto: 0 };
 async function carregarTestadores() { try { testadores = (await api({ acao: "testadoresVer" })).lista || []; } catch (e) { testadores = []; } if (rota() === "ajustes") render(true); }
-function textoConvite(nome, email) { return "Oi" + (nome ? ", " + nome.split(" ")[0] : "") + "! Liberei o seu acesso ao Percebi, um diário de 30 dias que estou testando. Abra michi-alvor.netlify.app, escreva o seu e-mail (" + email + "), toque em \"Primeiro acesso: criar minha senha\" e crie a senha pelo link que chega no e-mail (olhe também o spam). Depois é só entrar. Quero muito saber o que você achou."; }
+function textoConvite(nome, email) { return "Oi" + (nome ? ", " + nome.split(" ")[0] : "") + "! Liberei o seu acesso ao Percebi, um diário de 30 dias que estou testando. Abra percebi.netlify.app, escreva o seu e-mail (" + email + "), toque em \"Primeiro acesso: criar minha senha\" e crie a senha pelo link que chega no e-mail (olhe também o spam). Depois é só entrar. Quero muito saber o que você achou."; }
 const ROT_METRICAS = [["visita", "Abriram a apresentação"], ["contas", "Criaram a conta e aceitaram"], ["registros1", "Fizeram o 1º registro"], ["registros2", "Chegaram a 2 registros"], ["registros3", "Chegaram a 3 registros"], ["registros7", "Chegaram a 7 registros"], ["registros14", "Chegaram a 14 registros"], ["registros30", "Chegaram a 30 registros"]];
 function metricasHTML() {
   const m = cfgDono.metricas || {}, max = Math.max(1, ...ROT_METRICAS.map(([k]) => m[k] || 0));
@@ -3008,7 +3008,7 @@ function testadoresHTML() {
   const opA = (v, rot) => '<button type="button" role="radio" aria-checked="' + (cfgDono.aberto === v) + '" data-a="tAberto" data-v="' + v + '">' + rot + "</button>";
   return '<div class="secao" id="pessoas"><h2>Pessoas no teste</h2><p class="nota" style="margin:.3rem 0 .9rem">Só você vê esta parte. Cada pessoa vê só os próprios registros.</p>' +
     '<p class="rotulo" id="tAb">Quem pode entrar</p><div class="opcoes" role="radiogroup" aria-labelledby="tAb">' + opA(true, "Qualquer pessoa, com conta própria") + opA(false, "Só quem eu liberar") + "</div>" +
-    '<p class="nota" style="margin:.5rem 0 1.2rem">' + (cfgDono.aberto ? "Aberto: qualquer pessoa cria a conta na entrada do Percebi. Mande o endereço michi-alvor.netlify.app." : "Fechado: entram só os e-mails da lista abaixo.") + " IA de quem testa neste mês: US$ " + cfgDono.gasto.toFixed(2).replace(".", ",") + " de US$ " + cfgDono.teto.toFixed(2).replace(".", ",") + " (até US$ 2 por pessoa). No limite, o Percebi segue sem a IA até o mês seguinte.</p>" +
+    '<p class="nota" style="margin:.5rem 0 1.2rem">' + (cfgDono.aberto ? "Aberto: qualquer pessoa cria a conta na entrada do Percebi. Mande o endereço percebi.netlify.app." : "Fechado: entram só os e-mails da lista abaixo.") + " IA de quem testa neste mês: US$ " + cfgDono.gasto.toFixed(2).replace(".", ",") + " de US$ " + cfgDono.teto.toFixed(2).replace(".", ",") + " (até US$ 2 por pessoa). No limite, o Percebi segue sem a IA até o mês seguinte.</p>" +
     '<p class="rotulo">Liberar pela lista</p>' +
     '<label for="tNome">Nome</label><input type="text" id="tNome" autocomplete="off"><label for="tEmail">E-mail</label><input type="text" id="tEmail" inputmode="email" autocapitalize="none" spellcheck="false" autocomplete="off">' +
     '<button class="btn leve" style="margin-top:.8rem" data-a="tAdicionar" type="button">Liberar o acesso</button><p class="estado" id="estPessoas" role="status"></p>' +

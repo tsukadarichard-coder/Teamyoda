@@ -1,4 +1,4 @@
-/* Michi by Alvor (michi-site/, publicado em michi-alvor.netlify.app) no navegador: login com Firebase falso, servidor michi.js falso (guarda em memória
+/* Michi by Alvor (michi-site/, publicado em percebi.netlify.app) no navegador: login com Firebase falso, servidor michi.js falso (guarda em memória
    e responde a IA), check-in guardado na nuvem, leitura do Michi com pistas, recarregar e sair.
    Rode: node autonomo/tests/smoke-michi.js (precisa do Playwright) */
 const http = require("http"), fs = require("fs"), path = require("path");

@@ -21,7 +21,7 @@
 [functions."consultoria-avisos"]
   schedule = "7 * * * *"
 
-# Michi by Alvor (michi-alvor.netlify.app): lembretes no celular (check-in do dia, revisão de domingo, teste da semana), a cada 15 min.
+# Percebi by Alvor (percebi.netlify.app): lembretes no celular (check-in do dia, revisão de domingo, teste da semana), a cada 15 min.
 [functions."michi-avisos"]
   schedule = "*/15 * * * *"
 

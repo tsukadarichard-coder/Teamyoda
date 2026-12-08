@@ -1,4 +1,4 @@
-# Michi by Alvor (michi-alvor.netlify.app) — site só de páginas, sem functions próprias. Os registros e a IA passam pela
+# Percebi by Alvor (percebi.netlify.app; o endereço antigo michi-alvor.netlify.app manda para cá pela pasta michi-site-antigo/) — site só de páginas, sem functions próprias. Os registros e a IA passam pela
 # function michi.js do site do Team Yoda, que confere o login (mesma conta do Team Yoda) e só deixa entrar o Richard.
 # O navegador fala sempre com este endereço; o Netlify repassa o pedido, com o login, para o Team Yoda (como a Central faz).
 [build]
