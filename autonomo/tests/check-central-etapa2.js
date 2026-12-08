@@ -122,7 +122,12 @@ const ms = (d, h) => AV.momentoSP(d, h);
   assert.strictEqual((await chamar("prof", { acao: "rotinaVer" })).status, 403);
   banco["financeiro/_acesso"] = { admins: ["adm@teamyoda.com"] };
   let r = await chamar("adm", null, "GET");
-  assert.ok(r.status === 200 && !("rotina" in r.corpo) && !("ritmos" in r.corpo) && r.corpo.agentes.every((x) => x.para === "administrativo") && r.corpo.agentesDef.every((x) => x.para === "administrativo"), "o administrativo não vê a rotina do Richard nem os agentes dele");
+  /* 8/12/2026 ("acesso total da central para o administrador", tudo menos o pessoal): a rotina do Head Trainer e os agentes da operação sim; os do Richard (Caixa de entrada, Resumo da manhã), o teto e a Caixa de entrada não */
+  assert.ok(r.status === 200 && ("rotina" in r.corpo) && r.corpo.agentes.every((x) => x.para !== "richard") && r.corpo.agentesDef.every((x) => x.para !== "richard") && r.corpo.agentesDef.some((x) => x.id === "painelSegunda"), "o administrativo vê a rotina do Head Trainer e os agentes da operação, não os do Richard");
+  assert.ok(!("dados" in r.corpo) && !("negocios" in r.corpo), "a agenda e as tarefas do Richard continuam só dele");
+  assert.strictEqual((await chamar("adm", { acao: "rotinaVer" })).status, 200, "o administrativo vê a Rotina do Head Trainer");
+  assert.strictEqual((await chamar("adm", { acao: "caixaEntrada", texto: "x" })).status, 403, "Caixa de entrada só do Richard");
+  assert.strictEqual((await chamar("adm", { acao: "agentesConfig", ativos: {} })).status, 403, "o teto e os agentes ligados só o Richard");
 
   /* ── rotina pela function: nomes dos professores do Team Yoda, marcar viagem, feito, bloco ── */
   r = await chamar("ric", null, "GET");

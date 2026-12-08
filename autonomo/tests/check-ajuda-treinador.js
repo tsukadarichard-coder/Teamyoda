@@ -128,9 +128,9 @@ const chamar = async (fn, quem, corpo) => { const r = await fn.handler({ httpMet
   c = await chamar(ajuda, "prof", { acao: "meusChamados" });
   assert.strictEqual(c.d.chamados.length, 2);
 
-  /* Central: o administrativo não vê; o Richard vê, abre o print e responde */
+  /* Central: o administrativo também vê (8/12/2026, "acesso total da central"); o Richard vê, abre o print e responde */
   let k = await chamar(central, "adm", { acao: "chamadosVer" });
-  assert.strictEqual(k.st, 403);
+  assert.strictEqual(k.st, 200, "o administrativo vê os chamados");
   k = await chamar(central, "dono", { acao: "chamadosVer" });
   assert.strictEqual(k.st, 200, JSON.stringify(k.d));
   assert.strictEqual(k.d.chamados.length, 2); assert.strictEqual(k.d.abertos, 2);

@@ -160,6 +160,6 @@ const lerAcademia = async () => ({ dados: { alunos, turmas: [], ocorrencias, qua
   banco["centralAgentes/" + idF].estado = "novo"; banco["centralAgentes/" + idF].texto = "Para Ana: ...";
   r = await chamar("ric", { acao: "agenteItem", id: idF, op: "editar", texto: "Para Ana: revisado" }); assert.strictEqual(r.status, 200, "o Richard edita o do administrativo");
   r = await chamar("ric", null, "GET"); assert.ok(["resumoManha", "reposicoes", "resumoAdm", "faltasAdm", "viagens"].every((id) => r.corpo.agentesDef.some((d) => d.id === id && d.ativo)), "o Richard vê todos os agentes");
-  r = await chamar("adm", null, "GET"); assert.deepStrictEqual(r.corpo.agentesDef.map((d) => d.id), ["resumoAdm", "faltasAdm", "viagens", "reposicoes"], "o administrativo com os 3 dele e as Reposições");
+  r = await chamar("adm", null, "GET"); assert.deepStrictEqual(r.corpo.agentesDef.map((d) => d.id), ["painelSegunda", "conversas", "presenca", "mensagemCiclo", "resumoAdm", "faltasAdm", "viagens", "reposicoes"], "o administrativo com os agentes da operação, sem os do Richard (8/12/2026)");
   console.log("check-central-agentes-dia: ok");
 })().catch((e) => { console.error(e); process.exit(1); });
