@@ -39,7 +39,9 @@ const ativo = (id) => !!AGENTES[id] && AGENTES[id].etapa <= ETAPA_AGENTES;
 /* os agentes do administrativo também vão para o Richard (3/12/2026, "os agentes me envie"): ele vê, gera e mexe em todos.
    5/12/2026: os pedagógicos (Painel de segunda, Conversas, Presença à distância, Mensagem do ciclo) são do Head Trainer ("head");
    sem Head Trainer escolhido na Central, o aviso vai para o Richard. O Richard continua vendo e mexendo em todos. */
-const podeMexer = (papel, agente) => papel === "richard" || paraDe(agente) === papel;
+/* 8/12/2026 ("acesso total da central para o administrador", tudo menos o pessoal): o administrativo também mexe nos do Head Trainer;
+   os do Richard (Caixa de entrada e Resumo da manhã, com a agenda e as tarefas pessoais dele) continuam só dele */
+const podeMexer = (papel, agente) => papel === "richard" || paraDe(agente) === papel || (papel === "administrativo" && paraDe(agente) !== "richard");
 
 function configPadrao() { const ligados = {}; Object.keys(AGENTES).forEach((k) => { ligados[k] = true; }); return { ligados, tetoUSD: TETO_PADRAO_USD, gasto: {} }; }
 function limparConfig(c) {

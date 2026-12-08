@@ -218,7 +218,8 @@ async function disparar(ctx, id) {
 async function listar(db, n, papel) {
   const s = await col(db, "centralAgentes").orderBy("criadoEm", "desc").limit(120).get(), out = [];
   s.forEach((d) => out.push(AG.itemPublico(d.id, d.data())));
-  return out.filter((x) => (papel === "administrativo" || papel === "head" ? x.para === papel : true)).slice(0, n || 40);
+  /* 8/12/2026: o administrativo vê também os do Head Trainer; os do Richard (pessoais) não */
+  return out.filter((x) => (papel === "head" ? x.para === papel : papel === "administrativo" ? x.para !== "richard" : true)).slice(0, n || 40);
 }
 
 module.exports = { lerConfig, lerRotina, lerRotinaAdm, avisarPapel, lerFontes, faltasDe, gerar, criar, disparar, listar, iaClaude, avisarRichard };

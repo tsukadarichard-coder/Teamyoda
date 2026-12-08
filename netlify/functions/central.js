@@ -18,7 +18,9 @@
    Financeiro › Acessos) entra só para os avisos dele; professores e qualquer outra conta recebem 403. O navegador nunca lê
    o Firestore: estas coleções só passam por aqui (as regras do Firestore as fecham para o navegador).
    GET (Richard)        → o de sempre + { papel: "richard", implantacao, avisos, tipos, chavePush }
-   GET (administrativo) → { papel: "administrativo", hoje, avisos, tipos, chavePush }   (nada da agenda, tarefas ou negócios)
+   GET (administrativo) → { papel: "administrativo", hoje, avisos, tipos, chavePush, ... } (nada da agenda, tarefas, notas, revisão nem negócios do Richard)
+                          desde 8/12/2026 também a operação: auto (números do Team Yoda e do 39 Ranch), implantacao, a Rotina do Head Trainer,
+                          os agentes (menos os do Richard) e os chamados
    POST { acao: "implantacaoSalvar", tarefas }            → só Richard; central/implantacao
    POST { acao: "avisosSalvar", prefs }                   → cada um as suas; centralAvisos/{uid} (só os tipos do perfil)
    POST { acao: "avisosInscrever", inscricao }            → este aparelho passa a receber (pushInscricoes, app "central", uid, papel)
@@ -226,9 +228,16 @@ async function extrasEtapa2() {
 function defsAgentes() {
   return Object.keys(AG.AGENTES).map((id) => ({ id, rot: AG.AGENTES[id].rot, desc: AG.AGENTES[id].desc, etapa: AG.AGENTES[id].etapa, ativo: AG.ativo(id), manual: !AG.AGENTES[id].quando, quando: AG.AGENTES[id].quando, para: AG.paraDe(id) }));
 }
+/* 8/12/2026 ("Vc precisa liberar o acesso total da central para o administrador", escolha "Tudo, menos o pessoal"): o administrativo
+   recebe a operação inteira — números das academias, Implantação, Rotina do Head Trainer, agentes (menos os do Richard) e chamados —
+   e não a agenda, as tarefas, as notas, a revisão, os negócios, a Equipe nem o teto da IA */
 async function extrasAdm() {
-  const hoje = hojeBR(), [cfg, agentes, adm, tf] = await Promise.all([M.lerConfig(db()), M.listar(db(), 40, "administrativo").catch(() => []), vistaAdm(hoje), vistaTarefasAdm().catch(() => ({}))]);
-  return { agentes, agentesConfig: AG.publicoConfig(cfg, hoje), agentesDef: defsAgentes().filter((d) => d.para === "administrativo"), ...adm, ...tf };
+  const hoje = hojeBR();
+  const [cfg, agentes, adm, tf, rot, implantacao, abertos, ty, rc] = await Promise.all([M.lerConfig(db()), M.listar(db(), 40, "administrativo").catch(() => []), vistaAdm(hoje), vistaTarefasAdm().catch(() => ({})),
+    lerRotinaOuPadrao(), lerImplantacao(), chamadosAbertos(false),
+    numerosAcademia("team-yoda").catch((e) => ({ erro: String(e.message || e) })), numerosAcademia("39-ranch").catch((e) => ({ erro: String(e.message || e) }))]);
+  return { agentes, agentesConfig: AG.publicoConfig(cfg, hoje), agentesDef: defsAgentes().filter((d) => d.para !== "richard"), ...adm, ...tf,
+    ...vistaRotina(rot, A.segundaDe(hoje)), proximoBloco: R.proximoBloco(rot, Date.now()), implantacao, chamadosAbertos: abertos, auto: { "team-yoda": ty, "39-ranch": rc } };
 }
 
 async function torneiosProximos() {
@@ -472,13 +481,13 @@ async function executarVoz(acoes, claims, ctx) {
    POST { acao: "chamadosVer" } → { chamados, perguntas, gastoMes, tetoUSD, abertos } | "chamadoPrint" { id } → { print }
         | "chamadoResponder" { id, texto?, status? } → { chamado } (com texto, o professor recebe o aviso) | "chamadoVisto" { id } */
 async function acaoChamados(b, papel, eq) {
-  if (papel !== "richard" && papel !== "head") throw new FIN._ErroPublico(403, "Os chamados dos professores são do Head Trainer e do Richard.");
+  if (papel !== "richard" && papel !== "head" && papel !== "administrativo") throw new FIN._ErroPublico(403, "Os chamados dos professores são do Head Trainer, do administrativo e do Richard.");
   const ctx = { db: db(), agoraMs: Date.now(), enviar: (filtro, aviso) => P.avisar(admin, filtro, aviso) };
   if (b.acao === "chamadosVer") return AM.chamadosDoRichard(ctx);
   if (b.acao === "chamadoPrint") return { print: await AM.printDoChamado(ctx, b.id) };
   if (b.acao === "chamadoVisto") return AM.vistoPeloRichard(ctx, b.id);
   if (b.acao === "chamadoResponder" || b.acao === "chamadoEncaminhar") {
-    const por = papel === "head" ? EQ.nomeHead(eq) || "Head Trainer" : "Richard";
+    const por = papel === "head" ? EQ.nomeHead(eq) || "Head Trainer" : papel === "administrativo" ? "Administrativo" : "Richard";
     if (b.acao === "chamadoEncaminhar" && papel !== "head") throw new FIN._ErroPublico(403, "Só o Head Trainer encaminha chamados ao Richard.");
     const r = b.acao === "chamadoEncaminhar" ? await AM.encaminharChamado(ctx, b.id, b.nota, por) : await AM.responderChamado(ctx, b.id, b.texto, b.status ? String(b.status) : "", por);
     if (r.erro) throw new FIN._ErroPublico(400, r.erro);
@@ -550,11 +559,11 @@ async function acao(b, claims, papel, eq) {
   if (b.acao === "agenteGerar" || b.acao === "agenteItem" || b.acao === "agentesListar") return acaoAgentes(b, claims, papel);
   if (/^(rotina|agente|caixaEntrada)/.test(b.acao)) {
     /* 5/12/2026: a rotina é do Head Trainer (o Richard continua podendo ver e mexer); teto dos agentes e Caixa de entrada, só o Richard */
-    if (!(papel === "richard" || (papel === "head" && /^rotina/.test(b.acao)))) throw new FIN._ErroPublico(403, papel === "head" ? "O teto e a lista de agentes ligados são do Richard." : "A rotina do Head Trainer e os agentes são do Richard e do Head Trainer.");
+    if (!(papel === "richard" || ((papel === "head" || papel === "administrativo") && /^rotina/.test(b.acao)))) throw new FIN._ErroPublico(403, papel === "head" ? "O teto e a lista de agentes ligados são do Richard." : "A rotina do Head Trainer e os agentes são do Richard e do Head Trainer.");
     const r = await acaoEtapa2(b, claims); if (r) return r;
   }
   if (b.acao === "implantacaoSalvar") {
-    if (papel !== "richard") throw new FIN._ErroPublico(403, "A lista Implantação é só do Richard.");
+    if (papel !== "richard" && papel !== "administrativo") throw new FIN._ErroPublico(403, "A lista Implantação é do Richard e do administrativo.");
     const tarefas = A.limparImplantacao(b.tarefas);
     await db().collection("central").doc("implantacao").set({ tarefas, atualizado: Date.now(), por: claims.email });
     return { implantacao: tarefas };

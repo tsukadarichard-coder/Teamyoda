@@ -115,7 +115,18 @@ window.__auth = { currentUser: null, cbs: [], onAuthStateChanged(cb) { this.cbs.
       if (capturas) await p.screenshot({ path: path.join(capturas, "central-adm-tarefas.png"), fullPage: true });
       assert(!/\(1\)/.test(await p.innerText('[data-aba-adm="tarefas"]')), "contador some depois de começar"); await p.click('[data-aba-adm="rotina-adm"]'); await p.waitForSelector("[data-rotina-adm]");
       let ta = await p.evaluate(() => document.body.innerText);
-      assert(!/Tarefas da Implantação|Precisa de você|Agenda de hoje|Rotina do Head Trainer/.test(ta), "administrativo não vê o que é do Richard: " + ta.slice(0, 300));
+      assert(!/Tarefas da Implantação|Precisa de você|Agenda de hoje|Revisão da semana|Negócios/.test(ta), "administrativo não vê o que é do Richard: " + ta.slice(0, 300));
+      /* 8/12/2026 ("acesso total da central para o administrador", tudo menos o pessoal): abas da operação */
+      for (const ab of ["academias", "implantacao", "rotina", "agentes", "chamados"]) assert(await p.$('[data-aba-adm="' + ab + '"]'), "aba do administrativo: " + ab);
+      assert(!(await p.$('[data-aba-adm="equipe"]')) && !(await p.$('[data-aba-adm="negocios"]')), "Equipe e Negócios continuam do Richard");
+      await p.click('[data-aba-adm="academias"]'); await p.waitForSelector("[data-painel-academias]", { timeout: 10000 });
+      assert(/\/ty\/gestao\?aba=agenda$/.test(await p.getAttribute("[data-ir-agenda-ty]", "href")), "atalho para a Agenda do Team Yoda no painel");
+      if (capturas) await p.screenshot({ path: path.join(capturas, "central-adm-academias.png"), fullPage: true });
+      await p.click('[data-aba-adm="agentes"]'); await p.waitForTimeout(300);
+      ta = await p.evaluate(() => document.body.innerText);
+      assert(!/Teto do mês|Caixa de entrada|Resumo da manhã/.test(ta), "agentes sem o teto e sem os do Richard: " + ta.slice(0, 400));
+      await p.click('[data-aba-adm="rotina-adm"]'); await p.waitForSelector("[data-rotina-adm]");
+      ta = await p.evaluate(() => document.body.innerText);
       assert(/Expediente: 14:00 às 18:00/.test(ta) && /Depois do expediente, até as 22h/.test(ta), "rotina do dia: " + ta.slice(0, 400));
       const ehUtil = await p.$("[data-parte]");
       if (ehUtil) {
@@ -139,7 +150,7 @@ window.__auth = { currentUser: null, cbs: [], onAuthStateChanged(cb) { this.cbs.
       await p.click('[data-aba-adm="agentes"]'); await p.waitForSelector("[data-config-agentes]");
       if (capturas) await p.screenshot({ path: path.join(capturas, "central-adm-agentes.png"), fullPage: true });
       ta = await p.innerText("[data-agentes]");
-      assert(/Resumo do administrativo/.test(ta) && /Faltas e aulas sem registro/.test(ta) && /Viagens/.test(ta) && !/Caixa de entrada|Painel de segunda|Teto do mês/.test(ta), "agentes do administrativo: " + ta.slice(0, 400));
+      assert(/Resumo do administrativo/.test(ta) && /Faltas e aulas sem registro/.test(ta) && /Viagens/.test(ta) && /Painel de segunda/.test(ta) && !/Caixa de entrada|Resumo da manhã|Teto do mês/.test(ta), "agentes do administrativo (com os da operação, 8/12/2026): " + ta.slice(0, 400));
       await p.click('[data-aba-adm="avisos"]'); await p.waitForSelector("[data-estado-avisos=inativo]", { timeout: 10000 });
       ta = await p.evaluate(() => document.body.innerText);
       assert(/Rotina do administrativo/.test(ta) && /Lembretes de pagamento do dia/.test(ta) && /chega na Etapa 4/.test(ta) && !/chega na Etapa 3/.test(ta), "avisos do administrativo");

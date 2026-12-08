@@ -23094,7 +23094,7 @@ function TelaAgenda({ alunos, setAlunos, turmas, setTurmas, ocorrencias, setOcor
   // computador abre em "Semana" — pedido explícito da seção 1.
   const [visualizacao, setVisualizacao] = useState(() => (typeof window !== "undefined" && window.innerWidth < 640 ? "dia" : "semana"));
   const [dataRef, setDataRef] = useState(hojeISO);
-  const [verTodos, setVerTodos] = useState(false);
+  const [verTodos, setVerTodos] = useState(PAINEL_GESTAO); /* no painel de gestão a Agenda abre com a academia toda */
   const [filtroQuadraId, setFiltroQuadraId] = useState("");
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
   const [agendarAberto, setAgendarAberto] = useState(false);
@@ -23372,11 +23372,11 @@ function TelaAgenda({ alunos, setAlunos, turmas, setTurmas, ocorrencias, setOcor
                       : detalheAberto.situacaoAR === "sem-sessao" ? "Nenhuma sessão desta turma foi registrada neste dia."
                       : "A presença é marcada na sessão da turma, no dia do treino."}
                   </p>
-                  <div className="mt-3">
+                  {irParaTurmaAR && <div className="mt-3">
                     <Botao pequeno onClick={() => { const id = detalheAberto.turmaAR.id; setDetalheAberto(null); irParaTurmaAR && irParaTurmaAR(id, detalheAberto.situacaoAR === "andamento" || (detalheAberto.data === hojeISO && detalheAberto.situacaoAR !== "realizada") ? "sessao" : "lista"); }}>
                       {detalheAberto.situacaoAR === "andamento" ? "Continuar a sessão da turma" : detalheAberto.data === hojeISO && detalheAberto.situacaoAR !== "realizada" ? "Abrir a sessão da turma" : "Ver a turma no Alto rendimento"}
                     </Botao>
-                  </div>
+                  </div>}
                 </div>
               ) : detalheAberto.kind === "reserva" && !podeGestao ? (
                 <>
@@ -26402,7 +26402,7 @@ function TelaEquipes({ alunos, setAlunos, uidAtual, papelAtual, identidade, aoAb
   );
 }
 /* Novidades do Team Yoda (abre ao entrar; nova versão da lista volta a aparecer) */
-const NOVIDADES_TY_VERSAO = "ty-2026-12-fin-adm";
+const NOVIDADES_TY_VERSAO = "ty-2026-12-agenda-gestao";
 /* Itens com `so: "financeiro"` só aparecem para o dono e para a parte administrativa. Enquanto o item novo do topo for um
    desses, quem não o vê continua na versão da equipe abaixo (a janela não reabre vazia para os professores). */
 const NOVIDADES_TY_VERSAO_EQUIPE = "ty-2026-12-head";
@@ -26411,7 +26411,8 @@ function novidadesTYPara(veFinanceiro) {
   return { itens, versao: itens.some((x) => x.novo) ? NOVIDADES_TY_VERSAO : NOVIDADES_TY_VERSAO_EQUIPE };
 }
 const NOVIDADES_TY = [
-  { novo: true, so: "financeiro", t: "Financeiro também para o administrativo", d: "O administrativo agora abre o Financeiro completo, além da Cobrança: edita a tabela de preços (mensalidades das turmas, pacotes, quadras, professores, despesas fixas e imposto), lança entradas e saídas, vê o resultado do mês e a Visão geral e pode importar a planilha. Só a escolha de quem é da parte administrativa continua com o Richard. Na Central, entre em Gestão do Team Yoda e toque em Financeiro no menu.", onde: "Central › Gestão do Team Yoda › Financeiro", aba: "financeiro" },
+  { novo: true, so: "financeiro", t: "Agenda de aulas na gestão e a Central inteira para o administrativo", d: "No painel de gestão (Central › Gestão do Team Yoda) entraram a Agenda de aulas e as Reposições, com a academia toda: dá para ver o dia e a semana de todos os professores, a situação de cada aula (dada, faltou, sem registro), agendar e remarcar. Abrir a sessão da aula continua com o professor, no app. Na Central, o administrativo passou a ver o mesmo que o Richard na operação: os números das academias (com o atalho para a Agenda), a Implantação, a Rotina do Head Trainer, os agentes, os chamados dos professores e as Gravações. O que é pessoal do Richard (agenda dele, Negócios, Equipe, teto da IA e a voz) continua só dele.", onde: "Central › Gestão do Team Yoda › Agenda de aulas", aba: "agenda" },
+  { so: "financeiro", t: "Financeiro também para o administrativo", d: "O administrativo agora abre o Financeiro completo, além da Cobrança: edita a tabela de preços (mensalidades das turmas, pacotes, quadras, professores, despesas fixas e imposto), lança entradas e saídas, vê o resultado do mês e a Visão geral e pode importar a planilha. Só a escolha de quem é da parte administrativa continua com o Richard. Na Central, entre em Gestão do Team Yoda e toque em Financeiro no menu.", onde: "Central › Gestão do Team Yoda › Financeiro", aba: "financeiro" },
   { t: "Chamados da Ajuda vão para o Head Trainer", d: "Agora o Davi é o Head Trainer do Team Yoda. O que você mandar em Mais › Ajuda › Relatar um problema chega primeiro para ele, e a resposta dele aparece no celular e em Meus chamados, com o nome de quem respondeu. Quando for erro do app ou uma decisão do Richard, o Head Trainer encaminha para o Richard. O resto da Ajuda (Como fazer, Me leve lá e Pergunte à Ajuda) continua igual.", onde: "Mais › Ajuda", aba: "ajuda" },
   { t: "Ajuda nova: como fazer, perguntas e problemas", d: "Em Mais › Ajuda, procure o que você quer fazer (por exemplo, cadastrar aluno, fechar aula, marcar reposição): cada guia mostra os passos e, com Me leve lá, o app abre a tela certa, acende o botão e deixa o passo a passo na tela. Em Pergunte à Ajuda, escreva a dúvida do seu jeito e a resposta diz onde tocar. Se algo não salvou, travou ou apareceu errado, use Relatar um problema (dá para anexar um print): a resposta chega no celular e fica em Meus chamados. Se uma tela der erro, o app mostra Algo deu errado nesta tela com o botão para mandar o problema, e o resto do app continua funcionando.", onde: "Mais › Ajuda", aba: "ajuda" },
   { t: "Alto rendimento: montar o plano na hora da sessão", d: "Na sessão da turma (ou na Sessão do dia) do alto rendimento, quem estava sem plano individual ficava de fora da montagem, e a sessão saía sem o planejamento dele. Agora aparece o botão Montar o plano ao lado do nome (e Montar os planos, quando são vários): o plano sai na hora, pelo calendário de torneios e pela ficha do atleta, sem IA, já vale e o atleta entra na sessão. Depois, se quiser, gere o plano com a IA na ficha do atleta (Alto rendimento › Plano individual).", onde: "Mais › Grupos › Alto rendimento › Sessão da turma", aba: "equipes" },
@@ -30045,9 +30046,10 @@ function App() {
     /* painel: ?aba= (atalho da Central ou de um aviso do app) ou a última tela de gestão; app: nunca abre numa tela que saiu dele */
     if (PAINEL_GESTAO) {
       let pedida = ""; try { pedida = new URLSearchParams(location.search).get("aba") || ""; } catch { /* sem URL */ }
-      if (ABAS_SO_PAINEL.has(pedida) || pedida === "relatorio") return pedida;
+      const doPainel = (v) => ABAS_SO_PAINEL.has(v) || v === "relatorio" || v === "agenda" || v === "reposicoes"; /* Agenda e Reposições no painel (8/12/2026) */
+      if (doPainel(pedida)) return pedida;
       const salva = lerNavPersistida("aba", "gestao-inicio");
-      return ABAS_SO_PAINEL.has(salva) || salva === "relatorio" || salva === "gestao-inicio" ? salva : "gestao-inicio";
+      return doPainel(salva) || salva === "gestao-inicio" ? salva : "gestao-inicio";
     }
     const salva = lerNavPersistida("aba", "dashboard");
     return ABAS_SO_PAINEL.has(salva) || salva === "gestao-inicio" ? "dashboard" : salva;
@@ -30725,6 +30727,9 @@ function App() {
   const itensGestao = headPainel ? [{ v: "atendimento", r: "Padrão de atendimento" }, { v: "aulas-equipe", r: "Aulas da equipe" }, { v: "relatorio", r: "Relatório de aulas" }] : [
     /* o administrativo também abre o Financeiro completo (8/12/2026); só "Acesso administrativo" continua do Richard */
     ...(ehDonoFinanceiro() || papelFin === "admin" ? [{ v: "financeiro", r: "Financeiro" }, { v: "cobranca", r: "Cobrança" }] : []),
+    /* a Agenda de aulas e as Reposições também no painel (8/12/2026, "a agenda de aulas do Team Yoda fique disponível na gestão"):
+       a academia toda, sem abrir a sessão da aula (isso é do professor, no app); só para o Richard e o administrativo (a coordenação da 39 Ranch segue com a Agenda no app) */
+    ...(gestaoPainel ? [{ v: "agenda", r: "Agenda de aulas" }, { v: "reposicoes", r: "Reposições" }] : []),
     ...(mostraQuadras ? [{ v: "quadras", r: "Quadras" }, { v: "grade-aulas", r: "Horários recorrentes" }] : []),
     ...(mostraQuadras || mostraTorneiosEventos ? [{ v: "clientes", r: "Clientes" }] : []),
     ...(mostraTorneiosEventos ? [{ v: "torneios", r: "Torneios" }, { v: "eventos", r: "Eventos" }] : []),
@@ -31291,8 +31296,8 @@ function App() {
            orgAtual={orgAtual} mostraQuadras={mostraQuadras} uidAtual={uidAtual} papelAtual={papelAtual} exigeLogin={exigeLogin} regrasReposicao={regrasReposicao} setAba={setAba}
            podeGestao={podeGestao || !exigeLogin}
            dataAlvo={agendaDataAlvo} visualizacaoAlvo={agendaVisualizacaoAlvo} aoConsumirAlvo={() => { setAgendaDataAlvo(null); setAgendaVisualizacaoAlvo(null); }}
-           irParaSessaoAluno={(id) => { setAba("alunos"); setAbertoId(id); setSubaba("sessao"); }}
-           irParaSessaoTurma={(id) => { setTurmaAbertaAlvo(id); setAba("turmas"); }} irParaTurmaAR={irParaTurmaAR} /></> :
+           irParaSessaoAluno={PAINEL_GESTAO ? undefined : (id) => { setAba("alunos"); setAbertoId(id); setSubaba("sessao"); }}
+           irParaSessaoTurma={PAINEL_GESTAO ? undefined : (id) => { setTurmaAbertaAlvo(id); setAba("turmas"); }} irParaTurmaAR={PAINEL_GESTAO ? undefined : irParaTurmaAR} /></> :
          aba === "aulas-hoje" ? <>{topoHoje}<TelaAulasHoje alunos={alunos} setAlunos={setAlunos} turmas={turmas} setTurmas={setTurmas} quadras={quadras} reservas={reservas} bloqueiosAula={bloqueiosAula} ocorrencias={ocorrencias} setOcorrencias={setOcorrencias} regrasReposicao={regrasReposicao} uidAtual={uidAtual} papelAtual={papelAtual}
            irParaSessaoAluno={(id) => { setAba("alunos"); setAbertoId(id); setSubaba("sessao"); }}
            irParaSessaoTurma={(id) => { setTurmaAbertaAlvo(id); setAba("turmas"); }} irParaTurmaAR={irParaTurmaAR} /></> :

@@ -164,6 +164,12 @@ const base = "http://localhost:" + srv.address().port;
     assert(!(await p.$("[data-gestao-inicio]")) && /Eventos/.test(await p.innerText("main")), quem + " abre Eventos");
     await p.goto(base + "/ty/gestao?aba=equipe"); await p.waitForSelector("[data-menu-lateral]", { timeout: 60000 }); await p.waitForTimeout(800);
     assert(!(await p.$("[data-gestao-inicio]")), quem + " abre Equipe da organização");
+    /* Agenda de aulas no painel (8/12/2026): academia toda, sem abrir a sessão da aula */
+    assert(at.includes("agenda") && at.includes("reposicoes"), quem + " tem a Agenda de aulas e as Reposições: " + at.join(","));
+    await p.goto(base + "/ty/gestao?aba=agenda"); await p.waitForSelector("[data-menu-lateral]", { timeout: 60000 }); await p.waitForTimeout(1000);
+    const tag = await p.innerText("main");
+    assert(!(await p.$("[data-gestao-inicio]")) && /Agenda/.test(tag) && /\+ Agendar/.test(tag) && !/seus horários/.test(tag), quem + " abre a Agenda da academia toda: " + tag.slice(0, 300));
+    if (capturas) await p.screenshot({ path: path.join(capturas, "painel-agenda-" + quem + ".png") });
     if (fin === "admin") {
       /* Financeiro completo para o administrativo (8/12/2026): abre a tela, pede a visão completa, sem "Acesso administrativo" */
       pedidosFin.length = 0;

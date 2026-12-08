@@ -462,7 +462,7 @@ const quandoCh = (iso) => { try { const d = new Date(iso); return d.toLocaleDate
 /* 5/12/2026: com o Head Trainer escolhido (aba Equipe), os chamados chegam para ele, que responde e encaminha ao Richard o que é erro do
    app ou decisão do dono; o Richard abre em "Para você" (só os encaminhados). papel: "richard" | "head"; head: nome do Head Trainer ou "" */
 function AbaChamados({ aoMudar, papel, head }) {
-  const ehHead = papel === "head", eu = ehHead ? head || "Head Trainer" : "Richard";
+  const ehHead = papel === "head", eu = ehHead ? head || "Head Trainer" : papel === "administrativo" ? "Administrativo" : "Richard";
   const [v, setV] = useState(null), [erro, setErro] = useState(""), [filtro, setFiltro] = useState(!ehHead && head ? "paraMim" : "abertos"), [aberto, setAberto] = useState("");
   const [texto, setTexto] = useState(""), [ocupado, setOcupado] = useState(""), [prints, setPrints] = useState({});
   /* o número da aba: para o Richard com Head Trainer, só os encaminhados a ele */
@@ -791,9 +791,84 @@ function TelaHeadTrainer({ resp }) {
     </div>
   );
 }
+/* números das academias para o administrativo (8/12/2026, "acesso total da central", tudo menos o pessoal do Richard):
+   o mesmo painel do Hoje do Richard, só com o Team Yoda e o 39 Ranch, sem tarefas, agenda, revisão e negócios dele */
+function PainelAcademias({ auto, hoje, irPara }) {
+  const [org, setOrg] = useState("todas");
+  const ty = (auto || {})["team-yoda"] || {}, rc = (auto || {})["39-ranch"] || {};
+  const alertas = [];
+  [["team-yoda", ty], ["39-ranch", rc]].forEach(([id, a]) => {
+    if (a.erro) { alertas.push({ id, nivel: "medio", texto: "Não consegui ler os números agora." }); return; }
+    if (a.aulasEmAberto) alertas.push({ id, nivel: "alto", texto: a.aulasEmAberto + " aula(s) sem fechar" });
+    if (a.emAbertoMensalidades) alertas.push({ id, nivel: "alto", texto: a.emAbertoMensalidades + " mensalidade(s) em aberto no mês" });
+    if (a.pedidosReposicao) alertas.push({ id, nivel: "medio", texto: a.pedidosReposicao + " pedido(s) de reposição" });
+    if (a.reservasNovas) alertas.push({ id, nivel: "medio", texto: a.reservasNovas + " reserva(s) nova(s) pelo link" });
+    if (a.semPreco) alertas.push({ id, nivel: "baixo", texto: "Turmas sem preço no Financeiro" });
+  });
+  const somaDias = (lista) => { const base = (lista[0] || []).map((d) => ({ ...d })); lista.slice(1).forEach((l) => (l || []).forEach((d, k) => { if (base[k]) ["dadas", "canceladas", "semFechar", "marcadas", "reservas"].forEach((c) => { base[k][c] += d[c] || 0; }); })); return base; };
+  const diasTodas = somaDias([ty.dias || [], rc.dias || []].filter((l) => l.length));
+  const dias = org === "team-yoda" ? (ty.dias || []) : org === "39-ranch" ? (rc.dias || []) : diasTodas;
+  const passados = diasTodas.filter((d) => d.data < hoje), ult7 = passados.slice(-7);
+  const aulasHoje = (ty.aulasHoje || 0) + (rc.aulasHoje || 0), semFechar = (ty.aulasEmAberto || 0) + (rc.aulasEmAberto || 0);
+  const altos = alertas.filter((a) => a.nivel === "alto").length;
+  const chipO = (on) => ({ fontFamily: ARCH, fontSize: 12, fontWeight: 700, padding: "5px 11px", borderRadius: 999, cursor: "pointer", border: "1px solid " + (on ? "#0E1F17" : "#E0E6E3"), background: on ? "#0E1F17" : "#FFFFFF", color: on ? "#fff" : C.tinta });
+  return (
+    <div data-painel-academias>
+      <Painel>
+        <BlocoP rotulo="Aulas hoje" valor={aulasHoje} serie={diasTodas.filter((d) => d.data >= hoje).slice(0, 7).map((d) => d.marcadas + d.dadas)} corSerie={COR_MARCADAS} sub={"Team Yoda " + (ty.aulasHoje || 0) + " · 39 Ranch " + (rc.aulasHoje || 0)} />
+        <BlocoP rotulo="Sem fechar" valor={semFechar} cor={semFechar ? COR_ALERTA_C : C.tinta} alerta={semFechar > 0} serie={passados.slice(-14).map((d) => d.semFechar)} corSerie={COR_SEM_FECHAR} sub="aulas que passaram sem marcar" />
+        <BlocoP rotulo="Aulas dadas" valor={passados.reduce((s2, d) => s2 + d.dadas, 0)} serie={ult7.map((d) => d.dadas)} sub="nos últimos 14 dias" />
+        <BlocoP rotulo="Jogadores" valor={(ty.jogadores || 0) + (rc.jogadores || 0)} sub={"Team Yoda " + (ty.jogadores || 0) + " · 39 Ranch " + (rc.jogadores || 0)} />
+        <CartaoP escuro largura="2" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <div style={{ display: "flex", alignItems: "flex-end", gap: 12, flexWrap: "wrap" }}>
+            <div style={{ flex: 1, minWidth: 160 }}>
+              <p style={{ fontFamily: ARCH, fontSize: 12.5, fontWeight: 600, color: "rgba(255,255,255,.72)", margin: 0 }}>Nas academias</p>
+              <span style={{ fontFamily: ARCH, fontSize: 44, fontWeight: 700, letterSpacing: "-0.03em", lineHeight: 1.05 }} data-alertas-academias>{alertas.length}</span>
+              <span style={{ fontFamily: ARCH, fontSize: 14, color: "rgba(255,255,255,.8)", marginLeft: 8 }}>{alertas.length === 1 ? "assunto" : "assuntos"}</span>
+            </div>
+            {altos > 0 && <ChipP tom="lima">{altos} urgente{altos > 1 ? "s" : ""}</ChipP>}
+          </div>
+          {alertas.length === 0 && <p style={{ ...prosa, color: "rgba(255,255,255,.85)" }}>Nada pendente nas academias.</p>}
+          <div>{alertas.map((a, i) => (
+            <div key={i} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, padding: "6px 0", borderTop: "1px solid rgba(255,255,255,.12)" }}>
+              <span style={{ width: 8, height: 8, borderRadius: 8, background: a.nivel === "alto" ? "#FF8A7A" : a.nivel === "medio" ? "#E8C766" : "rgba(255,255,255,.5)", flex: "none" }} />
+              <EtiquetaNegocio id={a.id} /><span style={{ fontFamily: ARCH, fontSize: 13.5, flex: 1, minWidth: 150, color: "#FFFFFF" }}>{a.texto}</span>
+            </div>))}</div>
+          <div className="flex flex-wrap gap-2">
+            <a href={GESTAO_TY + "?aba=agenda"} style={{ ...chipO(false), textDecoration: "none" }} data-ir-agenda-ty>Abrir a Agenda do Team Yoda</a>
+            <a href={GESTAO_TY + "?aba=cobranca"} style={{ ...chipO(false), textDecoration: "none" }}>Cobrança</a>
+            <a href={GESTAO_TY + "?aba=financeiro"} style={{ ...chipO(false), textDecoration: "none" }}>Financeiro</a>
+          </div>
+        </CartaoP>
+        <CartaoP titulo="Aulas dia a dia" largura="2" direita={<div style={{ display: "flex", gap: 6 }}>{[["todas", "Todas"], ["team-yoda", "Team Yoda"], ["39-ranch", "39 Ranch"]].map(([v, r]) => <button key={v} style={chipO(org === v)} onClick={() => setOrg(v)}>{r}</button>)}</div>}>
+          <p style={{ ...prosa, fontSize: 12.5, color: C.grafite, marginTop: -4, marginBottom: 8 }}>Últimos 14 dias e a próxima semana. Toque numa barra para ver o dia.</p>
+          <GraficoAulasP dias={dias} hoje={hoje} />
+        </CartaoP>
+      </Painel>
+    </div>
+  );
+}
+/* a lista Implantação do administrativo (8/12/2026): a mesma do Richard, salva 1 s depois da última mudança */
+function ImplantacaoAdm({ inicial, hoje }) {
+  const [lista, setLista] = useState(inicial || []), [estado, setEstado] = useState(""), timer = useRef(null);
+  function mudar(fn) { setLista((l) => fn(l)); setEstado("pendente"); }
+  useEffect(() => {
+    if (estado !== "pendente") return;
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => { setEstado("salvando"); chamarCentral("POST", { acao: "implantacaoSalvar", tarefas: lista }).then(() => setEstado("salvo")).catch(() => setEstado("erro")); }, 1000);
+    return () => clearTimeout(timer.current);
+  }, [lista, estado]);
+  return (
+    <div>
+      {estado && <p style={{ ...prosa, fontSize: 12.5, color: estado === "erro" ? "#B23A2E" : C.grafite, marginBottom: 6 }} data-estado-impl>{estado === "erro" ? "Não salvou. Tente de novo." : estado === "salvo" ? "Salvo." : "Salvando…"}</p>}
+      <AbaImplantacao lista={lista} mudar={mudar} hoje={hoje} />
+    </div>
+  );
+}
 function TelaAdministrativo({ resp }) {
   const [novasTf, setNovasTf] = useState(resp.tarefasAdm ? resp.tarefasAdm.contagem.novas || 0 : 0);
-  const ABAS_ADM = [["rotina-adm", "Hoje"], ["tarefas", "Tarefas"], ["viagens", "Viagens"], ["gravacoes", "Gravações"], ["agentes", "Agentes"], ["combinado", "Quem decide"], ["avisos", "Avisos"]];
+  const [chamadosAb, setChamadosAb] = useState(resp.chamadosAbertos || 0);
+  const ABAS_ADM = [["rotina-adm", "Hoje"], ["academias", "Academias"], ["tarefas", "Tarefas"], ["viagens", "Viagens"], ["implantacao", "Implantação"], ["rotina", "Rotina do Head Trainer"], ["agentes", "Agentes"], ["chamados", "Chamados"], ["gravacoes", "Gravações"], ["combinado", "Quem decide"], ["avisos", "Avisos"]];
   const [aba, setAba] = useState(() => { const h = String(location.hash || "").replace("#", ""); return ABAS_ADM.some(([v]) => v === h) ? h : "rotina-adm"; });
   useEffect(() => { const f = () => { const h = String(location.hash || "").replace("#", ""); if (ABAS_ADM.some(([v]) => v === h)) setAba(h); }; window.addEventListener("hashchange", f); return () => window.removeEventListener("hashchange", f); }, []);
   const chip = (on) => ({ fontFamily: ARCH, fontSize: 13, fontWeight: 700, padding: "8px 14px", borderRadius: 999, cursor: "pointer", border: "1px solid " + (on ? "#0E1F17" : "#E0E6E3"), background: on ? "#0E1F17" : "#FFFFFF", color: on ? "#FFFFFF" : C.tinta, whiteSpace: "nowrap", flex: "none" });
@@ -801,15 +876,19 @@ function TelaAdministrativo({ resp }) {
   return (
     <div>
       <h1 style={{ fontFamily: ARCH, fontSize: 28, fontWeight: 700, letterSpacing: "-0.02em", margin: "0 0 4px" }}>Central · Administrativo</h1>
-      <p style={{ ...prosa, fontSize: 13.5, color: C.grafite, marginBottom: 10 }}>A sua rotina, as viagens dos atletas, os rascunhos que a Central prepara para você e os avisos no celular.</p>
+      <p style={{ ...prosa, fontSize: 13.5, color: C.grafite, marginBottom: 10 }}>A sua rotina, os números das academias, a Implantação, a Rotina do Head Trainer, os rascunhos dos agentes, os chamados dos professores e os avisos no celular.</p>
       <FaixaPausa equipe={resp.equipe} />
       <div style={{ display: "flex", gap: 8, overflowX: "auto", margin: "0 -16px 12px", padding: "2px 16px 4px" }}>
-        {ABAS_ADM.map(([v, r]) => <button key={v} data-aba-adm={v} style={chip(aba === v)} onClick={() => setAba(v)}>{r}{v === "agentes" && novos ? " (" + novos + ")" : ""}{v === "tarefas" && novasTf ? " (" + novasTf + ")" : ""}</button>)}
+        {ABAS_ADM.map(([v, r]) => <button key={v} data-aba-adm={v} style={chip(aba === v)} onClick={() => setAba(v)}>{r}{v === "agentes" && novos ? " (" + novos + ")" : ""}{v === "tarefas" && novasTf ? " (" + novasTf + ")" : ""}{v === "chamados" && chamadosAb ? " (" + chamadosAb + ")" : ""}</button>)}
         <a href={GESTAO_TY + "?aba=cobranca"} data-cobranca-ty style={{ ...chip(false), textDecoration: "none", display: "inline-flex", alignItems: "center", whiteSpace: "nowrap" }}>Cobrança e planos dos alunos</a>
         <a href={GESTAO_TY} data-gestao-ty style={{ ...chip(false), textDecoration: "none", display: "inline-flex", alignItems: "center" }}>Gestão do Team Yoda</a>
       </div>
       {aba === "rotina-adm" && resp.rotinaAdm && <AbaRotinaAdm inicial={{ rotinaAdm: resp.rotinaAdm, viagens: resp.viagens, torneios: resp.torneios }} podeEditar />}
       {aba === "viagens" && <AbaViagens inicial={{ rotinaAdm: resp.rotinaAdm, viagens: resp.viagens || [], torneios: resp.torneios || [] }} podeEditar />}
+      {aba === "academias" && <PainelAcademias auto={resp.auto} hoje={resp.hoje} />}
+      {aba === "implantacao" && <ImplantacaoAdm inicial={resp.implantacao} hoje={resp.hoje} />}
+      {aba === "rotina" && resp.rotina && <AbaRotina inicial={{ rotina: resp.rotina, ritmos: resp.ritmos, professores: resp.professores }} />}
+      {aba === "chamados" && <AbaChamados aoMudar={setChamadosAb} papel="administrativo" head="" />}
       {aba === "agentes" && resp.agentesConfig && <AbaAgentes inicial={resp} defs={resp.agentesDef || []} papel="administrativo" />}
       {aba === "gravacoes" && <AbaGravacoes />}
       {aba === "combinado" && resp.equipe && <QuemDecide equipe={resp.equipe} />}
