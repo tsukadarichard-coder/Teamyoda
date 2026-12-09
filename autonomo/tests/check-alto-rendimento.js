@@ -17,6 +17,9 @@ const cat = [
   { c: "CF001", n: "Força com elástico", f: "CF", e: ["A", "C"], m: "força elástico" },
   { c: "CF002", n: "Sprints de reação", f: "CF", e: ["A", "C"], m: "velocidade sprint" },
   { c: "MV001", n: "Split e recuperação", f: "MV", e: ["A", "C"], m: "split agilidade" },
+  { c: "MV101", n: "Movimentação em X", f: "MV", e: ["A", "C"], m: "treinador lança bolas profundas e curtas" },
+  { c: "MV102", n: "Movimentação em V Ofensivo", f: "MV", e: ["A", "C"], m: "bolas curtas, avança em diagonal" },
+  { c: "CO001", n: "Escada imaginária", f: "CO", e: ["A", "C"], m: "agilidade", semBola: true },
   { c: "DM001", n: "Rotina dos 20 segundos", f: "DM", e: ["A", "C"], m: "rotina respiração" },
   { c: "JA001", n: "Sets com regra", f: "JA", e: ["A", "C"], m: "placar" },
   { c: "PT001", n: "Puxa e inverte", f: "PT", e: ["A", "C"], m: "padrão" },
@@ -103,23 +106,37 @@ assert(fundo && fundo.tipo === "coletivo" && fundo.atletas.sort().join() === "a,
 assert.strictEqual(s.atletas.find((a) => a.id === "c").teto.v, "regenerativo");
 assert.strictEqual(s.blocos.find((b) => b.tema === "ip:inicio").dose.c, "leve", "dose por atleta no bloco coletivo");
 assert(!s.blocos.find((b) => b.tema === "jogo").atletas.includes("c"), "regenerativo fica fora do jogo aplicado");
-const ind = s.blocos.find((b) => b.tipo === "individual");
-assert(ind && Object.keys(ind.tarefas).length >= 2, "tarefas individuais com o que sobrou do plano de cada um");
+/* sessão em grupo (9/12/2026): nenhum bloco de estações; o resto do plano de cada um entra como foco num exercício do grupo */
+assert(!s.blocos.some((b) => b.tipo === "individual" || b.tarefas), "sem estações individuais");
+assert(s.blocos.every((b) => b.codigoExercicio !== "CF001" && b.codigoExercicio !== "CF002" && b.codigoExercicio !== "CO001"), "sem físico sem bola");
+const movB = s.blocos.find((b) => b.tema === "mov:quadra");
+assert(movB && movB.tipo === "coletivo" && ["MV101", "MV102"].includes(movB.codigoExercicio) && movB.atletas.length === 3, "movimentação em V ou X, com bola, para todos");
+assert(s.blocos.some((b) => b.foco && Object.keys(b.foco).length), "foco por atleta dentro do exercício do grupo");
+const geraisS = s.blocos.filter((b) => !["entrada", "tecnica", "mov:quadra", "jogo", "ip:inicio"].includes(b.tema));
+assert(["a", "b"].every((id) => geraisS.some((b) => b.atletas.includes(id))), "ninguém ativo fica fora da parte geral");
 const prev = A.conteudosDaSessao(s, "a");
 assert(prev.length >= 2 && prev.every((c) => c.id && c.titulo), "conteúdos previstos para Ana");
 /* com o aquecimento da lista fechada e a técnica específica de cada um (o app manda): a técnica entra logo depois do aquecimento,
-   em estações por atleta, e não conta como conteúdo do plano */
+   num exercício só para o grupo (o do golpe de quem chegou primeiro no empate) com o golpe de cada um como foco, e não conta
+   como conteúdo do plano; o golpe volta como foco na movimentação, no jogo e no saque e devolução */
 const comTec = A.montarSessao({ atletas, hoje: "2026-11-12", duracaoMin: 120, catalogo: cat, estagio: "C",
   aquecimento: [{ c: "AQ001", n: "Minitênis de ativação" }], tecnica: { a: { golpe: "forehand", rotulo: "Forehand", c: "TE001", n: "FH isolado" }, b: { golpe: "voleioFH", rotulo: "Voleio de forehand", c: "TE015", n: "Voleio FH isolado" } } });
 assert.strictEqual(comTec.blocos[0].codigoExercicio, "AQ001", "aquecimento da lista fechada");
 assert.strictEqual(comTec.blocos[1].tema, "tecnica"); assert.strictEqual(comTec.blocos[1].titulo, "Técnica específica");
-assert.deepStrictEqual(comTec.blocos[1].atletas.sort(), ["a", "b"]); assert.strictEqual(comTec.blocos[1].tarefas.a[0].codigoExercicio, "TE001");
+assert.deepStrictEqual(comTec.blocos[1].atletas.sort(), ["a", "b"]); assert.strictEqual(comTec.blocos[1].tipo, "coletivo");
+assert.strictEqual(comTec.blocos[1].codigoExercicio, "TE001", "um exercício para o grupo");
+assert.strictEqual(comTec.blocos[1].foco.a[0].codigoExercicio, "TE001"); assert.strictEqual(comTec.blocos[1].foco.b[0].golpe, "voleioFH", "o golpe de cada um como foco");
+assert.strictEqual(comTec.blocos[2].tema, "mov:quadra", "movimentação logo depois da técnica");
+assert(/forehand/i.test(comTec.blocos[2].foco.a[0].titulo), "na movimentação, a Ana bate de forehand");
+assert(/forehand/i.test(comTec.blocos.find((b) => b.tema === "jogo").foco.a[0].titulo), "no jogo, a regra da Ana usa o forehand");
+assert(/voleio de forehand/i.test(comTec.blocos.find((b) => b.tema === "ip:inicio").foco.b[0].titulo), "no saque e devolução, a bola seguinte da Bia é o voleio");
 assert.strictEqual(comTec.blocos[comTec.blocos.length - 1].tema, "ip:inicio");
 assert.strictEqual(comTec.blocos.reduce((t, b) => t + b.minutos, 0), 120, "com a técnica, os blocos ainda somam a duração");
 assert(!A.conteudosDaSessao(comTec, "a").some((c) => /^te-/.test(c.id)), "técnica específica não vira conteúdo do plano no fechamento");
 /* sozinho no CT: a sessão ainda sai, sem bloco de tema em comum */
 const solo = A.montarSessao({ atletas: [atletas[1]], hoje: "2026-11-12", duracaoMin: 90, catalogo: cat, estagio: "C" });
-assert(!solo.blocos.some((b) => b.tipo === "coletivo" && !["entrada", "ip:inicio", "jogo"].includes(b.tema)) && solo.blocos.some((b) => b.tipo === "individual"));
+assert(!solo.blocos.some((b) => b.tipo === "individual"), "sozinho, a sessão ainda sai sem estações");
+assert(solo.blocos.filter((b) => !["entrada", "mov:quadra", "ip:inicio", "jogo"].includes(b.tema)).length >= 1 && solo.blocos.reduce((t, b) => t + b.minutos, 0) === 90, "sozinho: parte geral com o plano dele");
 
 /* 8. fechamento */
 s.id = "ses1";
@@ -155,8 +172,8 @@ const resp = { prioridade: "Devolução agressiva antes do Brasileiro", observac
 const pIA = A.aplicarIA(plano, resp, cat);
 const s1 = A.semanasDoPlano(pIA)[0].semana, s10 = A.semanasDoPlano(pIA)[9].semana;
 assert.strictEqual(pIA.origem, "ia"); assert.strictEqual(pIA.semanasIA, 2); assert.strictEqual(pIA.prioridade, "Devolução agressiva antes do Brasileiro");
-assert.deepStrictEqual(s1.conteudos.map((c) => c.codigoExercicio), ["DC001", "DT031", "CF001"], "códigos normalizados");
-assert.strictEqual(s1.conteudos[0].nomeExercicio, "Cruzado profundo"); assert.strictEqual(s1.conteudos[2].tipo, "individual"); assert.strictEqual(s1.foco, "Construção");
+assert.deepStrictEqual(s1.conteudos.map((c) => c.codigoExercicio), ["DC001", "DT031"], "códigos normalizados; o físico sem bola (CF001, força) sai");
+assert.strictEqual(s1.conteudos[0].nomeExercicio, "Cruzado profundo"); assert.strictEqual(s1.foco, "Construção");
 assert.deepStrictEqual(s1.cargaAlvo, sems[0].semana.cargaAlvo, "a carga continua a do calendário");
 assert(s10.conteudos.some((c) => c.tema === "jogo:torneio" && c.tipo === "fora_do_ct"), "semana de torneio sempre com os jogos");
 assert.deepStrictEqual(A.semanasDoPlano(pIA)[1].semana.conteudos, sems[1].semana.conteudos, "semana que a IA não mandou fica com o modelo");
@@ -168,6 +185,72 @@ const pB = A.aplicarIA(planoC, { semanas: [{ n: 1, conteudos: [{ tema: "tec:fund
 const pC = A.aplicarIA(planoC, { semanas: [{ n: 1, conteudos: [{ tema: "tec:fundo", ex: "DT031", vezes: 1, essencial: true }] }] }, cat);
 const sIA = A.montarSessao({ atletas: [{ id: "x", ar: { plano: pA } }, { id: "y", ar: { plano: pB } }, { id: "z", ar: { plano: pC } }], hoje: "2026-11-12", duracaoMin: 120, catalogo: cat, estagio: "C" });
 assert.strictEqual(sIA.blocos.find((b) => b.tema === "tec:fundo").codigoExercicio, "DC001");
+
+/* físico sem bola (9/12/2026): o modelo não tem mais força, resistência nem regenerativo; tem a movimentação com bola */
+assert(Object.values(A.MODELO).every((l) => l.every((m) => !/^fis:/.test(m[0]))), "modelo sem os temas físicos antigos");
+assert(A.MODELO.base.some((m) => m[0] === "mov:quadra"), "base com a movimentação em V e X");
+assert(["MV101", "MV102"].includes(sems[0].semana.conteudos.find((c) => c.tema === "mov:quadra").codigoExercicio), "o plano escolhe V ou X");
+/* plano antigo com fis:*: velocidade vira movimentação com bola; força some do marcador e da sessão */
+{
+  const velho = JSON.parse(JSON.stringify(planoB));
+  velho.blocos[0].semanas[0].conteudos = [{ id: "v1", tema: "fis:forca", pilar: "fisico", titulo: "Força", tipo: "individual", vezesAlvo: 2, essencial: true, codigoExercicio: "CF001" },
+    { id: "v2", tema: "fis:velocidade", pilar: "fisico", titulo: "Velocidade", tipo: "coletivo", vezesAlvo: 1, essencial: false, codigoExercicio: "MV001" },
+    { id: "v3", tema: "tec:fundo", pilar: "tecnico", titulo: "Fundo", tipo: "coletivo", vezesAlvo: 1, essencial: true, codigoExercicio: "DC001" }];
+  const pend = A.pendentes({ plano: velho, progresso: {} }, "2026-11-12");
+  assert(!pend.some((c) => c.id === "v1") && pend.find((c) => c.id === "v2").tema === "mov:quadra", "força sai; velocidade vira movimentação");
+  assert.strictEqual(A.marcador({ plano: velho, progresso: {} }, "2026-11-12").alvo, 2, "marcador sem a força");
+  const sv = A.montarSessao({ atletas: [{ id: "v", ar: { plano: velho } }], hoje: "2026-11-12", duracaoMin: 90, catalogo: cat, estagio: "C" });
+  assert.strictEqual(sv.blocos.find((b) => b.tema === "mov:quadra").conteudoPorAtleta.v.id, "v2", "a velocidade antiga conta na movimentação");
+  assert(!A.conteudosDaSessao(sv, "v").some((c) => c.id === "v1"));
+}
+/* IA com tema antigo ou exercício sem bola: o conteúdo sai, o resto fica */
+{
+  const r = A.aplicarIA(plano, { semanas: [{ n: 1, conteudos: [{ tema: "fis:velocidade", ex: "MV101" }, { tema: "fis:regenerativo", ex: "MV001" }, { tema: "tat:situacao", ex: "CO001" }, { tema: "tec:fundo", ex: "DC001" }] }] }, cat);
+  assert.deepStrictEqual(A.semanasDoPlano(r)[0].semana.conteudos.map((c) => c.tema + ":" + c.codigoExercicio), ["mov:quadra:MV101", "tec:fundo:DC001"]);
+}
+
+/* dois turnos (9/12/2026): manhã técnica, tarde jogo; a tarde não repete o que foi para a manhã */
+{
+  const tecT = { a: { golpe: "forehand", rotulo: "Forehand", c: "TE001", n: "FH isolado" }, b: { golpe: "voleioFH", rotulo: "Voleio de forehand", c: "TE015", n: "Voleio FH" } };
+  const dois = atletas.slice(0, 2);
+  const man = A.montarSessao({ atletas: dois, hoje: "2026-11-12", duracaoMin: 120, catalogo: cat, estagio: "C", tecnica: tecT, turno: "manha" });
+  man.id = "m1";
+  assert.strictEqual(man.turno, "manha"); assert.strictEqual(man.blocos.reduce((t, b) => t + b.minutos, 0), 120);
+  const temasM = man.blocos.map((b) => b.tema);
+  assert(temasM.includes("tecnica") && temasM.includes("mov:quadra") && !temasM.includes("jogo"), "manhã: técnica e movimentação, sem jogo");
+  assert.strictEqual(man.blocos[man.blocos.length - 1].titulo, "Saque");
+  assert(man.blocos.filter((b) => b.tema !== "entrada").every((b) => Object.values(b.conteudoPorAtleta || {}).concat(...Object.values(b.foco || {})).every((c) => !c.id || !/tat:|men:/.test(((A.pendentes(dois.find((x) => x.id === "a").ar, "2026-11-12").concat(A.pendentes(dois[1].ar, "2026-11-12")).find((p) => p.id === c.id) || {}).tema) || ""))), "manhã sem conteúdo tático do plano");
+  const ja = A.jaNoDia([man], "2026-11-12", null);
+  const tar = A.montarSessao({ atletas: dois, hoje: "2026-11-12", duracaoMin: 120, catalogo: cat, estagio: "C", tecnica: tecT, turno: "tarde", jaNoDia: ja });
+  const temasT = tar.blocos.map((b) => b.tema);
+  assert(temasT.includes("jogo") && !temasT.includes("tecnica") && !temasT.includes("mov:quadra"), "tarde: jogo, sem técnica nem movimentação");
+  assert.strictEqual(tar.blocos[tar.blocos.length - 1].titulo, "Saque e devolução"); assert.strictEqual(tar.blocos.reduce((t, b) => t + b.minutos, 0), 120);
+  ["a", "b"].forEach((id) => { const m = A.conteudosDaSessao(man, id).map((c) => c.id), t = A.conteudosDaSessao(tar, id).map((c) => c.id);
+    assert(!t.some((x) => m.includes(x)), "a tarde não repete o conteúdo da manhã de " + id); });
+  assert(/forehand/i.test(tar.blocos.find((b) => b.tema === "jogo").foco.a[0].titulo), "o golpe da manhã volta como foco no jogo da tarde");
+  const turma = { horarios: [{ dia: 4, hora: "08:00" }, { dia: 4, hora: "14:30" }, { dia: 5, hora: "15:00" }], duracaoMin: 120 };
+  assert.deepStrictEqual([A.turnoDoHorario(turma, 4, "08:00"), A.turnoDoHorario(turma, 4, "14:30"), A.turnoDoHorario(turma, 5, "15:00")], ["manha", "tarde", null], "turno só no dia de dois treinos");
+  assert.strictEqual(A.minutosSemanaTurma(turma), 360, "os dois turnos contam na semana");
+  const lista = [{ ...man, turmaId: "tu" }, { ...tar, id: "t1", turmaId: "tu" }];
+  assert.strictEqual(A.sessaoDoTurno(lista, "tu", "2026-11-12", "tarde").id, "t1"); assert.strictEqual(A.sessaoDoTurno(lista, "tu", "2026-11-12", "manha").id, "m1");
+  assert.strictEqual(A.sessaoDoTurno(lista, "tu", "2026-11-13", "tarde"), null);
+}
+
+/* rotina de treino respondida antes do plano (9/12/2026) */
+{
+  const r = { turnos: 2, dias: [5, 1, 3, 3, 9], diasDois: [1, 2], minutosTurno: 90 };
+  assert.deepStrictEqual(A.limparRotina(r), { turnos: 2, dias: [1, 3, 5], diasDois: [1], minutosTurno: 90 }, "dias limpos; dois turnos só em dia de treino");
+  assert.strictEqual(A.limparRotina({ turnos: 2, dias: [1], diasDois: [] }).turnos, 1, "dois turnos sem dia de dois treinos vira um turno");
+  assert.strictEqual(A.limparRotina({}), null);
+  assert.strictEqual(A.minutosDaRotina({ turnos: 2, dias: [1, 2, 3, 4, 5], diasDois: [1, 3, 5], minutosTurno: 120 }), 960);
+  const um = A.gerarPlano({ calendario: [], inicio: "2026-12-14", semanas: 2, catalogo: cat, estagio: "C", rotina: { turnos: 1, dias: [1, 3, 5] } });
+  const dois = A.gerarPlano({ calendario: [], inicio: "2026-12-14", semanas: 2, catalogo: cat, estagio: "C", rotina: { turnos: 2, dias: [1, 2, 3, 4, 5], diasDois: [1, 3, 5] } });
+  const vz = (pl, t) => pl.blocos[0].semanas[0].conteudos.find((c) => c.tema === t).vezesAlvo;
+  assert(vz(dois, "mov:quadra") > vz(um, "mov:quadra") && vz(dois, "tat:situacao") > vz(um, "tat:situacao"), "dois turnos: mais vezes de movimentação e situação");
+  assert.strictEqual(vz(dois, "men:rotina"), vz(um, "men:rotina"));
+  assert.deepStrictEqual(dois.rotina.diasDois, [1, 3, 5], "o plano guarda a rotina");
+  assert.deepStrictEqual(A.rotinaDaTurma([{ horarios: [{ dia: 1, hora: "08:00" }, { dia: 1, hora: "14:00" }, { dia: 3, hora: "14:00" }], duracaoMin: 90 }]), { turnos: 2, dias: [1, 3], diasDois: [1], minutosTurno: 90 });
+}
 
 /* ── turmas do alto rendimento: grupo salvo e controle de presença pelas sessões fechadas ── */
 {

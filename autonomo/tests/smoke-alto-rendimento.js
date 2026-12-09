@@ -143,9 +143,17 @@ const base = "http://localhost:" + srv.address().port;
   await espera(/Brasileiro/);
   await p.getByRole("button", { name: "Plano", exact: true }).click();
   await p.fill('input[aria-label="Semanas"]', "12");
+  /* rotina de treino antes de gerar (9/12/2026): sem resposta, os botões ficam parados */
+  assert(await p.getByRole("button", { name: "Gerar com IA", exact: true }).isDisabled() && await p.locator("[data-falta-rotina]").count() === 1, "pede a rotina antes de gerar");
+  await p.locator('[data-turnos="2"]').click();
+  for (const d of [1, 2, 3, 4, 5]) await p.locator(`[data-dia-treino="${d}"]`).click();
+  for (const d of [1, 3, 5]) await p.locator(`[data-dia-dois="${d}"]`).click(); // manhã e tarde em Seg, Qua e Sex
+  assert.strictEqual(await p.inputValue('input[aria-label="Minutos por semana"]'), "960", "5 dias + 3 com dois turnos × 120 min");
   await p.getByRole("button", { name: "Gerar com IA", exact: true }).click();
   await espera(/Revise o plano da IA antes de usar/);
   const pedido = await p.evaluate(() => window.__prompt);
+  assert(/ROTINA DE TREINO: Treina Seg, Ter, Qua, Qui, Sex; dois turnos \(manhã e tarde\) em Seg, Qua, Sex/.test(pedido) && /DOIS TURNOS: nos dias de dois treinos a MANHÃ é técnica/.test(pedido), "a rotina vai para a IA");
+  assert.deepStrictEqual((await p.evaluate(() => JSON.parse(localStorage.getItem("mty:ar:doc:j1")))).rotina, { turnos: 2, dias: [1, 2, 3, 4, 5], diasDois: [1, 3, 5], minutosTurno: 120 }, "a rotina fica guardada");
   for (const x of ["PRINCÍPIOS TRAVADOS", "use SOMENTE estes códigos", "FICHA DO ATLETA", "CALENDÁRIO DE TORNEIOS", "Brasileiro", "Principal", "ESQUELETO DO PLANO", "NÃO mude fases nem carga", "TEMAS (use exatamente estas chaves)", "ÚLTIMAS 8 SEMANAS"])
     assert(pedido.includes(x), "o pedido da IA tem: " + x);
   assert(/Prioridade:.*Devolução agressiva/.test(await texto()));
@@ -183,7 +191,9 @@ const base = "http://localhost:" + srv.address().port;
   for (const id of ["j2", "j3"]) {
     await p.click("#voltar"); await espera(/Sessão do dia/);
     await p.locator(`[data-atleta-ar="${id}"] >> text=Abrir`).click();
-    await p.getByRole("button", { name: "Plano", exact: true }).click(); await p.getByRole("button", { name: "Gerar sem IA (modelo)", exact: true }).click();
+    await p.getByRole("button", { name: "Plano", exact: true }).click();
+    await p.locator('[data-turnos="1"]').click(); for (const d of [1, 3, 5]) await p.locator(`[data-dia-treino="${d}"]`).click();
+    await p.getByRole("button", { name: "Gerar sem IA (modelo)", exact: true }).click();
     /* o do Caio fica montado e sem aprovar (correção de 18/11/2026: a sessão não dizia por que ele não entrava) */
     if (id === "j3") { await espera(/Revise o plano do modelo antes de usar/); continue; }
     await p.getByRole("button", { name: "Usar este plano", exact: true }).click(); await espera(/Plano individual · versão 1 · modelo sem IA/);
@@ -221,7 +231,10 @@ const base = "http://localhost:" + srv.address().port;
   assert.strictEqual(await rede.locator("[data-exercicio-ar]").first().getAttribute("data-exercicio-ar"), opcao, "escolher outro");
   const sesSalva = await p.evaluate(() => JSON.parse(localStorage.getItem("mty:ar:sessoes"))[0]);
   assert.deepStrictEqual(sesSalva.divergencias.map((d) => d.tipo), ["troca", "escolha"], "trocas registradas na sessão");
-  assert.strictEqual(await p.locator('[data-bloco-ar="individual"]').count(), 1, "tarefas individuais");
+  /* sessão em grupo (9/12/2026): sem estações; movimentação em V e X com bola; o resto do plano de cada um vira foco */
+  assert.strictEqual(await p.locator('[data-bloco-ar="individual"]').count(), 0, "sem estações individuais");
+  assert.strictEqual(await p.locator('[data-bloco-ar="mov:quadra"]').count(), 1, "movimentação com bola (V e X)");
+  assert(await p.locator("[data-foco-atleta]").count() >= 1, "foco de cada atleta dentro do exercício do grupo");
   await cap("ar-04-sessao");
   await p.getByRole("button", { name: "Fechar a sessão", exact: true }).click();
   await espera(/O que cada um realmente fez/);
@@ -299,7 +312,7 @@ const base = "http://localhost:" + srv.address().port;
   assert.strictEqual(await p.locator("[data-presenca] input:checked").count(), 3, "os atletas da turma vêm marcados");
   await p.locator('[data-presenca="j3"] input').uncheck();
   await p.getByRole("button", { name: "Montar a sessão", exact: true }).click();
-  await espera(/Turma Juvenil A · .* · 120 min/);
+  await espera(/Turma Juvenil A · .* · 90 min/);
   const sesTurma = await p.evaluate(() => JSON.parse(localStorage.getItem("mty:ar:sessoes")).find((x) => x.turmaId));
   assert.deepStrictEqual([sesTurma.turmaNome, sesTurma.convocados, sesTurma.presentes.slice().sort()], ["Juvenil A", ["j1", "j2", "j3"], ["j1", "j2"]]);
   await p.getByRole("button", { name: "Fechar a sessão", exact: true }).click();
