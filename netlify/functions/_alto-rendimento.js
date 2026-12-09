@@ -145,6 +145,37 @@
     return linha;
   }
 
+  /* ── rotina de treino (pedido do Richard em 9/12/2026: "a sessão em 2 turnos tem que ser pedida antes da montagem do
+     planejamento") ── { turnos: 1|2, dias: [0–6 com treino], diasDois: [dias com manhã E tarde], minutosTurno }. Com dois turnos,
+     a semana tem mais sessões: os conteúdos técnicos e a movimentação (manhã) e os táticos (tarde) ganham vezes no plano. */
+  var DIAS_SEMANA = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+  function limparRotina(r) {
+    if (!r || (r.turnos !== 1 && r.turnos !== 2)) return null;
+    var ok = function (l) { var v = {}; return (Array.isArray(l) ? l : []).map(Number).filter(function (d) { if (!(d >= 0 && d <= 6) || v[d]) return false; v[d] = 1; return true; }).sort(function (a, b) { return ((a + 6) % 7) - ((b + 6) % 7); }); };
+    var dias = ok(r.dias), diasDois = r.turnos === 2 ? ok(r.diasDois).filter(function (d) { return dias.indexOf(d) >= 0; }) : [];
+    var min = Math.round(Number(r.minutosTurno)); if (!(min >= 30 && min <= 300)) min = 120;
+    return { turnos: r.turnos === 2 && diasDois.length ? 2 : 1, dias: dias, diasDois: diasDois, minutosTurno: min };
+  }
+  /* minutos da semana pela rotina: um treino em cada dia, dois nos dias de dois turnos */
+  function minutosDaRotina(r) { r = limparRotina(r); return r && r.dias.length ? Math.min(2400, (r.dias.length + r.diasDois.length) * r.minutosTurno) : null; }
+  function textoRotina(r) {
+    r = limparRotina(r); if (!r) return "";
+    var d = function (l) { return l.map(function (x) { return DIAS_SEMANA[x]; }).join(", "); };
+    return (r.dias.length ? "Treina " + d(r.dias) : "Treina") + (r.turnos === 2 ? "; dois turnos (manhã e tarde) em " + d(r.diasDois) : "; um turno por dia") + " · " + r.minutosTurno + " min por treino";
+  }
+  /* a rotina que a turma já tem (horários fixos e duração) */
+  function rotinaDaTurma(turmas) {
+    var dias = {}, dois = {}, min = 0;
+    (turmas || []).forEach(function (t) { ((t && t.horarios) || []).forEach(function (h) { dias[h.dia] = 1; if (turnoDoHorario(t, h.dia, h.hora)) dois[h.dia] = 1; }); if (t && t.duracaoMin) min = min || Number(t.duracaoMin); });
+    var l = Object.keys(dias).map(Number); if (!l.length) return null;
+    return limparRotina({ turnos: Object.keys(dois).length ? 2 : 1, dias: l, diasDois: Object.keys(dois).map(Number), minutosTurno: min || 120 });
+  }
+  function extraDoTurno(rotina, tema) {
+    if (!rotina || rotina.turnos !== 2) return 0;
+    var n = rotina.diasDois.length >= 3 ? 2 : 1;
+    return /^tec:|^mov:/.test(tema) || /^tat:(situacao|padrao)$/.test(tema) ? n : 0;
+  }
+
   /* ── escolher um exercício do catálogo para um tema (determinístico: gira pela semana) ── */
   function exercicioPara(tema, catalogo, estagio, giro) {
     var T = TEMAS[tema]; if (!T || !T.familias || !catalogo || !catalogo.length) return null;
@@ -161,6 +192,7 @@
   /* ── plano individual ──
      opcoes: { calendario, inicio, semanas, minutosSemana, prioridades (áreas da ficha), estagio, catalogo } */
   function gerarPlano(o) {
+    var rotina = limparRotina(o.rotina);
     var semanas = Math.max(1, Math.min(52, Number(o.semanas) || 12)), minutos = Math.max(60, Number(o.minutosSemana) || 600);
     var areas = (o.prioridades && o.prioridades.length ? o.prioridades : ["saque", "devolucao", "fundo", "rede"]).filter(function (a) { return AREAS_TEMA[a]; });
     var linha = fasesDoCalendario(o.calendario || [], o.inicio, semanas);
@@ -180,7 +212,7 @@
         k++;
         var ex = exercicioPara(tema, o.catalogo, o.estagio, s.n + k);
         return { id: "s" + s.n + "-" + k, pilar: TEMAS[tema].pilar, tema: tema, titulo: TEMAS[tema].r, codigoExercicio: ex ? ex.c : null, nomeExercicio: ex ? ex.n : null,
-          tipo: m[3] || "coletivo", vezesAlvo: m[1], essencial: !!m[2] };
+          tipo: m[3] || "coletivo", vezesAlvo: Math.min(4, m[1] + extraDoTurno(rotina, tema)), essencial: !!m[2] };
       });
       ult.semanas.push({ n: s.n, inicio: s.inicio, cargaAlvo: { minutos: Math.round(minutos * F.vol), ua: Math.round(minutos * F.vol * F.pse) }, conteudos: conteudos });
     });
@@ -189,7 +221,7 @@
       if (!f || f.fase !== b.fase) { f = { id: "f" + (fases.length + 1), fase: b.fase, nome: FASES[b.fase].r, inicio: b.semanas[0].inicio }; fases.push(f); }
       f.fim = somaDias(b.semanas[b.semanas.length - 1].inicio, 6); b.faseId = f.id;
     });
-    return { versao: 1, geradoEm: new Date().toISOString(), inicio: segunda(o.inicio), semanas: semanas, minutosSemana: minutos, fases: fases, blocos: blocos };
+    return { versao: 1, geradoEm: new Date().toISOString(), inicio: segunda(o.inicio), semanas: semanas, minutosSemana: minutos, fases: fases, blocos: blocos, rotina: rotina };
   }
   function semanasDoPlano(plano) {
     var out = [];
@@ -592,6 +624,7 @@
   }
 
   var api = {
+    limparRotina: limparRotina, minutosDaRotina: minutosDaRotina, textoRotina: textoRotina, rotinaDaTurma: rotinaDaTurma, DIAS_SEMANA: DIAS_SEMANA,
     turnoDaHora: turnoDaHora, turnoDoHorario: turnoDoHorario, temDoisTurnos: temDoisTurnos, minutosSemanaTurma: minutosSemanaTurma, sessaoDoTurno: sessaoDoTurno, jaNoDia: jaNoDia,
     limparTurma: limparTurma, presencaDaTurma: presencaDaTurma,
     PILARES: PILARES, PRIORIDADES: PRIORIDADES, FASES: FASES, TEMAS: TEMAS, MODELO: MODELO, TESTES_PADRAO: TESTES_PADRAO, temaNaSessao: temaNaSessao, semBolaOuFisico: semBolaOuFisico,
