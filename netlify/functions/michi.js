@@ -73,6 +73,11 @@ async function tratar(event, deps) {
   const ia = deps.ia, agoraISO = deps.agoraISO || (() => new Date().toISOString());
   /* a página de apresentação conta a visita sem login (uma vez por aparelho, controlada na página) */
   if (event.httpMethod === "POST" && /"acao"\s*:\s*"visita"/.test(event.body || "")) { await contar("visita", agoraISO); return resposta(200, { ok: true }); }
+  if (event.httpMethod === "POST" && /"acao"\s*:\s*"semConta"/.test(event.body || "")) {
+    let c; try { c = JSON.parse(event.body || "{}"); } catch (e) { return resposta(400, { erro: "Pedido inválido." }); }
+    if (!M.METRICAS_SEM_CONTA.includes(c.chave)) return resposta(400, { erro: "Contador inválido." });
+    await contar(c.chave, agoraISO); return resposta(200, { ok: true });
+  }
   if (event.httpMethod === "POST" && /"acao"\s*:\s*"corrente"/.test(event.body || "")) {
     let c; try { c = JSON.parse(event.body || "{}"); } catch (e) { return resposta(400, { erro: "Pedido inválido." }); }
     if (!M.ID_CORRENTE.test(String(c.id || ""))) return resposta(400, { erro: "Corrente inválida." });

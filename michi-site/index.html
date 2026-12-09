@@ -2999,7 +2999,7 @@ async function guardarDia(modo) {
   $("btnGuardar").disabled = true; st.textContent = "Guardando...";
   try {
     if (!S.perfil.inicio) { S.perfil.inicio = HOJE; await gravar("perfil", S.perfil); }
-    S.dias[HOJE] = d; await gravar(HOJE, d); apagarRascunho(); await marcarPercebendo(d.texto);
+    S.dias[HOJE] = d; await gravar(HOJE, d); apagarRascunho(); await marcarPercebendo(d.texto); contarRegistrosSemConta();
     lendo = !!sample && !!d.texto; location.hash = "hoje"; render(); window.scrollTo(0, 0);
     if (sample && d.texto) {
       try {
@@ -3164,10 +3164,15 @@ let testadores = null, convite = null, cfgDono = { aberto: true, gasto: 0, teto:
 async function carregarTestadores() { try { testadores = (await api({ acao: "testadoresVer" })).lista || []; } catch (e) { testadores = []; } if (rota() === "ajustes") render(true); }
 function textoConvite(nome, email) { return "Oi" + (nome ? ", " + nome.split(" ")[0] : "") + "! Liberei o seu acesso ao Percebi, um diário de 30 dias que estou testando. Abra percebi.netlify.app, escreva o seu e-mail (" + email + "), toque em \"Primeiro acesso: criar minha senha\" e crie a senha pelo link que chega no e-mail (olhe também o spam). Depois é só entrar. Quero muito saber o que você achou."; }
 const ROT_METRICAS = [["visita", "Abriram a apresentação"], ["contas", "Criaram a conta e aceitaram"], ["registros1", "Fizeram o 1º registro"], ["registros2", "Chegaram a 2 registros"], ["registros3", "Chegaram a 3 registros"], ["registros7", "Chegaram a 7 registros"], ["registros14", "Chegaram a 14 registros"], ["registros30", "Chegaram a 30 registros"]];
+const ROT_SEM_CONTA = [["semConta1", "Fizeram o 1º registro sem conta"], ["semConta2", "Chegaram a 2 registros sem conta"], ["semConta3", "Chegaram a 3 registros sem conta"], ["semConta7", "Chegaram a 7 registros sem conta"], ["contaDepois", "Criaram a conta depois de usar sem conta"]];
 function metricasHTML() {
-  const m = cfgDono.metricas || {}, max = Math.max(1, ...ROT_METRICAS.map(([k]) => m[k] || 0));
+  const m = cfgDono.metricas || {};
   return '<div class="secao"><h2>Caminho de quem chega</h2><p class="nota" style="margin:.2rem 0 .8rem">Só números, sem nomes e sem nada do que as pessoas escrevem. Você não entra na conta. Desde 3/12/2026.</p><ul class="funil">' +
-    ROT_METRICAS.map(([k, r]) => '<li><span>' + r + '</span><span class="barra-f" aria-hidden="true"><i style="width:' + Math.round(((m[k] || 0) / max) * 100) + '%"></i></span><b>' + (m[k] || 0) + "</b></li>").join("") + "</ul></div>";
+    linhasFunil(ROT_METRICAS, m) + '</ul><h3 style="margin-top:1.4rem">Sem conta, só no aparelho</h3><p class="nota" style="margin:.2rem 0 .8rem">Quem usa sem criar conta. Conta uma vez por aparelho; desde 9/12/2026.</p><ul class="funil">' + linhasFunil(ROT_SEM_CONTA, m) + "</ul></div>";
+}
+function linhasFunil(rot, m) {
+  const max = Math.max(1, ...rot.map(([k]) => m[k] || 0));
+  return rot.map(([k, r]) => '<li><span>' + r + '</span><span class="barra-f" aria-hidden="true"><i style="width:' + Math.round(((m[k] || 0) / max) * 100) + '%"></i></span><b>' + (m[k] || 0) + "</b></li>").join("");
 }
 function testadoresHTML() {
   if (!souDono || demo) return "";
@@ -3195,6 +3200,11 @@ function salvarPrimeiroPendente() {
   rascunho = null; garantirRascunho(); render(true);
   if ($("btnGuardar")) guardarDia();
 }
+/* 9/12/2026: contadores anônimos de quem usa sem conta (uma vez por aparelho cada; só o número vai ao servidor) */
+function contarSemConta(chave) {
+  try { const k = "percebi:contou:" + chave; if (localStorage.getItem(k)) return; localStorage.setItem(k, "1"); fetch("/api/michi", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ acao: "semConta", chave }), keepalive: true }).catch(() => {}); } catch (e) {}
+}
+function contarRegistrosSemConta() { if (!semContaAqui()) return; const n = feitos(S).length; [1, 2, 3, 7].forEach((m) => { if (n >= m) contarSemConta("semConta" + m); }); }
 async function passarDoAparelho() {
   let A = null; try { A = JSON.parse(localStorage.getItem(APARELHO_K) || "null"); } catch (e) {}
   if (!A || !A.dias) return;
@@ -3203,6 +3213,7 @@ async function passarDoAparelho() {
     for (const k of ks) { S.dias[k] = A.dias[k]; await gravar(k, A.dias[k]); }
     if (ks.length && !S.perfil.inicio) { S.perfil.inicio = ks.sort()[0]; await gravar("perfil", S.perfil); }
     localStorage.removeItem(APARELHO_K);
+    if (ks.length && !souDono) contarSemConta("contaDepois");
   } catch (e) {}
 }
 async function carregarNuvem() {
