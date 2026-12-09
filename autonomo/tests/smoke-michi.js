@@ -157,7 +157,7 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
     ok(await q.evaluate(() => document.activeElement && document.activeElement.id === "texto") && /Passo 2 de 2/.test(await q.textContent("#passoGuia")), "o botão do fim leva ao passo que falta, com o guia visível");
     await q.fill("#texto", "Almocei com calma e voltei leve.");
     await q.click("#irRegistro"); await q.click("#salvar").catch(() => {}); await q.waitForTimeout(700);
-    ok(/#primeiro/.test(q.url()) && await q.isVisible("#senha2") && /primeiro registro/.test(await q.textContent("#nEntrar")), "com energia e frase, o botão do fim leva para criar a conta, com o aviso do registro guardado");
+    ok(/#criar/.test(q.url()) && await q.isVisible("#senha2") && /primeiro registro/.test(await q.textContent("#nEntrar")), "com energia e frase, o botão do fim leva para criar a conta, com o aviso do registro guardado");
     ok(gravacoes === 0, "nada é gravado antes da conta");
     await q.fill("#email", "nova@pessoa.com"); await q.fill("#senha", "segredo1"); await q.fill("#senha2", "segredo1"); await q.click("#btEntrar"); await q.waitForTimeout(700);
     ok(await q.isVisible("text=Antes de começar"), "conta nova passa pelo aceite");

@@ -491,6 +491,11 @@ body.digitando .pill-aperta,body.guiando .pill-aperta{display:none}
 .entrar form{margin-top:1.4rem}
 .entrar .btn{margin-top:1.2rem}
 .estado.aviso{color:#A3341F;font-weight:600}
+.entrar-topo{display:flex;align-items:center;justify-content:space-between;gap:1rem;max-width:min(84rem,92vw);margin:0 auto;padding:.4rem 0}
+.entrar-topo span{display:flex;gap:.4rem}
+.entrar-topo .link{min-height:2.75rem;padding:.4rem .9rem;border-radius:999px;text-decoration:none;font-weight:600}
+.entrar-topo .link.borda{border:1.5px solid currentColor}
+.entrar-topo [aria-current=true]{background:var(--verde-claro,rgba(220,200,245,.35))}
 .entrar input[aria-invalid=true]{border-color:#A3341F!important;box-shadow:0 0 0 3px rgba(163,52,31,.18)}
 .carregando{color:var(--suave);margin-top:3rem;text-align:center}
 /* Decisões Aprendidas (7/12/2026) */
@@ -3054,21 +3059,25 @@ function motivoLogin(e) {
   return "Não deu para entrar (" + (c || "erro desconhecido") + "). Mande um print deste aviso.";
 }
 function telaEntrar(msg) {
-  telaSimples('<div class="entrar entrar-duas"><div class="entrar-intro">' + '<img class="logo-claro" src="percebi-logo.svg" alt="Percebi" width="768" height="240" style="display:block;width:min(17rem,80%);height:auto;margin:0 auto"><img class="logo-escuro" src="percebi-logo-escuro.svg" alt="" width="768" height="240" style="display:block;width:min(17rem,80%);height:auto;margin:0 auto">' + '<p class="para-que">' + PARA_QUE + '</p>' + comoHTML() + '<p class="nota">' + PARA_QUEM + ' Em teste, de graça.</p></div><div class="entrar-lado"><h1 style="margin-top:1.6rem" id="tEntrar">Entrar</h1><p class="nota" id="nEntrar">Entre ou crie a sua conta.</p>' +
+  telaSimples('<nav class="entrar-topo" aria-label="Conta"><a class="link" href="/conheca.html">Conheça o Percebi</a><span><button class="link" type="button" data-modo="criar">Criar conta</button><button class="link borda" type="button" data-modo="entrar">Entrar</button></span></nav><div class="entrar entrar-duas"><div class="entrar-intro">' + '<img class="logo-claro" src="percebi-logo.svg" alt="Percebi" width="768" height="240" style="display:block;width:min(17rem,80%);height:auto;margin:0 auto"><img class="logo-escuro" src="percebi-logo-escuro.svg" alt="" width="768" height="240" style="display:block;width:min(17rem,80%);height:auto;margin:0 auto">' + '<p class="para-que">' + PARA_QUE + '</p>' + comoHTML() + '<p class="nota">' + PARA_QUEM + ' Em teste, de graça.</p></div><div class="entrar-lado"><h1 style="margin-top:1.6rem" id="tEntrar">Entrar</h1><p class="nota" id="nEntrar">Entre ou crie a sua conta.</p>' +
     '<form id="fEntrar" novalidate><label for="email">E-mail</label><input type="text" id="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false"><label for="senha">Senha</label><input type="password" id="senha" autocomplete="current-password" style="width:100%;padding:.75rem .9rem;border:1px solid var(--linha);border-radius:12px;background:var(--campo);font-size:1.0625rem">' +
     '<div id="campoConf" hidden><label for="senha2">Repita a senha<small>Pelo menos 6 caracteres.</small></label><input type="password" id="senha2" autocomplete="new-password" style="width:100%;padding:.75rem .9rem;border:1px solid var(--linha);border-radius:12px;background:var(--campo);font-size:1.0625rem"></div>' +
     '<button class="btn cheio" type="submit" id="btEntrar">Entrar</button></form><p style="margin:.8rem 0 0"><button class="link" type="button" id="btModo">Não tenho conta: criar minha conta</button></p><p style="margin:.6rem 0 0"><button class="link" type="button" id="btPrimeiro">Primeiro acesso: criar minha senha</button></p><button class="link" type="button" id="btEsqueci">Esqueci a senha</button><p style="margin:1rem 0 0"><a class="link" href="/conheca.html">Conheça o Percebi</a></p><p class="estado" id="estEntrar" role="status">' + esc(msg || "") + "</p></div></div>");
   let criar = false;
   $("btModo").onclick = () => {
     criar = !criar; $("campoConf").hidden = !criar; $("tEntrar").textContent = criar ? "Criar minha conta" : "Entrar";
-    $("nEntrar").textContent = criar ? "Use o seu e-mail e escolha uma senha. Com a conta, o que você escreve fica guardado só para você." : "Entre ou crie a sua conta.";
+    $("nEntrar").textContent = criar ? "Use o seu e-mail e escolha uma senha. Com a conta, o que você escreve fica guardado na sua conta, só para você." : "Entre ou crie a sua conta.";
     $("btEntrar").textContent = criar ? "Criar conta" : "Entrar"; $("btModo").textContent = criar ? "Já tenho conta: entrar" : "Não tenho conta: criar minha conta";
     $("senha").setAttribute("autocomplete", criar ? "new-password" : "current-password"); $("estEntrar").textContent = ""; $("email").focus();
-    /* o endereço acompanha a tela (#criar ou #entrar); #primeiro fica enquanto a conta é criada, para o aviso do primeiro registro */
-    try { const h = criar ? (location.hash === "#primeiro" ? "#primeiro" : "#criar") : "#entrar"; if (location.hash !== h) history.replaceState(null, "", h); } catch (e) {}
+    /* uma rota só para criar a conta (#criar; o #primeiro antigo vira #criar) e #entrar; o aviso do erro sai junto com a troca */
+    try { const h = criar ? "#criar" : "#entrar"; if (location.hash !== h) history.replaceState(null, "", h); } catch (e) {}
+    $("email").removeAttribute("aria-invalid"); $("estEntrar").classList.remove("aviso"); avisoPrimeiro();
+    document.querySelectorAll(".entrar-topo [data-modo]").forEach((b) => b.setAttribute("aria-current", String((b.dataset.modo === "criar") === criar)));
   };
-  if (location.hash === "#criar" || location.hash === "#primeiro") $("btModo").click();
-  if (location.hash === "#primeiro" && primeiroPendente()) $("nEntrar").textContent = "Crie a sua conta (ou entre, se já tiver uma) para guardar o seu primeiro registro. A energia e a cena que você escreveu continuam guardadas neste aparelho.";
+  /* o texto de onde as coisas ficam é o mesmo em todo lugar: sem conta, o rascunho fica neste aparelho; com conta, na sua conta */
+  function avisoPrimeiro() { if (primeiroPendente()) $("nEntrar").textContent = (criar ? "Crie a sua conta (ou entre, se já tiver uma)" : "Entre (ou crie a sua conta)") + " para guardar o seu primeiro registro. Até lá, ele fica só neste aparelho; com a conta, fica guardado na sua conta, só para você."; }
+  if (location.hash === "#criar" || location.hash === "#primeiro") $("btModo").click(); else avisoPrimeiro();
+  document.querySelectorAll(".entrar-topo [data-modo]").forEach((b) => { b.onclick = () => { if ((b.dataset.modo === "criar") !== criar) $("btModo").click(); }; });
   $("fEntrar").addEventListener("submit", async (ev) => {
     ev.preventDefault(); const em = $("email").value.trim(), se = $("senha").value; if (!em || !se) { estado("Preencha o e-mail e a senha.", true); (em ? $("senha") : $("email")).focus(); return; }
     if (criar && se.length < 6) { $("estEntrar").textContent = "A senha precisa de pelo menos 6 caracteres."; $("senha").focus(); return; }
