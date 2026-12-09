@@ -153,6 +153,7 @@ h3{font-size:1.3rem;line-height:1.25}
 .cartao{background:var(--papel);border:1px solid var(--linha);border-radius:14px;padding:1.1rem 1.15rem}
 .cartao+.cartao{margin-top:.8rem}
 .faixa{background:var(--verde2);border-radius:12px;padding:.8rem 1rem;display:flex;justify-content:space-between;align-items:center;gap:.6rem 1rem;flex-wrap:wrap;margin-bottom:1rem}
+.faixa .acoes-faixa{display:flex;align-items:center;gap:.4rem 1rem;flex-wrap:wrap;margin:0}
 .faixa p{margin:0;font-weight:600}
 .voltar{display:inline-flex;align-items:center;gap:.35rem;min-height:2.75rem;font-weight:600;color:var(--verde);background:none;border:0;padding:0;cursor:pointer;text-decoration:none}
 .lista{list-style:none;margin:0;padding:0}
@@ -235,6 +236,7 @@ details.saiba .corpo{padding:0 0 1rem}
 .assinatura{display:flex;align-items:center;gap:1rem;margin-top:2.4rem;padding-top:1.2rem;border-top:1px solid var(--linha)}
 .assinatura img{width:6.5rem;height:6.5rem;border-radius:12px;flex:0 0 auto}
 .assinatura p{margin:0}
+.pe-links{font-size:.875rem;color:var(--suave);margin:1.6rem 0 0;text-align:center}
 .rodape{font-size:.875rem;color:var(--suave);margin-top:2.4rem;border-top:1px solid var(--linha);padding-top:1rem}
 .respirar{position:fixed;inset:0;z-index:50;background:var(--fundo);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.6rem;padding:calc(env(safe-area-inset-top,0px) + 1.5rem) max(20px,6vw) calc(env(safe-area-inset-bottom,0px) + 1.5rem);text-align:center}
 .respirar .circulo{width:min(10rem,40vw);aspect-ratio:1;border-radius:50%;border:2px solid var(--ouro);background:var(--verde2);transform:scale(.6);transition:transform 4s ease-in-out}
@@ -736,7 +738,7 @@ body.sem-rolar{overflow:hidden}
     <p class="gui-txt" id="guiTxt" aria-live="polite"></p>
     <div class="gui-fim" id="guiFimBox" hidden></div>
   </div>
-  <div class="gui-pe" id="guiAndamento"><div class="gui-barra" aria-hidden="true"><span id="guiBarra"></span></div><span class="nota" id="guiResta"></span><div class="gui-ctl"><button class="btn" id="guiPausa" type="button">Pausar</button><button class="link" id="guiEncerrar" type="button">Encerrar</button></div></div>
+  <div class="gui-pe" id="guiAndamento"><div class="gui-barra" aria-hidden="true"><span id="guiBarra"></span></div><span class="nota" id="guiResta"></span><div class="gui-ctl"><button class="btn" id="guiPausa" type="button">Pausar</button><button class="link" id="guiEncerrar" type="button">Encerrar</button><button class="link" id="guiVoltar" type="button">← Voltar</button></div></div>
 </div>
 <div class="toast-selo" id="toastSelo" role="status" hidden></div>
 <div class="respirar" id="respirar" role="dialog" aria-modal="true" aria-labelledby="respInstr" hidden>
@@ -1507,9 +1509,13 @@ async function fecharVolta() {
 }
 
 // ---------- armazenamento ----------
+/* com conta (ou sem o Firebase): cópia da conta em "michi:v3"; sem conta: os registros ficam só neste aparelho, em "percebi:aparelho",
+   e passam para a conta quando a pessoa entra (passarDoAparelho) */
+const APARELHO_K = "percebi:aparelho";
+const chaveLocal = () => (auth && !usuario ? APARELHO_K : "michi:v3");
 const local = {
-  ler() { try { return JSON.parse(localStorage.getItem("michi:v3") || "null"); } catch (e) { return null; } },
-  gravar() { try { localStorage.setItem("michi:v3", JSON.stringify(S)); } catch (e) {} }
+  ler() { try { return JSON.parse(localStorage.getItem(chaveLocal()) || "null"); } catch (e) { return null; } },
+  gravar() { try { localStorage.setItem(chaveLocal(), JSON.stringify(S)); } catch (e) {} }
 };
 async function gravar(docId, valor) { if (demo) return; if (col) await col.doc(docId).set(valor); local.gravar(); }
 function lerRascunho() { try { const r = JSON.parse(localStorage.getItem("michi:rascunho") || "null"); return r && r.data === HOJE ? r : null; } catch (e) { return null; } }
@@ -1519,7 +1525,9 @@ const prefs = () => Object.assign({ perguntas: "ia", respiracao: "animada" }, S.
 
 // ---------- pedaços de tela ----------
 const MARCA = '<span class="marca"><img src="percebi-icone.svg" alt="" width="192" height="192"><span><b>Percebi</b><small>by Alvor</small></span></span>';
-const bandaExemplo = () => (demo ? '<div class="faixa" role="status"><p>Você está explorando um exemplo</p><button class="btn sec" data-a="comecar" type="button">Começar minha jornada</button></div>' : "");
+const semContaAqui = () => !!auth && !usuario && !demo;
+const bandaExemplo = () => (demo ? '<div class="faixa" role="status"><p>Você está explorando um exemplo</p><button class="btn sec" data-a="comecar" type="button">Começar minha jornada</button></div>' :
+  semContaAqui() ? '<div class="faixa faixa-aparelho" role="status"><p>Sem conta: seus registros ficam só neste aparelho.</p><p class="acoes-faixa"><a class="btn sec" href="#criar">Criar conta para guardar</a> <a class="link" href="#entrar">Entrar</a></p></div>' : "");
 function linhaProgresso(d) { const n = diaJornada(d), f = FASES[faseDe(n)]; return '<div class="progresso">Volta ' + numVolta(d) + " · dia " + n + " de 30 · " + f.nome + '<div class="barra" aria-hidden="true"><i style="width:' + Math.round((n / 30) * 100) + '%"></i></div></div>'; }
 const pontos = (e) => '<span class="pts" aria-hidden="true">' + [1, 2, 3, 4, 5].map((i) => '<i class="' + (i <= e ? "on" : "") + '"></i>').join("") + "</span>";
 function itemRegistro(d, k) { const x = d.dias[k]; return '<li><button class="reg" type="button" data-a="relato" data-k="' + k + '"><span class="d">' + esc(k === HOJE ? "Hoje" : fmt(k)) + '</span><span class="e">' + (x.energia ? pontos(x.energia) + "<span>Energia " + x.energia + "</span>" : "<span>" + esc(nomeChegada(x.chegada) || "Registro") + "</span>") + '</span><span class="p">' + esc(x.texto || nomeChegada(x.chegada) || "Sem texto.") + "</span></button></li>"; }
@@ -2501,7 +2509,7 @@ function telaComo() { return '<button class="voltar" data-a="voltar" data-p="per
 // ---------- roteador ----------
 const ABAS = ["hoje", "caminhos", "praticas", "diario", "perfil"];
 function ir(r) { origemInterna = true; location.hash = r; }
-function rota() { const h = location.hash.replace(/^#/, ""); return /^(hoje|caminhos|diario|perfil|checkin|teste|ajuda|espiral|volta|revisao|ajustes|como|manha|praticas|respirar|zanshin|aperta|pensar|pensamento-[a-z0-9]+|presenca|presenca-resultado|estado-[a-e]|pratica-[a-z0-9]+|desafio-(?:respirar|zanshin|presenca7|trabalho21|percebendo7|percebendo30)|juntos(?:-(?:acompanhar|reconhecer|pausa|teste|corrente))?|pausa|mes-\d{4}-\d{2}|dupla-[A-HJ-NP-Z2-9]{6}|decisoes|decisoes-s[1-6]|decisoes-retorno|relato-\d{4}-\d{2}-\d{2}|lista-\d+)$/.test(h) ? h : "hoje"; }
+function rota() { let h = location.hash.replace(/^#/, ""); if (h === "eu") { h = "perfil"; try { history.replaceState(null, "", "#perfil"); } catch (e) {} } return /^(hoje|caminhos|diario|perfil|checkin|teste|ajuda|espiral|volta|revisao|ajustes|como|manha|praticas|respirar|zanshin|aperta|pensar|pensamento-[a-z0-9]+|presenca|presenca-resultado|estado-[a-e]|pratica-[a-z0-9]+|desafio-(?:respirar|zanshin|presenca7|trabalho21|percebendo7|percebendo30)|juntos(?:-(?:acompanhar|reconhecer|pausa|teste|corrente))?|pausa|mes-\d{4}-\d{2}|dupla-[A-HJ-NP-Z2-9]{6}|decisoes|decisoes-s[1-6]|decisoes-retorno|relato-\d{4}-\d{2}-\d{2}|lista-\d+)$/.test(h) ? h : "hoje"; }
 function render(manterScroll) {
   const r = rota();
   if (ABAS.includes(telaAtual) && telaAtual !== r) posicao[telaAtual] = window.scrollY;
@@ -2510,16 +2518,16 @@ function render(manterScroll) {
   const aba = aba0 === "caminhos" ? "perfil" : aba0;
   const html = r === "hoje" ? telaHoje() : r === "caminhos" ? telaCaminhos() : r === "diario" ? telaDiario() : r === "perfil" ? telaPerfil() : r === "checkin" ? telaCheckin() : r === "teste" ? telaTeste() : r === "ajuda" ? telaAjuda() : r === "espiral" ? telaEspiral() : r === "volta" ? telaVolta() : r === "revisao" ? telaRevisao() : r === "ajustes" ? telaAjustes() : r === "como" ? telaComo() : r === "manha" ? telaManha() : r === "praticas" ? telaPraticas() : r === "respirar" ? telaRespirar() : r === "zanshin" ? telaZanshin() : r === "aperta" ? telaAperta() : r === "pensar" ? telaPensar() : r.startsWith("pensamento-") ? telaPensamento(r.slice(11)) : r === "presenca" ? telaPresenca() : r === "presenca-resultado" ? telaPresencaResultado() : r.startsWith("estado-") ? telaEstado(r.slice(7)) : r.startsWith("pratica-") ? telaPratica(r.slice(8)) : r.startsWith("desafio-") ? telaDesafio(r.slice(8)) : r === "juntos" || r.startsWith("juntos-") ? telaJuntos(r.slice(7)) : r === "pausa" ? telaPausa() : r.startsWith("mes-") ? telaMes(r.slice(4)) : r.startsWith("dupla-") ? telaDuplaConvite(r.slice(6)) : r === "decisoes" ? telaDecisoes() : r === "decisoes-retorno" ? telaRetornoDec() : r.startsWith("decisoes-s") ? telaSemanaDec(Number(r.slice(10))) : r.startsWith("relato-") ? telaRelato(r.slice(7)) : telaLista(r.slice(6));
   const mudou = telaAtual !== r; telaAtual = r;
-  $("tela").innerHTML = html;
+  $("tela").innerHTML = html + (/^(hoje|diario|checkin|perfil)$/.test(r) ? '<p class="pe-links"><a class="link" href="/termos.html" target="_blank" rel="noopener">Termos de uso e privacidade</a> · <a class="link" href="#como">Ajuda: como o Percebi funciona</a></p>' : "");
   document.querySelectorAll(".campo").forEach(crescer);
   document.querySelectorAll(".nav a[data-tab]").forEach((a) => { if (a.dataset.tab === aba) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   if (!demo) setTimeout(conferirSelos, 0);
-  const pill = $("pillAperta"); if (pill) pill.hidden = !(usuario || demo) || r === "aperta" || r === "presenca";
+  const pill = $("pillAperta"); if (pill) pill.hidden = !(usuario || demo || semContaAqui()) || r === "aperta" || r === "presenca";
   if (mudou && !manterScroll) { window.scrollTo(0, ABAS.includes(r) ? posicao[r] || 0 : 0); $("tela").focus({ preventScroll: true }); }
 }
 /* a tela mostrada segue o endereço: sem conta, toda tela do app leva à entrada (e o destino fica guardado para depois de entrar);
    com conta, #entrar/#criar/#primeiro voltam ao app */
-const ROTAS_CONTA = /^#(entrar|criar|primeiro)$/;
+const ROTAS_CONTA = /^#(entrar|criar)$/;
 /* modo exemplo sem conta: marca na aba do navegador ("percebi:exemplo"), então segue o endereço, navegar e recarregar.
    #exemplo liga o modo e abre o Hoje do exemplo. Quem já teve conta neste aparelho vai para a entrada, como antes. */
 const EXEMPLO_K = "percebi:exemplo";
@@ -2528,18 +2536,24 @@ const exemploLigado = () => { try { return sessionStorage.getItem(EXEMPLO_K) ===
 function ligarExemplo(sim) { try { if (sim) sessionStorage.setItem(EXEMPLO_K, "1"); else sessionStorage.removeItem(EXEMPLO_K); } catch (e) {} }
 function pedidoDeExemplo() { if (location.hash !== "#exemplo") return false; ligarExemplo(true); try { history.replaceState(null, "", "#hoje"); } catch (e) {} return true; }
 function porta(msg) {
-  /* sem conta neste aparelho, uma tela do app (#hoje, #checkin…) abre no exemplo, no mesmo endereço; quem já teve conta aqui vai para a entrada */
-  const appSemConta = location.hash && location.hash !== "#exemplo" && !ROTAS_CONTA.test(location.hash) && !contaNoAparelho();
-  if (appSemConta) ligarExemplo(true);
   if (pedidoDeExemplo() || (exemploLigado() && !ROTAS_CONTA.test(location.hash))) {
     if (!location.hash) { try { history.replaceState(null, "", "#hoje"); } catch (e) {} }
     demo = true; rascunho = null; nav.hidden = false; render(); return;
   }
+  /* sem conta neste aparelho, as telas do app (#hoje, #primeiro, #diario…) abrem com os registros da própria pessoa, guardados só aqui;
+     quem já teve conta aqui vai para a entrada */
+  if (location.hash && !ROTAS_CONTA.test(location.hash) && !contaNoAparelho()) { abrirSemConta(); return; }
   if (!ROTAS_CONTA.test(location.hash)) {
     if (location.hash && rota() !== "hoje") { try { sessionStorage.setItem("percebi:destino", location.hash); } catch (e) {} }
     try { history.replaceState(null, "", "#entrar"); } catch (e) {}
   }
   telaEntrar(msg || "");
+}
+function temNoAparelho() { try { const A = JSON.parse(localStorage.getItem(APARELHO_K) || "null"); return !!(A && A.dias && Object.keys(A.dias).some((k) => PC.temRegistro(A.dias[k]))); } catch (e) { return false; } }
+function abrirSemConta() {
+  demo = false; const l0 = local.ler(); S = normalizar(Object.assign(vazioS(), l0 && l0.dias ? l0 : {}));
+  nav.hidden = false; render();
+  if (primeiroPendente()) salvarPrimeiroPendente();
 }
 function hashDoApp() {
   if (!ROTAS_CONTA.test(location.hash)) return;
@@ -2560,7 +2574,7 @@ document.addEventListener("click", async (ev) => {
   if (a === "sair") { try { localStorage.removeItem("michi:v3"); localStorage.removeItem("michi:rascunho"); } catch (e) {} if (auth) await auth.signOut(); location.replace("/"); return; }
   if (a === "voltar") { location.hash = b.dataset.p; return; }
   if (a === "exemplo") { demo = true; rascunho = null; if (!usuario) { ligarExemplo(true); nav.hidden = false; } if (rota() !== "hoje") location.hash = "hoje"; else render(true); window.scrollTo(0, 0); return; }
-  if (a === "comecar") { demo = false; rascunho = null; ligarExemplo(false); if (auth && !usuario) { location.hash = "criar"; return; } if (rota() === "hoje") { render(true); window.scrollTo(0, 0); } else ir("hoje"); return; }
+  if (a === "comecar") { demo = false; rascunho = null; ligarExemplo(false); if (auth && !usuario) { if (contaNoAparelho()) { location.hash = "entrar"; return; } if (rota() === "hoje" && location.hash) abrirSemConta(); else location.hash = "hoje"; window.scrollTo(0, 0); return; } if (rota() === "hoje") { render(true); window.scrollTo(0, 0); } else ir("hoje"); return; }
   if (a === "relato") { ir("relato-" + b.dataset.k); return; }
   if (a === "guia") { abrirGuia(); return; }
   if (a === "ativarAvisos") { ativarAvisos(); return; }
@@ -2712,7 +2726,7 @@ let respTimer = null, respInicio = 0, respModo = "tres", respFim = false;
 function abrirRespiracao(modo) {
   const r = $("respirar"), c = $("respCirc"), sem = prefs().respiracao === "texto";
   respModo = modo; respInicio = Date.now(); respFim = false;
-  r.classList.toggle("sem-anim", sem); r.hidden = false; $("respVoltar").textContent = modo === "medita" || (tecnica(modo) && tecnica(modo).ciclo) ? "Encerrar" : "Voltar para a escrita"; $("respVoltar").focus();
+  r.classList.toggle("sem-anim", sem); r.hidden = false; $("respVoltar").textContent = modo === "medita" || (tecnica(modo) && tecnica(modo).ciclo) ? "Encerrar" : rota() === "checkin" || rota() === "pensar" ? "Voltar para a escrita" : "Voltar"; $("respVoltar").focus();
   if (tecnica(modo) && tecnica(modo).ciclo) { $("respInstr").textContent = "Solte os ombros e apoie os pés no chão."; respTimer = setTimeout(() => respiracaoCiclo(tecnica(modo), sem), 2500); return; }
   if (modo === "medita") {
     const total = 300, etapas = [["Sente-se com as costas retas e os ombros soltos.", 8], ["Respire normalmente. A cada vez que soltar o ar, conte: 1, 2, 3… até 10.", 25], ["Quando a mente fugir, perceba e volte para o 1. Sem julgamento: voltar é o exercício.", 0]];
@@ -2907,6 +2921,7 @@ function guiFechar(msg) {
 }
 $("guiPausa").onclick = guiPausar;
 $("guiEncerrar").onclick = () => guiTerminar(false);
+$("guiVoltar").onclick = () => guiFechar();
 $("guiVoz").onclick = () => { if (!G) return; G.voz = !G.voz; try { localStorage.setItem("michi:voz", G.voz ? "1" : "0"); } catch (e) {} botaoVoz(); if (!G.voz) calar(); else if (!G.fim && !G.pausado && G.passos[G.i]) falar(G.passos[G.i].fala || G.passos[G.i].t); };
 $("guiFimBox").addEventListener("click", async (ev) => {
   const b = ev.target.closest("[data-g]"); if (!b || !G) return; const v = b.dataset.g;
@@ -2973,7 +2988,7 @@ async function novaPergunta() {
 }
 async function guardarDia(modo) {
   const st = $("estCheck");
-  if (demo) { st.textContent = "No exemplo nada é guardado. Toque em Começar minha jornada."; return; }
+  if (demo) { st.textContent = "Isto é um exemplo: nada foi guardado. Para fazer o seu registro, toque em Começar minha jornada, no alto da tela."; st.classList.add("aviso"); st.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
   if (modo === "momento") { guardarMomentoDia(); return; }
   const tx = (rascunho.texto || "").trim();
   if (!rascunho.chegada && !tx && !rascunho.energia) { st.textContent = "Escolha como você chega agora ou escreva o que percebeu."; const c = document.querySelector('[data-a="chegada"]'); if (c) c.focus(); return; }
@@ -3063,6 +3078,7 @@ function normalizar(N) {
 const API = "/api/michi";
 let auth = null, usuario = null, souDono = false;
 async function api(corpo) {
+  if (!usuario) { const e = new Error("Para isso é preciso entrar com a sua conta."); e.status = 0; e.code = "sem_conta"; throw e; }
   const tk = await usuario.getIdToken();
   const r = await fetch(API, { method: corpo ? "POST" : "GET", headers: Object.assign({ authorization: "Bearer " + tk }, corpo ? { "content-type": "application/json" } : {}), body: corpo ? JSON.stringify(corpo) : undefined });
   const j = await r.json().catch(() => ({}));
@@ -3101,7 +3117,7 @@ function telaEntrar(msg) {
   telaSimples('<nav class="entrar-topo" aria-label="Conta"><a class="link" href="/conheca.html">Conheça o Percebi</a><span><button class="link" type="button" data-modo="criar">Criar conta</button><button class="link borda" type="button" data-modo="entrar">Entrar</button></span></nav><div class="entrar entrar-duas"><div class="entrar-intro">' + '<img class="logo-claro" src="percebi-logo.svg" alt="Percebi" width="768" height="240" style="display:block;width:min(17rem,80%);height:auto;margin:0 auto"><img class="logo-escuro" src="percebi-logo-escuro.svg" alt="" width="768" height="240" style="display:block;width:min(17rem,80%);height:auto;margin:0 auto">' + '<p class="para-que">' + PARA_QUE + '</p>' + comoHTML() + '<p class="nota">' + PARA_QUEM + ' Em teste, de graça.</p></div><div class="entrar-lado"><h1 style="margin-top:1.6rem" id="tEntrar">Entrar</h1><p class="nota" id="nEntrar">Entre ou crie a sua conta.</p>' +
     '<form id="fEntrar" novalidate><label for="email">E-mail</label><input type="text" id="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false"><label for="senha">Senha</label><input type="password" id="senha" autocomplete="current-password" style="width:100%;padding:.75rem .9rem;border:1px solid var(--linha);border-radius:12px;background:var(--campo);font-size:1.0625rem">' +
     '<div id="campoConf" hidden><label for="senha2">Repita a senha<small>Pelo menos 6 caracteres.</small></label><input type="password" id="senha2" autocomplete="new-password" style="width:100%;padding:.75rem .9rem;border:1px solid var(--linha);border-radius:12px;background:var(--campo);font-size:1.0625rem"></div>' +
-    '<button class="btn cheio" type="submit" id="btEntrar">Entrar</button></form><p style="margin:.8rem 0 0"><button class="link" type="button" id="btModo">Não tenho conta: criar minha conta</button></p><p style="margin:.6rem 0 0"><button class="link" type="button" id="btPrimeiro">Primeiro acesso: criar minha senha</button></p><button class="link" type="button" id="btEsqueci">Esqueci a senha</button><p class="nota sem-conta" id="semConta" hidden>Seu primeiro registro está guardado neste aparelho. <a class="link" href="/conheca.html#registro">Agora não: continuar sem conta</a></p><p style="margin:1rem 0 0"><a class="link" href="#exemplo">Ver um exemplo</a> · <a class="link" href="/conheca.html">Conheça o Percebi</a> · <a class="link" href="/termos.html">Termos de uso e privacidade</a></p><p class="estado" id="estEntrar" role="status">' + esc(msg || "") + "</p></div></div>");
+    '<button class="btn cheio" type="submit" id="btEntrar">Entrar</button></form><p style="margin:.8rem 0 0"><button class="link" type="button" id="btModo">Não tenho conta: criar minha conta</button></p><p style="margin:.6rem 0 0"><button class="link" type="button" id="btPrimeiro">Primeiro acesso: criar minha senha</button></p><button class="link" type="button" id="btEsqueci">Esqueci a senha</button><p class="nota sem-conta" id="semConta" hidden>Seus registros estão guardados neste aparelho e passam para a conta assim que você entrar. <a class="link" href="#hoje">Agora não: continuar sem conta</a></p><p style="margin:1rem 0 0"><a class="link" href="#exemplo">Ver um exemplo</a> · <a class="link" href="/conheca.html">Conheça o Percebi</a> · <a class="link" href="/termos.html">Termos de uso e privacidade</a></p><p class="estado" id="estEntrar" role="status">' + esc(msg || "") + "</p></div></div>");
   let criar = false;
   $("btModo").onclick = () => {
     criar = !criar; $("campoConf").hidden = !criar; $("tEntrar").textContent = criar ? "Criar minha conta" : "Entrar";
@@ -3114,7 +3130,7 @@ function telaEntrar(msg) {
     document.querySelectorAll(".entrar-topo [data-modo]").forEach((b) => b.setAttribute("aria-current", String((b.dataset.modo === "criar") === criar)));
   };
   /* o texto de onde as coisas ficam é o mesmo em todo lugar: sem conta, o rascunho fica neste aparelho; com conta, na sua conta */
-  function avisoPrimeiro() { $("nEntrar").textContent = criar ? SUB_CRIAR : "Entre ou crie a sua conta."; $("semConta").hidden = !primeiroPendente(); }
+  function avisoPrimeiro() { $("nEntrar").textContent = criar ? SUB_CRIAR : "Entre ou crie a sua conta."; $("semConta").hidden = !(primeiroPendente() || temNoAparelho()); }
   if (location.hash === "#criar" || location.hash === "#primeiro") $("btModo").click(); else avisoPrimeiro();
   document.querySelectorAll(".entrar-topo [data-modo]").forEach((b) => { b.onclick = () => { if ((b.dataset.modo === "criar") !== criar) $("btModo").click(); }; });
   $("fEntrar").addEventListener("submit", async (ev) => {
@@ -3179,6 +3195,16 @@ function salvarPrimeiroPendente() {
   rascunho = null; garantirRascunho(); render(true);
   if ($("btnGuardar")) guardarDia();
 }
+async function passarDoAparelho() {
+  let A = null; try { A = JSON.parse(localStorage.getItem(APARELHO_K) || "null"); } catch (e) {}
+  if (!A || !A.dias) return;
+  const ks = Object.keys(A.dias).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k) && PC.temRegistro(A.dias[k]) && !PC.temRegistro(S.dias[k]));
+  try {
+    for (const k of ks) { S.dias[k] = A.dias[k]; await gravar(k, A.dias[k]); }
+    if (ks.length && !S.perfil.inicio) { S.perfil.inicio = ks.sort()[0]; await gravar("perfil", S.perfil); }
+    localStorage.removeItem(APARELHO_K);
+  } catch (e) {}
+}
 async function carregarNuvem() {
   ligarExemplo(false);
   telaSimples('<p class="carregando">Abrindo o seu diário…</p>');
@@ -3191,6 +3217,7 @@ async function carregarNuvem() {
     try { localStorage.setItem("michi:conta", "1"); } catch (e) {}
     sample = j.ia ? criarSample() : null; souDono = !!j.dono; if (souDono) cfgDono = { aberto: j.aberto !== false, gasto: j.gastoGeral || 0, teto: j.tetoGeral || 0, metricas: j.metricas || {} };
     if (!souDono && !j.consentiu) { telaAceite(); return; }
+    await passarDoAparelho();
     hashDoApp(); nav.hidden = false; render();
     if (primeiroPendente()) { salvarPrimeiroPendente(); }
     else if (!feitos(S).length && !guiaJaVisto()) abrirGuia();
@@ -3210,7 +3237,7 @@ if (window.firebase && typeof MTY_CONFIG !== "undefined") {
 if (auth) {
   telaSimples('<p class="carregando">Abrindo o seu diário…</p>');
   /* quem chega sem conta neste aparelho e sem link de tela (#criar, #entrar…) vê primeiro a apresentação (conheca.html) */
-    auth.onAuthStateChanged((u) => { usuario = u; if (u) carregarNuvem(); else { col = null; sample = null; if (!location.hash && !contaNoAparelho() && !exemploLigado()) { location.replace("/conheca.html"); return; } porta(""); } });
+    auth.onAuthStateChanged((u) => { usuario = u; if (u) carregarNuvem(); else { col = null; sample = null; if (!location.hash && !contaNoAparelho()) { location.replace("/conheca.html"); return; } porta(""); } });
 } else {
   /* sem o Firebase (sem internet ao abrir, ou arquivo aberto fora do site): usa a cópia do aparelho */
   const l0 = local.ler(); if (l0 && l0.dias) S = normalizar(Object.assign(vazioS(), l0));

@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/icone-180.png">
 <!-- Página de apresentação do Percebi (30/11/2026, revista no mesmo dia). O primeiro registro começa aqui: a escala de energia
      e a cena ficam no rascunho do app (localStorage "michi:rascunho", o mesmo formato do Hoje) e "Salvar meu primeiro registro"
-     leva a /#primeiro; o app pede para entrar ou criar a conta e, já dentro, salva o rascunho pelo fluxo normal do Hoje
+     leva a /#hoje; sem conta, o app salva o registro neste aparelho ("percebi:aparelho") pelo fluxo normal do Hoje e ele passa para a conta quando a pessoa entra
      (marca "michi:salvarPrimeiro"; uma vez só). Sem preço, sem depoimento e sem número inventado. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -61,6 +61,10 @@ h1,h2,h3{font-family:"Source Sans 3",system-ui,sans-serif;font-weight:600;color:
 .topo nav a{display:inline-flex;align-items:center;min-height:2.75rem;padding:.4rem .9rem;border-radius:999px;font-weight:600;text-decoration:none;color:var(--verde)}
 .topo nav a.entrar-topo{border:1.5px solid var(--verde)}
 .topo nav a{white-space:nowrap}
+.topo{position:sticky;top:0;z-index:20;background:var(--fundo)}
+[id]{scroll-margin-top:5rem}
+.topo nav a.aperta-topo{color:#A3341F;border:1px solid #F0C9B6;background:#FFF3EA}
+@media(max-width:560px){.topo nav a.so-largo{display:none}}
 @media(max-width:480px){.topo .marca{font-size:0;gap:0}.topo nav{gap:.1rem}.topo nav a{padding:.4rem .6rem;font-size:.9375rem}}
 .registro.ja-salvo > :not(.guardado){display:none}
 .guardado .ok{margin:0;font-weight:700;color:var(--ameixa,#3A1336);font-size:1.0625rem}
@@ -145,7 +149,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 </style>
 </head>
 <body>
-<header class="pagina topo"><a class="marca" href="/conheca.html"><img src="percebi-icone.svg" alt="" width="64" height="64">Percebi</a><nav aria-label="Conta"><a href="/#exemplo">Ver um exemplo</a><a href="/#criar">Criar conta</a><a class="entrar-topo" href="/#entrar">Entrar</a></nav></header>
+<header class="pagina topo"><a class="marca" href="/conheca.html"><img src="percebi-icone.svg" alt="" width="64" height="64">Percebi</a><nav aria-label="Conta"><a class="aperta-topo" href="#resp" id="pillAperta">Quando aperta</a><a href="/#exemplo">Ver um exemplo</a><a class="so-largo" href="/#criar">Criar conta</a><a class="entrar-topo" href="/#entrar">Entrar</a></nav></header>
 <main class="pagina">
   <section class="heroi" aria-labelledby="titulo">
     <div>
@@ -157,11 +161,11 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
     <form class="registro" id="registro" novalidate>
       <div class="guardado" id="guardado" hidden>
         <p class="ok">✓ Seu registro de hoje está guardado neste aparelho</p>
-        <p class="nota-g">Ele passa para a sua conta assim que você criar a conta ou entrar.</p>
+        <p class="nota-g">Você pode seguir sem conta. Quando criar a conta ou entrar, ele passa para a sua conta.</p>
         <button class="link" type="button" id="btVerReg" aria-expanded="false" aria-controls="regVisto">Ver meu registro</button>
         <div class="reg-visto" id="regVisto" hidden><p class="data" id="regEnergia"></p><p class="manuscrito" id="regTexto"></p></div>
-        <a class="btn" href="/#criar">Criar a conta para guardar</a>
-        <p class="acoes-g"><a href="/#entrar">Já tenho conta: entrar</a> · <button class="link" type="button" id="btEditarReg">Editar o registro</button></p>
+        <a class="btn" href="/#hoje">Abrir o meu Hoje</a>
+        <p class="acoes-g"><a href="/#checkin">Editar o registro</a> · <a href="/#criar">Criar conta para guardar</a> · <a href="/#entrar">Entrar</a></p>
       </div>
       <p class="passo-guia" id="passoGuia" role="status" hidden></p>
       <h2 id="tEnergia">Como está sua energia hoje?</h2>
@@ -175,7 +179,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
       <div class="extremos" aria-hidden="true"><span>Muito baixa</span><span>Muito alta</span></div>
       <p class="escolhida" id="escolhida" aria-live="polite"></p>
       <div class="cena" id="cena" hidden>
-        <label for="texto">Hoje eu percebi…</label><small id="dica">Uma frase já basta. Até criar a conta (e-mail e senha, de graça, no próximo passo), o texto fica só neste aparelho; com a conta, fica guardado na sua conta, só para você.</small>
+        <label for="texto">Hoje eu percebi…</label><small id="dica">Uma frase já basta. Sem conta, o registro fica só neste aparelho; com a conta (e-mail e senha, de graça), fica guardado na sua conta, só para você.</small>
         <textarea id="texto" aria-describedby="dica" maxlength="4000" placeholder="que…"></textarea>
         <button class="btn" type="submit" id="salvar">Salvar meu primeiro registro</button>
         <p class="estado" id="estado" role="status"></p>
@@ -287,14 +291,18 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
   marcar(r.energia || 0, false);
   /* registro já salvo hoje e esperando a conta: a página diz isso, em vez de oferecer o formulário de novo */
   var NOMES = ["muito baixa", "baixa", "ok", "boa", "muito alta"];
-  function jaSalvo() { try { return localStorage.getItem("michi:salvarPrimeiro") === HOJE && !!r.energia && !!String(r.texto || "").trim(); } catch (e) { return false; } }
-  function mostrarSalvo(sim) {
-    $("registro").classList.toggle("ja-salvo", sim); $("guardado").hidden = !sim;
-    if (sim) { $("regEnergia").textContent = "Hoje · energia " + r.energia + " de 5 · " + NOMES[r.energia - 1]; $("regTexto").textContent = r.texto.trim(); }
+  /* o registro de hoje guardado neste aparelho (sem conta: "percebi:aparelho"; o app grava ali) */
+  function salvoHoje() {
+    try { var A = JSON.parse(localStorage.getItem("percebi:aparelho") || "null"), x = A && A.dias && A.dias[HOJE]; if (x && (x.energia || x.chegada || String(x.texto || "").trim())) return x; } catch (e) {}
+    return null;
+  }
+  function mostrarSalvo(x) {
+    $("registro").classList.toggle("ja-salvo", !!x); $("guardado").hidden = !x;
+    if (x) { $("regEnergia").textContent = "Hoje" + (x.energia ? " · energia " + x.energia + " de 5 · " + NOMES[x.energia - 1] : ""); $("regTexto").textContent = String(x.texto || "").trim() || "(sem frase)"; }
   }
   $("btVerReg").addEventListener("click", function () { var v = $("regVisto").hidden; $("regVisto").hidden = !v; this.setAttribute("aria-expanded", String(v)); this.textContent = v ? "Esconder meu registro" : "Ver meu registro"; });
-  $("btEditarReg").addEventListener("click", function () { mostrarSalvo(false); $("texto").focus(); });
-  mostrarSalvo(jaSalvo());
+  var SALVO = salvoHoje(); mostrarSalvo(SALVO); if (SALVO) $("irRegistro").textContent = "Abrir o meu Hoje";
+  window.addEventListener("pageshow", function (ev) { if (ev.persisted) { SALVO = salvoHoje(); mostrarSalvo(SALVO); } });
   /* conta a visita uma vez por aparelho (só o número; nada da pessoa) */
   try { if (!localStorage.getItem("michi:visitou")) { localStorage.setItem("michi:visitou", "1"); fetch("/api/michi", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ acao: "visita" }), keepalive: true }).catch(function () {}); } } catch (e) {}
 
@@ -304,10 +312,10 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
     if (enviando) return;
     if (!r.energia) { $("estado").textContent = "Escolha um número de 1 a 5 para a sua energia."; $("estado").classList.add("aviso"); botoes[0].focus(); return; }
     if (!r.texto.trim()) { $("estado").textContent = "Falta a frase: conte o que você percebeu hoje. Pode ser bem curta."; $("estado").classList.add("aviso"); $("texto").focus(); return; }
-    enviando = true; $("salvar").disabled = true; $("estado").textContent = "Abrindo o Percebi para guardar…";
+    enviando = true; $("salvar").disabled = true; $("estado").textContent = "Guardando…";
     r.texto = r.texto.trim(); guardar();
     try { localStorage.setItem("michi:salvarPrimeiro", HOJE); } catch (e) {}
-    location.href = "/#criar";
+    location.href = "/#hoje";
   });
   /* 30 segundos de respiração (o mesmo ritmo suave do "Quando aperta": puxa 4 s, solta 6 s, três vezes) */
   var respT = [];
@@ -321,16 +329,16 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
     respT.push(setTimeout(function () { pararResp("Pronto. Você parou por 30 segundos."); }, t));
   });
   $("btRespParar").addEventListener("click", function () { pararResp(); });
+  $("pillAperta").addEventListener("click", function (ev) { ev.preventDefault(); $("resp").scrollIntoView({ block: "center" }); if (!$("btResp").hidden) $("btResp").click(); $("btRespParar").focus({ preventScroll: true }); });
   /* o guia do passo fica no alto do cartão (sempre visível, mesmo antes de a cena abrir) */
   function guia() {
-    var t = !r.energia ? "Passo 1 de 2: toque num número de 1 a 5 para a sua energia." : !r.texto.trim() ? "Passo 2 de 2: escreva uma frase sobre o seu dia." : "Pronto: toque em “Salvar meu primeiro registro” para criar a conta e guardar.";
+    var t = !r.energia ? "Passo 1 de 2: toque num número de 1 a 5 para a sua energia." : !r.texto.trim() ? "Passo 2 de 2: escreva uma frase sobre o seu dia." : "Pronto: toque em “Salvar meu primeiro registro”.";
     $("passoGuia").textContent = t; $("passoGuia").hidden = false;
   }
   /* o botão do fim: com energia e frase, segue direto para criar a conta; senão, leva ao passo que falta */
   $("irRegistro").addEventListener("click", function (ev) {
     ev.preventDefault();
-    if (jaSalvo() && $("registro").classList.contains("ja-salvo")) { location.href = "/#criar"; return; }
-    if (r.energia && r.texto.trim()) { $("registro").requestSubmit ? $("registro").requestSubmit() : $("salvar").click(); return; }
+    if (SALVO) { location.href = "/#hoje"; return; }
     $("estado").classList.remove("aviso"); $("estado").textContent = "";
     guia();
     $("registro").scrollIntoView({ block: "start" });
@@ -340,5 +348,6 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
   });
 })();
 </script>
+<script>window.addEventListener("load",function(){var h=location.hash.slice(1);if(!h)return;var el=document.getElementById(decodeURIComponent(h));if(el)setTimeout(function(){el.scrollIntoView({block:"start"});},60);});</script>
 </body>
 </html>
