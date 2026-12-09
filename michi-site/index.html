@@ -236,6 +236,7 @@ details.saiba .corpo{padding:0 0 1rem}
 .assinatura{display:flex;align-items:center;gap:1rem;margin-top:2.4rem;padding-top:1.2rem;border-top:1px solid var(--linha)}
 .assinatura img{width:6.5rem;height:6.5rem;border-radius:12px;flex:0 0 auto}
 .assinatura p{margin:0}
+.pe-links{font-size:.875rem;color:var(--suave);margin:1.6rem 0 0;text-align:center}
 .rodape{font-size:.875rem;color:var(--suave);margin-top:2.4rem;border-top:1px solid var(--linha);padding-top:1rem}
 .respirar{position:fixed;inset:0;z-index:50;background:var(--fundo);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.6rem;padding:calc(env(safe-area-inset-top,0px) + 1.5rem) max(20px,6vw) calc(env(safe-area-inset-bottom,0px) + 1.5rem);text-align:center}
 .respirar .circulo{width:min(10rem,40vw);aspect-ratio:1;border-radius:50%;border:2px solid var(--ouro);background:var(--verde2);transform:scale(.6);transition:transform 4s ease-in-out}
@@ -737,7 +738,7 @@ body.sem-rolar{overflow:hidden}
     <p class="gui-txt" id="guiTxt" aria-live="polite"></p>
     <div class="gui-fim" id="guiFimBox" hidden></div>
   </div>
-  <div class="gui-pe" id="guiAndamento"><div class="gui-barra" aria-hidden="true"><span id="guiBarra"></span></div><span class="nota" id="guiResta"></span><div class="gui-ctl"><button class="btn" id="guiPausa" type="button">Pausar</button><button class="link" id="guiEncerrar" type="button">Encerrar</button></div></div>
+  <div class="gui-pe" id="guiAndamento"><div class="gui-barra" aria-hidden="true"><span id="guiBarra"></span></div><span class="nota" id="guiResta"></span><div class="gui-ctl"><button class="btn" id="guiPausa" type="button">Pausar</button><button class="link" id="guiEncerrar" type="button">Encerrar</button><button class="link" id="guiVoltar" type="button">← Voltar</button></div></div>
 </div>
 <div class="toast-selo" id="toastSelo" role="status" hidden></div>
 <div class="respirar" id="respirar" role="dialog" aria-modal="true" aria-labelledby="respInstr" hidden>
@@ -2508,7 +2509,7 @@ function telaComo() { return '<button class="voltar" data-a="voltar" data-p="per
 // ---------- roteador ----------
 const ABAS = ["hoje", "caminhos", "praticas", "diario", "perfil"];
 function ir(r) { origemInterna = true; location.hash = r; }
-function rota() { const h = location.hash.replace(/^#/, ""); return /^(hoje|caminhos|diario|perfil|checkin|teste|ajuda|espiral|volta|revisao|ajustes|como|manha|praticas|respirar|zanshin|aperta|pensar|pensamento-[a-z0-9]+|presenca|presenca-resultado|estado-[a-e]|pratica-[a-z0-9]+|desafio-(?:respirar|zanshin|presenca7|trabalho21|percebendo7|percebendo30)|juntos(?:-(?:acompanhar|reconhecer|pausa|teste|corrente))?|pausa|mes-\d{4}-\d{2}|dupla-[A-HJ-NP-Z2-9]{6}|decisoes|decisoes-s[1-6]|decisoes-retorno|relato-\d{4}-\d{2}-\d{2}|lista-\d+)$/.test(h) ? h : "hoje"; }
+function rota() { let h = location.hash.replace(/^#/, ""); if (h === "eu") { h = "perfil"; try { history.replaceState(null, "", "#perfil"); } catch (e) {} } return /^(hoje|caminhos|diario|perfil|checkin|teste|ajuda|espiral|volta|revisao|ajustes|como|manha|praticas|respirar|zanshin|aperta|pensar|pensamento-[a-z0-9]+|presenca|presenca-resultado|estado-[a-e]|pratica-[a-z0-9]+|desafio-(?:respirar|zanshin|presenca7|trabalho21|percebendo7|percebendo30)|juntos(?:-(?:acompanhar|reconhecer|pausa|teste|corrente))?|pausa|mes-\d{4}-\d{2}|dupla-[A-HJ-NP-Z2-9]{6}|decisoes|decisoes-s[1-6]|decisoes-retorno|relato-\d{4}-\d{2}-\d{2}|lista-\d+)$/.test(h) ? h : "hoje"; }
 function render(manterScroll) {
   const r = rota();
   if (ABAS.includes(telaAtual) && telaAtual !== r) posicao[telaAtual] = window.scrollY;
@@ -2517,7 +2518,7 @@ function render(manterScroll) {
   const aba = aba0 === "caminhos" ? "perfil" : aba0;
   const html = r === "hoje" ? telaHoje() : r === "caminhos" ? telaCaminhos() : r === "diario" ? telaDiario() : r === "perfil" ? telaPerfil() : r === "checkin" ? telaCheckin() : r === "teste" ? telaTeste() : r === "ajuda" ? telaAjuda() : r === "espiral" ? telaEspiral() : r === "volta" ? telaVolta() : r === "revisao" ? telaRevisao() : r === "ajustes" ? telaAjustes() : r === "como" ? telaComo() : r === "manha" ? telaManha() : r === "praticas" ? telaPraticas() : r === "respirar" ? telaRespirar() : r === "zanshin" ? telaZanshin() : r === "aperta" ? telaAperta() : r === "pensar" ? telaPensar() : r.startsWith("pensamento-") ? telaPensamento(r.slice(11)) : r === "presenca" ? telaPresenca() : r === "presenca-resultado" ? telaPresencaResultado() : r.startsWith("estado-") ? telaEstado(r.slice(7)) : r.startsWith("pratica-") ? telaPratica(r.slice(8)) : r.startsWith("desafio-") ? telaDesafio(r.slice(8)) : r === "juntos" || r.startsWith("juntos-") ? telaJuntos(r.slice(7)) : r === "pausa" ? telaPausa() : r.startsWith("mes-") ? telaMes(r.slice(4)) : r.startsWith("dupla-") ? telaDuplaConvite(r.slice(6)) : r === "decisoes" ? telaDecisoes() : r === "decisoes-retorno" ? telaRetornoDec() : r.startsWith("decisoes-s") ? telaSemanaDec(Number(r.slice(10))) : r.startsWith("relato-") ? telaRelato(r.slice(7)) : telaLista(r.slice(6));
   const mudou = telaAtual !== r; telaAtual = r;
-  $("tela").innerHTML = html;
+  $("tela").innerHTML = html + (/^(hoje|diario|checkin|perfil)$/.test(r) ? '<p class="pe-links"><a class="link" href="/termos.html" target="_blank" rel="noopener">Termos de uso e privacidade</a> · <a class="link" href="#como">Ajuda: como o Percebi funciona</a></p>' : "");
   document.querySelectorAll(".campo").forEach(crescer);
   document.querySelectorAll(".nav a[data-tab]").forEach((a) => { if (a.dataset.tab === aba) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   if (!demo) setTimeout(conferirSelos, 0);
@@ -2920,6 +2921,7 @@ function guiFechar(msg) {
 }
 $("guiPausa").onclick = guiPausar;
 $("guiEncerrar").onclick = () => guiTerminar(false);
+$("guiVoltar").onclick = () => guiFechar();
 $("guiVoz").onclick = () => { if (!G) return; G.voz = !G.voz; try { localStorage.setItem("michi:voz", G.voz ? "1" : "0"); } catch (e) {} botaoVoz(); if (!G.voz) calar(); else if (!G.fim && !G.pausado && G.passos[G.i]) falar(G.passos[G.i].fala || G.passos[G.i].t); };
 $("guiFimBox").addEventListener("click", async (ev) => {
   const b = ev.target.closest("[data-g]"); if (!b || !G) return; const v = b.dataset.g;
@@ -2986,7 +2988,7 @@ async function novaPergunta() {
 }
 async function guardarDia(modo) {
   const st = $("estCheck");
-  if (demo) { st.textContent = "No exemplo nada é guardado. Toque em Começar minha jornada."; return; }
+  if (demo) { st.textContent = "Isto é um exemplo: nada foi guardado. Para fazer o seu registro, toque em Começar minha jornada, no alto da tela."; st.classList.add("aviso"); st.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
   if (modo === "momento") { guardarMomentoDia(); return; }
   const tx = (rascunho.texto || "").trim();
   if (!rascunho.chegada && !tx && !rascunho.energia) { st.textContent = "Escolha como você chega agora ou escreva o que percebeu."; const c = document.querySelector('[data-a="chegada"]'); if (c) c.focus(); return; }
