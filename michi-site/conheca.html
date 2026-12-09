@@ -60,6 +60,17 @@ h1,h2,h3{font-family:"Source Sans 3",system-ui,sans-serif;font-weight:600;color:
 .topo nav{display:flex;align-items:center;gap:.4rem}
 .topo nav a{display:inline-flex;align-items:center;min-height:2.75rem;padding:.4rem .9rem;border-radius:999px;font-weight:600;text-decoration:none;color:var(--verde)}
 .topo nav a.entrar-topo{border:1.5px solid var(--verde)}
+.topo nav a{white-space:nowrap}
+@media(max-width:480px){.topo .marca{font-size:0;gap:0}.topo nav{gap:.1rem}.topo nav a{padding:.4rem .6rem;font-size:.9375rem}}
+.registro.ja-salvo > :not(.guardado){display:none}
+.guardado .ok{margin:0;font-weight:700;color:var(--ameixa,#3A1336);font-size:1.0625rem}
+.guardado .nota-g{margin:.3rem 0 .6rem;color:var(--suave)}
+.guardado .reg-visto{margin:.6rem 0;padding:.8rem 1rem;border-radius:14px;background:var(--fundo,#F8F1E8)}
+.guardado .reg-visto .data{margin:0 0 .3rem;font-size:.875rem;color:var(--suave)}
+.guardado .reg-visto .manuscrito{margin:0;font-family:Spectral,Georgia,serif;font-size:1.125rem;white-space:pre-wrap}
+.guardado .btn{display:block;text-align:center;margin-top:.8rem}
+.guardado .acoes-g{margin:.8rem 0 0;font-size:.9375rem}
+.guardado .link{background:none;border:0;padding:0;color:inherit;text-decoration:underline;font:inherit;cursor:pointer}
 .passo-guia{margin:0 0 .8rem;padding:.6rem .85rem;border-radius:12px;background:#FCE6D6;color:#7A2E12;font-weight:700;font-size:.9375rem}
 .passo-guia[hidden]{display:none}
 .fecho .outro{display:block;margin:1rem auto 0;font-weight:600}
@@ -134,7 +145,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 </style>
 </head>
 <body>
-<header class="pagina topo"><a class="marca" href="/conheca.html"><img src="percebi-icone.svg" alt="" width="64" height="64">Percebi</a><nav aria-label="Conta"><a href="/#criar">Criar conta</a><a class="entrar-topo" href="/#entrar">Entrar</a></nav></header>
+<header class="pagina topo"><a class="marca" href="/conheca.html"><img src="percebi-icone.svg" alt="" width="64" height="64">Percebi</a><nav aria-label="Conta"><a href="/#exemplo">Ver um exemplo</a><a href="/#criar">Criar conta</a><a class="entrar-topo" href="/#entrar">Entrar</a></nav></header>
 <main class="pagina">
   <section class="heroi" aria-labelledby="titulo">
     <div>
@@ -144,6 +155,14 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
       <p class="apoio">Em dois minutos por dia, registre uma cena e como você se sentiu. Com o tempo, o Percebi ajuda você a perceber o que te dá energia e a escolher uma pequena mudança para experimentar na semana.</p>
     </div>
     <form class="registro" id="registro" novalidate>
+      <div class="guardado" id="guardado" hidden>
+        <p class="ok">✓ Seu registro de hoje está guardado neste aparelho</p>
+        <p class="nota-g">Ele passa para a sua conta assim que você criar a conta ou entrar.</p>
+        <button class="link" type="button" id="btVerReg" aria-expanded="false" aria-controls="regVisto">Ver meu registro</button>
+        <div class="reg-visto" id="regVisto" hidden><p class="data" id="regEnergia"></p><p class="manuscrito" id="regTexto"></p></div>
+        <a class="btn" href="/#criar">Criar a conta para guardar</a>
+        <p class="acoes-g"><a href="/#entrar">Já tenho conta: entrar</a> · <button class="link" type="button" id="btEditarReg">Editar o registro</button></p>
+      </div>
       <p class="passo-guia" id="passoGuia" role="status" hidden></p>
       <h2 id="tEnergia">Como está sua energia hoje?</h2>
       <div class="escala" role="radiogroup" aria-labelledby="tEnergia" id="escala">
@@ -266,6 +285,16 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
   $("texto").value = r.texto || "";
   $("texto").addEventListener("input", function () { r.texto = $("texto").value; guardar(); if (!$("passoGuia").hidden) guia(); if ($("estado").classList.contains("aviso") && r.texto.trim()) { $("estado").textContent = ""; $("estado").classList.remove("aviso"); } });
   marcar(r.energia || 0, false);
+  /* registro já salvo hoje e esperando a conta: a página diz isso, em vez de oferecer o formulário de novo */
+  var NOMES = ["muito baixa", "baixa", "ok", "boa", "muito alta"];
+  function jaSalvo() { try { return localStorage.getItem("michi:salvarPrimeiro") === HOJE && !!r.energia && !!String(r.texto || "").trim(); } catch (e) { return false; } }
+  function mostrarSalvo(sim) {
+    $("registro").classList.toggle("ja-salvo", sim); $("guardado").hidden = !sim;
+    if (sim) { $("regEnergia").textContent = "Hoje · energia " + r.energia + " de 5 · " + NOMES[r.energia - 1]; $("regTexto").textContent = r.texto.trim(); }
+  }
+  $("btVerReg").addEventListener("click", function () { var v = $("regVisto").hidden; $("regVisto").hidden = !v; this.setAttribute("aria-expanded", String(v)); this.textContent = v ? "Esconder meu registro" : "Ver meu registro"; });
+  $("btEditarReg").addEventListener("click", function () { mostrarSalvo(false); $("texto").focus(); });
+  mostrarSalvo(jaSalvo());
   /* conta a visita uma vez por aparelho (só o número; nada da pessoa) */
   try { if (!localStorage.getItem("michi:visitou")) { localStorage.setItem("michi:visitou", "1"); fetch("/api/michi", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ acao: "visita" }), keepalive: true }).catch(function () {}); } } catch (e) {}
 
@@ -300,6 +329,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
   /* o botão do fim: com energia e frase, segue direto para criar a conta; senão, leva ao passo que falta */
   $("irRegistro").addEventListener("click", function (ev) {
     ev.preventDefault();
+    if (jaSalvo() && $("registro").classList.contains("ja-salvo")) { location.href = "/#criar"; return; }
     if (r.energia && r.texto.trim()) { $("registro").requestSubmit ? $("registro").requestSubmit() : $("salvar").click(); return; }
     $("estado").classList.remove("aviso"); $("estado").textContent = "";
     guia();
