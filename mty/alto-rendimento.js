@@ -65,6 +65,9 @@
   /* planos gravados antes de 9/12/2026: velocidade e resistência viram a movimentação com bola; força e regenerativo (sem bola)
      não entram mais na sessão nem no marcador */
   var TEMA_NA_SESSAO = { "fis:velocidade": "mov:quadra", "fis:resistencia": "mov:quadra", "fis:forca": null, "fis:regenerativo": null };
+  /* a movimentação do treino é SÓ em V ou em X, com bola (MV001, MV002, MV003; pedido do Richard em 9/12/2026: "entrou um treino de corrida") */
+  function ehMovimentacaoVX(e) { return !!e && e.f === "MV" && /^movimentação em [vx]\b/i.test(e.n || ""); }
+  function nomeVX(n) { return /^movimentação em [vx]\b/i.test(String(n || "")); }
   function temaNaSessao(t) { return Object.prototype.hasOwnProperty.call(TEMA_NA_SESSAO, t) ? TEMA_NA_SESSAO[t] : t; }
   /* exercício físico sem bola (CF, CO ou semBola): não vai para o plano do alto rendimento */
   function semBolaOuFisico(e) { return !e || !!e.semBola || e.f === "CF" || e.f === "CO"; }
@@ -179,6 +182,13 @@
   /* ── escolher um exercício do catálogo para um tema (determinístico: gira pela semana) ── */
   function exercicioPara(tema, catalogo, estagio, giro) {
     var T = TEMAS[tema]; if (!T || !T.familias || !catalogo || !catalogo.length) return null;
+    if (tema === "mov:quadra") {
+      var vx = catalogo.filter(function (e) { return ehMovimentacaoVX(e) && (!estagio || !e.e || e.e.indexOf(estagio) >= 0); });
+      if (!vx.length) vx = catalogo.filter(ehMovimentacaoVX);
+      if (!vx.length) return null;
+      var v = vx[Math.abs(giro || 0) % vx.length];
+      return { c: v.c, n: v.n };
+    }
     var pool = catalogo.filter(function (e) {
       return e && T.familias.indexOf(e.f) >= 0 && (!estagio || !e.e || e.e.indexOf(estagio) >= 0) && !semBolaOuFisico(e) &&
         (T.situacao ? !!e.tl : T.busca.test((e.n || "") + " " + (e.m || "")));
@@ -252,7 +262,9 @@
         var falta = (c.vezesAlvo || 1) - vezes(prog, c.id);
         if (falta <= 0) return;
         if (!daSemana && !c.essencial) return;
-        out.push(Object.assign({}, c, { tema: tema, falta: falta, atrasado: !daSemana, semanaN: x.semana.n, blocoTitulo: x.bloco.titulo }));
+        var item = Object.assign({}, c, { tema: tema, falta: falta, atrasado: !daSemana, semanaN: x.semana.n, blocoTitulo: x.bloco.titulo });
+        if (tema === "mov:quadra" && item.codigoExercicio && !nomeVX(item.nomeExercicio)) { item.codigoExercicio = null; item.nomeExercicio = null; }
+        out.push(item);
       });
     });
     return out.sort(function (a, b) { return (b.atrasado ? 1 : 0) - (a.atrasado ? 1 : 0) || (b.essencial ? 1 : 0) - (a.essencial ? 1 : 0); });
@@ -404,7 +416,8 @@
     Object.keys(ip).forEach(function (id) { usados[id + ":" + ip[id].id] = 1; });
     if (mMov) {
       var mov = porAtleta(function (p) { return p.tema === "mov:quadra"; });
-      var exMov = maisComum(mov) || ex("mov:quadra", giro);
+      var movVX = {}; Object.keys(mov).forEach(function (id) { if (nomeVX(mov[id].nomeExercicio)) movVX[id] = mov[id]; });
+      var exMov = maisComum(movVX) || ex("mov:quadra", giro);
       bloco({ tipo: "coletivo", tema: "mov:quadra", titulo: TEMAS["mov:quadra"].r, minutos: mMov, atletas: todos, conteudoPorAtleta: conteudoIds(mov), foco: focoGolpe(todos, "mov"), dose: doseDe(todos),
         codigoExercicio: exMov.c || null, nomeExercicio: exMov.n || null });
     }
@@ -527,6 +540,8 @@
           if (TEMAS[c.tema] && tema === null) return;
           if (cod && semBolaOuFisico(mapa[cod])) return;
           if (!tema) { if (!cod) return; tema = "tat:situacao"; }
+          /* na movimentação só entra V ou X; outro exercício (corrida, escada, spider) é trocado por um V/X */
+          if (tema === "mov:quadra" && !(cod && ehMovimentacaoVX(mapa[cod]))) { var vx = exercicioPara("mov:quadra", catalogo, base.estagio, sem.n + k); cod = vx ? vx.c : null; }
           var T = TEMAS[tema]; k++;
           lista.push({ id: "s" + sem.n + "-" + k, pilar: T.pilar, tema: tema, titulo: String(c.titulo || T.r).slice(0, 90), codigoExercicio: T.foraDoCT ? null : cod, nomeExercicio: T.foraDoCT || !cod ? null : mapa[cod].n,
             tipo: T.foraDoCT ? "fora_do_ct" : c.tipo === "individual" || T.individual ? "individual" : "coletivo",
@@ -627,7 +642,7 @@
     limparRotina: limparRotina, minutosDaRotina: minutosDaRotina, textoRotina: textoRotina, rotinaDaTurma: rotinaDaTurma, DIAS_SEMANA: DIAS_SEMANA,
     turnoDaHora: turnoDaHora, turnoDoHorario: turnoDoHorario, temDoisTurnos: temDoisTurnos, minutosSemanaTurma: minutosSemanaTurma, sessaoDoTurno: sessaoDoTurno, jaNoDia: jaNoDia,
     limparTurma: limparTurma, presencaDaTurma: presencaDaTurma,
-    PILARES: PILARES, PRIORIDADES: PRIORIDADES, FASES: FASES, TEMAS: TEMAS, MODELO: MODELO, TESTES_PADRAO: TESTES_PADRAO, temaNaSessao: temaNaSessao, semBolaOuFisico: semBolaOuFisico,
+    PILARES: PILARES, PRIORIDADES: PRIORIDADES, FASES: FASES, TEMAS: TEMAS, MODELO: MODELO, TESTES_PADRAO: TESTES_PADRAO, temaNaSessao: temaNaSessao, ehMovimentacaoVX: ehMovimentacaoVX, semBolaOuFisico: semBolaOuFisico,
     segunda: segunda, somaDias: somaDias, dias: dias, chaveSemana: chaveSemana,
     statusAtleta: statusAtleta, proximoTorneio: proximoTorneio, fasesDoCalendario: fasesDoCalendario, exercicioPara: exercicioPara,
     gerarPlano: gerarPlano, semanasDoPlano: semanasDoPlano, semanaAtual: semanaAtual, pendentes: pendentes, marcador: marcador,
