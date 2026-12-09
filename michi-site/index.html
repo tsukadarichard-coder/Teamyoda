@@ -116,6 +116,8 @@ body.digitando .nav{display:none}
   .nav a[aria-current=page]::after{display:none}
   main{padding:2.4rem 2rem 3rem;max-width:44rem}
   body.digitando .nav{display:flex}
+  /* telas sem o menu (entrar, criar conta, aceite): ocupam a largura toda, não a coluna do menu */
+  .app:has(> .nav[hidden]){grid-template-columns:minmax(0,1fr)}
 }
 .marca{display:flex;align-items:center;gap:.6rem;color:var(--verde);text-decoration:none}
 .marca img{width:2.4rem;height:2.4rem;flex:0 0 auto;border-radius:22%}
@@ -853,7 +855,7 @@ function semanaDe(k) { const d = dt(k), s = new Date(d); s.setDate(d.getDate() -
    Nada se perde e nada pune: dia sem registro não apaga nada, voltar conta. A volta só fecha quando a pessoa quiser, a partir do dia 30. */
 /* para que serve o Percebi, numa frase (pedido de 30/11/2026: "Precisa ficar claro para que serve o app") */
 const PARA_QUE = "O Percebi ajuda você a entender o que sente e, aos poucos, a construir um propósito e uma direção mais clara.";
-const COMO_3 = [["Todo dia, 2 minutos", "Você marca como está, conta o que aconteceu e passa pelas peças do Zanshin: o que soltar, o que flui e um passo."], ["Você entende o que sente", "O Percebi mostra os padrões: o que te dá energia, o que pesa, o que importa para você."], ["Uma direção, aos poucos", "Passos pequenos, no seu ritmo, para dar mais sentido ao seu dia a dia."]];
+const COMO_3 = [["Todo dia, 2 minutos", "Você marca como está e conta, numa frase, o que percebeu. Se quiser, organiza o dia pelo Zanshin (do japonês, \"a mente que permanece\"): o que soltar, o que flui e um passo."], ["Você entende o que sente", "O Percebi mostra os padrões: o que te dá energia, o que pesa, o que importa para você."], ["Uma direção, aos poucos", "Passos pequenos, no seu ritmo, para dar mais sentido ao seu dia a dia."]];
 const PARA_QUEM = "Para quem sente que está no automático, cansado, ou sem clareza sobre o que quer.";
 const comoHTML = () => '<ol class="como3">' + COMO_3.map(([t, x], i) => "<li><span>" + (i + 1) + "</span><div><b>" + t + "</b><br>" + x + "</div></li>").join("") + "</ol>";
 const FRASES = [
