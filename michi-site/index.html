@@ -119,9 +119,10 @@ body.digitando .nav{display:none}
   /* telas sem o menu (entrar, criar conta, aceite): ocupam a largura toda, não a coluna do menu */
   .app:has(> .nav[hidden]){grid-template-columns:minmax(0,1fr)}
   /* entrar e criar conta no computador: apresentação à esquerda, formulário à direita */
-  .app:has(> .nav[hidden]) main:has(.entrar-duas){max-width:68rem}
-  .entrar.entrar-duas{max-width:none;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:4rem;align-items:start;margin-top:3rem}
-  .entrar-duas .entrar-lado{position:sticky;top:2rem}
+  .app:has(> .nav[hidden]) main:has(.entrar-duas){max-width:min(84rem,92vw)}
+  .entrar.entrar-duas{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(3rem,6vw,7rem);align-items:start;margin-top:3rem}
+  .entrar-duas .entrar-lado{position:sticky;top:2rem;max-width:34rem;width:100%;justify-self:start}
+  .entrar-duas .entrar-intro{font-size:1.125rem}
   .entrar-duas .entrar-lado > h1:first-child{margin-top:0!important}
 }
 .marca{display:flex;align-items:center;gap:.6rem;color:var(--verde);text-decoration:none}
@@ -489,6 +490,8 @@ body.digitando .pill-aperta,body.guiando .pill-aperta{display:none}
 .entrar{max-width:24rem;margin:2rem auto 0}
 .entrar form{margin-top:1.4rem}
 .entrar .btn{margin-top:1.2rem}
+.estado.aviso{color:#A3341F;font-weight:600}
+.entrar input[aria-invalid=true]{border-color:#A3341F!important;box-shadow:0 0 0 3px rgba(163,52,31,.18)}
 .carregando{color:var(--suave);margin-top:3rem;text-align:center}
 /* Decisões Aprendidas (7/12/2026) */
 .marcas-dec{display:grid;gap:.55rem}.marcas-dec .btn{width:100%;justify-content:flex-start;text-align:left}
@@ -860,7 +863,7 @@ function semanaDe(k) { const d = dt(k), s = new Date(d); s.setDate(d.getDate() -
    Nada se perde e nada pune: dia sem registro não apaga nada, voltar conta. A volta só fecha quando a pessoa quiser, a partir do dia 30. */
 /* para que serve o Percebi, numa frase (pedido de 30/11/2026: "Precisa ficar claro para que serve o app") */
 const PARA_QUE = "O Percebi ajuda você a entender o que sente e, aos poucos, a construir um propósito e uma direção mais clara.";
-const COMO_3 = [["Todo dia, 2 minutos", "Você marca como está e conta, numa frase, o que percebeu. Se quiser, organiza o dia pelo Zanshin (do japonês, \"a mente que permanece\"): o que soltar, o que flui e um passo."], ["Você entende o que sente", "O Percebi mostra os padrões: o que te dá energia, o que pesa, o que importa para você."], ["Uma direção, aos poucos", "Passos pequenos, no seu ritmo, para dar mais sentido ao seu dia a dia."]];
+const COMO_3 = [["Todo dia, 2 minutos", "Você marca como está e conta, numa frase, o que percebeu. Se quiser, organiza o dia pelo Zanshin (em japonês, \"a mente que permanece\"): o que você deixa ir, o que fluiu bem e um pequeno passo para amanhã."], ["Você entende o que sente", "O Percebi mostra os padrões: o que te dá energia, o que pesa, o que importa para você."], ["Uma direção, aos poucos", "Passos pequenos, no seu ritmo, para dar mais sentido ao seu dia a dia."]];
 const PARA_QUEM = "Para quem sente que está no automático, cansado, ou sem clareza sobre o que quer.";
 const comoHTML = () => '<ol class="como3">' + COMO_3.map(([t, x], i) => "<li><span>" + (i + 1) + "</span><div><b>" + t + "</b><br>" + x + "</div></li>").join("") + "</ol>";
 const FRASES = [
@@ -3067,14 +3070,17 @@ function telaEntrar(msg) {
   if (location.hash === "#criar" || location.hash === "#primeiro") $("btModo").click();
   if (location.hash === "#primeiro" && primeiroPendente()) $("nEntrar").textContent = "Crie a sua conta (ou entre, se já tiver uma) para guardar o seu primeiro registro. A energia e a cena que você escreveu continuam guardadas neste aparelho.";
   $("fEntrar").addEventListener("submit", async (ev) => {
-    ev.preventDefault(); const em = $("email").value.trim(), se = $("senha").value; if (!em || !se) { $("estEntrar").textContent = "Preencha o e-mail e a senha."; return; }
+    ev.preventDefault(); const em = $("email").value.trim(), se = $("senha").value; if (!em || !se) { estado("Preencha o e-mail e a senha.", true); (em ? $("senha") : $("email")).focus(); return; }
     if (criar && se.length < 6) { $("estEntrar").textContent = "A senha precisa de pelo menos 6 caracteres."; $("senha").focus(); return; }
     if (criar && se !== $("senha2").value) { $("estEntrar").textContent = "As duas senhas não são iguais."; $("senha2").focus(); return; }
     $("btEntrar").disabled = true; $("estEntrar").textContent = criar ? "Criando a conta..." : "Entrando...";
     try { if (criar) await auth.createUserWithEmailAndPassword(em, se); else await auth.signInWithEmailAndPassword(em, se); } catch (e) { $("btEntrar").disabled = false; $("estEntrar").textContent = motivoLogin(e); }
   });
-  $("btPrimeiro").onclick = async () => { const em = $("email").value.trim(); if (!em) { $("estEntrar").textContent = "Escreva acima o e-mail que foi liberado para você e toque de novo."; $("email").focus(); return; } try { await auth.sendPasswordResetEmail(em); } catch (e) {} $("estEntrar").textContent = "Se este e-mail foi liberado, chega nele um link para criar a sua senha (olhe também o spam). Depois volte aqui e entre."; };
-  $("btEsqueci").onclick = async () => { const em = $("email").value.trim(); if (!em) { $("estEntrar").textContent = "Escreva o seu e-mail acima e toque de novo."; $("email").focus(); return; } try { await auth.sendPasswordResetEmail(em); } catch (e) {} $("estEntrar").textContent = "Se houver uma conta com este e-mail, chega nele um link para criar uma nova senha."; };
+  const estado = (t, aviso) => { $("estEntrar").textContent = t; $("estEntrar").classList.toggle("aviso", !!aviso); };
+  const semEmail = (t) => { estado(t, true); $("email").setAttribute("aria-invalid", "true"); $("email").focus(); };
+  $("email").addEventListener("input", () => { if ($("email").value.trim()) { $("email").removeAttribute("aria-invalid"); $("estEntrar").classList.remove("aviso"); } });
+  $("btPrimeiro").onclick = async () => { const em = $("email").value.trim(); if (!em) { semEmail("Primeiro, escreva no campo E-mail o endereço que foi liberado para você. Depois toque de novo em \"Primeiro acesso\"."); return; } try { await auth.sendPasswordResetEmail(em); } catch (e) {} estado("Se este e-mail foi liberado, chega nele um link para criar a sua senha (olhe também o spam). Depois volte aqui e entre."); };
+  $("btEsqueci").onclick = async () => { const em = $("email").value.trim(); if (!em) { semEmail("Primeiro, escreva no campo E-mail o endereço da sua conta. Depois toque de novo em \"Esqueci a senha\"."); return; } try { await auth.sendPasswordResetEmail(em); } catch (e) {} estado("Se houver uma conta com este e-mail, chega nele um link para criar uma nova senha."); };
 }
 function telaAceite() {
   telaSimples('<div class="entrar">' + MARCA + '<h1 style="margin-top:1.4rem">Antes de começar</h1>' +

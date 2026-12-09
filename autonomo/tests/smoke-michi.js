@@ -114,7 +114,7 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
   await p.fill("#email", "outra@pessoa.com"); await p.fill("#senha", "certa"); await p.click("#btEntrar"); await p.waitForTimeout(500);
   ok(await p.isVisible("text=Teste fechado"), "conta não liberada vê o aviso de teste fechado");
   await p.click("[data-a=sair]"); await p.waitForTimeout(400); await p.click("#btPrimeiro");
-  ok(/e-mail que foi liberado/.test(await p.textContent("#estEntrar")), "Primeiro acesso pede o e-mail");
+  ok(/que foi liberado/.test(await p.textContent("#estEntrar")), "Primeiro acesso pede o e-mail");
   /* criar a própria conta */
   await p.click("#btModo"); ok(await p.isVisible("#senha2") && (await p.textContent("#btEntrar")) === "Criar conta", "criar conta mostra repetir a senha");
   await p.fill("#email", "ja@existe.com"); await p.fill("#senha", "abc"); await p.fill("#senha2", "abc"); await p.click("#btEntrar");
@@ -153,10 +153,11 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
     await q.fill("#texto", "Almocei com calma e voltei leve.");
     await q.reload(); await q.waitForTimeout(400);
     ok(await q.getAttribute("#escala button >> nth=3", "aria-checked") === "true" && (await q.inputValue("#texto")) === "Almocei com calma e voltei leve.", "o rascunho volta ao reabrir a página");
-    await q.click("#irRegistro"); await q.waitForTimeout(700);
-    ok(await q.evaluate(() => document.activeElement && document.activeElement.id === "texto"), "o botão do fim leva ao rascunho em andamento");
-    await q.click("#salvar"); await q.click("#salvar").catch(() => {}); await q.waitForTimeout(700);
-    ok(/#primeiro/.test(q.url()) && await q.isVisible("#senha2") && /primeiro registro/.test(await q.textContent("#nEntrar")), "salvar leva para criar a conta, com o aviso do registro guardado");
+    await q.fill("#texto", ""); await q.click("#irRegistro"); await q.waitForTimeout(700);
+    ok(await q.evaluate(() => document.activeElement && document.activeElement.id === "texto") && /Passo 2 de 2/.test(await q.textContent("#passoGuia")), "o botão do fim leva ao passo que falta, com o guia visível");
+    await q.fill("#texto", "Almocei com calma e voltei leve.");
+    await q.click("#irRegistro"); await q.click("#salvar").catch(() => {}); await q.waitForTimeout(700);
+    ok(/#primeiro/.test(q.url()) && await q.isVisible("#senha2") && /primeiro registro/.test(await q.textContent("#nEntrar")), "com energia e frase, o botão do fim leva para criar a conta, com o aviso do registro guardado");
     ok(gravacoes === 0, "nada é gravado antes da conta");
     await q.fill("#email", "nova@pessoa.com"); await q.fill("#senha", "segredo1"); await q.fill("#senha2", "segredo1"); await q.click("#btEntrar"); await q.waitForTimeout(700);
     ok(await q.isVisible("text=Antes de começar"), "conta nova passa pelo aceite");
