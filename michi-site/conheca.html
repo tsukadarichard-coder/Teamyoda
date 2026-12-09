@@ -143,10 +143,10 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .btn{background-color:rgba(220,232,212,.5);background-image:linear-gradient(180deg,rgba(255,255,255,.6),transparent 60%);-webkit-backdrop-filter:blur(12px) saturate(1.8);backdrop-filter:blur(12px) saturate(1.8);box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(58,19,54,.12),0 8px 20px rgba(58,19,54,.16);transition:transform .18s cubic-bezier(.3,1.6,.5,1),background-color .15s ease}
 .btn:hover{background-color:rgba(203,222,192,.7)}
 .btn:active,.escala button:active{transform:scale(.96)}
-.passos .n{background-image:linear-gradient(180deg,rgba(255,255,255,.28),transparent 55%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 12px rgba(58,19,54,.22)}
+.passos .n{box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 12px rgba(58,19,54,.22)}
 @media(max-width:899px){body::before{display:none}}
 @media(prefers-reduced-motion:reduce){body::before{animation:none}.btn:active,.escala button:active{transform:none}}
-@media(prefers-reduced-transparency:reduce){body::before,.registro::after,.teste::after,.diario::after{display:none}.registro,.teste,.diario{background-color:var(--papel);background-image:none;-webkit-backdrop-filter:none;backdrop-filter:none}.btn{background:var(--verde-claro);-webkit-backdrop-filter:none;backdrop-filter:none}.escala button{background:transparent}.cena textarea{background:#fff}}
+@media(prefers-reduced-transparency:reduce),(max-width:899px){body::before,.registro::after,.teste::after,.diario::after{display:none}.registro,.teste,.diario{background-color:var(--papel);background-image:none;-webkit-backdrop-filter:none;backdrop-filter:none}.btn{background:var(--verde-claro);-webkit-backdrop-filter:none;backdrop-filter:none}.escala button{background:transparent}.cena textarea{background:#fff}}
 </style>
 </head>
 <body>
