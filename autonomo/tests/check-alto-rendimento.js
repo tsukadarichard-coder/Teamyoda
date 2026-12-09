@@ -19,6 +19,7 @@ const cat = [
   { c: "MV001", n: "Split e recuperação", f: "MV", e: ["A", "C"], m: "split agilidade" },
   { c: "MV101", n: "Movimentação em X", f: "MV", e: ["A", "C"], m: "treinador lança bolas profundas e curtas" },
   { c: "MV102", n: "Movimentação em V Ofensivo", f: "MV", e: ["A", "C"], m: "bolas curtas, avança em diagonal" },
+  { c: "MV112", n: "Corrida FH - Cruzada", f: "MV", e: ["A", "C"], m: "simula BH e recebe FH na corrida" },
   { c: "CO001", n: "Escada imaginária", f: "CO", e: ["A", "C"], m: "agilidade", semBola: true },
   { c: "DM001", n: "Rotina dos 20 segundos", f: "DM", e: ["A", "C"], m: "rotina respiração" },
   { c: "JA001", n: "Sets com regra", f: "JA", e: ["A", "C"], m: "placar" },
@@ -207,6 +208,23 @@ assert(["MV101", "MV102"].includes(sems[0].semana.conteudos.find((c) => c.tema =
 {
   const r = A.aplicarIA(plano, { semanas: [{ n: 1, conteudos: [{ tema: "fis:velocidade", ex: "MV101" }, { tema: "fis:regenerativo", ex: "MV001" }, { tema: "tat:situacao", ex: "CO001" }, { tema: "tec:fundo", ex: "DC001" }] }] }, cat);
   assert.deepStrictEqual(A.semanasDoPlano(r)[0].semana.conteudos.map((c) => c.tema + ":" + c.codigoExercicio), ["mov:quadra:MV101", "tec:fundo:DC001"]);
+}
+/* movimentação só em V ou X (9/12/2026, "entrou um treino de corrida"): a IA que pendura outro MV na movimentação é trocada;
+   o plano já gravado com corrida na movimentação não leva a corrida para a sessão */
+{
+  const r = A.aplicarIA(plano, { semanas: [{ n: 1, conteudos: [{ tema: "mov:quadra", ex: "MV112" }, { tema: "fis:velocidade", ex: "MV001" }] }] }, cat);
+  const cs = A.semanasDoPlano(r)[0].semana.conteudos;
+  assert(cs.length === 2 && cs.every((c) => c.tema === "mov:quadra" && ["MV101", "MV102"].includes(c.codigoExercicio)), "IA: movimentação vira V ou X");
+  const velho = JSON.parse(JSON.stringify(plano));
+  A.semanasDoPlano(velho).forEach((x) => x.semana.conteudos.forEach((c) => { if (c.tema === "mov:quadra") { c.codigoExercicio = "MV112"; c.nomeExercicio = "Corrida FH - Cruzada"; } }));
+  const sv = A.montarSessao({ atletas: [{ id: "v", ar: { plano: velho } }], hoje: "2026-11-12", duracaoMin: 90, catalogo: cat, estagio: "C" });
+  const mb = sv.blocos.find((b) => b.tema === "mov:quadra");
+  assert(mb && ["MV101", "MV102"].includes(mb.codigoExercicio), "sessão: a corrida do plano antigo não entra na movimentação");
+  assert(sv.blocos.every((b) => b.codigoExercicio !== "MV112"), "a corrida não aparece em bloco nenhum");
+  /* estágio sem V/X no catálogo: continua V ou X, nunca outro MV */
+  const ex = A.montarSessao({ atletas: [{ id: "v", ar: { plano: velho } }], hoje: "2026-11-12", duracaoMin: 90, catalogo: cat, estagio: "V" });
+  assert(["MV101", "MV102"].includes(ex.blocos.find((b) => b.tema === "mov:quadra").codigoExercicio), "sem V/X para o estágio: usa V ou X mesmo assim");
+  assert(A.ehMovimentacaoVX(cat.find((e) => e.c === "MV101")) && !A.ehMovimentacaoVX(cat.find((e) => e.c === "MV112")));
 }
 
 /* dois turnos (9/12/2026): manhã técnica, tarde jogo; a tarde não repete o que foi para a manhã */

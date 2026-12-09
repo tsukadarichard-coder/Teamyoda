@@ -2799,8 +2799,9 @@ const AREAS = {
       "Split no contato do adversário e recuperação como início",
       "Geometria do deslocamento nas mudanças de direção",
     ],
-    familias: ["MV", "RT", "CO", "CF"],
-    busca: /split|recupera|desloca|corrida|figura/i,
+    /* com bola (9/12/2026, "entrou um treino de corrida"): sem CF/CO e sem corrida; primeiro a movimentação em V e em X */
+    familias: ["MV", "RT"],
+    busca: /movimentação em [vx]\b|split|recupera|desloca|figura/i,
     metricas: [
       ["Split step presente na troca viva", "Observação, 20 bolas", "≥ 90%"],
       ["Recuperação ao centro antes da bola do adversário", "Contagem em série de 20", "≥ 75%"],
@@ -25545,7 +25546,8 @@ function promptPlanoAltoRendimento(aluno, doc, base, regs, avs, turmasAR) {
     "  sirvam ao grupo e em que este atleta tenha um foco próprio (o \"criterio\" diz qual). \"individual\" só para conversa ou revisão.",
     "· continuidade: o que a técnica específica e as prioridades pedem volta nos exercícios de grupo, no saque e devolução e no ponto.",
     "· sem físico fora da bola (musculação, força, corrida, escada): não existe tema para isso. O físico é a movimentação com bola",
-    "  (mov:quadra: movimentação em V e em X, o treinador alimentando), pelo menos 1 vez em toda semana de treino.",
+    "  (mov:quadra: movimentação em V e em X, o treinador alimentando), pelo menos 1 vez em toda semana de treino; em mov:quadra o",
+    "  \"ex\" é SÓ MV001 (em X), MV002 (em V ofensivo) ou MV003 (em V defensivo), nunca corrida, escada ou outro exercício.",
     "· escolha temas e exercícios pelo scout, pelas evidências, pelas prioridades observadas, pelas metas e testes e pelo que ficou",
     "  do ciclo anterior. O que não estiver nos dados vira item de observacao, nunca suposição.",
     "· \"criterio\": observável e curto (o que conta como cumprido).",
