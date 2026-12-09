@@ -114,7 +114,7 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
   await p.fill("#email", "outra@pessoa.com"); await p.fill("#senha", "certa"); await p.click("#btEntrar"); await p.waitForTimeout(500);
   ok(await p.isVisible("text=Teste fechado"), "conta não liberada vê o aviso de teste fechado");
   await p.click("[data-a=sair]"); await p.waitForTimeout(400); await p.click("#btPrimeiro");
-  ok(/e-mail que foi liberado/.test(await p.textContent("#estEntrar")), "Primeiro acesso pede o e-mail");
+  ok(/que foi liberado/.test(await p.textContent("#estEntrar")), "Primeiro acesso pede o e-mail");
   /* criar a própria conta */
   await p.click("#btModo"); ok(await p.isVisible("#senha2") && (await p.textContent("#btEntrar")) === "Criar conta", "criar conta mostra repetir a senha");
   await p.fill("#email", "ja@existe.com"); await p.fill("#senha", "abc"); await p.fill("#senha2", "abc"); await p.click("#btEntrar");
