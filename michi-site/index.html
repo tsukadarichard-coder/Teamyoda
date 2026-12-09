@@ -2711,16 +2711,58 @@ document.addEventListener("keydown", (ev) => { if (rota() !== "presenca" || !tp 
 let G = null, guiWake = null;
 const temVoz = () => typeof window.speechSynthesis !== "undefined" && typeof window.SpeechSynthesisUtterance !== "undefined";
 const vozGuardada = () => { try { return localStorage.getItem("michi:voz") === "1"; } catch (e) { return false; } };
-const vozPt = () => { try { const v = speechSynthesis.getVoices(); return v.find((x) => /pt[-_]BR/i.test(x.lang)) || v.find((x) => /^pt/i.test(x.lang)) || null; } catch (e) { return null; } };
-function falar(t) { if (!G || !G.voz || !temVoz()) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = "pt-BR"; const v = vozPt(); if (v) u.voice = v; u.rate = 0.88; speechSynthesis.speak(u); } catch (e) {} }
-function calar() { try { if (temVoz()) speechSynthesis.cancel(); } catch (e) {} }
+/* voz (9/12/2026, "os áudios... não estão funcionando direito"): escolhe a melhor voz pt-BR (as naturais e as "aprimoradas" primeiro,
+   nunca as vozes de brincadeira do iPhone), espera a lista de vozes carregar, não fala e cancela no mesmo instante (no Safari e no Chrome
+   a frase nova se perdia) e guarda a fala viva até acabar (o Chrome cortava falas recolhidas da memória) */
+const VOZES_BRINCADEIRA = /eddy|flo\b|grandma|grandpa|reed|rocko|sandy|shelley|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|albert|fred|junior|kathy|ralph/i;
+let vozCache = null;
+function notaVoz(v) {
+  const n = (v.name || "") + " " + (v.voiceURI || "");
+  if (VOZES_BRINCADEIRA.test(n)) return -1;
+  let p = /pt[-_]BR/i.test(v.lang) ? 10 : /^pt/i.test(v.lang) ? 4 : 0;
+  if (!p) return -1;
+  if (/natural|neural|online/i.test(n)) p += 6;
+  if (/premium|enhanced|aprimorad/i.test(n)) p += 5;
+  if (/google/i.test(n)) p += 3;
+  if (/luciana|felipe|francisca|antonio|thalita|fernanda|daniel|helo/i.test(n)) p += 2;
+  if (v.localService) p += 1;
+  return p;
+}
+function vozPt() {
+  if (vozCache) return vozCache;
+  try { const lista = speechSynthesis.getVoices().map((v) => [notaVoz(v), v]).filter((x) => x[0] > 0).sort((a, b) => b[0] - a[0]); vozCache = lista.length ? lista[0][1] : null; } catch (e) { vozCache = null; }
+  return vozCache;
+}
+try { if (temVoz()) { speechSynthesis.getVoices(); speechSynthesis.addEventListener("voiceschanged", () => { vozCache = null; vozPt(); }); } } catch (e) {}
+let falaViva = null, falaTimer = null;
+function falar(t) {
+  if (!G || !G.voz || !temVoz() || !t) return;
+  clearTimeout(falaTimer);
+  const dizer = () => { try { const u = new SpeechSynthesisUtterance(t); u.lang = "pt-BR"; const v = vozPt(); if (v) u.voice = v; u.rate = 0.9; u.onend = u.onerror = () => { if (falaViva === u) falaViva = null; }; falaViva = u; speechSynthesis.speak(u); } catch (e) {} };
+  try {
+    if (speechSynthesis.speaking || speechSynthesis.pending) { speechSynthesis.cancel(); const g = G; falaTimer = setTimeout(() => { if (G === g && G.voz && !G.pausado && !G.fim) dizer(); }, 90); }
+    else dizer();
+  } catch (e) {}
+}
+function calar() { clearTimeout(falaTimer); falaViva = null; try { if (temVoz()) speechSynthesis.cancel(); } catch (e) {} }
+/* nos ciclos de respiração, um passo curto demais para a voz (1 s, "Mais um pouco") é dito junto com o anterior ("Puxe pelo nariz… mais um pouco"),
+   em vez de cortar o anterior no meio; o texto na tela continua trocando no tempo certo */
+function falasDoRoteiro(passos) {
+  return passos.map((x, i) => {
+    if (x.falar === false) return x;
+    const nx = passos[i + 1], seg = (t) => t.length / 12 + 0.5;
+    if (x.ciclo && x.s < seg(x.t) && i > 0 && passos[i - 1].ciclo) return Object.assign({}, x, { falar: false });
+    if (x.ciclo && nx && nx.ciclo && nx.falar !== false && nx.s < seg(nx.t)) return Object.assign({}, x, { fala: x.t + "… " + nx.t.charAt(0).toLowerCase() + nx.t.slice(1) });
+    return x;
+  });
+}
 async function travarTela() { try { if (navigator.wakeLock && !guiWake) { guiWake = await navigator.wakeLock.request("screen"); guiWake.addEventListener("release", () => { guiWake = null; }); } } catch (e) {} }
 function soltarTela() { try { if (guiWake) guiWake.release(); } catch (e) {} guiWake = null; }
 function botaoVoz() { const b = $("guiVoz"); b.hidden = !temVoz(); b.setAttribute("aria-pressed", String(!!(G && G.voz))); b.textContent = G && G.voz ? "Voz ligada" : "Voz desligada"; }
 function abrirGuiado(id, voz) {
   const p = MP.pratica(id); if (!p) return;
   if (G) { clearTimeout(G.timer); calar(); }
-  const passos = MP.montarRoteiro(p); let acc = 0; const marcos = passos.map((x) => (acc += x.s * 1000));
+  const passos = falasDoRoteiro(MP.montarRoteiro(p)); let acc = 0; const marcos = passos.map((x) => (acc += x.s * 1000));
   G = { p, passos, marcos, total: acc, acum: 0, ultimo: Date.now(), i: -1, pausado: false, voz: !!voz && temVoz(), timer: null, fim: false, registrado: false };
   try { localStorage.setItem("michi:voz", G.voz ? "1" : "0"); } catch (e) {}
   const o = $("guiado"); o.hidden = false; o.classList.remove("pausado"); o.classList.toggle("sem-anim", prefs().respiracao === "texto");
@@ -2746,14 +2788,14 @@ function mostrarPasso(x) {
   if (x.ciclo) t.textContent = x.t; else { t.classList.add("troca"); setTimeout(() => { if (G && G.passos[G.i] === x && !G.pausado) t.textContent = x.t; t.classList.remove("troca"); }, 220); }
   if (x.cl === "dentro" || x.cl === "fora") { c.style.transitionDuration = x.s + "s"; c.className = "gui-circ " + x.cl; }
   else if (!x.cl) { c.style.transitionDuration = ""; c.className = "gui-circ calmo"; }
-  if (x.falar !== false) falar(x.t);
+  if (x.falar !== false) falar(x.fala || x.t);
 }
 function guiPausar() {
   if (!G || G.fim) return;
   G.pausado = !G.pausado; G.ultimo = Date.now();
   $("guiPausa").textContent = G.pausado ? "Continuar" : "Pausar"; $("guiado").classList.toggle("pausado", G.pausado);
   if (G.pausado) { calar(); $("guiTxt").textContent = "Pausado. Continue quando quiser."; }
-  else { const x = G.passos[G.i]; if (x) { $("guiTxt").textContent = x.t; if (x.falar !== false) falar(x.t); } }
+  else { const x = G.passos[G.i]; if (x) { $("guiTxt").textContent = x.t; if (x.falar !== false) falar(x.fala || x.t); } }
 }
 function guiTerminar(completo) {
   if (!G || G.fim) return;
@@ -2788,7 +2830,7 @@ function guiFechar(msg) {
 }
 $("guiPausa").onclick = guiPausar;
 $("guiEncerrar").onclick = () => guiTerminar(false);
-$("guiVoz").onclick = () => { if (!G) return; G.voz = !G.voz; try { localStorage.setItem("michi:voz", G.voz ? "1" : "0"); } catch (e) {} botaoVoz(); if (!G.voz) calar(); else if (!G.fim && !G.pausado && G.passos[G.i]) falar(G.passos[G.i].t); };
+$("guiVoz").onclick = () => { if (!G) return; G.voz = !G.voz; try { localStorage.setItem("michi:voz", G.voz ? "1" : "0"); } catch (e) {} botaoVoz(); if (!G.voz) calar(); else if (!G.fim && !G.pausado && G.passos[G.i]) falar(G.passos[G.i].fala || G.passos[G.i].t); };
 $("guiFimBox").addEventListener("click", async (ev) => {
   const b = ev.target.closest("[data-g]"); if (!b || !G) return; const v = b.dataset.g;
   if (v === "outra") { abrirGuiado(b.dataset.id, G.voz); return; }
