@@ -54,6 +54,20 @@ h1,h2,h3{font-family:"Source Sans 3",system-ui,sans-serif;font-weight:600;color:
 .cena .btn{width:100%;margin-top:.9rem}
 .estado{min-height:1.2rem;font-size:.9rem;color:var(--suave);margin:.6rem 0 0}
 .privado{font-size:.8125rem;color:var(--suave);margin:.5rem 0 0;text-align:center}
+.topo{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding-top:.8rem}
+.topo .marca{display:flex;align-items:center;gap:.5rem;font:700 1.125rem/1 "Source Sans 3",sans-serif;color:var(--verde);text-decoration:none}
+.topo .marca img{width:2rem;height:2rem;border-radius:8px}
+.topo nav{display:flex;align-items:center;gap:.4rem}
+.topo nav a{display:inline-flex;align-items:center;min-height:2.75rem;padding:.4rem .9rem;border-radius:999px;font-weight:600;text-decoration:none;color:var(--verde)}
+.topo nav a.entrar-topo{border:1.5px solid var(--verde)}
+.passo-guia{margin:0 0 .8rem;padding:.6rem .85rem;border-radius:12px;background:#FCE6D6;color:#7A2E12;font-weight:700;font-size:.9375rem}
+.passo-guia[hidden]{display:none}
+.fecho .outro{display:block;margin:1rem auto 0;font-weight:600}
+.escolhida{min-height:1.3rem;margin:.5rem 0 0;font-weight:600;font-size:.9375rem;color:var(--verde)}
+.estado.aviso{color:#A3341F;font-weight:600;font-size:.9375rem}
+.registro.chamando{animation:chamar 1.2s ease}
+@keyframes chamar{0%,100%{box-shadow:0 0 0 0 rgba(242,179,138,0)}35%{box-shadow:0 0 0 6px rgba(242,179,138,.75)}}
+@media (prefers-reduced-motion:reduce){.registro.chamando{animation:none;outline:3px solid #F2B38A}}
 
 /* seções */
 section.bloco{padding:2.6rem 0;border-top:1px solid var(--linha)}
@@ -73,6 +87,8 @@ section.bloco h2{font-size:clamp(1.8rem,6.5vw,2.4rem);margin-bottom:1.1rem}
 .passos li:not(:last-child)::before{content:"";position:absolute;left:1.2rem;top:2.5rem;bottom:.1rem;width:1.5px;background:var(--ouro)}
 .passos .n{flex:0 0 2.4rem;height:2.4rem;border-radius:50%;background:var(--verde);color:var(--fundo);display:grid;place-items:center;font:600 1.3rem/1 "Source Sans 3",system-ui,sans-serif}
 .passos p{margin:0;font-size:1.125rem}
+.priv{margin:0;padding-left:1.2rem}.priv li{font-size:1.0625rem;margin:0 0 .6rem}
+.nota-cvv{font-size:.9375rem;color:var(--suave);margin:.8rem 0 0}.nota-cvv a{color:inherit}
 .fecho{text-align:center;padding:2.8rem 0 3.2rem;border-top:1px solid var(--linha)}
 .fecho h2{font-size:clamp(2rem,8vw,2.8rem)}
 .fecho .btn{width:100%;max-width:22rem;margin-top:1.3rem}
@@ -111,6 +127,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 </style>
 </head>
 <body>
+<header class="pagina topo"><a class="marca" href="/conheca.html"><img src="percebi-icone.svg" alt="" width="64" height="64">Percebi</a><nav aria-label="Conta"><a href="/#criar">Criar conta</a><a class="entrar-topo" href="/#entrar">Entrar</a></nav></header>
 <main class="pagina">
   <section class="heroi" aria-labelledby="titulo">
     <div>
@@ -120,6 +137,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
       <p class="apoio">Em dois minutos por dia, registre uma cena e como você se sentiu. Com o tempo, o Percebi ajuda você a perceber o que te dá energia e a escolher uma pequena mudança para experimentar na semana.</p>
     </div>
     <form class="registro" id="registro" novalidate>
+      <p class="passo-guia" id="passoGuia" role="status" hidden></p>
       <h2 id="tEnergia">Como está sua energia hoje?</h2>
       <div class="escala" role="radiogroup" aria-labelledby="tEnergia" id="escala">
         <button type="button" role="radio" aria-checked="false" data-n="1" aria-label="1, muito baixa">1</button>
@@ -129,12 +147,13 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
         <button type="button" role="radio" aria-checked="false" data-n="5" aria-label="5, muito alta">5</button>
       </div>
       <div class="extremos" aria-hidden="true"><span>Muito baixa</span><span>Muito alta</span></div>
+      <p class="escolhida" id="escolhida" aria-live="polite"></p>
       <div class="cena" id="cena" hidden>
-        <label for="texto">Hoje eu percebi…</label><small id="dica">Uma frase já basta. Sem cadastro agora: a conta vem depois.</small>
+        <label for="texto">Hoje eu percebi…</label><small id="dica">Uma frase já basta. Para guardar, no próximo passo você cria a sua conta (e-mail e senha, de graça); até lá, o texto fica neste aparelho.</small>
         <textarea id="texto" aria-describedby="dica" maxlength="4000" placeholder="que…"></textarea>
         <button class="btn" type="submit" id="salvar">Salvar meu primeiro registro</button>
         <p class="estado" id="estado" role="status"></p>
-        <p class="privado">Para guardar, você entra ou cria a sua conta no próximo passo. O que você escreve fica guardado só para você.</p>
+        <p class="privado">O que você escreve fica guardado só para você.</p>
       </div>
     </form>
   </section>
@@ -149,7 +168,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
           <p class="manuscrito">Hoje almocei com uma amiga e deixei o celular na bolsa. Voltei para o trabalho com mais disposição.</p>
         </div>
         <p class="reflexao">Foi a companhia? A pausa longe da tela? Ao reencontrar cenas parecidas no seu diário, você começa a perceber o que faz diferença para você.</p>
-        <p class="ponte" aria-hidden="true">e pode virar</p>
+        <p class="ponte">Daí pode nascer um pequeno teste para a semana:</p>
         <div class="teste"><b>Meu teste da semana</b>Fazer uma pausa para almoçar com calma e observar como me sinto depois.</div>
       </div>
     </div>
@@ -166,9 +185,44 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
     </div>
   </section>
 
+  <section class="bloco" aria-labelledby="t-depois">
+    <div class="duas">
+      <h2 id="t-depois">Como seus registros viram padrões</h2>
+      <ol class="passos">
+        <li><span class="n" aria-hidden="true">1</span><p><b>1 registro:</b> sua frase fica guardada no seu diário, com a energia que você marcou, e o Percebi sugere um próximo passo pequeno.</p></li>
+        <li><span class="n" aria-hidden="true">3</span><p><b>3 registros com energia no mês:</b> a aba Percepções pode mostrar o primeiro padrão, quando três das suas frases falam do mesmo assunto. Feito só com o que você escreveu.</p></li>
+        <li><span class="n" aria-hidden="true">7</span><p><b>7 registros:</b> você já vê quantos dias tiveram energia boa no mês e, numa semana registrada, a sua semana em luz completa. Daí sai um pequeno teste para a semana seguinte.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="bloco" aria-labelledby="t-aperta">
+    <div class="duas">
+      <h2 id="t-aperta">Respire por 30 segundos</h2>
+      <div>
+        <p class="reflexao">Dentro do app, o botão “Quando aperta” fica sempre no alto da tela: 30 segundos de respiração guiada, sem sair do que você estava fazendo. Se quiser mais, há práticas de 1 a 15 minutos.</p>
+        <p class="nota-cvv">Se estiver muito difícil, fale com alguém agora: CVV, <a href="tel:188">188</a>, 24 horas, de graça.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="bloco" aria-labelledby="t-priv">
+    <div class="duas">
+      <h2 id="t-priv">Privacidade</h2>
+      <ul class="priv">
+        <li>O que você escreve fica guardado na sua conta e não aparece para mais ninguém no app.</li>
+        <li>Nada é compartilhado sem você escolher e editar antes.</li>
+        <li>Para responder, o Percebi manda os seus registros para uma inteligência artificial (Claude, da Anthropic), que não usa os textos para treinar os modelos.</li>
+        <li>Você pode apagar todos os seus registros quando quiser.</li>
+        <li>O Percebi é para maiores de 18 anos e não substitui acompanhamento profissional.</li>
+      </ul>
+    </div>
+  </section>
+
   <section class="fecho" aria-labelledby="t-fecho">
     <h2 id="t-fecho">Que cena de hoje você guardaria?</h2>
     <a class="btn" href="#registro" id="irRegistro">Fazer meu primeiro registro</a>
+    <a class="outro" href="/#criar">Prefiro criar a conta primeiro</a>
   </section>
 </main>
 <footer class="pagina">
@@ -188,7 +242,9 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
   function marcar(n, focar) {
     r.energia = n;
     botoes.forEach(function (b) { var on = +b.dataset.n === n; b.setAttribute("aria-checked", String(on)); b.tabIndex = on || (!n && b.dataset.n === "1") ? 0 : -1; if (on && focar) b.focus(); });
-    if (n) { $("cena").hidden = false; }
+    if (n) { $("cena").hidden = false; $("estado").textContent = ""; }
+    if (!$("passoGuia").hidden) guia();
+    $("escolhida").textContent = n ? "Sua energia hoje: " + n + " de 5 · " + ["muito baixa", "baixa", "ok", "boa", "muito alta"][n - 1] : "";
     guardar();
   }
   botoes.forEach(function (b) {
@@ -200,7 +256,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
     });
   });
   $("texto").value = r.texto || "";
-  $("texto").addEventListener("input", function () { r.texto = $("texto").value; guardar(); });
+  $("texto").addEventListener("input", function () { r.texto = $("texto").value; guardar(); if (!$("passoGuia").hidden) guia(); if ($("estado").classList.contains("aviso") && r.texto.trim()) { $("estado").textContent = ""; $("estado").classList.remove("aviso"); } });
   marcar(r.energia || 0, false);
   /* conta a visita uma vez por aparelho (só o número; nada da pessoa) */
   try { if (!localStorage.getItem("michi:visitou")) { localStorage.setItem("michi:visitou", "1"); fetch("/api/michi", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ acao: "visita" }), keepalive: true }).catch(function () {}); } } catch (e) {}
@@ -209,18 +265,27 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
   $("registro").addEventListener("submit", function (ev) {
     ev.preventDefault();
     if (enviando) return;
-    if (!r.energia) { $("estado").textContent = "Escolha um número de 1 a 5 para a sua energia."; botoes[0].focus(); return; }
-    if (!r.texto.trim()) { $("estado").textContent = "Conte a cena em uma frase. Pode ser curta."; $("texto").focus(); return; }
+    if (!r.energia) { $("estado").textContent = "Escolha um número de 1 a 5 para a sua energia."; $("estado").classList.add("aviso"); botoes[0].focus(); return; }
+    if (!r.texto.trim()) { $("estado").textContent = "Falta a frase: conte o que você percebeu hoje. Pode ser bem curta."; $("estado").classList.add("aviso"); $("texto").focus(); return; }
     enviando = true; $("salvar").disabled = true; $("estado").textContent = "Abrindo o Percebi para guardar…";
     r.texto = r.texto.trim(); guardar();
     try { localStorage.setItem("michi:salvarPrimeiro", HOJE); } catch (e) {}
     location.href = "/#primeiro";
   });
-  /* o botão do fim volta à escala ou, com o rascunho começado, ao texto */
+  /* o guia do passo fica no alto do cartão (sempre visível, mesmo antes de a cena abrir) */
+  function guia() {
+    var t = !r.energia ? "Passo 1 de 2: toque num número de 1 a 5 para a sua energia." : !r.texto.trim() ? "Passo 2 de 2: escreva uma frase sobre o seu dia." : "Pronto: toque em “Salvar meu primeiro registro” para criar a conta e guardar.";
+    $("passoGuia").textContent = t; $("passoGuia").hidden = false;
+  }
+  /* o botão do fim: com energia e frase, segue direto para criar a conta; senão, leva ao passo que falta */
   $("irRegistro").addEventListener("click", function (ev) {
     ev.preventDefault();
+    if (r.energia && r.texto.trim()) { $("registro").requestSubmit ? $("registro").requestSubmit() : $("salvar").click(); return; }
+    $("estado").classList.remove("aviso"); $("estado").textContent = "";
+    guia();
     $("registro").scrollIntoView({ block: "start" });
-    var alvo = r.energia ? $("texto") : (botoes[(r.energia || 1) - 1]);
+    var f = $("registro"); f.classList.remove("chamando"); void f.offsetWidth; f.classList.add("chamando");
+    var alvo = r.energia ? $("texto") : botoes[0];
     setTimeout(function () { alvo.focus({ preventScroll: true }); }, 350);
   });
 })();
