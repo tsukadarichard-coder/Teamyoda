@@ -5782,9 +5782,10 @@ function regraSituacoes(estagios) {
 
 /* Índice de exercícios montado a partir do catálogo do próprio app,
    recortado pelo estágio do jogador — o pedido não carrega o que não serve. */
-function indiceParaEstagio(estagio) {
+function indiceParaEstagio(estagio, semFisico) {
   const porFam = {};
-  exerciciosParaSorteio().filter((e) => e.e.includes(estagio)).forEach((e) => {
+  /* semFisico (alto rendimento, 9/12/2026): sem condicionamento (CF) e coordenação (CO); a movimentação com bola (MV) fica */
+  exerciciosParaSorteio().filter((e) => e.e.includes(estagio) && !(semFisico && (e.f === "CF" || e.f === "CO"))).forEach((e) => {
     (porFam[e.f] = porFam[e.f] || []).push(e.c + " " + e.n + (e.tl ? " (situação)" : ""));
   });
   return Object.keys(porFam).sort().map((f) =>
@@ -8249,6 +8250,8 @@ const SECOES_SESSAO = [
   { id: "saqueDev", t: "Saque e devolução", sub: "Em toda sessão." },
 ];
 function exerciciosDaSessao(p) { return p ? SECOES_SESSAO.flatMap((s) => p[s.id] || []) : []; }
+/* MV001 (em X), MV002 e MV003 (em V ofensivo e defensivo): o treinador alimenta, o aluno se desloca e bate */
+function ehMovimentacaoVX(e) { return !!e && e.f === "MV" && /^movimentação em [vx]\b/i.test(e.n || ""); }
 function ehSaqueEx(e) { return AREAS.saque.busca.test(e.n + " " + e.m); }
 function ehDevolucaoEx(e) { return AREAS.devolucao.busca.test(e.n + " " + e.m); }
 /* o que se sorteia para trocar um exercício de cada parte (sem os de técnica específica e de aquecimento na parte geral) */
@@ -8281,6 +8284,13 @@ function montarPartesSessao({ codigos, estagios, evitar, tecnica }) {
   doPlano = doPlano.filter((e) => e.f !== "TE");
   const saqueDev = doPlano.filter((e) => ehSaqueEx(e) || ehDevolucaoEx(e));
   const conteudo = doPlano.filter((e) => !(ehSaqueEx(e) || ehDevolucaoEx(e)));
+  /* movimentação em V e em X, com bola (pedido do Richard em 9/12/2026: "não está aparecendo nos treinos"): toda sessão leva uma,
+     no começo da parte geral, em rodízio pelo que o aluno fez por último; se o plano já trouxe uma, fica a dele */
+  if (!conteudo.some(ehMovimentacaoVX)) {
+    const vx = exerciciosParaSorteio().filter((e) => ehMovimentacaoVX(e) && temEst(e));
+    const [m] = sorteia(vx, evitar || new Set(), 1);
+    if (m) conteudo.unshift(m);
+  }
   const usados = new Set([...aquecimento, ...especifico, ...conteudo, ...saqueDev].map((e) => e.c));
   const base = exerciciosParaSorteio().filter((e) => temEst(e) && e.f !== "TE" && !usados.has(e.c));
   if (!saqueDev.some(ehSaqueEx)) { const [x] = sorteia(base.filter(ehSaqueEx), evitar || new Set(), 1); if (x) { saqueDev.push(x); usados.add(x.c); } }
@@ -20917,7 +20927,7 @@ function TurmasARHoje({ hoje, uidAtual, papelAtual, irParaTurmaAR }) {
             <p style={{ fontFamily: ARCH, fontSize: 14.5, fontWeight: 700 }}>{b.horaInicio} · {b.titulo}</p>
             <p style={{ ...prosa, fontSize: 12.5, color: C.grafite }}>{(b.turmaAR.membros || []).length} atleta(s){b.turmaAR.professorNome ? " · " + b.turmaAR.professorNome : ""}{b.situacaoAR === "realizada" ? " · sessão fechada" : b.situacaoAR === "andamento" ? " · sessão em andamento" : ""}</p>
           </div>
-          <Botao pequeno variante={b.situacaoAR === "realizada" ? "vazio" : "saibro"} onClick={() => irParaTurmaAR && irParaTurmaAR(b.turmaAR.id, b.situacaoAR === "realizada" ? "lista" : "sessao")}>
+          <Botao pequeno variante={b.situacaoAR === "realizada" ? "vazio" : "saibro"} onClick={() => irParaTurmaAR && irParaTurmaAR(b.turmaAR.id, b.situacaoAR === "realizada" ? "lista" : "sessao", b.turnoAR)}>
             {b.situacaoAR === "realizada" ? "Ver a turma" : b.situacaoAR === "andamento" ? "Continuar a sessão" : "Abrir a sessão"}
           </Botao>
         </div>
@@ -22996,13 +23006,15 @@ function blocosTurmasAR({ inicioISO, fimISO, turmasAR, sessoesAR, hojeISO }) {
       if (desde && data < desde) return; // antes de a turma existir não havia treino
       const dia = diaDaSemanaISO(data);
       t.horarios.filter((h) => h.dia === dia).forEach((h) => {
-        const doDia = (sessoesAR || []).filter((x) => x.turmaId === t.id && x.data === data);
+        /* dois turnos no mesmo dia (9/12/2026): cada horário tem a sessão do seu turno */
+        const turno = window.MTYAltoRendimento ? window.MTYAltoRendimento.turnoDoHorario(t, dia, h.hora) : null;
+        const doDia = (sessoesAR || []).filter((x) => x.turmaId === t.id && x.data === data && (!turno || x.turno === turno));
         const sessao = doDia.find((x) => x.status === "fechada") || doDia[0] || null;
         const situacao = sessao ? (sessao.status === "fechada" ? "realizada" : "andamento") : data < hojeISO ? "sem-sessao" : "agendada";
         const rot = { realizada: " · sessão fechada", andamento: " · sessão em andamento", "sem-sessao": " · sem sessão registrada", agendada: "" }[situacao];
         blocos.push({
           id: "ar:" + t.id + ":" + data + ":" + h.hora, kind: "ar", data, horaInicio: h.hora, horaFim: horaMaisMinutos(h.hora, t.duracaoMin || 120),
-          categoria: "alto", cor: COR_CATEGORIA_TIPO.alto, titulo: t.nome, linha2: "Alto rendimento" + (t.professorNome ? " · " + t.professorNome : "") + rot,
+          categoria: "alto", cor: COR_CATEGORIA_TIPO.alto, titulo: t.nome + (turno ? " · " + NOME_TURNO_AR[turno] : ""), turnoAR: turno, linha2: "Alto rendimento" + (t.professorNome ? " · " + t.professorNome : "") + rot,
           cancelada: false, quadraId: h.quadraId || "", semQuadra: false, professorUid: t.professorUid || "", turmaAR: t, sessaoAR: sessao, situacaoAR: situacao,
           situacao: situacao === "realizada" ? "realizada" : situacao === "sem-sessao" && depoisDoMarco(data) ? "pendente" : "agendada",
         });
@@ -23011,6 +23023,7 @@ function blocosTurmasAR({ inicioISO, fimISO, turmasAR, sessoesAR, hojeISO }) {
   });
   return blocos;
 }
+const NOME_TURNO_AR = { manha: "manhã (técnica)", tarde: "tarde (jogo)" };
 function useTurmasARAgenda() {
   const [d, setD] = useState({ turmas: [], sessoes: [] });
   useEffect(() => {
@@ -23373,7 +23386,7 @@ function TelaAgenda({ alunos, setAlunos, turmas, setTurmas, ocorrencias, setOcor
                       : "A presença é marcada na sessão da turma, no dia do treino."}
                   </p>
                   {irParaTurmaAR && <div className="mt-3">
-                    <Botao pequeno onClick={() => { const id = detalheAberto.turmaAR.id; setDetalheAberto(null); irParaTurmaAR && irParaTurmaAR(id, detalheAberto.situacaoAR === "andamento" || (detalheAberto.data === hojeISO && detalheAberto.situacaoAR !== "realizada") ? "sessao" : "lista"); }}>
+                    <Botao pequeno onClick={() => { const id = detalheAberto.turmaAR.id; setDetalheAberto(null); irParaTurmaAR && irParaTurmaAR(id, detalheAberto.situacaoAR === "andamento" || (detalheAberto.data === hojeISO && detalheAberto.situacaoAR !== "realizada") ? "sessao" : "lista", detalheAberto.turnoAR); }}>
                       {detalheAberto.situacaoAR === "andamento" ? "Continuar a sessão da turma" : detalheAberto.data === hojeISO && detalheAberto.situacaoAR !== "realizada" ? "Abrir a sessão da turma" : "Ver a turma no Alto rendimento"}
                     </Botao>
                   </div>}
@@ -25256,9 +25269,20 @@ function aprovarPlanoAR(doc) {
 /* atleta sem plano na hora da sessão (pedido do Richard em 4/12/2026: na turma do alto rendimento, quem não tinha plano ficava de
    fora da montagem e o planejamento não aparecia): monta o plano do modelo (sem IA, na hora, pelo calendário e pela ficha) e já o
    usa; depois o professor pode gerar com a IA na ficha do atleta. Não mexe em quem já tem plano ou plano para aprovar. */
-function planoModeloAR(A, aluno, doc, hoje, catalogo) {
+/* minutos de treino na semana pelas turmas do alto rendimento em que o atleta está (dois turnos contam os dois); sem turma, 600 */
+function minutosSemanaAR(A, turmasAR, alunoId) {
+  const ts = (turmasAR || []).filter((t) => (t.membros || []).includes(alunoId) && (t.horarios || []).length);
+  return ts.length ? Math.min(2400, ts.reduce((n, t) => n + A.minutosSemanaTurma(t), 0)) : 600;
+}
+function turnosParaPrompt(A, turmasAR, alunoId) {
+  const ts = (turmasAR || []).filter((t) => (t.membros || []).includes(alunoId) && A.temDoisTurnos(t));
+  return ts.length ? ["TREINA EM DOIS TURNOS (" + ts.map((t) => t.nome).join(", ") + "): nos dias de dois treinos a MANHÃ é técnica (técnica específica,",
+    "movimentação em V e X com bola, os conteúdos técnicos e saque) e a TARDE é de jogo (situações, padrões táticos, jogo aplicado com",
+    "regra, saque e devolução). Distribua os conteúdos técnicos e táticos para encher os dois turnos, sem repetir o mesmo no mesmo dia."] : [];
+}
+function planoModeloAR(A, aluno, doc, hoje, catalogo, minutos) {
   if (!aluno || (doc && (doc.plano || doc.planoCandidato))) return null;
-  const novo = A.gerarPlano({ calendario: (doc && doc.calendario) || [], inicio: hoje, semanas: 16, minutosSemana: 600,
+  const novo = A.gerarPlano({ calendario: (doc && doc.calendario) || [], inicio: hoje, semanas: 16, minutosSemana: minutos || 600,
     prioridades: aluno.prioridades, estagio: aluno.estagio || "C", catalogo });
   novo.origem = "modelo"; novo.versao = 1; novo.montadoNaSessao = true;
   return { ativo: true, plano: novo };
@@ -25451,7 +25475,7 @@ function resumoPlanoAnteriorAR(doc, hoje) {
     Object.keys(porPilar).map((k) => k + " " + porPilar[k].feito + " de " + porPilar[k].alvo).join(", ") + ".",
     pend.length ? "Essenciais que não foram cumpridos: " + pend.slice(0, 12).join("; ") + "." : "Todos os essenciais foram cumpridos."].join("\n");
 }
-function promptPlanoAltoRendimento(aluno, doc, base, regs, avs) {
+function promptPlanoAltoRendimento(aluno, doc, base, regs, avs, turmasAR) {
   const A = ARM(), hoje = hojeEq(), esq = A.esqueleto(base), estagio = aluno.estagio || "C";
   const historico = (aluno.historicoRelatorios || []).slice(0, 3).map((h, i, l) => "── Ciclo " + (l.length - i) + " · " + new Date(h.data).toLocaleDateString("pt-BR") + " ──\n" + h.texto);
   const resumoScout = resumoScoutPlanejamento(aluno.registros);
@@ -25463,7 +25487,7 @@ function promptPlanoAltoRendimento(aluno, doc, base, regs, avs) {
   const desde = A.somaDias(hoje, -56), rs = (regs || []).filter((r) => r.data >= desde), jogos = rs.filter((r) => r.tipo === "jogo");
   const vit = jogos.filter((r) => r.jogo && r.jogo.resultado === "vitoria").length, der = jogos.filter((r) => r.jogo && r.jogo.resultado === "derrota").length;
   const cargas = Object.keys(doc.cargaSemanas || {}).filter((k) => k >= A.chaveSemana(desde)).sort().map((k) => { const c = doc.cargaSemanas[k]; return dataBR(k) + ": " + c.ua + " UA (" + c.minutos + " min, " + c.jogos + " jogo(s), " + (c.viagem || 0) + " UA fora do CT)"; });
-  const temas = Object.keys(A.TEMAS).map((k) => "· " + k + " — " + A.TEMAS[k].r + " (" + A.TEMAS[k].pilar + ")" + (A.TEMAS[k].foraDoCT ? " — fora do CT, sem código" : A.TEMAS[k].individual ? " — sem código, individual" : ""));
+  const temas = Object.keys(A.TEMAS).filter((k) => !A.TEMAS[k].antigo).map((k) => "· " + k + " — " + A.TEMAS[k].r + " (" + A.TEMAS[k].pilar + ")" + (A.TEMAS[k].foraDoCT ? " — fora do CT, sem código" : A.TEMAS[k].individual ? " — sem código, individual" : ""));
   const linhasEsq = esq.map((s) => "Semana " + s.n + " (" + dataBR(s.inicio) + ") · " + s.faseNome + " · alvo " + s.cargaAlvo.minutos + " min / " + s.cargaAlvo.ua + " UA" +
     (s.torneioId ? " · " + (((doc.calendario || []).find((t) => t.id === s.torneioId)) || {}).nome : "") + " · modelo: " + s.modelo.map((m) => m.tema + "×" + m.vezes + (m.essencial ? "*" : "")).join(", "));
   const anterior = resumoPlanoAnteriorAR(doc, hoje);
@@ -25476,7 +25500,7 @@ function promptPlanoAltoRendimento(aluno, doc, base, regs, avs) {
     ...PRINCIPIOS_MTY.map((p, i) => (i + 1) + ". " + p),
     "",
     "EXERCÍCIOS DISPONÍVEIS (estágio " + estagio + ") — use SOMENTE estes códigos:",
-    indiceParaEstagio(estagio),
+    indiceParaEstagio(estagio, true),
     ...regraSituacoes([estagio]),
     "",
     "TEMAS (use exatamente estas chaves):",
@@ -25498,6 +25522,8 @@ function promptPlanoAltoRendimento(aluno, doc, base, regs, avs) {
     ...(anterior ? ["", anterior] : []),
     ...(historico.length ? ["", "RELATÓRIOS DOS CICLOS ANTERIORES — o novo plano responde ao que ficou em aberto:", ...historico] : []),
     "",
+    ...(turnosParaPrompt(ARM(), turmasAR, aluno.id).length ? ["", ...turnosParaPrompt(ARM(), turmasAR, aluno.id)] : []),
+    "",
     "ESQUELETO DO PLANO (definido pelo calendário — NÃO mude fases nem carga; * = essencial no modelo):",
     ...linhasEsq,
     "",
@@ -25512,7 +25538,11 @@ function promptPlanoAltoRendimento(aluno, doc, base, regs, avs) {
     "· \"tema\" é exatamente uma das chaves acima; \"ex\" é um código da lista (nunca inventado); jogo:torneio e men:revisao sem \"ex\".",
     "· até 3 conteúdos essenciais por semana: o que não pode ficar para trás se o atleta viajar.",
     "· toda semana de treino tem ip:inicio (saque e devolução com a bola seguinte) e pelo menos um exercício marcado (situação).",
-    "· \"tipo\": \"individual\" para o que não faz sentido em grupo (correção técnica específica, força com carga própria); senão \"coletivo\".",
+    "· a sessão do CT é em GRUPO (até 8 atletas, um exercício por vez para todos): prefira \"tipo\": \"coletivo\", com exercícios que",
+    "  sirvam ao grupo e em que este atleta tenha um foco próprio (o \"criterio\" diz qual). \"individual\" só para conversa ou revisão.",
+    "· continuidade: o que a técnica específica e as prioridades pedem volta nos exercícios de grupo, no saque e devolução e no ponto.",
+    "· sem físico fora da bola (musculação, força, corrida, escada): não existe tema para isso. O físico é a movimentação com bola",
+    "  (mov:quadra: movimentação em V e em X, o treinador alimentando), pelo menos 1 vez em toda semana de treino.",
     "· escolha temas e exercícios pelo scout, pelas evidências, pelas prioridades observadas, pelas metas e testes e pelo que ficou",
     "  do ciclo anterior. O que não estiver nos dados vira item de observacao, nunca suposição.",
     "· \"criterio\": observável e curto (o que conta como cumprido).",
@@ -25527,6 +25557,13 @@ function lerJsonIA(texto) {
 function PlanoAR({ aluno, doc, salvarDoc, hoje, regs, avs }) {
   const A = ARM(), p = doc.plano;
   const [f, setF] = useState({ inicio: hoje, semanas: p ? p.semanas : 16, minutosSemana: p ? p.minutosSemana : 600 });
+  /* turmas do alto rendimento (9/12/2026): sem plano, os minutos da semana vêm dos horários da turma; dois turnos contam os dois */
+  const [turmasAR, setTurmasAR] = useState([]);
+  useEffect(() => { leia(CHAVE_AR_TURMAS, [], true).then((l) => { const ts = Array.isArray(l) ? l : []; setTurmasAR(ts);
+    if (!p) { const m = minutosSemanaAR(A, ts, aluno.id); if (m !== 600) setF((x) => ({ ...x, minutosSemana: m })); } }).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aluno.id]);
+  const doisTurnos = turmasAR.some((t) => (t.membros || []).includes(aluno.id) && A.temDoisTurnos(t));
   const [aberto, setAberto] = useState(null), [etapa, setEtapa] = useState(""), [erro, setErro] = useState(""), [segundos, setSegundos] = useState(0);
   const esperando = !!(doc.geracaoIA && doc.geracaoIA.jobId), candidato = doc.planoCandidato || null;
   useEffect(() => { if (!esperando) { setSegundos(0); return; } const t0 = Date.now(), t = setInterval(() => setSegundos(Math.round((Date.now() - t0) / 1000)), 500); return () => clearInterval(t); }, [esperando]);
@@ -25550,7 +25587,7 @@ function PlanoAR({ aluno, doc, salvarDoc, hoje, regs, avs }) {
     setErro("");
     try {
       const base = montarBase();
-      const prompt = promptPlanoAltoRendimento(aluno, doc, base, regs, avs);
+      const prompt = promptPlanoAltoRendimento(aluno, doc, base, regs, avs, turmasAR);
       const { jobId, org } = await iniciarJobIA(prompt, 16000, setEtapa);
       const g = { jobId, org, iniciadoEm: new Date().toISOString(), base };
       await salvarDoc({ geracaoIA: g });
@@ -25619,6 +25656,7 @@ function PlanoAR({ aluno, doc, salvarDoc, hoje, regs, avs }) {
             <Campo rotulo="Semanas"><input type="number" min={4} max={52} value={f.semanas} onChange={(e) => setF({ ...f, semanas: Number(e.target.value) || 16 })} style={{ ...entrada, width: 90 }} aria-label="Semanas" /></Campo>
             <Campo rotulo="Minutos por semana (base)"><input type="number" min={60} max={2400} step={30} value={f.minutosSemana} onChange={(e) => setF({ ...f, minutosSemana: Number(e.target.value) || 600 })} style={{ ...entrada, width: 110 }} aria-label="Minutos por semana" /></Campo>
           </div>
+          {doisTurnos && <p data-dois-turnos style={{ ...prosa, fontSize: 12, color: C.quadra, marginBottom: 4 }}>Treina em dois turnos: os minutos contam os dois, e nos dias de dois treinos a manhã é técnica e a tarde é de jogo.</p>}
           <p style={{ ...prosa, fontSize: 12, color: C.grafite, marginBottom: 6 }}>As fases e a carga saem do calendário. A IA escolhe os conteúdos e os exercícios com a ficha, os scouts, as evidências, as metas e testes, os jogos e treinos registrados e o que ficou do ciclo anterior.</p>
           {erro && <p data-erro-ia style={{ ...prosa, fontSize: 13, color: C.saibro, marginBottom: 6 }}>{erro}</p>}
           <div className="flex gap-2 flex-wrap">
@@ -25804,7 +25842,7 @@ function TelaAltoRendimento({ alunos, setAlunos, uidAtual, papelAtual, identidad
   useEffect(() => {
     if (!turmaAlvo || !ars || !turmasProntas) return;
     const t = turmasAR.find((x) => x.id === turmaAlvo.id);
-    if (t && turmaAlvo.modo === "sessao") setModo({ v: "sessao", turma: t, sessao: sessoes.find((x) => x.turmaId === t.id && x.status !== "fechada" && x.data === hoje) || null });
+    if (t && turmaAlvo.modo === "sessao") setModo({ v: "sessao", turma: t, turno: turmaAlvo.turno || null, sessao: A.sessaoDoTurno(sessoes, t.id, hoje, turmaAlvo.turno || null, true) });
     else if (t) setPresencaAberta(t.id);
     if (aoConsumirTurmaAlvo) aoConsumirTurmaAlvo();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -25818,12 +25856,12 @@ function TelaAltoRendimento({ alunos, setAlunos, uidAtual, papelAtual, identidad
       autor={{ uid: uidAtual || null, nome: eu.nome || "" }} academia={(identidade && (identidade.nomeAcademia || identidade.nome)) || ""} planos={[]} aoVoltar={() => setModo({ v: "lista" })} />;
   }
   if (modo.v === "sessao") {
-    return <SessaoAltoRendimento atletas={atletas} ars={ars} regs={regs} sessaoInicial={modo.sessao || null} turma={modo.turma || null} uidAtual={uidAtual} nomeProfessor={eu.nome || ""}
+    return <SessaoAltoRendimento atletas={atletas} ars={ars} regs={regs} sessaoInicial={modo.sessao || null} turma={modo.turma || null} turno={modo.turno || null} uidAtual={uidAtual} nomeProfessor={eu.nome || ""}
       aoAprovarPlano={async (id) => { const patch = aprovarPlanoAR(ars[id]); if (!patch) return; await arGravar(id, patch); setArs((x) => ({ ...x, [id]: { ...(x[id] || {}), ...patch } })); }}
       aoMontarPlanos={async (ids) => {
         const feitos = {};
         for (const id of ids) {
-          const aluno = atletas.find((x) => x.id === id), patch = planoModeloAR(A, aluno, ars[id], hoje, TODOS_EXERCICIOS());
+          const aluno = atletas.find((x) => x.id === id), patch = planoModeloAR(A, aluno, ars[id], hoje, TODOS_EXERCICIOS(), minutosSemanaAR(A, turmasAR, id));
           if (!patch) continue;
           await arGravar(id, patch); feitos[id] = patch;
         }
@@ -25869,6 +25907,8 @@ function TelaAltoRendimento({ alunos, setAlunos, uidAtual, papelAtual, identidad
             const membros = t.membros.map((id) => atletas.find((a) => a.id === id)).filter(Boolean);
             const P = A.presencaDaTurma({ ...t, membros: membros.map((a) => a.id) }, sessoes), aberta = presencaAberta === t.id;
             const emAndamento = sessoes.find((x) => x.turmaId === t.id && x.status !== "fechada" && x.data === hoje);
+            /* dois turnos hoje: um botão para cada sessão (manhã técnica, tarde jogo) */
+            const diaHoje = diaDaSemanaISO(hoje), turnosHoje = ["manha", "tarde"].filter((tu) => (t.horarios || []).some((h) => h.dia === diaHoje && A.turnoDoHorario(t, diaHoje, h.hora) === tu));
             const somaP = membros.reduce((n, a) => n + P.porAtleta[a.id].presencas, 0), somaS = membros.reduce((n, a) => n + P.porAtleta[a.id].sessoes, 0);
             const primeiro = (id) => (((alunos || []).find((a) => a.id === id) || {}).nome || "Atleta").split(" ")[0];
             return (
@@ -25878,7 +25918,9 @@ function TelaAltoRendimento({ alunos, setAlunos, uidAtual, papelAtual, identidad
                 {!(t.horarios || []).length && <p style={{ ...prosa, fontSize: 12.5, color: C.saibro }}>Sem horário fixo: toque em Editar para a turma aparecer na Agenda.</p>}
                 <p style={{ ...prosa, fontSize: 12.5, color: C.grafite }}>{[t.professorNome, resumoHorariosAR(t), t.horario].filter(Boolean).join(" · ") || "Sem professor e horário definidos"}{P.total ? " · " + P.total + (P.total === 1 ? " sessão" : " sessões") + (somaS ? " · presença " + Math.round(100 * somaP / somaS) + "%" : "") : " · nenhuma sessão fechada ainda"}</p>
                 <div className="flex gap-2 flex-wrap" style={{ marginTop: 8 }}>
-                  <Botao pequeno disabled={!membros.length} onClick={() => setModo({ v: "sessao", turma: t, sessao: emAndamento || null })}>{emAndamento ? "Continuar a sessão" : "Sessão da turma"}</Botao>
+                  {turnosHoje.length ? turnosHoje.map((tu) => { const and = A.sessaoDoTurno(sessoes, t.id, hoje, tu, true);
+                    return <Botao key={tu} pequeno disabled={!membros.length} onClick={() => setModo({ v: "sessao", turma: t, turno: tu, sessao: and })}>{(and ? "Continuar a " : "Sessão da ") + (tu === "manha" ? "manhã" : "tarde")}</Botao>; })
+                    : <Botao pequeno disabled={!membros.length} onClick={() => setModo({ v: "sessao", turma: t, sessao: emAndamento || null })}>{emAndamento ? "Continuar a sessão" : "Sessão da turma"}</Botao>}
                   <Botao pequeno variante="vazio" onClick={() => setPresencaAberta(aberta ? null : t.id)}>{aberta ? "Ocultar presença" : "Presença"}</Botao>
                   <Botao pequeno variante="vazio" onClick={() => setModo({ v: "turma", turma: t })}>Editar</Botao>
                 </div>
@@ -25940,7 +25982,7 @@ function TelaAltoRendimento({ alunos, setAlunos, uidAtual, papelAtual, identidad
           {sessoes.slice(0, 20).map((s) => (
             <div key={s.id} data-sessao-ar={s.id} style={{ ...cartaoAR, display: "flex", gap: 8, alignItems: "center" }}>
               <p style={{ ...prosa, fontSize: 13.5, flex: 1 }}><b>{dataBR(s.data)}</b>{s.turmaNome ? " · " + s.turmaNome : ""} · {s.presentes.length} atleta(s) · {s.duracaoMin} min · {s.status === "fechada" ? "fechada" : "rascunho"}</p>
-              <Botao pequeno variante="vazio" onClick={() => setModo({ v: "sessao", sessao: s, turma: s.turmaId ? turmasAR.find((t) => t.id === s.turmaId) || null : null })}>{s.status === "fechada" ? "Ver" : "Continuar"}</Botao>
+              <Botao pequeno variante="vazio" onClick={() => setModo({ v: "sessao", sessao: s, turno: s.turno || null, turma: s.turmaId ? turmasAR.find((t) => t.id === s.turmaId) || null : null })}>{s.status === "fechada" ? "Ver" : "Continuar"}</Botao>
             </div>
           ))}
         </div>
@@ -26033,7 +26075,7 @@ function ExercicioSessaoAR({ codigo, tema, editado, fechada, aoTrocar, aoRemover
     </div>
   );
 }
-function SessaoAltoRendimento({ atletas, ars, regs, sessaoInicial, turma, uidAtual, nomeProfessor, aoVoltar, aoAprovarPlano, aoMontarPlanos, exerciciosCustom, setExerciciosCustom }) {
+function SessaoAltoRendimento({ atletas, ars, regs, sessaoInicial, turma, turno: turnoInicial, uidAtual, nomeProfessor, aoVoltar, aoAprovarPlano, aoMontarPlanos, exerciciosCustom, setExerciciosCustom }) {
   const A = ARM(), hoje = hojeEq();
   const [avisoOutro, setAvisoOutro] = useState("");
   const [aprovando, setAprovando] = useState(""), [montandoPlano, setMontandoPlano] = useState("");
@@ -26046,17 +26088,23 @@ function SessaoAltoRendimento({ atletas, ars, regs, sessaoInicial, turma, uidAtu
   /* sessão de uma turma: começa com os atletas da turma (quem está em torneio vem desmarcado); os outros ficam à mão, desmarcados */
   const daTurma = (id) => !turma || (turma.membros || []).includes(id);
   const [sessao, setSessao] = useState(sessaoInicial), [presentes, setPresentes] = useState(() => atletas.filter((a) => daTurma(a.id) && A.statusAtleta(ars[a.id] || {}, hoje).v !== "torneio").map((a) => a.id));
-  const [duracao, setDuracao] = useState(120), [fechando, setFechando] = useState(false), [entradas, setEntradas] = useState({}), [salvando, setSalvando] = useState(false);
+  const [duracao, setDuracao] = useState((turma && turma.duracaoMin) || 120), [fechando, setFechando] = useState(false), [entradas, setEntradas] = useState({}), [salvando, setSalvando] = useState(false);
   const nome = (id) => ((atletas.find((a) => a.id === id) || {}).nome || "").split(" ")[0];
   const fechada = sessao && sessao.status === "fechada";
   /* a sessão ao vivo para todos os treinadores: o que outro mudar aparece aqui; sem sessão ainda, a da turma que outro já
      montou hoje é adotada (em vez de nascer uma segunda) */
   const turmaId = turma ? turma.id : null;
+  /* dois turnos (9/12/2026): no dia em que a turma treina de manhã e à tarde, a sessão é de um turno; sem escolha, o da hora */
+  const diaHoje = diaDaSemanaISO(hoje), horaAgora = new Date().toTimeString().slice(0, 5);
+  const turnosHoje = turma ? ["manha", "tarde"].filter((tu) => (turma.horarios || []).some((h) => h.dia === diaHoje && A.turnoDoHorario(turma, diaHoje, h.hora) === tu)) : [];
+  const [turno, setTurno] = useState(() => (sessaoInicial && sessaoInicial.turno) || turnoInicial || (turnosHoje.length ? A.turnoDaHora(horaAgora) : null));
+  const doDia = useRef([]);
   useEffect(() => {
     let parar = () => {}, vivo = true;
     arOuvirSessoesDoDia(hoje, (lista) => {
+      doDia.current = lista;
       setSessao((atual) => {
-        const remota = atual ? lista.find((x) => x.id === atual.id) : turmaId ? lista.find((x) => x.turmaId === turmaId && x.status !== "fechada") : null;
+        const remota = atual ? lista.find((x) => x.id === atual.id) : turmaId ? lista.find((x) => x.turmaId === turmaId && x.status !== "fechada" && (!turno || x.turno === turno)) : null;
         if (!remota || JSON.stringify(remota) === JSON.stringify(atual)) return atual;
         const quem = remota.alteradoPorNome || remota.treinadorNome || "outro treinador";
         setAvisoOutro(atual ? "Sessão atualizada por " + quem + "." : "Esta turma já tem a sessão de hoje, montada por " + quem + ".");
@@ -26065,7 +26113,7 @@ function SessaoAltoRendimento({ atletas, ars, regs, sessaoInicial, turma, uidAtu
     }).then((f) => { if (vivo) parar = f; else f(); });
     return () => { vivo = false; parar(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hoje, turmaId]);
+  }, [hoje, turmaId, turno]);
   useEffect(() => { if (!avisoOutro) return; const t = setTimeout(() => setAvisoOutro(""), 6000); return () => clearTimeout(t); }, [avisoOutro]);
   const montar = async () => {
     const lista = atletas.filter((a) => presentes.includes(a.id) && (ars[a.id] || {}).plano).map((a) => ({ id: a.id, nome: a.nome, ar: ars[a.id], registros: regs[a.id] || [] }));
@@ -26080,7 +26128,8 @@ function SessaoAltoRendimento({ atletas, ars, regs, sessaoInicial, turma, uidAtu
       if (e) tecnica[a.id] = { golpe, rotulo: T.GOLPE[golpe].r, c: e.c, n: e.n };
     });
     const aquecimento = exerciciosAquecimento(estagios.length ? estagios : ["C"]).map((e) => ({ c: e.c, n: e.n }));
-    const s = A.montarSessao({ atletas: lista, hoje, duracaoMin: duracao, catalogo: TODOS_EXERCICIOS(), estagio: "C", aquecimento, tecnica });
+    const s = A.montarSessao({ atletas: lista, hoje, duracaoMin: duracao, catalogo: TODOS_EXERCICIOS(), estagio: "C", aquecimento, tecnica,
+      turno: turnosHoje.length ? turno : null, jaNoDia: A.jaNoDia(doDia.current, hoje, null) });
     s.id = "ses-" + Date.now().toString(36); s.treinadorUid = uidAtual || null; s.treinadorNome = nomeProfessor || "";
     if (turma) {
       /* a presença da turma se lê por aqui: quem era da turma hoje, e quem veio mas ainda não tem plano individual */
@@ -26095,7 +26144,7 @@ function SessaoAltoRendimento({ atletas, ars, regs, sessaoInicial, turma, uidAtu
     s.alteradoEm = new Date().toISOString(); s.alteradoPorUid = uidAtual || null; s.alteradoPorNome = nomeProfessor || "";
     setSessao(s); await arGravarSessao(s);
   };
-  const tirarDoBloco = (bi, id) => alterar((s) => { const b = s.blocos[bi]; b.atletas = b.atletas.filter((x) => x !== id); if (b.conteudoPorAtleta) delete b.conteudoPorAtleta[id]; if (b.tarefas) delete b.tarefas[id]; return s; });
+  const tirarDoBloco = (bi, id) => alterar((s) => { const b = s.blocos[bi]; b.atletas = b.atletas.filter((x) => x !== id); if (b.conteudoPorAtleta) delete b.conteudoPorAtleta[id]; if (b.tarefas) delete b.tarefas[id]; if (b.foco) delete b.foco[id]; return s; });
   const tirarBloco = (bi) => alterar((s) => { s.blocos.splice(bi, 1); s.blocos.forEach((b, i) => { b.ordem = i + 1; }); return s; });
   /* troca do exercício de um bloco (alunoId/ti: tarefa individual de um atleta) */
   const exDe = (b, alunoId, ti) => (alunoId ? ((b.tarefas || {})[alunoId] || [])[ti] || {} : b);
@@ -26179,6 +26228,17 @@ function SessaoAltoRendimento({ atletas, ars, regs, sessaoInicial, turma, uidAtu
             </>
           );
         })()}
+        {turnosHoje.length > 1 && (
+          <div data-turno-ar style={{ ...cartaoAR, marginTop: 12 }}>
+            <p style={{ fontFamily: ARCH, fontSize: 14, fontWeight: 700 }}>Hoje a turma treina em dois turnos</p>
+            <div className="flex gap-2 flex-wrap" style={{ marginTop: 6 }}>
+              {turnosHoje.map((tu) => <Botao key={tu} pequeno variante={turno === tu ? "saibro" : "vazio"} onClick={() => setTurno(tu)}>{tu === "manha" ? "Manhã" : "Tarde"}</Botao>)}
+            </div>
+            <p style={{ ...prosa, fontSize: 12.5, color: C.grafite, marginTop: 6 }}>{turno === "manha"
+              ? "Manhã técnica: aquecimento, técnica específica, movimentação em V e X com bola, o técnico do plano de cada um e saque."
+              : "Tarde de jogo: situações e padrões táticos, jogo aplicado com regra e saque e devolução, com o golpe da manhã como foco de cada um. Não repete o que já foi para a manhã."}</p>
+          </div>
+        )}
         <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 12, flexWrap: "wrap" }}>
           <select value={duracao} onChange={(e) => setDuracao(Number(e.target.value))} style={entrada} aria-label="Duração da sessão">{[60, 90, 120, 150, 180].map((n) => <option key={n} value={n}>{n} min</option>)}</select>
           <Botao onClick={montar} disabled={!presentes.filter((id) => (ars[id] || {}).plano).length}>Montar a sessão</Botao>
@@ -26223,7 +26283,7 @@ function SessaoAltoRendimento({ atletas, ars, regs, sessaoInicial, turma, uidAtu
   return (
     <div data-sessao-blocos>
       <Botao pequeno variante="vazio" onClick={aoVoltar}>← Alto rendimento</Botao>
-      <h1 style={{ fontFamily: ARCH, fontSize: 22, fontWeight: 700, marginTop: 10 }}>{sessao.turmaNome ? "Turma " + sessao.turmaNome + " · " : "Sessão de "}{dataBR(sessao.data)} · {sessao.duracaoMin} min</h1>
+      <h1 style={{ fontFamily: ARCH, fontSize: 22, fontWeight: 700, marginTop: 10 }}>{sessao.turmaNome ? "Turma " + sessao.turmaNome + " · " : "Sessão de "}{dataBR(sessao.data)}{sessao.turno ? " · " + NOME_TURNO_AR[sessao.turno] : ""} · {sessao.duracaoMin} min</h1>
       {avisoOutro && <p data-aviso-outro role="status" style={{ ...prosa, fontSize: 13, fontWeight: 600, color: C.quadra, marginTop: 4 }}>{avisoOutro}</p>}
       {(sessao.semPlano || []).length > 0 && <p style={{ ...prosa, fontSize: 12.5, color: C.grafite }}>Presença contada, sem plano individual: {sessao.semPlano.map(nome).join(", ")}. Para {sessao.semPlano.length === 1 ? "ele entrar" : "eles entrarem"} no planejamento, toque em Montar de novo e em Montar o plano.</p>}
       {fechada && <p style={{ ...prosa, fontSize: 13.5, color: C.quadra }}>Sessão fechada: os registros já entraram no marcador e na carga de cada atleta.</p>}
@@ -26236,14 +26296,17 @@ function SessaoAltoRendimento({ atletas, ars, regs, sessaoInicial, turma, uidAtu
             <p style={{ fontFamily: ARCH, fontSize: 15, fontWeight: 700 }}>{b.ordem}. {b.titulo} <span style={{ ...prosa, fontSize: 12.5, color: C.grafite, fontWeight: 400 }}>· {b.minutos} min · {b.tipo === "coletivo" ? "coletivo" : "individual"}</span></p>
             {!fechada && <button type="button" onClick={() => tirarBloco(bi)} aria-label={"Tirar o bloco " + b.titulo} style={{ background: "none", border: "none", color: C.grafite, cursor: "pointer", fontSize: 16 }}>✕</button>}
           </div>
+          {b.orientacao && <p style={{ ...prosa, fontSize: 12.5, color: C.grafite, marginTop: 2 }}>{b.orientacao}</p>}
           {b.tipo === "coletivo" && cartaoEx(b, bi, null, 0)}
+          {b.tipo === "coletivo" && b.foco && Object.keys(b.foco).length > 0 && <p style={{ ...prosa, fontSize: 12, color: C.grafite, marginTop: 4 }}>O mesmo exercício para o grupo; o foco de cada um está abaixo do nome.</p>}
           <div style={{ marginTop: 4 }}>
             {b.atletas.map((id) => {
-              const c = b.conteudoPorAtleta && b.conteudoPorAtleta[id], tarefas = b.tarefas && b.tarefas[id], dose = b.dose && b.dose[id];
+              const c = b.conteudoPorAtleta && b.conteudoPorAtleta[id], tarefas = b.tarefas && b.tarefas[id], dose = b.dose && b.dose[id], foco = (b.foco && b.foco[id]) || [];
               return (
                 <div key={id} style={{ display: "flex", gap: 8, alignItems: "baseline", borderTop: "1px solid " + C.linha, padding: "5px 0" }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <p style={{ ...prosa, fontSize: 13 }}><b>{nome(id)}</b>{dose && dose !== "normal" ? " · dose " + dose : ""}{c ? " · " + c.titulo + (c.atrasado ? " (atrasado)" : "") : ""}</p>
+                    {foco.map((t, i) => <p key={i} data-foco-atleta={id} style={{ ...prosa, fontSize: 12.5, color: C.quadra, marginTop: 2 }}>Foco: {t.titulo}{t.atrasado ? " (atrasado)" : ""}</p>)}
                     {tarefas && tarefas.map((t, ti) => <div key={t.id}><p style={{ ...prosa, fontSize: 12.5, color: C.grafite, marginTop: 4 }}>· {t.titulo}{t.atrasado ? " (atrasado)" : ""}</p>{cartaoEx(b, bi, id, ti)}</div>)}
                   </div>
                   {!fechada && <button type="button" onClick={() => tirarDoBloco(bi, id)} aria-label={"Tirar " + nome(id) + " deste bloco"} style={{ background: "none", border: "none", color: C.grafite, cursor: "pointer" }}>✕</button>}
@@ -26402,7 +26465,7 @@ function TelaEquipes({ alunos, setAlunos, uidAtual, papelAtual, identidade, aoAb
   );
 }
 /* Novidades do Team Yoda (abre ao entrar; nova versão da lista volta a aparecer) */
-const NOVIDADES_TY_VERSAO = "ty-2026-12-implantacao";
+const NOVIDADES_TY_VERSAO = "ty-2026-12-sessao-ar";
 /* Itens com `so: "financeiro"` só aparecem para o dono e para a parte administrativa. Enquanto o item novo do topo for um
    desses, quem não o vê continua na versão da equipe abaixo (a janela não reabre vazia para os professores). */
 const NOVIDADES_TY_VERSAO_EQUIPE = "ty-2026-12-head";
@@ -26411,7 +26474,8 @@ function novidadesTYPara(veFinanceiro) {
   return { itens, versao: itens.some((x) => x.novo) ? NOVIDADES_TY_VERSAO : NOVIDADES_TY_VERSAO_EQUIPE };
 }
 const NOVIDADES_TY = [
-  { novo: true, so: "financeiro", t: "Novo aluno pela Cobrança e Turmas e duplas na gestão", d: "Para adiantar a implantação: na Cobrança, “+ Novo aluno” cadastra o aluno (só o nome é obrigatório; professor, responsável, WhatsApp e e-mail de acesso são opcionais) e já abre o Plano do aluno para pôr o valor. Em Turmas e duplas, monte a turma ou a dupla com o professor e os alunos, sem horário, e ponha o preço. Depois o professor só coloca o horário no app. O filtro “Sem aula marcada” da Cobrança mostra quem tem plano e ainda não tem aula na Agenda.", onde: "Central › Gestão do Team Yoda › Cobrança", aba: "cobranca" },
+  { novo: true, t: "Alto rendimento: sessão em grupo, dois turnos e movimentação em V e X", d: "A sessão do alto rendimento agora é um exercício por vez para o grupo todo: a técnica específica é um exercício só, em fila, e cada atleta recebe a bola no golpe dele; o que o plano de cada um pede aparece como “Foco” abaixo do nome, e o golpe do dia volta na movimentação, no jogo e no saque e devolução. Saíram os exercícios físicos sem bola (força, corrida, escada): o físico agora é a movimentação em V e em X, com bola, que entra em toda sessão, também nas aulas individuais e nas turmas. Turma com dois treinos no mesmo dia tem uma sessão por turno: manhã técnica e tarde de jogo, sem repetir o que foi de manhã, e os minutos da semana do plano contam os dois turnos.", onde: "Alto rendimento › Turmas › Sessão da manhã / da tarde", aba: "equipes" },
+  { so: "financeiro", t: "Novo aluno pela Cobrança e Turmas e duplas na gestão", d: "Para adiantar a implantação: na Cobrança, “+ Novo aluno” cadastra o aluno (só o nome é obrigatório; professor, responsável, WhatsApp e e-mail de acesso são opcionais) e já abre o Plano do aluno para pôr o valor. Em Turmas e duplas, monte a turma ou a dupla com o professor e os alunos, sem horário, e ponha o preço. Depois o professor só coloca o horário no app. O filtro “Sem aula marcada” da Cobrança mostra quem tem plano e ainda não tem aula na Agenda.", onde: "Central › Gestão do Team Yoda › Cobrança", aba: "cobranca" },
   { so: "financeiro", t: "Agenda de aulas na gestão e a Central inteira para o administrativo", d: "No painel de gestão (Central › Gestão do Team Yoda) entraram a Agenda de aulas e as Reposições, com a academia toda: dá para ver o dia e a semana de todos os professores, a situação de cada aula (dada, faltou, sem registro), agendar e remarcar. Abrir a sessão da aula continua com o professor, no app. Na Central, o administrativo passou a ver o mesmo que o Richard na operação: os números das academias (com o atalho para a Agenda), a Implantação, a Rotina do Head Trainer, os agentes, os chamados dos professores e as Gravações. O que é pessoal do Richard (agenda dele, Negócios, Equipe, teto da IA e a voz) continua só dele.", onde: "Central › Gestão do Team Yoda › Agenda de aulas", aba: "agenda" },
   { so: "financeiro", t: "Financeiro também para o administrativo", d: "O administrativo agora abre o Financeiro completo, além da Cobrança: edita a tabela de preços (mensalidades das turmas, pacotes, quadras, professores, despesas fixas e imposto), lança entradas e saídas, vê o resultado do mês e a Visão geral e pode importar a planilha. Só a escolha de quem é da parte administrativa continua com o Richard. Na Central, entre em Gestão do Team Yoda e toque em Financeiro no menu.", onde: "Central › Gestão do Team Yoda › Financeiro", aba: "financeiro" },
   { t: "Chamados da Ajuda vão para o Head Trainer", d: "Agora o Davi é o Head Trainer do Team Yoda. O que você mandar em Mais › Ajuda › Relatar um problema chega primeiro para ele, e a resposta dele aparece no celular e em Meus chamados, com o nome de quem respondeu. Quando for erro do app ou uma decisão do Richard, o Head Trainer encaminha para o Richard. O resto da Ajuda (Como fazer, Me leve lá e Pergunte à Ajuda) continua igual.", onde: "Mais › Ajuda", aba: "ajuda" },
@@ -30287,7 +30351,7 @@ function App() {
   const [turmaAbertaAlvo, setTurmaAbertaAlvo] = useState(null);
   /* turma do alto rendimento a abrir, vinda da Agenda ou de Aulas de hoje: { id, modo: "sessao" | "lista" } */
   const [turmaARAlvo, setTurmaARAlvo] = useState(null);
-  const irParaTurmaAR = (id, modo) => { setTurmaARAlvo({ id, modo: modo || "sessao" }); setAba("equipes"); setAbertoId(null); };
+  const irParaTurmaAR = (id, modo, turno) => { setTurmaARAlvo({ id, modo: modo || "sessao", turno: turno || null }); setAba("equipes"); setAbertoId(null); };
   /* Mesmo padrão, pra abrir direto a ficha de uma aula JÁ realizada no
      Caderno, a partir do cartão dela na aba Aulas — consultar o que
      aconteceu numa aula passada sem precisar ir caçar no Caderno, e sem

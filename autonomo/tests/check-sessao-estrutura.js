@@ -76,6 +76,8 @@ console.log("  regras: 13 golpes, " + TE.length + " exercícios isolados, aqueci
   const st = await p.evaluate(() => window.__turmas[0].rascunhoSessaoTurma && window.__turmas[0].rascunhoSessaoTurma.sessaoTurma);
   assert.deepStrictEqual(st && st.presentes, ["a1", "a2"], "a sessão guarda quem estava presente");
   assert(st.especifico[0].paraAlunos.join() === "a1,a2" && st.especifico[0].golpe === "forehand");
+  /* movimentação em V ou em X, com bola, em toda sessão (9/12/2026) */
+  assert((st.conteudo || []).some((e) => ["MV001", "MV002", "MV003"].includes(e.c)), "movimentação em V/X na parte geral: " + (st.conteudo || []).map((e) => e.c).join(","));
   /* trocar o exercício de técnica específica mantém o golpe e quem trabalha */
   await p.locator("[data-secao-turma=especifico]").getByRole("button", { name: "Substituir exercício" }).first().click();
   await p.waitForTimeout(300);
