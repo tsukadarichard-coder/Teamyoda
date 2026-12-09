@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Team Yoda · Metodologia MTY</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 0; }
+  :root {
+    --verm: #C2000B; --verm-esc: #9E0009; --tinta: #111111; --grafite: #4A4A48;
+    --cinza: #6E6E6B; --linha: #E4E2DE; --fundo: #FAFAF8; --escuro: #121212;
+    --titulo: "Archivo", "Inter", sans-serif; --texto: "Inter", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #fff; }
+  body { font-family: var(--texto); color: var(--tinta); font-size: 10.5pt; line-height: 1.5;
+         -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .pg { width: 210mm; height: 297mm; position: relative; overflow: hidden; page-break-after: always;
+        background: var(--fundo); padding: 22mm 20mm 20mm; display: flex; flex-direction: column; }
+  .pg:last-child { page-break-after: auto; }
+  h1, h2, h3 { font-family: var(--titulo); letter-spacing: -0.02em; line-height: 1.08; }
+  h2 { font-size: 27pt; font-weight: 800; margin-bottom: 5mm; }
+  h3 { font-size: 13pt; font-weight: 700; margin-bottom: 1.5mm; }
+  p { color: var(--grafite); }
+  .olho { font-family: var(--titulo); font-weight: 700; font-size: 8.5pt; letter-spacing: .16em;
+          text-transform: uppercase; color: var(--verm); margin-bottom: 4mm; display: flex; align-items: center; gap: 3mm; }
+  .olho::before { content: ""; width: 9mm; height: 2px; background: var(--verm); }
+  .lead { font-size: 12.5pt; line-height: 1.55; color: var(--grafite); max-width: 150mm; }
+  .rodape { position: absolute; left: 20mm; right: 20mm; bottom: 10mm; display: flex; justify-content: space-between;
+            font-size: 7.5pt; color: var(--cinza); border-top: 1px solid var(--linha); padding-top: 3mm; }
+  .rodape b { color: var(--tinta); font-weight: 600; }
+
+  /* Capa */
+  .capa { padding: 0; background: var(--escuro); color: #fff; }
+  .capa .foto { position: absolute; left: 0; right: 0; top: 0; height: 168mm; background: url(../../mty/assets/foto-forehand.jpg) 30% 40% / cover; }
+  .capa .foto::after { content: ""; position: absolute; inset: 0;
+     background: linear-gradient(180deg, rgba(18,18,18,.25) 0%, rgba(18,18,18,0) 30%, rgba(18,18,18,.2) 70%, #121212 100%); }
+  .capa .topo { position: absolute; top: 16mm; left: 20mm; right: 20mm; display: flex; justify-content: space-between; align-items: center; }
+  .capa .logo-caixa { background: #fff; border-radius: 4mm; padding: 4mm 6mm; }
+  .capa .logo-caixa img { height: 17mm; display: block; }
+  .capa .selo { font-family: var(--titulo); font-weight: 700; font-size: 8.5pt; letter-spacing: .16em; text-transform: uppercase;
+                border: 1px solid rgba(255,255,255,.55); border-radius: 99px; padding: 2mm 4mm; background: rgba(0,0,0,.35); }
+  .capa .texto { position: absolute; left: 20mm; right: 20mm; bottom: 26mm; }
+  .capa h1 { font-size: 44pt; font-weight: 900; line-height: 1.0; margin-bottom: 6mm; }
+  .capa h1 span { color: #FF3B45; }
+  .capa .sub { font-size: 13.5pt; color: rgba(255,255,255,.85); max-width: 140mm; }
+  .capa .barra { position: absolute; left: 0; right: 0; bottom: 0; height: 5mm; background: var(--verm); }
+  .capa .assin { position: absolute; left: 20mm; right: 20mm; bottom: 11mm; font-size: 8.5pt; color: rgba(255,255,255,.6);
+                 display: flex; justify-content: space-between; }
+
+  /* Pilares */
+  .pilares { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm; margin-top: 8mm; }
+  .pilar { background: #fff; border: 1px solid var(--linha); border-radius: 4mm; padding: 6mm 5mm; border-top: 3px solid var(--verm); }
+  .pilar .n { font-family: var(--titulo); font-weight: 800; font-size: 22pt; color: var(--verm); line-height: 1; margin-bottom: 3mm; }
+  .pilar p { font-size: 9.5pt; }
+
+  .faixa-escura { background: var(--escuro); color: #fff; border-radius: 5mm; padding: 8mm; margin-top: auto; display: grid;
+                  grid-template-columns: 52mm 1fr; gap: 8mm; align-items: center; }
+  .faixa-escura img { width: 52mm; height: 52mm; object-fit: cover; border-radius: 4mm; display: block; }
+  .faixa-escura .olho { color: #FF5A62; }
+  .faixa-escura .olho::before { background: #FF5A62; }
+  .faixa-escura h3 { font-size: 20pt; font-weight: 800; margin-bottom: 3mm; }
+  .faixa-escura p { color: rgba(255,255,255,.8); font-size: 10.5pt; }
+
+  /* Aula em 4 partes */
+  .partes { display: grid; grid-template-columns: 1fr; gap: 0; margin-top: 7mm; border-left: 2px solid var(--linha); margin-left: 5mm; }
+  .parte { position: relative; padding: 0 0 9mm 10mm; }
+  .parte:last-child { padding-bottom: 0; }
+  .parte .bola { position: absolute; left: -5.6mm; top: -.5mm; width: 9mm; height: 9mm; border-radius: 50%; background: var(--verm); color: #fff;
+                 font-family: var(--titulo); font-weight: 800; font-size: 11pt; display: grid; place-items: center; }
+  .parte p { font-size: 10.8pt; max-width: 150mm; }
+  .caixa { background: #fff; border: 1px solid var(--linha); border-radius: 4mm; padding: 6mm; }
+  .duas { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  .lista { list-style: none; }
+  .lista li { position: relative; padding-left: 6mm; margin-bottom: 3.2mm; color: var(--grafite); font-size: 10.6pt; }
+  .lista li::before { content: ""; position: absolute; left: 0; top: 2mm; width: 2.6mm; height: 2.6mm; border-radius: 50%; background: var(--verm); }
+  .lista li b { color: var(--tinta); font-weight: 600; }
+
+  /* Ciclo */
+  .ciclo { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; margin: 6mm 0 2mm; }
+  .passo { background: #fff; border: 1px solid var(--linha); border-radius: 4mm; padding: 6mm 4.5mm 7mm; position: relative; }
+  .passo .num { font-family: var(--titulo); font-weight: 800; color: var(--verm); font-size: 9pt; letter-spacing: .12em; margin-bottom: 2mm; }
+  .passo h3 { font-size: 11.5pt; }
+  .passo p { font-size: 9.8pt; line-height: 1.5; }
+
+  /* Modalidades */
+  .mods { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin-top: 5mm; }
+  .mod { background: #fff; border: 1px solid var(--linha); border-radius: 4mm; padding: 5mm 5.5mm 5.5mm; }
+  .mod .tag { display: inline-block; font-family: var(--titulo); font-weight: 700; font-size: 7.5pt; letter-spacing: .14em; text-transform: uppercase;
+              color: var(--verm); background: #FBE9EA; border-radius: 99px; padding: 1mm 3mm; margin-bottom: 3mm; }
+  .mod p { font-size: 10.2pt; }
+  .mod.escuro { background: var(--escuro); border-color: var(--escuro); }
+  .mod.escuro h3 { color: #fff; }
+  .mod.escuro p { color: rgba(255,255,255,.8); }
+  .mod.escuro .tag { background: rgba(255,90,98,.18); color: #FF7A80; }
+  .foto-lado { display: grid; grid-template-columns: 1fr 56mm; gap: 7mm; align-items: start; }
+  .foto-lado img { width: 56mm; height: 74mm; object-fit: cover; border-radius: 4mm; display: block; }
+
+  .quem { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm; }
+  .quem div { border-top: 3px solid var(--verm); padding-top: 3.5mm; }
+  .quem p { font-size: 10pt; }
+  /* Área do aluno */
+  .tela { background: #fff; border: 1px solid var(--linha); border-radius: 5mm; overflow: hidden; }
+  .tela .cab { background: #103B32; color: #fff; padding: 5mm 6mm; }
+  .tela .cab small { opacity: .75; font-size: 8pt; display: block; }
+  .tela .cab b { font-family: var(--titulo); font-size: 13pt; }
+  .tela .abas { display: flex; gap: 2mm; padding: 3mm 5mm; border-bottom: 1px solid var(--linha); font-size: 8pt; font-weight: 600; color: var(--cinza); }
+  .tela .abas span { padding: 1mm 2.5mm; border-radius: 99px; }
+  .tela .abas span.on { background: #E8F0EA; color: #103B32; }
+  .tela .grade { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; padding: 5mm; }
+  .tela .bx { border: 1px solid var(--linha); border-radius: 3mm; padding: 4.5mm 3.5mm; }
+  .tela .bx small { font-size: 7.5pt; color: var(--cinza); display: block; text-transform: uppercase; letter-spacing: .08em; font-weight: 600; }
+  .tela .bx b { font-family: var(--titulo); font-size: 13pt; display: block; margin-top: 1mm; }
+  .tela .bx em { font-style: normal; font-size: 8pt; color: var(--grafite); }
+  .tela .nota { font-size: 7.5pt; color: var(--cinza); padding: 0 5mm 4mm; }
+
+  /* Mensalidade */
+  .regras { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; margin-top: 6mm; }
+  .regra { background: #fff; border: 1px solid var(--linha); border-radius: 4mm; padding: 7mm 6mm 8mm; }
+  .regra .ico { width: 10mm; height: 10mm; border-radius: 3mm; background: #FBE9EA; color: var(--verm); display: grid; place-items: center;
+                font-family: var(--titulo); font-weight: 800; font-size: 13pt; margin-bottom: 3mm; }
+  .regra p { font-size: 10.6pt; }
+  .exemplo { margin-top: 6mm; background: var(--escuro); color: #fff; border-radius: 5mm; padding: 7mm; }
+  .exemplo .olho { color: #FF5A62; } .exemplo .olho::before { background: #FF5A62; }
+  .exemplo p { color: rgba(255,255,255,.85); font-size: 10.5pt; }
+  .exemplo .meses { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; margin-top: 5mm; }
+  .exemplo .mes { border: 1px solid rgba(255,255,255,.18); border-radius: 3mm; padding: 4mm; }
+  .exemplo .mes small { display: block; font-size: 7.5pt; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.6); font-weight: 600; }
+  .exemplo .mes b { font-family: var(--titulo); font-size: 13pt; display: block; margin: 1mm 0; }
+  .exemplo .mes span { font-size: 9.5pt; color: rgba(255,255,255,.75); }
+
+  /* Contato */
+  .fim { background: var(--escuro); color: #fff; }
+  .fim h2 { color: #fff; font-size: 34pt; }
+  .fim .olho { color: #FF5A62; } .fim .olho::before { background: #FF5A62; }
+  .fim .lead { color: rgba(255,255,255,.82); }
+  .comecar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; margin: 9mm 0; }
+  .comecar div { border: 1px solid rgba(255,255,255,.18); border-radius: 4mm; padding: 5mm; }
+  .comecar b { font-family: var(--titulo); font-size: 22pt; color: #FF5A62; display: block; line-height: 1; margin-bottom: 2.5mm; }
+  .comecar h3 { color: #fff; font-size: 12pt; }
+  .comecar p { color: rgba(255,255,255,.75); font-size: 10.2pt; }
+  .contatos { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  .contato { background: #fff; color: var(--tinta); border-radius: 4mm; padding: 5.5mm; }
+  .contato small { display: block; font-size: 7.5pt; letter-spacing: .14em; text-transform: uppercase; font-weight: 700; color: var(--verm); margin-bottom: 1.5mm; font-family: var(--titulo); }
+  .contato b { font-family: var(--titulo); font-size: 15pt; display: block; }
+  .contato span { font-size: 9pt; color: var(--grafite); }
+  .fim .logo-caixa { background: #fff; border-radius: 4mm; padding: 4mm 6mm; display: inline-block; }
+  .fim .logo-caixa img { height: 14mm; display: block; }
+  .fim .base { margin-top: auto; display: flex; justify-content: space-between; align-items: flex-end; }
+  .fim .base p { color: rgba(255,255,255,.55); font-size: 8.5pt; text-align: right; }
+  .fim .barra { position: absolute; left: 0; right: 0; bottom: 0; height: 5mm; background: var(--verm); }
+</style>
+</head>
+<body>
+
+<!-- 1. Capa -->
+<section class="pg capa">
+  <div class="foto"></div>
+  <div class="topo">
+    <div class="logo-caixa"><img src="../../mty/assets/logo-team-yoda-transparente.png" alt="Team Yoda"></div>
+    <div class="selo">Metodologia MTY</div>
+  </div>
+  <div class="texto">
+    <h1>Tênis com método.<br><span>Evolução dentro e fora da quadra.</span></h1>
+    <p class="sub">Conheça o Team Yoda: como treinamos, como acompanhamos cada jogador e como você acompanha tudo pelo celular.</p>
+  </div>
+  <div class="assin"><span>Team Yoda · Cooper Tênis</span><span>teamyoda.com.br</span></div>
+  <div class="barra"></div>
+</section>
+
+<!-- 2. Quem somos + método -->
+<section class="pg">
+  <div class="olho">Quem somos</div>
+  <h2>Cada treino tem<br>um propósito.</h2>
+  <p class="lead">O Team Yoda treina com a Metodologia MTY: um trabalho que conecta técnica, leitura de jogo e preparação mental para orientar a evolução de cada jogador, da criança que está começando ao atleta que compete.</p>
+
+  <div class="pilares">
+    <div class="pilar"><div class="n">01</div><h3>Técnica</h3><p>Fundamentos para executar melhor cada golpe, com correções no ritmo de cada um.</p></div>
+    <div class="pilar"><div class="n">02</div><h3>Tática</h3><p>Entender as situações do jogo e tomar decisões com mais intenção.</p></div>
+    <div class="pilar"><div class="n">03</div><h3>Mental</h3><p>Rotina, foco e respostas aos desafios da competição.</p></div>
+  </div>
+
+  <div class="caixa" style="margin-top:7mm">
+    <h3>O que isso muda para você</h3>
+    <ul class="lista" style="margin-top:3mm">
+      <li><b>Um plano para cada jogador.</b> O treino parte de uma avaliação e segue um planejamento, não o improviso do dia.</li>
+      <li><b>Evolução que dá para ver.</b> Ao fim de cada ciclo, você recebe o que foi conquistado e qual é o próximo foco.</li>
+      <li><b>Tudo na palma da mão.</b> Aulas, plano, reposições, mensalidade e relatórios ficam na Área do aluno.</li>
+    </ul>
+  </div>
+
+  <div class="faixa-escura">
+    <img src="../../mty/assets/richard-tsukada.jpg" alt="Richard Tsukada">
+    <div>
+      <div class="olho">Quem conduz</div>
+      <h3>Richard Tsukada</h3>
+      <p>Treinador e criador da Metodologia MTY. Acompanha de perto o trabalho do Team Yoda em quadra e a evolução de cada jogador, junto com a equipe de professores formada no método.</p>
+    </div>
+  </div>
+  <div class="rodape"><span><b>Team Yoda</b> · Metodologia MTY</span><span>2</span></div>
+</section>
+
+<!-- 3. Como é a aula + ciclo -->
+<section class="pg">
+  <div class="olho">Como é o treino</div>
+  <h2>Toda aula em quatro partes.</h2>
+  <p class="lead">Seja aula individual, em dupla, em turma ou no alto rendimento, a sessão segue sempre a mesma estrutura.</p>
+
+  <div class="partes">
+    <div class="parte"><div class="bola">1</div><h3>Aquecimento</h3><p>Dentro da quadra e adequado à idade: prepara o corpo para o treino, sem perder tempo de bola.</p></div>
+    <div class="parte"><div class="bola">2</div><h3>Técnica específica</h3><p>Um golpe trabalhado de forma isolada, com repetições e correções. Cada jogador tem o golpe em que está focando, e na turma o professor divide o trabalho entre quem precisa de cada um.</p></div>
+    <div class="parte"><div class="bola">3</div><h3>Parte geral</h3><p>A aula do planejamento: situações de jogo, tática e o tema do ciclo, aplicados em jogadas e pontos.</p></div>
+    <div class="parte"><div class="bola">4</div><h3>Saque e devolução</h3><p>Sempre no fim. São os golpes que começam todos os pontos, e por isso aparecem em todas as aulas.</p></div>
+  </div>
+
+  <div style="margin-top:auto; margin-bottom:4mm"><div class="olho">O ciclo de cada jogador</div>
+  <h3 style="font-size:17pt">Do diagnóstico ao próximo passo.</h3>
+  <div class="ciclo">
+    <div class="passo"><div class="num">PASSO 1</div><h3>Avaliação</h3><p>O professor conhece o jogador: nível, golpes, objetivos, rotina e como ele joga.</p></div>
+    <div class="passo"><div class="num">PASSO 2</div><h3>Plano</h3><p>Um planejamento semana a semana, com os temas e as prioridades daquele jogador ou turma.</p></div>
+    <div class="passo"><div class="num">PASSO 3</div><h3>Registro</h3><p>Cada aula é registrada: o que foi trabalhado, o que melhorou e o próximo foco.</p></div>
+    <div class="passo"><div class="num">PASSO 4</div><h3>Relatório</h3><p>No fim do ciclo, as conquistas e o foco do próximo, revisados pelo professor.</p></div>
+  </div>
+  </div>
+  <div class="rodape"><span><b>Team Yoda</b> · Metodologia MTY</span><span>3</span></div>
+</section>
+
+<!-- 4. Modalidades -->
+<section class="pg">
+  <div class="foto-lado">
+    <div>
+      <div class="olho">Modalidades</div>
+      <h2>Do primeiro treino à competição.</h2>
+      <p class="lead">Aulas, turmas e equipe de competição do Team Yoda, no Cooper Tênis. A modalidade é escolhida junto com o professor, a partir da avaliação.</p>
+    </div>
+    <img src="../../mty/assets/portal-saque.jpg" alt="Atleta do Team Yoda sacando">
+  </div>
+
+  <div class="mods">
+    <div class="mod"><div class="tag">Individual</div><h3>Aulas individuais</h3><p>Atenção total do professor e um plano feito para o jogador: ritmo, golpes e objetivos dele.</p></div>
+    <div class="mod"><div class="tag">Dupla</div><h3>Aulas em dupla</h3><p>Dois jogadores de nível próximo dividem a quadra, com mais variedade de bolas e situações de jogo.</p></div>
+    <div class="mod"><div class="tag">Turma</div><h3>Turmas</h3><p>Grupos montados por estágio, nível e idade. A aula é preparada com quem está presente naquele dia.</p></div>
+    <div class="mod escuro"><div class="tag">Competição</div><h3>Alto rendimento</h3><p>Para quem compete: plano individual a partir do calendário de torneios, com fases de preparação, controle de carga e registro de jogos e treinos em viagem.</p></div>
+  </div>
+
+  <div class="caixa" style="margin-top:4mm; padding:5mm 6mm">
+    <h3>Eventos ao longo do ano</h3>
+    <p style="font-size:9.8pt">Clínicas de férias, pré-temporada e torneios internos. As inscrições abertas aparecem no site <b style="color:var(--tinta)">teamyoda.com.br</b>, e a confirmação da vaga é feita pelo WhatsApp.</p>
+  </div>
+
+  <div class="olho" style="margin-top:auto; padding-top:6mm">Para quem</div>
+  <div class="quem">
+    <div><h3>Crianças e jovens</h3><p>Aquecimento, exercícios e volume pensados para cada idade, com a turma certa para o estágio.</p></div>
+    <div><h3>Adultos</h3><p>Do primeiro contato com o tênis ao jogador que quer subir de nível.</p></div>
+    <div><h3>Quem compete</h3><p>Planejamento pelo calendário de torneios e acompanhamento de perto.</p></div>
+  </div>
+  <div style="height:4mm"></div>
+  <div class="rodape"><span><b>Team Yoda</b> · Metodologia MTY</span><span>4</span></div>
+</section>
+
+<!-- 5. Área do aluno -->
+<section class="pg">
+  <div class="olho">Área do aluno</div>
+  <h2>Tudo do treino, no seu celular.</h2>
+  <p class="lead">O aluno e os responsáveis entram com o próprio e-mail e senha e acompanham tudo em um só lugar. Sem aplicativo para baixar: abre direto no navegador.</p>
+
+  <div class="duas" style="margin-top:7mm; align-items:start">
+    <div class="tela">
+      <div class="cab"><small>Área do aluno</small><b>Olá, Pedro</b><small style="margin-top:1mm">Próxima aula: terça, 17h · Aula individual</small></div>
+      <div class="abas"><span class="on">Início</span><span>Aulas</span><span>Plano</span><span>Evolução</span><span>Falar</span></div>
+      <div class="grade">
+        <div class="bx"><small>Próxima aula</small><b>Ter · 17h</b><em>Agenda da academia</em></div>
+        <div class="bx"><small>Aulas no mês</small><b>3 feitas</b><em>com a presença de cada uma</em></div>
+        <div class="bx"><small>Mensalidade</small><b>Paga</b><em>por modalidade</em></div>
+        <div class="bx"><small>Créditos</small><b>1 aula</b><em>para reposição</em></div>
+      </div>
+      <div class="nota">Ilustração com dados de exemplo.</div>
+    </div>
+    <div>
+      <ul class="lista">
+        <li><b>Aulas:</b> as próximas aulas, as aulas feitas no mês e o histórico com a presença.</li>
+        <li><b>Plano:</b> o planejamento do ciclo, semana a semana, e o progresso.</li>
+        <li><b>Evolução:</b> nível no método, relatórios do ciclo com as conquistas e o próximo foco.</li>
+        <li><b>Mensalidade:</b> cada modalidade com o seu valor e a situação do mês (paga ou em aberto).</li>
+        <li><b>Reposições e créditos:</b> o que há para repor e as aulas a mais que viraram crédito.</li>
+        <li><b>Falar:</b> pedidos à academia direto pela área.</li>
+        <li><b>Avisos no celular</b>, para não perder aula nem novidade.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="caixa" style="margin-top:7mm">
+    <h3>Como entrar</h3>
+    <div class="duas" style="margin-top:2mm">
+      <p style="font-size:9.8pt"><b style="color:var(--tinta)">1.</b> Informe na matrícula o e-mail do aluno e/ou dos responsáveis (até dois e-mails por aluno).</p>
+      <p style="font-size:9.8pt"><b style="color:var(--tinta)">2.</b> Acesse <b style="color:var(--tinta)">teamyoda.com.br/minha-area</b>, toque em “Primeiro acesso”, crie a senha e pronto.</p>
+    </div>
+  </div>
+  <div class="rodape"><span><b>Team Yoda</b> · Metodologia MTY</span><span>5</span></div>
+</section>
+
+<!-- 6. Mensalidade e reposições -->
+<section class="pg">
+  <div class="olho">Mensalidade e reposições</div>
+  <h2>Regras claras, visíveis para você.</h2>
+  <p class="lead">A mensalidade é organizada por modalidade e cobre um número de aulas no mês. Tudo o que é feito, reposto ou fica como crédito aparece na Área do aluno.</p>
+
+  <div class="regras">
+    <div class="regra"><div class="ico">1</div><h3>Um plano por modalidade</h3><p>Quem faz aula individual e turma, por exemplo, vê cada uma separada: valor, aulas do mês e situação do pagamento.</p></div>
+    <div class="regra"><div class="ico">2</div><h3>Aulas que o mês cobre</h3><p>A mensalidade cobre um número combinado de aulas no mês. Na Área do aluno você vê quantas aulas aquele mês tem no seu horário.</p></div>
+    <div class="regra"><div class="ico">3</div><h3>Aulas a mais viram crédito</h3><p>Em meses com mais aulas do que a mensalidade cobre, as aulas a mais ficam como crédito para eventuais reposições.</p></div>
+    <div class="regra"><div class="ico">4</div><h3>Falta tem reposição</h3><p>A aula perdida fica marcada para repor. A reposição pode ser uma aula inteira ou minutos a mais somados em outras aulas (por exemplo, duas vezes 30 minutos).</p></div>
+  </div>
+
+  <div class="exemplo">
+    <div class="olho">Exemplo</div>
+    <p>Aula individual toda sexta-feira, com mensalidade que cobre 4 aulas.</p>
+    <div class="meses">
+      <div class="mes"><small>Mês com 4 sextas</small><b>4 aulas</b><span>Exatamente o que a mensalidade cobre.</span></div>
+      <div class="mes"><small>Mês com 5 sextas</small><b>+1 crédito</b><span>A quinta aula fica como crédito para reposição.</span></div>
+      <div class="mes"><small>Faltou uma aula</small><b>1 para repor</b><span>Usa o crédito ou marca a reposição com o professor.</span></div>
+    </div>
+  </div>
+  <div class="rodape"><span><b>Team Yoda</b> · Metodologia MTY</span><span>6</span></div>
+</section>
+
+<!-- 7. Contato -->
+<section class="pg fim">
+  <div class="olho">Vamos começar?</div>
+  <h2>Nos encontramos<br>em quadra.</h2>
+  <p class="lead">Fale com a gente para conhecer o Team Yoda, tirar dúvidas e encontrar a modalidade e o horário certos para você ou para o seu filho.</p>
+
+  <div class="comecar">
+    <div><b>1</b><h3>Fale com a gente</h3><p>Pelo WhatsApp, conte quem vai treinar, a idade e o objetivo.</p></div>
+    <div><b>2</b><h3>Avaliação</h3><p>O professor conhece o jogador e indica a modalidade e o nível.</p></div>
+    <div><b>3</b><h3>Plano e Área do aluno</h3><p>O treino começa com plano, e você acompanha tudo pelo celular.</p></div>
+  </div>
+
+  <div class="contatos">
+    <div class="contato"><small>WhatsApp</small><b>(11) 92161-8033</b><span>Team Yoda · Cooper Tênis</span></div>
+    <div class="contato"><small>Site</small><b>teamyoda.com.br</b><span>Eventos, metodologia e Área do aluno</span></div>
+  </div>
+
+  <div class="base">
+    <div class="logo-caixa"><img src="../../mty/assets/logo-team-yoda-transparente.png" alt="Team Yoda"></div>
+    <p>Tênis com a Metodologia MTY:<br>técnica, tática e preparação mental.</p>
+  </div>
+  <div class="barra"></div>
+</section>
+
+</body>
+</html>
