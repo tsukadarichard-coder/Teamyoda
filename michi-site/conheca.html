@@ -78,6 +78,8 @@ section.bloco h2{font-size:clamp(1.8rem,6.5vw,2.4rem);margin-bottom:1.1rem}
 .passos li:not(:last-child)::before{content:"";position:absolute;left:1.2rem;top:2.5rem;bottom:.1rem;width:1.5px;background:var(--ouro)}
 .passos .n{flex:0 0 2.4rem;height:2.4rem;border-radius:50%;background:var(--verde);color:var(--fundo);display:grid;place-items:center;font:600 1.3rem/1 "Source Sans 3",system-ui,sans-serif}
 .passos p{margin:0;font-size:1.125rem}
+.priv{margin:0;padding-left:1.2rem}.priv li{font-size:1.0625rem;margin:0 0 .6rem}
+.nota-cvv{font-size:.9375rem;color:var(--suave);margin:.8rem 0 0}.nota-cvv a{color:inherit}
 .fecho{text-align:center;padding:2.8rem 0 3.2rem;border-top:1px solid var(--linha)}
 .fecho h2{font-size:clamp(2rem,8vw,2.8rem)}
 .fecho .btn{width:100%;max-width:22rem;margin-top:1.3rem}
@@ -155,7 +157,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
           <p class="manuscrito">Hoje almocei com uma amiga e deixei o celular na bolsa. Voltei para o trabalho com mais disposição.</p>
         </div>
         <p class="reflexao">Foi a companhia? A pausa longe da tela? Ao reencontrar cenas parecidas no seu diário, você começa a perceber o que faz diferença para você.</p>
-        <p class="ponte" aria-hidden="true">e pode virar</p>
+        <p class="ponte">Daí pode nascer um pequeno teste para a semana:</p>
         <div class="teste"><b>Meu teste da semana</b>Fazer uma pausa para almoçar com calma e observar como me sinto depois.</div>
       </div>
     </div>
@@ -169,6 +171,40 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
         <li><span class="n" aria-hidden="true">2</span><p>Perceba o que costuma te dar energia e o que te desgasta.</p></li>
         <li><span class="n" aria-hidden="true">3</span><p>Escolha uma pequena mudança para testar na semana.</p></li>
       </ol>
+    </div>
+  </section>
+
+  <section class="bloco" aria-labelledby="t-depois">
+    <div class="duas">
+      <h2 id="t-depois">O que acontece depois do primeiro registro</h2>
+      <ol class="passos">
+        <li><span class="n" aria-hidden="true">1</span><p><b>No primeiro dia</b>, sua frase fica guardada no seu diário, com a energia que você marcou.</p></li>
+        <li><span class="n" aria-hidden="true">2</span><p><b>Com 3 dias registrados no mês</b>, a aba Percepções começa a mostrar um padrão, feito só com os seus números.</p></li>
+        <li><span class="n" aria-hidden="true">3</span><p><b>Ao longo da semana</b>, você vê a sua semana em luz e pode escolher um pequeno teste para os próximos dias.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="bloco" aria-labelledby="t-aperta">
+    <div class="duas">
+      <h2 id="t-aperta">Respire por 30 segundos</h2>
+      <div>
+        <p class="reflexao">Dentro do app, o botão <b>Quando aperta</b> fica sempre no alto da tela: 30 segundos de respiração guiada, sem sair do que você estava fazendo. Se quiser mais, há práticas de 1 a 15 minutos.</p>
+        <p class="nota-cvv">Se estiver muito difícil, fale com alguém agora: CVV, <a href="tel:188">188</a>, 24 horas, de graça.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="bloco" aria-labelledby="t-priv">
+    <div class="duas">
+      <h2 id="t-priv">Privacidade</h2>
+      <ul class="priv">
+        <li>O que você escreve fica guardado na sua conta e não aparece para mais ninguém no app.</li>
+        <li>Nada é compartilhado sem você escolher e editar antes.</li>
+        <li>Para responder, o Percebi manda os seus registros para uma inteligência artificial (Claude, da Anthropic), que não usa os textos para treinar os modelos.</li>
+        <li>Você pode apagar todos os seus registros quando quiser.</li>
+        <li>O Percebi é para maiores de 18 anos e não substitui acompanhamento profissional.</li>
+      </ul>
     </div>
   </section>
 
@@ -229,6 +265,8 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
     $("registro").scrollIntoView({ block: "start" });
     var f = $("registro"); f.classList.remove("chamando"); void f.offsetWidth; f.classList.add("chamando");
     var alvo = r.energia ? $("texto") : (botoes[(r.energia || 1) - 1]);
+    $("estado").classList.remove("aviso");
+    $("estado").textContent = !r.energia ? "Passo 1 de 2: escolha um número para a sua energia." : !r.texto.trim() ? "Passo 2 de 2: escreva uma frase sobre o seu dia." : "Tudo pronto: toque em Salvar meu primeiro registro.";
     setTimeout(function () { alvo.focus({ preventScroll: true }); }, 350);
   });
 })();

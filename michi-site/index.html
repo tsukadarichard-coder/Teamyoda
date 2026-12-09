@@ -118,6 +118,11 @@ body.digitando .nav{display:none}
   body.digitando .nav{display:flex}
   /* telas sem o menu (entrar, criar conta, aceite): ocupam a largura toda, não a coluna do menu */
   .app:has(> .nav[hidden]){grid-template-columns:minmax(0,1fr)}
+  /* entrar e criar conta no computador: apresentação à esquerda, formulário à direita */
+  .app:has(> .nav[hidden]) main:has(.entrar-duas){max-width:68rem}
+  .entrar.entrar-duas{max-width:none;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:4rem;align-items:start;margin-top:3rem}
+  .entrar-duas .entrar-lado{position:sticky;top:2rem}
+  .entrar-duas .entrar-lado > h1:first-child{margin-top:0!important}
 }
 .marca{display:flex;align-items:center;gap:.6rem;color:var(--verde);text-decoration:none}
 .marca img{width:2.4rem;height:2.4rem;flex:0 0 auto;border-radius:22%}
@@ -3046,16 +3051,18 @@ function motivoLogin(e) {
   return "Não deu para entrar (" + (c || "erro desconhecido") + "). Mande um print deste aviso.";
 }
 function telaEntrar(msg) {
-  telaSimples('<div class="entrar">' + '<img class="logo-claro" src="percebi-logo.svg" alt="Percebi" width="768" height="240" style="display:block;width:min(17rem,80%);height:auto;margin:0 auto"><img class="logo-escuro" src="percebi-logo-escuro.svg" alt="" width="768" height="240" style="display:block;width:min(17rem,80%);height:auto;margin:0 auto">' + '<p class="para-que">' + PARA_QUE + '</p>' + comoHTML() + '<p class="nota">' + PARA_QUEM + ' Em teste, de graça.</p><h1 style="margin-top:1.6rem" id="tEntrar">Entrar</h1><p class="nota" id="nEntrar">Entre ou crie a sua conta.</p>' +
+  telaSimples('<div class="entrar entrar-duas"><div class="entrar-intro">' + '<img class="logo-claro" src="percebi-logo.svg" alt="Percebi" width="768" height="240" style="display:block;width:min(17rem,80%);height:auto;margin:0 auto"><img class="logo-escuro" src="percebi-logo-escuro.svg" alt="" width="768" height="240" style="display:block;width:min(17rem,80%);height:auto;margin:0 auto">' + '<p class="para-que">' + PARA_QUE + '</p>' + comoHTML() + '<p class="nota">' + PARA_QUEM + ' Em teste, de graça.</p></div><div class="entrar-lado"><h1 style="margin-top:1.6rem" id="tEntrar">Entrar</h1><p class="nota" id="nEntrar">Entre ou crie a sua conta.</p>' +
     '<form id="fEntrar" novalidate><label for="email">E-mail</label><input type="text" id="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false"><label for="senha">Senha</label><input type="password" id="senha" autocomplete="current-password" style="width:100%;padding:.75rem .9rem;border:1px solid var(--linha);border-radius:12px;background:var(--campo);font-size:1.0625rem">' +
     '<div id="campoConf" hidden><label for="senha2">Repita a senha<small>Pelo menos 6 caracteres.</small></label><input type="password" id="senha2" autocomplete="new-password" style="width:100%;padding:.75rem .9rem;border:1px solid var(--linha);border-radius:12px;background:var(--campo);font-size:1.0625rem"></div>' +
-    '<button class="btn cheio" type="submit" id="btEntrar">Entrar</button></form><p style="margin:.8rem 0 0"><button class="link" type="button" id="btModo">Não tenho conta: criar minha conta</button></p><p style="margin:.6rem 0 0"><button class="link" type="button" id="btPrimeiro">Primeiro acesso: criar minha senha</button></p><button class="link" type="button" id="btEsqueci">Esqueci a senha</button><p style="margin:1rem 0 0"><a class="link" href="/conheca.html">Conheça o Percebi</a></p><p class="estado" id="estEntrar" role="status">' + esc(msg || "") + "</p></div>");
+    '<button class="btn cheio" type="submit" id="btEntrar">Entrar</button></form><p style="margin:.8rem 0 0"><button class="link" type="button" id="btModo">Não tenho conta: criar minha conta</button></p><p style="margin:.6rem 0 0"><button class="link" type="button" id="btPrimeiro">Primeiro acesso: criar minha senha</button></p><button class="link" type="button" id="btEsqueci">Esqueci a senha</button><p style="margin:1rem 0 0"><a class="link" href="/conheca.html">Conheça o Percebi</a></p><p class="estado" id="estEntrar" role="status">' + esc(msg || "") + "</p></div></div>");
   let criar = false;
   $("btModo").onclick = () => {
     criar = !criar; $("campoConf").hidden = !criar; $("tEntrar").textContent = criar ? "Criar minha conta" : "Entrar";
     $("nEntrar").textContent = criar ? "Use o seu e-mail e escolha uma senha. Com a conta, o que você escreve fica guardado só para você." : "Entre ou crie a sua conta.";
     $("btEntrar").textContent = criar ? "Criar conta" : "Entrar"; $("btModo").textContent = criar ? "Já tenho conta: entrar" : "Não tenho conta: criar minha conta";
     $("senha").setAttribute("autocomplete", criar ? "new-password" : "current-password"); $("estEntrar").textContent = ""; $("email").focus();
+    /* o endereço acompanha a tela (#criar ou #entrar); #primeiro fica enquanto a conta é criada, para o aviso do primeiro registro */
+    try { const h = criar ? (location.hash === "#primeiro" ? "#primeiro" : "#criar") : "#entrar"; if (location.hash !== h) history.replaceState(null, "", h); } catch (e) {}
   };
   if (location.hash === "#criar" || location.hash === "#primeiro") $("btModo").click();
   if (location.hash === "#primeiro" && primeiroPendente()) $("nEntrar").textContent = "Crie a sua conta (ou entre, se já tiver uma) para guardar o seu primeiro registro. A energia e a cena que você escreveu continuam guardadas neste aparelho.";
