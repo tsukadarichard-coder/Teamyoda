@@ -54,6 +54,11 @@ h1,h2,h3{font-family:"Source Sans 3",system-ui,sans-serif;font-weight:600;color:
 .cena .btn{width:100%;margin-top:.9rem}
 .estado{min-height:1.2rem;font-size:.9rem;color:var(--suave);margin:.6rem 0 0}
 .privado{font-size:.8125rem;color:var(--suave);margin:.5rem 0 0;text-align:center}
+.escolhida{min-height:1.3rem;margin:.5rem 0 0;font-weight:600;font-size:.9375rem;color:var(--verde)}
+.estado.aviso{color:#A3341F;font-weight:600;font-size:.9375rem}
+.registro.chamando{animation:chamar 1.2s ease}
+@keyframes chamar{0%,100%{box-shadow:0 0 0 0 rgba(242,179,138,0)}35%{box-shadow:0 0 0 6px rgba(242,179,138,.75)}}
+@media (prefers-reduced-motion:reduce){.registro.chamando{animation:none;outline:3px solid #F2B38A}}
 
 /* seções */
 section.bloco{padding:2.6rem 0;border-top:1px solid var(--linha)}
@@ -129,12 +134,13 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
         <button type="button" role="radio" aria-checked="false" data-n="5" aria-label="5, muito alta">5</button>
       </div>
       <div class="extremos" aria-hidden="true"><span>Muito baixa</span><span>Muito alta</span></div>
+      <p class="escolhida" id="escolhida" aria-live="polite"></p>
       <div class="cena" id="cena" hidden>
-        <label for="texto">Hoje eu percebi…</label><small id="dica">Uma frase já basta. Sem cadastro agora: a conta vem depois.</small>
+        <label for="texto">Hoje eu percebi…</label><small id="dica">Uma frase já basta. Para guardar, no próximo passo você cria a sua conta (e-mail e senha, de graça); até lá, o texto fica neste aparelho.</small>
         <textarea id="texto" aria-describedby="dica" maxlength="4000" placeholder="que…"></textarea>
         <button class="btn" type="submit" id="salvar">Salvar meu primeiro registro</button>
         <p class="estado" id="estado" role="status"></p>
-        <p class="privado">Para guardar, você entra ou cria a sua conta no próximo passo. O que você escreve fica guardado só para você.</p>
+        <p class="privado">O que você escreve fica guardado só para você.</p>
       </div>
     </form>
   </section>
@@ -188,7 +194,8 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
   function marcar(n, focar) {
     r.energia = n;
     botoes.forEach(function (b) { var on = +b.dataset.n === n; b.setAttribute("aria-checked", String(on)); b.tabIndex = on || (!n && b.dataset.n === "1") ? 0 : -1; if (on && focar) b.focus(); });
-    if (n) { $("cena").hidden = false; }
+    if (n) { $("cena").hidden = false; $("estado").textContent = ""; }
+    $("escolhida").textContent = n ? "Sua energia hoje: " + n + " de 5 · " + ["muito baixa", "baixa", "ok", "boa", "muito alta"][n - 1] : "";
     guardar();
   }
   botoes.forEach(function (b) {
@@ -200,7 +207,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
     });
   });
   $("texto").value = r.texto || "";
-  $("texto").addEventListener("input", function () { r.texto = $("texto").value; guardar(); });
+  $("texto").addEventListener("input", function () { r.texto = $("texto").value; guardar(); if ($("estado").classList.contains("aviso") && r.texto.trim()) { $("estado").textContent = ""; $("estado").classList.remove("aviso"); } });
   marcar(r.energia || 0, false);
   /* conta a visita uma vez por aparelho (só o número; nada da pessoa) */
   try { if (!localStorage.getItem("michi:visitou")) { localStorage.setItem("michi:visitou", "1"); fetch("/api/michi", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ acao: "visita" }), keepalive: true }).catch(function () {}); } } catch (e) {}
@@ -209,8 +216,8 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
   $("registro").addEventListener("submit", function (ev) {
     ev.preventDefault();
     if (enviando) return;
-    if (!r.energia) { $("estado").textContent = "Escolha um número de 1 a 5 para a sua energia."; botoes[0].focus(); return; }
-    if (!r.texto.trim()) { $("estado").textContent = "Conte a cena em uma frase. Pode ser curta."; $("texto").focus(); return; }
+    if (!r.energia) { $("estado").textContent = "Escolha um número de 1 a 5 para a sua energia."; $("estado").classList.add("aviso"); botoes[0].focus(); return; }
+    if (!r.texto.trim()) { $("estado").textContent = "Falta a frase: conte o que você percebeu hoje. Pode ser bem curta."; $("estado").classList.add("aviso"); $("texto").focus(); return; }
     enviando = true; $("salvar").disabled = true; $("estado").textContent = "Abrindo o Percebi para guardar…";
     r.texto = r.texto.trim(); guardar();
     try { localStorage.setItem("michi:salvarPrimeiro", HOJE); } catch (e) {}
@@ -220,6 +227,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
   $("irRegistro").addEventListener("click", function (ev) {
     ev.preventDefault();
     $("registro").scrollIntoView({ block: "start" });
+    var f = $("registro"); f.classList.remove("chamando"); void f.offsetWidth; f.classList.add("chamando");
     var alvo = r.energia ? $("texto") : (botoes[(r.energia || 1) - 1]);
     setTimeout(function () { alvo.focus({ preventScroll: true }); }, 350);
   });
