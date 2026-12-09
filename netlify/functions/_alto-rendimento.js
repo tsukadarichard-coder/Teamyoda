@@ -40,10 +40,13 @@
     "tat:situacao": { pilar: "tatico", r: "Situação de jogo (ler e decidir)", busca: /./, familias: ["DT", "IP", "PDB", "AT", "PDR"], situacao: true },
     "tat:padrao": { pilar: "tatico", r: "Padrões táticos", busca: /./, familias: ["PT", "TR", "DT"] },
     "tat:plano": { pilar: "tatico", r: "Plano de jogo e adversários", busca: /./, familias: ["JA", "ADV"] },
-    "fis:forca": { pilar: "fisico", r: "Força e potência", busca: /força|potên|salto|medicine|elást/i, familias: ["CF"] },
-    "fis:velocidade": { pilar: "fisico", r: "Velocidade e agilidade", busca: /veloc|agil|sprint|reação|split/i, familias: ["MV", "CF"] },
-    "fis:resistencia": { pilar: "fisico", r: "Resistência específica", busca: /resist|interval|série|contínu/i, familias: ["CF", "MV"] },
-    "fis:regenerativo": { pilar: "fisico", r: "Regenerativo e mobilidade", busca: /mobil|along|regener|solt/i, familias: ["CO", "MV", "CF"] },
+    /* movimentação com bola (pedido do Richard em 9/12/2026): V e X em quadra, o treinador alimentando; é o físico que entra na sessão */
+    "mov:quadra": { pilar: "fisico", r: "Movimentação com bola (V e X)", busca: /movimentação em [vx]\b/i, familias: ["MV"] },
+    /* antigos: o físico sem bola saiu da quadra em 9/12/2026. Ficam só para os planos já gravados (ver TEMA_NA_SESSAO) */
+    "fis:forca": { pilar: "fisico", r: "Força e potência", busca: /força|potên|salto|medicine|elást/i, familias: ["CF"], antigo: true },
+    "fis:velocidade": { pilar: "fisico", r: "Velocidade e agilidade", busca: /veloc|agil|sprint|reação|split/i, familias: ["MV"], antigo: true },
+    "fis:resistencia": { pilar: "fisico", r: "Resistência específica", busca: /resist|interval|série|contínu/i, familias: ["MV"], antigo: true },
+    "fis:regenerativo": { pilar: "fisico", r: "Regenerativo e mobilidade", busca: /mobil|along|regener|solt/i, familias: ["MV"], antigo: true },
     "men:rotina": { pilar: "mental", r: "Rotina entre pontos", busca: /rotina|protocolo|respir/i, familias: ["DM"] },
     "men:placar": { pilar: "mental", r: "Decisão sob placar", busca: /placar|press|tie|break/i, familias: ["DM", "JA"] },
     "jogo:torneio": { pilar: "tatico", r: "Jogos do torneio", foraDoCT: true },
@@ -51,14 +54,20 @@
   };
   /* o que cada fase pede por semana: [tema, vezes, essencial, tipo] — tipo "individual" não junta atletas */
   var MODELO = {
-    base: [["tec:A1", 2, true], ["tec:A2", 1, false], ["tat:situacao", 1, false], ["fis:forca", 2, true, "individual"], ["fis:resistencia", 1, false], ["men:rotina", 1, false]],
-    especifica: [["ip:inicio", 2, true], ["tec:A1", 1, true], ["tat:situacao", 2, true], ["tat:padrao", 1, false], ["fis:velocidade", 2, false], ["men:rotina", 1, false]],
-    ponte: [["ip:inicio", 1, true], ["tat:situacao", 1, true], ["fis:velocidade", 1, false], ["fis:regenerativo", 1, false, "individual"], ["men:placar", 1, false]],
-    precompetitiva: [["ip:inicio", 2, true], ["tat:plano", 1, true], ["tat:situacao", 1, false], ["fis:velocidade", 1, false], ["men:placar", 1, true]],
+    base: [["tec:A1", 2, true], ["tec:A2", 1, false], ["tat:situacao", 1, false], ["mov:quadra", 2, true], ["ip:inicio", 1, false], ["men:rotina", 1, false]],
+    especifica: [["ip:inicio", 2, true], ["tec:A1", 1, true], ["tat:situacao", 2, true], ["tat:padrao", 1, false], ["mov:quadra", 1, false], ["men:rotina", 1, false]],
+    ponte: [["ip:inicio", 1, true], ["tat:situacao", 1, true], ["mov:quadra", 1, false], ["men:placar", 1, false]],
+    precompetitiva: [["ip:inicio", 2, true], ["tat:plano", 1, true], ["tat:situacao", 1, false], ["mov:quadra", 1, false], ["men:placar", 1, true]],
     competicao: [["jogo:torneio", 1, false, "fora_do_ct"], ["men:rotina", 1, false]],
-    preparatoria: [["jogo:torneio", 1, false, "fora_do_ct"], ["ip:inicio", 1, true], ["tat:situacao", 1, false], ["fis:forca", 1, false, "individual"]],
-    transicao: [["fis:regenerativo", 2, false, "individual"], ["men:revisao", 1, true, "individual"]],
+    preparatoria: [["jogo:torneio", 1, false, "fora_do_ct"], ["ip:inicio", 1, true], ["tat:situacao", 1, false], ["mov:quadra", 1, false]],
+    transicao: [["tec:A1", 1, false], ["men:revisao", 1, true, "individual"]],
   };
+  /* planos gravados antes de 9/12/2026: velocidade e resistência viram a movimentação com bola; força e regenerativo (sem bola)
+     não entram mais na sessão nem no marcador */
+  var TEMA_NA_SESSAO = { "fis:velocidade": "mov:quadra", "fis:resistencia": "mov:quadra", "fis:forca": null, "fis:regenerativo": null };
+  function temaNaSessao(t) { return Object.prototype.hasOwnProperty.call(TEMA_NA_SESSAO, t) ? TEMA_NA_SESSAO[t] : t; }
+  /* exercício físico sem bola (CF, CO ou semBola): não vai para o plano do alto rendimento */
+  function semBolaOuFisico(e) { return !e || !!e.semBola || e.f === "CF" || e.f === "CO"; }
   var TESTES_PADRAO = [
     { id: "t-saque1", pilar: "tecnico", nome: "1º saque dentro (20 saques, 10 de cada lado)", unidade: "%", melhor: "maior" },
     { id: "t-prof", pilar: "tecnico", nome: "Bolas além da linha de saque em troca viva (30 bolas)", unidade: "bolas", melhor: "maior" },
@@ -140,10 +149,10 @@
   function exercicioPara(tema, catalogo, estagio, giro) {
     var T = TEMAS[tema]; if (!T || !T.familias || !catalogo || !catalogo.length) return null;
     var pool = catalogo.filter(function (e) {
-      return e && T.familias.indexOf(e.f) >= 0 && (!estagio || !e.e || e.e.indexOf(estagio) >= 0) && !e.semBola &&
+      return e && T.familias.indexOf(e.f) >= 0 && (!estagio || !e.e || e.e.indexOf(estagio) >= 0) && !semBolaOuFisico(e) &&
         (T.situacao ? !!e.tl : T.busca.test((e.n || "") + " " + (e.m || "")));
     });
-    if (!pool.length) pool = catalogo.filter(function (e) { return e && T.familias.indexOf(e.f) >= 0 && !e.semBola; });
+    if (!pool.length) pool = catalogo.filter(function (e) { return e && T.familias.indexOf(e.f) >= 0 && !semBolaOuFisico(e); });
     if (!pool.length) return null;
     var e = pool[Math.abs(giro || 0) % pool.length];
     return { c: e.c, n: e.n };
@@ -207,17 +216,18 @@
       var daSemana = x.semana.n === atual.semana.n;
       x.semana.conteudos.forEach(function (c) {
         if (!incluirForaDoCT && c.tipo === "fora_do_ct") return;
+        var tema = temaNaSessao(c.tema); if (!tema) return;
         var falta = (c.vezesAlvo || 1) - vezes(prog, c.id);
         if (falta <= 0) return;
         if (!daSemana && !c.essencial) return;
-        out.push(Object.assign({}, c, { falta: falta, atrasado: !daSemana, semanaN: x.semana.n, blocoTitulo: x.bloco.titulo }));
+        out.push(Object.assign({}, c, { tema: tema, falta: falta, atrasado: !daSemana, semanaN: x.semana.n, blocoTitulo: x.bloco.titulo }));
       });
     });
     return out.sort(function (a, b) { return (b.atrasado ? 1 : 0) - (a.atrasado ? 1 : 0) || (b.essencial ? 1 : 0) - (a.essencial ? 1 : 0); });
   }
   function marcador(ar, hoje) {
     var atual = semanaAtual(ar && ar.plano, hoje); if (!atual) return null;
-    var prog = (ar && ar.progresso) || {}, cs = atual.semana.conteudos;
+    var prog = (ar && ar.progresso) || {}, cs = atual.semana.conteudos.filter(function (c) { return temaNaSessao(c.tema) !== null; });
     var alvo = cs.reduce(function (s, c) { return s + (c.vezesAlvo || 1); }, 0), feito = cs.reduce(function (s, c) { return s + Math.min(c.vezesAlvo || 1, vezes(prog, c.id)); }, 0);
     var pend = pendentes(ar, hoje, true);
     return { blocoId: atual.bloco.id, blocoTitulo: atual.bloco.titulo, fase: atual.bloco.fase, faseNome: FASES[atual.bloco.fase].r, semanaN: atual.semana.n, totalSemanas: semanasDoPlano(ar.plano).length,
@@ -295,6 +305,19 @@
 
   /* ── sessão do dia no CT ──
      atletas: [{ id, nome, ar, registros (recentes) }]; duracaoMin; catalogo e estagio para escolher exercícios */
+  /* Sessão em grupo (pedido do Richard em 9/12/2026): numa turma de 8 não dá para ter um exercício para cada um. Todo bloco é
+     um exercício só para o grupo, e o que o plano de cada atleta pede entra como FOCO dele dentro desse exercício (b.foco =
+     { atletaId: [{ titulo, id?, atrasado?, tecnica? }] }; o que tem id é conteúdo do plano e conta no fechamento). O golpe da
+     técnica específica de cada um continua na movimentação, no jogo e no saque e devolução, para a sessão ter continuidade.
+     Físico sem bola não entra; a movimentação em V e em X, com bola, entra em toda sessão. */
+  function focoDoGolpe(t, onde) {
+    if (!t || !t.golpe) return null;
+    var r = t.rotulo || t.golpe, g = t.golpe;
+    if (onde === "mov") return g === "saque" || g === "devolucao" ? null : { titulo: "Chega na bola e bate de " + r.toLowerCase().replace(/^bola de /, "") };
+    if (onde === "ip") return { titulo: g === "saque" ? "Saque: o ponto da técnica, agora com devolução" : g === "devolucao" ? "Devolução: o ponto da técnica, agora contra saque de verdade" : r + " na bola seguinte (saque + 1 e devolução + 1)" };
+    if (onde === "jogo") return { titulo: g === "saque" ? "Ponto vale 2 quando ganha no saque ou no saque + 1" : g === "devolucao" ? "Ponto vale 2 quando ganha na devolução ou na bola seguinte" : "Ponto vale 2 quando ganha com o " + r.toLowerCase() };
+    return null;
+  }
   function montarSessao(o) {
     var hoje = o.hoje, dur = Math.max(45, Number(o.duracaoMin) || 120), presentes = (o.atletas || []).filter(function (a) { return a && a.ar && a.ar.plano; });
     var info = presentes.map(function (a) {
@@ -302,59 +325,96 @@
     });
     var dose = function (x) { return x.teto.v === "normal" ? "normal" : x.teto.v === "reduzido" ? "reduzida" : "leve"; };
     var todos = info.map(function (x) { return x.id; }), blocos = [], usados = {};
+    var ativos = info.filter(function (x) { return x.teto.v !== "regenerativo"; }).map(function (x) { return x.id; });
+    if (!ativos.length) ativos = todos.slice();
     var porAtleta = function (pred) { var m = {}; info.forEach(function (x) { var c = x.pend.find(function (p) { return pred(p) && !usados[x.id + ":" + p.id]; }); if (c) m[x.id] = c; }); return m; };
     var doseDe = function (ids) { var d = {}; info.forEach(function (x) { if (ids.indexOf(x.id) >= 0) d[x.id] = dose(x); }); return d; };
-    var bloco = function (b) { b.id = "k" + (blocos.length + 1); b.ordem = blocos.length + 1; blocos.push(b); Object.keys(b.conteudoPorAtleta || {}).forEach(function (id) { usados[id + ":" + b.conteudoPorAtleta[id].id] = 1; }); };
+    var bloco = function (b) { b.id = "k" + (blocos.length + 1); b.ordem = blocos.length + 1; b.foco = b.foco || {}; blocos.push(b); Object.keys(b.conteudoPorAtleta || {}).forEach(function (id) { usados[id + ":" + b.conteudoPorAtleta[id].id] = 1; }); return b; };
     var conteudoIds = function (m) { var r = {}; Object.keys(m).forEach(function (id) { r[id] = { id: m[id].id, titulo: m[id].titulo, atrasado: !!m[id].atrasado }; }); return r; };
-    /* Estrutura da sessão (pedido do Richard em 25/11/2026): Aquecimento, Técnica específica, parte geral (temas em comum,
-       tarefas individuais e jogo aplicado) e Saque e devolução no fim. o.aquecimento = [{ c, n }] (a lista fechada, dentro da
-       quadra, pela idade) e o.tecnica = { atletaId: { golpe, rotulo, c, n } } (o golpe da ficha) vêm do app; sem eles, o
-       aquecimento cai na base motora e a técnica específica fica de fora. */
+    var maisComum = function (m) { /* o exercício que mais atletas trazem no plano para aquele conteúdo */
+      var cont = {}; Object.keys(m).forEach(function (id) { var c = m[id].codigoExercicio; if (c) cont[c] = { n: (cont[c] ? cont[c].n : 0) + 1, nome: m[id].nomeExercicio }; });
+      var top = Object.keys(cont).sort(function (a, b) { return cont[b].n - cont[a].n; })[0];
+      return top ? { c: top, n: cont[top].nome } : null;
+    };
+    var giro = Math.floor(Date.parse(String(hoje).slice(0, 10) + "T12:00:00Z") / DIA) || 0;
+    var ex = function (tema, k) { return exercicioPara(tema, o.catalogo, o.estagio, k) || {}; };
+    var focoGolpe = function (ids, onde) { var f = {}; ids.forEach(function (id) { var x = focoDoGolpe(tec[id], onde); if (x) f[id] = [x]; }); return f; };
+    /* Estrutura (25/11/2026): Aquecimento, Técnica específica, parte geral e Saque e devolução no fim. o.aquecimento = [{ c, n }]
+       (a lista fechada, dentro da quadra, pela idade) e o.tecnica = { atletaId: { golpe, rotulo, c, n } } (o golpe da ficha) vêm do
+       app; sem o aquecimento, entra a movimentação com bola; sem a técnica, o bloco fica de fora. */
     var tec = o.tecnica || {}, comTec = todos.filter(function (id) { return tec[id] && tec[id].c; });
-    var mEntrada = Math.round(dur * 0.1), mTec = comTec.length ? Math.round(dur * 0.2) : 0, mIP = Math.round(dur * 0.15), mJogo = Math.round(dur * 0.15),
-      resto = dur - mEntrada - mTec - mIP - mJogo;
-    var ex = function (tema, giro) { return exercicioPara(tema, o.catalogo, o.estagio, giro) || {}; };
-    var aq = (o.aquecimento || []).filter(function (e) { return e && e.c; }), aq1 = aq.length ? aq[Math.floor(Math.random() * aq.length)] : ex("fis:velocidade", 1);
+    /* dois turnos no mesmo dia (pedido do Richard em 9/12/2026): MANHÃ técnica (técnica específica, movimentação com bola, o
+       técnico do plano e saque) e TARDE jogo (situações e padrões, jogo aplicado com regra e saque e devolução, com o golpe da
+       manhã como foco). o.turno = "manha" | "tarde" (sem turno: a sessão completa de sempre); o.jaNoDia = { atletaId: [ids] }
+       é o que a sessão do outro turno do dia já levou, para não repetir. */
+    var turno = o.turno === "manha" || o.turno === "tarde" ? o.turno : null;
+    Object.keys(o.jaNoDia || {}).forEach(function (id) { (o.jaNoDia[id] || []).forEach(function (cid) { usados[id + ":" + cid] = 1; }); });
+    var doTurno = function (p) { return turno === "manha" ? p.pilar === "tecnico" || p.pilar === "fisico" : turno === "tarde" ? p.pilar === "tatico" || p.pilar === "mental" : true; };
+    var P = turno === "manha" ? { e: 0.1, t: 0.25, m: 0.2, ip: 0.15, j: 0 } : turno === "tarde" ? { e: 0.1, t: 0, m: 0, ip: 0.25, j: 0.3 } : { e: 0.1, t: 0.15, m: 0.1, ip: 0.15, j: 0.15 };
+    var mEntrada = Math.round(dur * P.e), mTec = comTec.length && P.t ? Math.round(dur * P.t) : 0, mMov = Math.round(dur * P.m), mIP = Math.round(dur * P.ip), mJogo = Math.round(dur * P.j),
+      resto = Math.max(10, dur - mEntrada - mTec - mMov - mIP - mJogo);
+    var aq = (o.aquecimento || []).filter(function (e) { return e && e.c; }), aq1 = aq.length ? aq[Math.floor(Math.random() * aq.length)] : ex("mov:quadra", giro + 1);
     bloco({ tipo: "coletivo", tema: "entrada", titulo: "Aquecimento", minutos: mEntrada, atletas: todos, conteudoPorAtleta: {}, dose: doseDe(todos),
       codigoExercicio: aq1.c || null, nomeExercicio: aq1.n || null });
-    /* técnica específica: um golpe isolado para cada atleta (estações por golpe); não conta como conteúdo do plano */
-    if (comTec.length) {
-      var tarefasTec = {};
-      comTec.forEach(function (id) { var t = tec[id]; tarefasTec[id] = [{ id: "te-" + t.golpe, titulo: t.rotulo + " isolado", tema: "tec:" + t.golpe, codigoExercicio: t.c, nomeExercicio: t.n || null, tecnica: true }]; });
-      blocos.push({ id: "k" + (blocos.length + 1), ordem: blocos.length + 1, tipo: "individual", tema: "tecnica", titulo: "Técnica específica", minutos: mTec, atletas: comTec, tarefas: tarefasTec, dose: doseDe(comTec), conteudoPorAtleta: {} });
+    /* técnica específica: UM exercício para o grupo (o do golpe que mais gente trabalha hoje), em fila; cada atleta recebe a bola
+       no golpe da ficha dele (foco). Não conta como conteúdo do plano. */
+    if (comTec.length && mTec) {
+      var porGolpe = {}; comTec.forEach(function (id) { (porGolpe[tec[id].golpe] = porGolpe[tec[id].golpe] || []).push(id); });
+      var golpes = Object.keys(porGolpe).sort(function (a, b) { return porGolpe[b].length - porGolpe[a].length; }), base = tec[porGolpe[golpes[0]][0]];
+      var focoTec = {}; comTec.forEach(function (id) { var t = tec[id];
+        focoTec[id] = [{ titulo: (t.rotulo || t.golpe) + (t.c !== base.c && t.n ? " · " + t.n : ""), golpe: t.golpe, codigoExercicio: t.c, nomeExercicio: t.n || null, tecnica: true }]; });
+      bloco({ tipo: "coletivo", tema: "tecnica", titulo: "Técnica específica", minutos: mTec, atletas: comTec, conteudoPorAtleta: {}, foco: focoTec, dose: doseDe(comTec),
+        orientacao: golpes.length > 1 ? "Um exercício para o grupo, em fila: cada um recebe a bola no golpe dele." : "O mesmo golpe para todos.",
+        codigoExercicio: base.c, nomeExercicio: base.n || null });
     }
-    /* saque e devolução: sempre, coletivo, no fim da sessão; conta para quem tem esse conteúdo pendente (reservado agora, para os
-       temas em comum não usarem os mesmos conteúdos) */
-    var ip = porAtleta(function (p) { return p.tema === "ip:inicio" || p.tema === "tec:saque" || p.tema === "tec:devolucao"; });
+    /* reservas: saque e devolução e a movimentação têm bloco próprio */
+    var ip = porAtleta(turno === "manha" ? function (p) { return p.tema === "tec:saque"; } : function (p) { return p.tema === "ip:inicio" || p.tema === "tec:saque" || p.tema === "tec:devolucao"; });
     Object.keys(ip).forEach(function (id) { usados[id + ":" + ip[id].id] = 1; });
-    /* temas em comum: 2 ou mais presentes com o mesmo tema pendente (tipo coletivo); primeiro o que é essencial para mais gente */
+    if (mMov) {
+      var mov = porAtleta(function (p) { return p.tema === "mov:quadra"; });
+      var exMov = maisComum(mov) || ex("mov:quadra", giro);
+      bloco({ tipo: "coletivo", tema: "mov:quadra", titulo: TEMAS["mov:quadra"].r, minutos: mMov, atletas: todos, conteudoPorAtleta: conteudoIds(mov), foco: focoGolpe(todos, "mov"), dose: doseDe(todos),
+        codigoExercicio: exMov.c || null, nomeExercicio: exMov.n || null });
+    }
+    /* parte geral: os temas que 2 ou mais presentes têm pendentes; primeiro o que é essencial para mais gente */
     var contagem = {};
-    info.forEach(function (x) { x.pend.forEach(function (p) { if (p.tipo !== "coletivo" || usados[x.id + ":" + p.id] || p.tema === "ip:inicio") return; (contagem[p.tema] = contagem[p.tema] || {})[x.id] = contagem[p.tema][x.id] || p; }); });
+    info.forEach(function (x) { x.pend.forEach(function (p) { if (p.tipo !== "coletivo" || usados[x.id + ":" + p.id] || p.tema === "ip:inicio" || p.tema === "mov:quadra" || !doTurno(p)) return; (contagem[p.tema] = contagem[p.tema] || {})[x.id] = contagem[p.tema][x.id] || p; }); });
     var temas = Object.keys(contagem).map(function (t) { var ids = Object.keys(contagem[t]); return { t: t, ids: ids, ess: ids.filter(function (id) { return contagem[t][id].essencial; }).length }; })
-      .filter(function (x) { return x.ids.length >= 2; }).sort(function (a, b) { return b.ess - a.ess || b.ids.length - a.ids.length; });
-    var nCol = Math.min(temas.length, Math.max(1, Math.floor(resto / 30))), mInd = resto;
-    if (temas.length) { var mCol = Math.max(15, Math.round((resto * 0.6) / nCol)); mInd = Math.max(0, resto - mCol * nCol);
-      temas.slice(0, nCol).forEach(function (x, i) { var m = {}; x.ids.forEach(function (id) { m[id] = contagem[x.t][id]; });
-        var cont = {}; x.ids.forEach(function (id) { var c = m[id].codigoExercicio; if (c) cont[c] = { n: (cont[c] ? cont[c].n : 0) + 1, nome: m[id].nomeExercicio }; });
-        var top = Object.keys(cont).sort(function (a, b) { return cont[b].n - cont[a].n; })[0];
-        bloco({ tipo: "coletivo", tema: x.t, titulo: TEMAS[x.t] ? TEMAS[x.t].r : x.t, minutos: mCol, atletas: x.ids, conteudoPorAtleta: conteudoIds(m), dose: doseDe(x.ids),
-          codigoExercicio: top || ex(x.t, i + 3).c || null, nomeExercicio: top ? cont[top].nome : ex(x.t, i + 3).n || null }); }); }
-    /* tarefas individuais: o que sobrou do plano de cada um (até 2), em estações */
-    var tarefas = {};
-    info.forEach(function (x) { tarefas[x.id] = x.pend.filter(function (p) { return !usados[x.id + ":" + p.id]; }).slice(0, x.teto.v === "regenerativo" ? 1 : 2)
-      .map(function (p) { return { id: p.id, titulo: p.titulo, tema: p.tema, codigoExercicio: p.codigoExercicio || null, nomeExercicio: p.nomeExercicio || null, atrasado: !!p.atrasado }; }); });
-    var comTarefa = todos.filter(function (id) { return tarefas[id].length; });
-    if (comTarefa.length && mInd >= 10) {
-      blocos.push({ id: "k" + (blocos.length + 1), ordem: blocos.length + 1, tipo: "individual", tema: "individual", titulo: "Tarefas individuais (estações)", minutos: mInd, atletas: comTarefa, tarefas: tarefas, dose: doseDe(comTarefa), conteudoPorAtleta: {} });
-      comTarefa.forEach(function (id) { tarefas[id].forEach(function (t) { usados[id + ":" + t.id] = 1; }); });
-    } else mJogo += mInd;
-    /* jogo aplicado: coletivo; a regra de cada um vem do tático pendente dele */
-    var regra = {}; info.forEach(function (x) { var t = x.pend.find(function (p) { return p.pilar === "tatico" && !usados[x.id + ":" + p.id]; }); if (t) regra[x.id] = t; });
-    bloco({ tipo: "coletivo", tema: "jogo", titulo: "Jogo aplicado com regra", minutos: mJogo, atletas: todos.filter(function (id) { return info.find(function (x) { return x.id === id; }).teto.v !== "regenerativo"; }),
-      conteudoPorAtleta: conteudoIds(regra), dose: doseDe(todos), codigoExercicio: ex("tat:plano", 4).c || null, nomeExercicio: ex("tat:plano", 4).n || null });
-    bloco({ tipo: "coletivo", tema: "ip:inicio", titulo: "Saque e devolução", minutos: mIP, atletas: todos, conteudoPorAtleta: conteudoIds(ip), dose: doseDe(todos),
-      codigoExercicio: ex("ip:inicio", 2).c || null, nomeExercicio: ex("ip:inicio", 2).n || null });
-    return { data: hoje, duracaoMin: dur, presentes: todos, status: "rascunho", criadoEm: new Date().toISOString(),
+      .filter(function (x) { return x.ids.length >= 2 || todos.length === 1; }).sort(function (a, b) { return b.ess - a.ess || b.ids.length - a.ids.length; });
+    var nCol = Math.max(1, Math.min(temas.length || 1, Math.floor(resto / 20) || 1)), mCol = Math.round(resto / nCol), gerais = [];
+    temas.slice(0, nCol).forEach(function (x, i) {
+      var m = {}; x.ids.forEach(function (id) { m[id] = contagem[x.t][id]; });
+      var e = maisComum(m) || ex(x.t, giro + i + 3);
+      gerais.push(bloco({ tipo: "coletivo", tema: x.t, titulo: TEMAS[x.t] ? TEMAS[x.t].r : x.t, minutos: mCol, atletas: x.ids, conteudoPorAtleta: conteudoIds(m), dose: doseDe(x.ids),
+        codigoExercicio: e.c || null, nomeExercicio: e.n || null }));
+    });
+    if (!gerais.length) {
+      var t0 = turno === "manha" ? "tec:fundo" : "tat:situacao", e0 = ex(t0, giro + 3);
+      gerais.push(bloco({ tipo: "coletivo", tema: t0, titulo: TEMAS[t0].r, minutos: mCol, atletas: ativos.slice(), conteudoPorAtleta: {}, dose: doseDe(ativos),
+        codigoExercicio: e0.c || null, nomeExercicio: e0.n || null }));
+    }
+    /* jogo aplicado: a regra de cada um vem do tático pendente dele (reservada antes de repartir o resto) */
+    var regra = {}; if (mJogo) info.forEach(function (x) { var t = x.pend.find(function (p) { return p.pilar === "tatico" && p.tipo !== "fora_do_ct" && !usados[x.id + ":" + p.id]; }); if (t) { regra[x.id] = t; usados[x.id + ":" + t.id] = 1; } });
+    /* o resto do plano de cada um (até 2) entra como foco num exercício da parte geral: o do mesmo pilar, senão o que já tem o
+       atleta, senão o que tem mais gente. Ninguém fica parado: quem não está em nenhum entra no maior. */
+    var maior = gerais.slice().sort(function (a, b) { return b.atletas.length - a.atletas.length; })[0];
+    info.forEach(function (x) {
+      var resto2 = x.pend.filter(function (p) { return !usados[x.id + ":" + p.id] && p.tipo !== "fora_do_ct" && (turno !== "manha" || doTurno(p)); }).slice(0, x.teto.v === "regenerativo" ? 1 : 2);
+      resto2.forEach(function (p) {
+        var b = gerais.find(function (g) { return g.atletas.indexOf(x.id) >= 0 && TEMAS[g.tema] && TEMAS[g.tema].pilar === p.pilar; }) ||
+          gerais.find(function (g) { return TEMAS[g.tema] && TEMAS[g.tema].pilar === p.pilar; }) ||
+          gerais.find(function (g) { return g.atletas.indexOf(x.id) >= 0; }) || maior;
+        if (b.atletas.indexOf(x.id) < 0) { b.atletas.push(x.id); b.dose[x.id] = dose(x); }
+        (b.foco[x.id] = b.foco[x.id] || []).push({ id: p.id, titulo: p.titulo, atrasado: !!p.atrasado });
+        usados[x.id + ":" + p.id] = 1;
+      });
+      if (ativos.indexOf(x.id) >= 0 && !gerais.some(function (g) { return g.atletas.indexOf(x.id) >= 0; })) { maior.atletas.push(x.id); maior.dose[x.id] = dose(x); }
+    });
+    if (mJogo) bloco({ tipo: "coletivo", tema: "jogo", titulo: "Jogo aplicado com regra", minutos: mJogo, atletas: ativos.slice(), conteudoPorAtleta: conteudoIds(regra), foco: focoGolpe(ativos, "jogo"), dose: doseDe(ativos),
+      codigoExercicio: ex("tat:plano", giro + 4).c || null, nomeExercicio: ex("tat:plano", giro + 4).n || null });
+    bloco({ tipo: "coletivo", tema: "ip:inicio", titulo: turno === "manha" ? "Saque" : "Saque e devolução", minutos: mIP, atletas: todos, conteudoPorAtleta: conteudoIds(ip), foco: focoGolpe(todos, "ip"), dose: doseDe(todos),
+      codigoExercicio: (maisComum(ip) || ex("ip:inicio", giro + 2)).c || null, nomeExercicio: (maisComum(ip) || ex("ip:inicio", giro + 2)).n || null });
+    return { data: hoje, duracaoMin: dur, presentes: todos, status: "rascunho", criadoEm: new Date().toISOString(), turno: turno,
       atletas: info.map(function (x) { return { id: x.id, nome: x.nome, teto: x.teto, semana: x.m ? { n: x.m.semanaN, bloco: x.m.blocoTitulo, fase: x.m.faseNome } : null, pendentes: x.pend.length }; }),
       blocos: blocos };
   }
@@ -365,6 +425,7 @@
       if ((b.atletas || []).indexOf(alunoId) < 0) return;
       var c = b.conteudoPorAtleta && b.conteudoPorAtleta[alunoId]; if (c) out.push({ id: c.id, titulo: c.titulo, bloco: b.titulo });
       ((b.tarefas && b.tarefas[alunoId]) || []).forEach(function (t) { if (!t.tecnica) out.push({ id: t.id, titulo: t.titulo, bloco: b.titulo }); });
+      ((b.foco && b.foco[alunoId]) || []).forEach(function (t) { if (t.id && !t.tecnica) out.push({ id: t.id, titulo: t.titulo, bloco: b.titulo }); });
     });
     return out;
   }
@@ -428,8 +489,11 @@
         var k = 0, lista = [];
         ia.conteudos.slice(0, 10).forEach(function (c) {
           if (!c) return;
-          var tema = TEMAS[c.tema] ? c.tema : null, cod = c.ex ? String(c.ex).trim().toUpperCase() : null;
+          var tema = TEMAS[c.tema] ? temaNaSessao(c.tema) : null, cod = c.ex ? String(c.ex).trim().toUpperCase() : null;
           if (cod && !mapa[cod]) { ruins.push(cod); return; }
+          /* físico sem bola não entra no plano (9/12/2026): o tema antigo de força/regenerativo e o exercício CF, CO ou sem bola saem */
+          if (TEMAS[c.tema] && tema === null) return;
+          if (cod && semBolaOuFisico(mapa[cod])) return;
           if (!tema) { if (!cod) return; tema = "tat:situacao"; }
           var T = TEMAS[tema]; k++;
           lista.push({ id: "s" + sem.n + "-" + k, pilar: T.pilar, tema: tema, titulo: String(c.titulo || T.r).slice(0, 90), codigoExercicio: T.foraDoCT ? null : cod, nomeExercicio: T.foraDoCT || !cod ? null : mapa[cod].n,
@@ -502,9 +566,35 @@
     return { sessoes: lista, porAtleta: porAtleta, total: lista.length };
   }
 
+  /* ── dois turnos (9/12/2026): a turma que treina de manhã e à tarde no mesmo dia tem uma sessão por turno ── */
+  function turnoDaHora(hora) { return String(hora || "") < "12:00" ? "manha" : "tarde"; }
+  /* o turno só existe no dia em que a turma tem horário de manhã E de tarde; num dia de um treino só, a sessão é a completa */
+  function turnoDoHorario(turma, dia, hora) {
+    var ts = {}; ((turma && turma.horarios) || []).forEach(function (h) { if (h.dia === dia) ts[turnoDaHora(h.hora)] = 1; });
+    return ts.manha && ts.tarde ? turnoDaHora(hora) : null;
+  }
+  function temDoisTurnos(turma) {
+    return [0, 1, 2, 3, 4, 5, 6].some(function (d) { return !!turnoDoHorario(turma, d, "08:00"); });
+  }
+  /* minutos de treino da turma na semana (todos os horários; dois turnos contam os dois) */
+  function minutosSemanaTurma(turma) { return ((turma && turma.horarios) || []).length * (Number(turma && turma.duracaoMin) || 120); }
+  /* a sessão daquele turno (sem turno: qualquer uma do dia, como antes) */
+  function sessaoDoTurno(sessoes, turmaId, data, turno, abertas) {
+    return (sessoes || []).filter(function (x) { return x.turmaId === turmaId && x.data === data && (!turno || x.turno === turno) && (!abertas || x.status !== "fechada"); })[0] || null;
+  }
+  /* o que as outras sessões do mesmo dia já levaram de cada atleta (a tarde não repete a manhã) */
+  function jaNoDia(sessoes, data, exceto) {
+    var r = {};
+    (sessoes || []).filter(function (x) { return x && x.data === data && x.id !== exceto; }).forEach(function (s) {
+      (s.presentes || []).forEach(function (id) { r[id] = (r[id] || []).concat(conteudosDaSessao(s, id).map(function (c) { return c.id; })); });
+    });
+    return r;
+  }
+
   var api = {
+    turnoDaHora: turnoDaHora, turnoDoHorario: turnoDoHorario, temDoisTurnos: temDoisTurnos, minutosSemanaTurma: minutosSemanaTurma, sessaoDoTurno: sessaoDoTurno, jaNoDia: jaNoDia,
     limparTurma: limparTurma, presencaDaTurma: presencaDaTurma,
-    PILARES: PILARES, PRIORIDADES: PRIORIDADES, FASES: FASES, TEMAS: TEMAS, MODELO: MODELO, TESTES_PADRAO: TESTES_PADRAO,
+    PILARES: PILARES, PRIORIDADES: PRIORIDADES, FASES: FASES, TEMAS: TEMAS, MODELO: MODELO, TESTES_PADRAO: TESTES_PADRAO, temaNaSessao: temaNaSessao, semBolaOuFisico: semBolaOuFisico,
     segunda: segunda, somaDias: somaDias, dias: dias, chaveSemana: chaveSemana,
     statusAtleta: statusAtleta, proximoTorneio: proximoTorneio, fasesDoCalendario: fasesDoCalendario, exercicioPara: exercicioPara,
     gerarPlano: gerarPlano, semanasDoPlano: semanasDoPlano, semanaAtual: semanaAtual, pendentes: pendentes, marcador: marcador,
