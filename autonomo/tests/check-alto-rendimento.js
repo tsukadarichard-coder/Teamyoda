@@ -236,6 +236,22 @@ assert(["MV101", "MV102"].includes(sems[0].semana.conteudos.find((c) => c.tema =
   assert.strictEqual(A.sessaoDoTurno(lista, "tu", "2026-11-13", "tarde"), null);
 }
 
+/* rotina de treino respondida antes do plano (9/12/2026) */
+{
+  const r = { turnos: 2, dias: [5, 1, 3, 3, 9], diasDois: [1, 2], minutosTurno: 90 };
+  assert.deepStrictEqual(A.limparRotina(r), { turnos: 2, dias: [1, 3, 5], diasDois: [1], minutosTurno: 90 }, "dias limpos; dois turnos só em dia de treino");
+  assert.strictEqual(A.limparRotina({ turnos: 2, dias: [1], diasDois: [] }).turnos, 1, "dois turnos sem dia de dois treinos vira um turno");
+  assert.strictEqual(A.limparRotina({}), null);
+  assert.strictEqual(A.minutosDaRotina({ turnos: 2, dias: [1, 2, 3, 4, 5], diasDois: [1, 3, 5], minutosTurno: 120 }), 960);
+  const um = A.gerarPlano({ calendario: [], inicio: "2026-12-14", semanas: 2, catalogo: cat, estagio: "C", rotina: { turnos: 1, dias: [1, 3, 5] } });
+  const dois = A.gerarPlano({ calendario: [], inicio: "2026-12-14", semanas: 2, catalogo: cat, estagio: "C", rotina: { turnos: 2, dias: [1, 2, 3, 4, 5], diasDois: [1, 3, 5] } });
+  const vz = (pl, t) => pl.blocos[0].semanas[0].conteudos.find((c) => c.tema === t).vezesAlvo;
+  assert(vz(dois, "mov:quadra") > vz(um, "mov:quadra") && vz(dois, "tat:situacao") > vz(um, "tat:situacao"), "dois turnos: mais vezes de movimentação e situação");
+  assert.strictEqual(vz(dois, "men:rotina"), vz(um, "men:rotina"));
+  assert.deepStrictEqual(dois.rotina.diasDois, [1, 3, 5], "o plano guarda a rotina");
+  assert.deepStrictEqual(A.rotinaDaTurma([{ horarios: [{ dia: 1, hora: "08:00" }, { dia: 1, hora: "14:00" }, { dia: 3, hora: "14:00" }], duracaoMin: 90 }]), { turnos: 2, dias: [1, 3], diasDois: [1], minutosTurno: 90 });
+}
+
 /* ── turmas do alto rendimento: grupo salvo e controle de presença pelas sessões fechadas ── */
 {
   const turma = A.limparTurma({ id: "tu1", nome: "  Juvenil A  ", membros: ["a", "b", "b", "x", "c"], professorUid: "p1", professorNome: "Carlos", horario: "seg, qua e sex às 14h" }, ["a", "b", "c"]);

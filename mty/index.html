@@ -25274,15 +25274,18 @@ function minutosSemanaAR(A, turmasAR, alunoId) {
   const ts = (turmasAR || []).filter((t) => (t.membros || []).includes(alunoId) && (t.horarios || []).length);
   return ts.length ? Math.min(2400, ts.reduce((n, t) => n + A.minutosSemanaTurma(t), 0)) : 600;
 }
-function turnosParaPrompt(A, turmasAR, alunoId) {
-  const ts = (turmasAR || []).filter((t) => (t.membros || []).includes(alunoId) && A.temDoisTurnos(t));
-  return ts.length ? ["TREINA EM DOIS TURNOS (" + ts.map((t) => t.nome).join(", ") + "): nos dias de dois treinos a MANHÃ é técnica (técnica específica,",
-    "movimentação em V e X com bola, os conteúdos técnicos e saque) e a TARDE é de jogo (situações, padrões táticos, jogo aplicado com",
-    "regra, saque e devolução). Distribua os conteúdos técnicos e táticos para encher os dois turnos, sem repetir o mesmo no mesmo dia."] : [];
+/* a rotina de treino respondida antes de gerar o plano (9/12/2026) */
+function turnosParaPrompt(A, rotina) {
+  const r = A.limparRotina(rotina);
+  if (!r) return [];
+  return ["ROTINA DE TREINO: " + A.textoRotina(r) + ".", ...(r.turnos === 2 ? ["DOIS TURNOS: nos dias de dois treinos a MANHÃ é técnica (técnica específica, movimentação em V e X com bola, os",
+    "conteúdos técnicos e saque) e a TARDE é de jogo (situações, padrões táticos, jogo aplicado com regra, saque e devolução). Há mais",
+    "sessões na semana: distribua os conteúdos técnicos e táticos para encher os dois turnos, sem repetir o mesmo no mesmo dia."] : [])];
 }
-function planoModeloAR(A, aluno, doc, hoje, catalogo, minutos) {
+function planoModeloAR(A, aluno, doc, hoje, catalogo, minutos, rotina) {
   if (!aluno || (doc && (doc.plano || doc.planoCandidato))) return null;
-  const novo = A.gerarPlano({ calendario: (doc && doc.calendario) || [], inicio: hoje, semanas: 16, minutosSemana: minutos || 600,
+  rotina = (doc && doc.rotina) || rotina || null;
+  const novo = A.gerarPlano({ calendario: (doc && doc.calendario) || [], inicio: hoje, semanas: 16, minutosSemana: A.minutosDaRotina(rotina) || minutos || 600, rotina,
     prioridades: aluno.prioridades, estagio: aluno.estagio || "C", catalogo });
   novo.origem = "modelo"; novo.versao = 1; novo.montadoNaSessao = true;
   return { ativo: true, plano: novo };
@@ -25522,7 +25525,7 @@ function promptPlanoAltoRendimento(aluno, doc, base, regs, avs, turmasAR) {
     ...(anterior ? ["", anterior] : []),
     ...(historico.length ? ["", "RELATÓRIOS DOS CICLOS ANTERIORES — o novo plano responde ao que ficou em aberto:", ...historico] : []),
     "",
-    ...(turnosParaPrompt(ARM(), turmasAR, aluno.id).length ? ["", ...turnosParaPrompt(ARM(), turmasAR, aluno.id)] : []),
+    ...(turnosParaPrompt(A, base.rotina).length ? ["", ...turnosParaPrompt(A, base.rotina)] : []),
     "",
     "ESQUELETO DO PLANO (definido pelo calendário — NÃO mude fases nem carga; * = essencial no modelo):",
     ...linhasEsq,
@@ -25559,15 +25562,19 @@ function PlanoAR({ aluno, doc, salvarDoc, hoje, regs, avs }) {
   const [f, setF] = useState({ inicio: hoje, semanas: p ? p.semanas : 16, minutosSemana: p ? p.minutosSemana : 600 });
   /* turmas do alto rendimento (9/12/2026): sem plano, os minutos da semana vêm dos horários da turma; dois turnos contam os dois */
   const [turmasAR, setTurmasAR] = useState([]);
-  useEffect(() => { leia(CHAVE_AR_TURMAS, [], true).then((l) => { const ts = Array.isArray(l) ? l : []; setTurmasAR(ts);
-    if (!p) { const m = minutosSemanaAR(A, ts, aluno.id); if (m !== 600) setF((x) => ({ ...x, minutosSemana: m })); } }).catch(() => {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { leia(CHAVE_AR_TURMAS, [], true).then((l) => setTurmasAR(Array.isArray(l) ? l : [])).catch(() => {});
   }, [aluno.id]);
-  const doisTurnos = turmasAR.some((t) => (t.membros || []).includes(aluno.id) && A.temDoisTurnos(t));
+  /* rotina de treino (9/12/2026, "a sessão em 2 turnos tem que ser pedida antes da montagem do planejamento"): um ou dois turnos,
+     os dias e os minutos de cada treino; sem resposta, os botões de gerar ficam parados. Guardada no doc para o próximo ciclo. */
+  const [rotina, setRotinaEstado] = useState(() => A.limparRotina(doc.rotina || (p && p.rotina)) || null);
+  const setRotina = (r) => { const l = r ? { turnos: r.turnos, dias: r.dias || [], diasDois: r.diasDois || [], minutosTurno: r.minutosTurno || 120 } : null; setRotinaEstado(l);
+    const m = A.minutosDaRotina(l); if (m) setF((x) => ({ ...x, minutosSemana: m })); };
+  const daTurma = A.rotinaDaTurma(turmasAR.filter((t) => (t.membros || []).includes(aluno.id)));
+  const rotinaOk = !!(rotina && (rotina.dias || []).length && (rotina.turnos === 1 || (rotina.diasDois || []).length));
   const [aberto, setAberto] = useState(null), [etapa, setEtapa] = useState(""), [erro, setErro] = useState(""), [segundos, setSegundos] = useState(0);
   const esperando = !!(doc.geracaoIA && doc.geracaoIA.jobId), candidato = doc.planoCandidato || null;
   useEffect(() => { if (!esperando) { setSegundos(0); return; } const t0 = Date.now(), t = setInterval(() => setSegundos(Math.round((Date.now() - t0) / 1000)), 500); return () => clearInterval(t); }, [esperando]);
-  const montarBase = () => A.gerarPlano({ calendario: doc.calendario || [], inicio: f.inicio, semanas: f.semanas, minutosSemana: f.minutosSemana,
+  const montarBase = () => A.gerarPlano({ calendario: doc.calendario || [], inicio: f.inicio, semanas: f.semanas, minutosSemana: f.minutosSemana, rotina,
     prioridades: aluno.prioridades, estagio: aluno.estagio || "C", catalogo: TODOS_EXERCICIOS() });
   /* só a geração da vez vale: parar de esperar ou gerar de novo invalida a resposta que ainda vai chegar */
   const jobDaVez = useRef(null);
@@ -25590,13 +25597,13 @@ function PlanoAR({ aluno, doc, salvarDoc, hoje, regs, avs }) {
       const prompt = promptPlanoAltoRendimento(aluno, doc, base, regs, avs, turmasAR);
       const { jobId, org } = await iniciarJobIA(prompt, 16000, setEtapa);
       const g = { jobId, org, iniciadoEm: new Date().toISOString(), base };
-      await salvarDoc({ geracaoIA: g });
+      await salvarDoc({ geracaoIA: g, rotina: A.limparRotina(rotina) });
       setEtapa("A IA está montando"); receber(g);
     } catch (e) { setErro(String(e.message || e)); setEtapa(""); }
   };
   const gerarModelo = () => {
     const novo = montarBase(); novo.origem = "modelo";
-    salvarDoc({ planoCandidato: novo });
+    salvarDoc({ planoCandidato: novo, rotina: A.limparRotina(rotina) });
   };
   const usar = () => { const patch = aprovarPlanoAR(doc); if (patch) salvarDoc(patch); };
   const listaSemanas = (pl, abrivel) => (pl.blocos || []).map((b) => (
@@ -25656,15 +25663,48 @@ function PlanoAR({ aluno, doc, salvarDoc, hoje, regs, avs }) {
             <Campo rotulo="Semanas"><input type="number" min={4} max={52} value={f.semanas} onChange={(e) => setF({ ...f, semanas: Number(e.target.value) || 16 })} style={{ ...entrada, width: 90 }} aria-label="Semanas" /></Campo>
             <Campo rotulo="Minutos por semana (base)"><input type="number" min={60} max={2400} step={30} value={f.minutosSemana} onChange={(e) => setF({ ...f, minutosSemana: Number(e.target.value) || 600 })} style={{ ...entrada, width: 110 }} aria-label="Minutos por semana" /></Campo>
           </div>
-          {doisTurnos && <p data-dois-turnos style={{ ...prosa, fontSize: 12, color: C.quadra, marginBottom: 4 }}>Treina em dois turnos: os minutos contam os dois, e nos dias de dois treinos a manhã é técnica e a tarde é de jogo.</p>}
+          <RotinaTreinoAR A={A} rotina={rotina} setRotina={setRotina} daTurma={daTurma} />
           <p style={{ ...prosa, fontSize: 12, color: C.grafite, marginBottom: 6 }}>As fases e a carga saem do calendário. A IA escolhe os conteúdos e os exercícios com a ficha, os scouts, as evidências, as metas e testes, os jogos e treinos registrados e o que ficou do ciclo anterior.</p>
           {erro && <p data-erro-ia style={{ ...prosa, fontSize: 13, color: C.saibro, marginBottom: 6 }}>{erro}</p>}
           <div className="flex gap-2 flex-wrap">
-            <Botao pequeno onClick={gerarIA}>Gerar com IA</Botao>
-            <Botao pequeno variante="vazio" onClick={gerarModelo}>Gerar sem IA (modelo)</Botao>
+            <Botao pequeno onClick={gerarIA} disabled={!rotinaOk}>Gerar com IA</Botao>
+            <Botao pequeno variante="vazio" onClick={gerarModelo} disabled={!rotinaOk}>Gerar sem IA (modelo)</Botao>
           </div>
+          {!rotinaOk && <p data-falta-rotina style={{ ...prosa, fontSize: 12.5, color: C.saibro, marginTop: 6 }}>Antes de gerar, responda a rotina de treino: um ou dois turnos e os dias.</p>}
         </div>
       )}
+    </div>
+  );
+}
+function RotinaTreinoAR({ A, rotina, setRotina, daTurma }) {
+  const r = rotina || {}, dias = r.dias || [], dois = r.diasDois || [];
+  const alterna = (l, d) => (l.includes(d) ? l.filter((x) => x !== d) : [...l, d]);
+  const chip = (ativo) => ({ border: "1px solid " + (ativo ? C.quadra : C.linha), background: ativo ? C.quadra : "transparent", color: ativo ? "#fff" : C.tinta, borderRadius: 999, padding: "4px 10px", fontSize: 13, cursor: "pointer" });
+  return (
+    <div data-rotina-ar style={{ ...cartaoAR, marginBottom: 8 }}>
+      <p style={{ fontFamily: ARCH, fontSize: 14, fontWeight: 700 }}>Rotina de treino</p>
+      <p style={{ ...prosa, fontSize: 12.5, color: C.grafite }}>Responda antes de gerar: o plano é montado para essa rotina.</p>
+      {daTurma && <p style={{ ...prosa, fontSize: 12.5, marginTop: 4 }}>Pela turma: {A.textoRotina(daTurma)}. <button type="button" onClick={() => setRotina(daTurma)} style={{ background: "none", border: "none", color: C.quadra, fontWeight: 700, cursor: "pointer", padding: 0 }}>Usar</button></p>}
+      <p style={{ ...prosa, fontSize: 13, fontWeight: 600, marginTop: 8 }}>Quantos treinos por dia?</p>
+      <div className="flex gap-2 flex-wrap" style={{ marginTop: 4 }}>
+        <button type="button" data-turnos="1" style={chip(r.turnos === 1)} onClick={() => setRotina({ ...r, turnos: 1, dias, diasDois: [] })}>Um turno</button>
+        <button type="button" data-turnos="2" style={chip(r.turnos === 2)} onClick={() => setRotina({ ...r, turnos: 2, dias, diasDois: dois.length ? dois : dias })}>Dois turnos (manhã e tarde)</button>
+      </div>
+      {rotina && <>
+        <p style={{ ...prosa, fontSize: 13, fontWeight: 600, marginTop: 8 }}>Dias de treino</p>
+        <div className="flex gap-1 flex-wrap" style={{ marginTop: 4 }}>
+          {[1, 2, 3, 4, 5, 6, 0].map((d) => <button key={d} type="button" data-dia-treino={d} style={chip(dias.includes(d))} onClick={() => { const nd = alterna(dias, d); setRotina({ ...r, dias: nd, diasDois: dois.filter((x) => nd.includes(x)) }); }}>{A.DIAS_SEMANA[d]}</button>)}
+        </div>
+        {r.turnos === 2 && <>
+          <p style={{ ...prosa, fontSize: 13, fontWeight: 600, marginTop: 8 }}>Em quais dias tem manhã e tarde?</p>
+          <div className="flex gap-1 flex-wrap" style={{ marginTop: 4 }}>
+            {dias.slice().sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((d) => <button key={d} type="button" data-dia-dois={d} style={chip(dois.includes(d))} onClick={() => setRotina({ ...r, diasDois: alterna(dois, d) })}>{A.DIAS_SEMANA[d]}</button>)}
+            {!dias.length && <span style={{ ...prosa, fontSize: 12.5, color: C.grafite }}>Marque os dias de treino primeiro.</span>}
+          </div>
+          <p style={{ ...prosa, fontSize: 12, color: C.grafite, marginTop: 4 }}>Nesses dias, a manhã é técnica e a tarde é de jogo; o plano ganha mais vezes de técnica, movimentação e situações.</p>
+        </>}
+        <Campo rotulo="Minutos de cada treino"><select value={r.minutosTurno || 120} onChange={(e) => setRotina({ ...r, minutosTurno: Number(e.target.value) })} style={{ ...entrada, width: 110 }} aria-label="Minutos de cada treino">{[60, 90, 120, 150, 180].map((n) => <option key={n} value={n}>{n} min</option>)}</select></Campo>
+      </>}
     </div>
   );
 }
@@ -25861,7 +25901,7 @@ function TelaAltoRendimento({ alunos, setAlunos, uidAtual, papelAtual, identidad
       aoMontarPlanos={async (ids) => {
         const feitos = {};
         for (const id of ids) {
-          const aluno = atletas.find((x) => x.id === id), patch = planoModeloAR(A, aluno, ars[id], hoje, TODOS_EXERCICIOS(), minutosSemanaAR(A, turmasAR, id));
+          const aluno = atletas.find((x) => x.id === id), patch = planoModeloAR(A, aluno, ars[id], hoje, TODOS_EXERCICIOS(), minutosSemanaAR(A, turmasAR, id), A.rotinaDaTurma(turmasAR.filter((t) => (t.membros || []).includes(id))));
           if (!patch) continue;
           await arGravar(id, patch); feitos[id] = patch;
         }
@@ -26465,7 +26505,7 @@ function TelaEquipes({ alunos, setAlunos, uidAtual, papelAtual, identidade, aoAb
   );
 }
 /* Novidades do Team Yoda (abre ao entrar; nova versão da lista volta a aparecer) */
-const NOVIDADES_TY_VERSAO = "ty-2026-12-sessao-ar";
+const NOVIDADES_TY_VERSAO = "ty-2026-12-rotina-ar";
 /* Itens com `so: "financeiro"` só aparecem para o dono e para a parte administrativa. Enquanto o item novo do topo for um
    desses, quem não o vê continua na versão da equipe abaixo (a janela não reabre vazia para os professores). */
 const NOVIDADES_TY_VERSAO_EQUIPE = "ty-2026-12-head";
@@ -26474,7 +26514,8 @@ function novidadesTYPara(veFinanceiro) {
   return { itens, versao: itens.some((x) => x.novo) ? NOVIDADES_TY_VERSAO : NOVIDADES_TY_VERSAO_EQUIPE };
 }
 const NOVIDADES_TY = [
-  { novo: true, t: "Alto rendimento: sessão em grupo, dois turnos e movimentação em V e X", d: "A sessão do alto rendimento agora é um exercício por vez para o grupo todo: a técnica específica é um exercício só, em fila, e cada atleta recebe a bola no golpe dele; o que o plano de cada um pede aparece como “Foco” abaixo do nome, e o golpe do dia volta na movimentação, no jogo e no saque e devolução. Saíram os exercícios físicos sem bola (força, corrida, escada): o físico agora é a movimentação em V e em X, com bola, que entra em toda sessão, também nas aulas individuais e nas turmas. Turma com dois treinos no mesmo dia tem uma sessão por turno: manhã técnica e tarde de jogo, sem repetir o que foi de manhã, e os minutos da semana do plano contam os dois turnos.", onde: "Alto rendimento › Turmas › Sessão da manhã / da tarde", aba: "equipes" },
+  { novo: true, t: "Alto rendimento: rotina de treino antes do plano", d: "Antes de gerar o plano de um atleta do alto rendimento, o app pergunta a rotina de treino: um turno ou dois (manhã e tarde), os dias de treino, em quais dias tem manhã e tarde e quantos minutos tem cada treino. Os minutos da semana saem dessa resposta, a IA recebe a rotina e, com dois turnos, o plano já vem com mais vezes de técnica, movimentação e situações de jogo. Se o atleta está numa turma com horários, aparece “Pela turma” com a rotina pronta para usar. A resposta fica guardada para o próximo ciclo.", onde: "Alto rendimento › atleta › Plano", aba: "equipes" },
+  { t: "Alto rendimento: sessão em grupo, dois turnos e movimentação em V e X", d: "A sessão do alto rendimento agora é um exercício por vez para o grupo todo: a técnica específica é um exercício só, em fila, e cada atleta recebe a bola no golpe dele; o que o plano de cada um pede aparece como “Foco” abaixo do nome, e o golpe do dia volta na movimentação, no jogo e no saque e devolução. Saíram os exercícios físicos sem bola (força, corrida, escada): o físico agora é a movimentação em V e em X, com bola, que entra em toda sessão, também nas aulas individuais e nas turmas. Turma com dois treinos no mesmo dia tem uma sessão por turno: manhã técnica e tarde de jogo, sem repetir o que foi de manhã, e os minutos da semana do plano contam os dois turnos.", onde: "Alto rendimento › Turmas › Sessão da manhã / da tarde", aba: "equipes" },
   { so: "financeiro", t: "Novo aluno pela Cobrança e Turmas e duplas na gestão", d: "Para adiantar a implantação: na Cobrança, “+ Novo aluno” cadastra o aluno (só o nome é obrigatório; professor, responsável, WhatsApp e e-mail de acesso são opcionais) e já abre o Plano do aluno para pôr o valor. Em Turmas e duplas, monte a turma ou a dupla com o professor e os alunos, sem horário, e ponha o preço. Depois o professor só coloca o horário no app. O filtro “Sem aula marcada” da Cobrança mostra quem tem plano e ainda não tem aula na Agenda.", onde: "Central › Gestão do Team Yoda › Cobrança", aba: "cobranca" },
   { so: "financeiro", t: "Agenda de aulas na gestão e a Central inteira para o administrativo", d: "No painel de gestão (Central › Gestão do Team Yoda) entraram a Agenda de aulas e as Reposições, com a academia toda: dá para ver o dia e a semana de todos os professores, a situação de cada aula (dada, faltou, sem registro), agendar e remarcar. Abrir a sessão da aula continua com o professor, no app. Na Central, o administrativo passou a ver o mesmo que o Richard na operação: os números das academias (com o atalho para a Agenda), a Implantação, a Rotina do Head Trainer, os agentes, os chamados dos professores e as Gravações. O que é pessoal do Richard (agenda dele, Negócios, Equipe, teto da IA e a voz) continua só dele.", onde: "Central › Gestão do Team Yoda › Agenda de aulas", aba: "agenda" },
   { so: "financeiro", t: "Financeiro também para o administrativo", d: "O administrativo agora abre o Financeiro completo, além da Cobrança: edita a tabela de preços (mensalidades das turmas, pacotes, quadras, professores, despesas fixas e imposto), lança entradas e saídas, vê o resultado do mês e a Visão geral e pode importar a planilha. Só a escolha de quem é da parte administrativa continua com o Richard. Na Central, entre em Gestão do Team Yoda e toque em Financeiro no menu.", onde: "Central › Gestão do Team Yoda › Financeiro", aba: "financeiro" },
