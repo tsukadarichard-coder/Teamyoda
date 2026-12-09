@@ -89,6 +89,13 @@ section.bloco h2{font-size:clamp(1.8rem,6.5vw,2.4rem);margin-bottom:1.1rem}
 .passos p{margin:0;font-size:1.125rem}
 .priv{margin:0;padding-left:1.2rem}.priv li{font-size:1.0625rem;margin:0 0 .6rem}
 .nota-cvv{font-size:.9375rem;color:var(--suave);margin:.8rem 0 0}.nota-cvv a{color:inherit}
+.resp{margin-top:1.1rem}
+.resp-roda{display:flex;align-items:center;gap:1rem;margin-top:.4rem}.resp-roda[hidden]{display:none}
+.resp-circ{flex:0 0 4.5rem;height:4.5rem;border-radius:50%;background:radial-gradient(circle at 40% 35%,#DCC8F5,#3A1336);transform:scale(.6);transition:transform 4s ease-in-out}
+.resp-roda.dentro .resp-circ{transform:scale(1)}
+.resp-roda p{margin:0;font:500 1.35rem/1.3 Spectral,Georgia,serif;color:var(--verde);flex:1}
+.link-resp{background:none;border:0;color:var(--verde);font:600 .95rem "Source Sans 3",sans-serif;text-decoration:underline;cursor:pointer;min-height:2.75rem}
+@media(prefers-reduced-motion:reduce){.resp-circ{transition:none}}
 .fecho{text-align:center;padding:2.8rem 0 3.2rem;border-top:1px solid var(--linha)}
 .fecho h2{font-size:clamp(2rem,8vw,2.8rem)}
 .fecho .btn{width:100%;max-width:22rem;margin-top:1.3rem}
@@ -149,11 +156,11 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
       <div class="extremos" aria-hidden="true"><span>Muito baixa</span><span>Muito alta</span></div>
       <p class="escolhida" id="escolhida" aria-live="polite"></p>
       <div class="cena" id="cena" hidden>
-        <label for="texto">Hoje eu percebi…</label><small id="dica">Uma frase já basta. Para guardar, no próximo passo você cria a sua conta (e-mail e senha, de graça); até lá, o texto fica neste aparelho.</small>
+        <label for="texto">Hoje eu percebi…</label><small id="dica">Uma frase já basta. Até criar a conta (e-mail e senha, de graça, no próximo passo), o texto fica só neste aparelho; com a conta, fica guardado na sua conta, só para você.</small>
         <textarea id="texto" aria-describedby="dica" maxlength="4000" placeholder="que…"></textarea>
         <button class="btn" type="submit" id="salvar">Salvar meu primeiro registro</button>
         <p class="estado" id="estado" role="status"></p>
-        <p class="privado">O que você escreve fica guardado só para você.</p>
+        <p class="privado">Sem conta: só neste aparelho. Com conta: na sua conta, só para você.</p>
       </div>
     </form>
   </section>
@@ -201,6 +208,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
       <h2 id="t-aperta">Respire por 30 segundos</h2>
       <div>
         <p class="reflexao">Dentro do app, o botão “Quando aperta” fica sempre no alto da tela: 30 segundos de respiração guiada, sem sair do que você estava fazendo. Se quiser mais, há práticas de 1 a 15 minutos.</p>
+        <div class="resp" id="resp"><button class="btn" type="button" id="btResp">Respirar agora · 30 segundos</button><div class="resp-roda" id="respRoda" hidden aria-live="polite"><span class="resp-circ" aria-hidden="true"></span><p id="respTxt"></p><button class="link-resp" type="button" id="btRespParar">Parar</button></div></div>
         <p class="nota-cvv">Se estiver muito difícil, fale com alguém agora: CVV, <a href="tel:188">188</a>, 24 horas, de graça.</p>
       </div>
     </div>
@@ -210,7 +218,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
     <div class="duas">
       <h2 id="t-priv">Privacidade</h2>
       <ul class="priv">
-        <li>O que você escreve fica guardado na sua conta e não aparece para mais ninguém no app.</li>
+        <li>Antes de criar a conta, o que você escreve aqui fica só neste aparelho. Com a conta, fica guardado na sua conta e não aparece para mais ninguém no app.</li>
         <li>Nada é compartilhado sem você escolher e editar antes.</li>
         <li>Para responder, o Percebi manda os seus registros para uma inteligência artificial (Claude, da Anthropic), que não usa os textos para treinar os modelos.</li>
         <li>Você pode apagar todos os seus registros quando quiser.</li>
@@ -226,7 +234,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
   </section>
 </main>
 <footer class="pagina">
-  <p>Já tem conta? <a href="/#entrar">Entrar</a></p>
+  <p>Já tem conta? <a href="/#entrar">Entrar</a> · <a href="#t-priv">Privacidade</a></p>
   <p>Percebi é um app da Alvor by Tsukada. É uma ferramenta de reflexão: não faz diagnóstico e não substitui tratamento. Em crise, ligue 188 (CVV, 24 horas).</p>
 </footer>
 <script>
@@ -270,8 +278,20 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
     enviando = true; $("salvar").disabled = true; $("estado").textContent = "Abrindo o Percebi para guardar…";
     r.texto = r.texto.trim(); guardar();
     try { localStorage.setItem("michi:salvarPrimeiro", HOJE); } catch (e) {}
-    location.href = "/#primeiro";
+    location.href = "/#criar";
   });
+  /* 30 segundos de respiração (o mesmo ritmo suave do "Quando aperta": puxa 4 s, solta 6 s, três vezes) */
+  var respT = [];
+  function pararResp(fim) { respT.forEach(clearTimeout); respT = []; var r2 = $("respRoda"); r2.classList.remove("dentro"); if (fim) { $("respTxt").textContent = fim; $("btRespParar").textContent = "Fechar"; } else { r2.hidden = true; $("btResp").hidden = false; } }
+  $("btResp").addEventListener("click", function () {
+    var roda = $("respRoda"); roda.hidden = false; $("btResp").hidden = true; $("btRespParar").textContent = "Parar"; var t = 0;
+    for (var i = 0; i < 3; i++) {
+      respT.push(setTimeout(function () { roda.classList.add("dentro"); $("respTxt").textContent = "Puxe o ar pelo nariz…"; }, t)); t += 4000;
+      respT.push(setTimeout(function () { roda.classList.remove("dentro"); $("respTxt").textContent = "Solte devagar…"; }, t)); t += 6000;
+    }
+    respT.push(setTimeout(function () { pararResp("Pronto. Você parou por 30 segundos."); }, t));
+  });
+  $("btRespParar").addEventListener("click", function () { pararResp(); });
   /* o guia do passo fica no alto do cartão (sempre visível, mesmo antes de a cena abrir) */
   function guia() {
     var t = !r.energia ? "Passo 1 de 2: toque num número de 1 a 5 para a sua energia." : !r.texto.trim() ? "Passo 2 de 2: escreva uma frase sobre o seu dia." : "Pronto: toque em “Salvar meu primeiro registro” para criar a conta e guardar.";
