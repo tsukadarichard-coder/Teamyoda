@@ -515,6 +515,7 @@ details.repeti{border:1px solid var(--linha);border-radius:16px;padding:.8rem 1r
 :root{--lg:light-dark(rgba(255,255,255,.30),rgba(255,255,255,.055));--lg-forte:light-dark(rgba(255,255,255,.52),rgba(255,255,255,.08));--lg-flut:light-dark(rgba(255,255,255,.38),rgba(32,28,48,.42));--lg-borda:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.12));--lg-aro1:light-dark(rgba(255,255,255,1),rgba(255,255,255,.55));--lg-aro2:light-dark(rgba(255,255,255,.08),rgba(255,255,255,.02));--lg-aro3:light-dark(rgba(255,255,255,.7),rgba(255,255,255,.22));--lg-reflexo:light-dark(rgba(255,255,255,.65),rgba(255,255,255,.10));--lg-brilho:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.09));--lg-sombra:light-dark(rgba(58,19,54,.13),rgba(0,0,0,.45));--lg-blur:blur(16px) saturate(1.9) brightness(1.04);
 --m1:light-dark(rgba(242,179,138,.48),rgba(242,179,138,.16));--m2:light-dark(rgba(200,168,240,.50),rgba(170,130,220,.22));--m3:light-dark(rgba(150,80,140,.22),rgba(150,80,140,.20));--m4:light-dark(rgba(220,200,245,.45),rgba(110,76,154,.20))}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(34vmax 24vmax at 18% 30%,var(--m1),transparent 70%),radial-gradient(36vmax 26vmax at 86% 44%,var(--m2),transparent 70%),radial-gradient(32vmax 22vmax at 24% 66%,var(--m3),transparent 70%),radial-gradient(28vmax 20vmax at 80% 72%,var(--m4),transparent 70%);animation:lgMove 38s ease-in-out infinite alternate}
+@media(max-width:899px){body::before{opacity:.38}}
 @keyframes lgMove{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(4vw,-1.5vh,0) scale(1.04)}100%{transform:translate3d(-4vw,1.5vh,0) scale(.98)}}
 .cartao,.peca-semana,.desafio-card,.faixa-jornada,.linha-estado,.lista-prat,.dia-organizado,.passo-ontem,.passo-dia,.aperta-card{position:relative;isolation:isolate;background-color:var(--lg);background-image:linear-gradient(160deg,var(--lg-reflexo) 0%,transparent 34%,transparent 70%,var(--lg-brilho) 100%);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);border-color:var(--lg-borda);box-shadow:inset 0 0 22px light-dark(rgba(255,255,255,.35),rgba(255,255,255,.035)),0 10px 30px var(--lg-sombra),0 1px 2px var(--lg-sombra)}
 .nav,.pill-aperta,.toast-selo{isolation:isolate;background-color:var(--lg-flut);background-image:linear-gradient(170deg,var(--lg-reflexo) 0%,transparent 45%,transparent 75%,var(--lg-brilho) 100%);border-color:var(--lg-borda);-webkit-backdrop-filter:blur(20px) saturate(2) brightness(1.06);backdrop-filter:blur(20px) saturate(2) brightness(1.06);box-shadow:inset 0 0 18px light-dark(rgba(255,255,255,.4),rgba(255,255,255,.04)),0 14px 36px var(--lg-sombra),0 2px 6px var(--lg-sombra)}
@@ -1512,7 +1513,7 @@ async function fecharVolta() {
 /* com conta (ou sem o Firebase): cópia da conta em "michi:v3"; sem conta: os registros ficam só neste aparelho, em "percebi:aparelho",
    e passam para a conta quando a pessoa entra (passarDoAparelho) */
 const APARELHO_K = "percebi:aparelho";
-const chaveLocal = () => (auth && !usuario ? APARELHO_K : "michi:v3");
+const chaveLocal = () => (usuario ? "michi:v3" : auth || !contaNoAparelho() ? APARELHO_K : "michi:v3");
 const local = {
   ler() { try { return JSON.parse(localStorage.getItem(chaveLocal()) || "null"); } catch (e) { return null; } },
   gravar() { try { localStorage.setItem(chaveLocal(), JSON.stringify(S)); } catch (e) {} }
@@ -1525,7 +1526,7 @@ const prefs = () => Object.assign({ perguntas: "ia", respiracao: "animada" }, S.
 
 // ---------- pedaços de tela ----------
 const MARCA = '<span class="marca"><img src="percebi-icone.svg" alt="" width="192" height="192"><span><b>Percebi</b><small>by Alvor</small></span></span>';
-const semContaAqui = () => !!auth && !usuario && !demo;
+const semContaAqui = () => !usuario && !demo && (!!auth || !contaNoAparelho());
 const bandaExemplo = () => (demo ? '<div class="faixa" role="status"><p>Você está explorando um exemplo</p><button class="btn sec" data-a="comecar" type="button">Começar minha jornada</button></div>' :
   semContaAqui() ? '<div class="faixa faixa-aparelho" role="status"><p>Sem conta: seus registros ficam só neste aparelho.</p><p class="acoes-faixa"><a class="btn sec" href="#criar">Criar conta para guardar</a> <a class="link" href="#entrar">Entrar</a></p></div>' : "");
 function linhaProgresso(d) { const n = diaJornada(d), f = FASES[faseDe(n)]; return '<div class="progresso">Volta ' + numVolta(d) + " · dia " + n + " de 30 · " + f.nome + '<div class="barra" aria-hidden="true"><i style="width:' + Math.round((n / 30) * 100) + '%"></i></div></div>'; }
@@ -1615,7 +1616,8 @@ function telaPensar() {
 function telaPensamento(id) {
   const x = pensamentos(D()).find((p) => p.id === id);
   if (!x) return '<button class="voltar" data-a="voltar" data-p="diario" type="button">← Percepções</button><p class="nota">Esse pensamento não foi encontrado.</p>';
-  return '<button class="voltar" data-a="voltar" data-p="diario" type="button">← Voltar</button><p class="rotulo" style="margin-top:.8rem">Pensamento organizado · ' + esc(fmtLongo(x.em)) + '</p><h1 style="font-size:2rem">' + esc(x.texto.length > 70 ? x.texto.slice(0, 67) + "…" : x.texto) + "</h1>" + organizadoHTML(x) +
+  const vd = ["hoje", "diario", "praticas", "perfil"].includes(telaAnterior) ? telaAnterior : "diario";
+  return '<button class="voltar" data-a="voltar" data-p="' + vd + '" type="button">← ' + ({ hoje: "Hoje", diario: "Percepções", praticas: "Práticas", perfil: "Eu" })[vd] + '</button><p class="rotulo" style="margin-top:.8rem">Pensamento organizado · ' + esc(fmtLongo(x.em)) + '</p><h1 style="font-size:2rem">' + esc(x.texto.length > 70 ? x.texto.slice(0, 67) + "…" : x.texto) + "</h1>" + organizadoHTML(x) +
     (pzLendo === id ? '<p class="estado" role="status">O Percebi está organizando…</p>' : x.leitura ? '<div class="secao"><p class="rotulo">O que o Percebi organizou</p><p class="leitura">' + esc(x.leitura) + "</p></div>" : "") +
     '<div class="acoes" style="margin-top:1.6rem"><a class="btn leve" href="#pensar">Organizar outro</a><button class="link" data-a="pzApagar" data-id="' + esc(x.id) + '" type="button">Apagar este pensamento</button></div>';
 }
@@ -1940,7 +1942,8 @@ function telaAjuda() {
 function telaRelato(k) {
   const d = D(), x = d.dias[k];
   if (!x) return '<button class="voltar" data-a="voltar" data-p="diario" type="button">← Percepções</button><p class="nota">Esse relato não foi encontrado.</p>';
-  return '<button class="voltar" data-a="voltar" data-p="diario" type="button">← Voltar</button>' + bandaExemplo() +
+  const vd = ["hoje", "diario", "praticas", "perfil"].includes(telaAnterior) ? telaAnterior : "diario";
+  return '<button class="voltar" data-a="voltar" data-p="' + vd + '" type="button">← ' + ({ hoje: "Hoje", diario: "Percepções", praticas: "Práticas", perfil: "Eu" })[vd] + '</button>' + bandaExemplo() +
     '<p class="rotulo" style="margin-top:.8rem">' + esc(fmtLongo(k)) + '</p><h1 style="font-size:2rem">' + (x.energia ? "Energia " + x.energia + " · " + NOMES_E[x.energia] : esc(nomeChegada(x.chegada) || "Registro do dia")) + "</h1>" + (x.energia && x.chegada ? '<p class="nota">Chegou: ' + esc(nomeChegada(x.chegada).toLowerCase()) + "</p>" : "") +
     (x.movimento || x.pausa ? '<p class="nota">' + [x.movimento && x.movimento.min ? "Mexeu o corpo: " + x.movimento.min + " min" + (x.movimento.tipo ? " (" + esc((NOME_MOV[x.movimento.tipo] || "").toLowerCase()) + ")" : "") : "", x.pausa && x.pausa.min ? "Pausa ou meditação: " + x.pausa.min + " min" : ""].filter(Boolean).join(" · ") + "</p>" : "") +
     (x.pergunta ? '<p class="nota" style="font-style:italic;margin-top:1rem">' + esc(x.pergunta) + "</p>" : "") +
@@ -2495,7 +2498,7 @@ function telaPerfil() {
     '<p style="margin-top:0">' + (demo ? '<button class="btn sec" data-a="comecar" type="button">Sair do exemplo</button>' : '<button class="link" data-a="exemplo" type="button">Explorar um exemplo</button>') + "</p></div>" +
     
     '<div class="assinatura"><img src="alvor-logo.jpg" alt="Logo da Alvor by Tsukada: ensō branco em pincel com o kanji 旭, sobre verde"><p><b>Percebi é um app da Alvor by Tsukada.</b><br><span class="nota">Alvor: a primeira luz do dia. O Percebi leva para a vida o Protocolo Zanshin, o Caderno de Presença e o Manual de Autocoaching.</span></p></div>' +
-    (usuario ? '<p style="margin-top:1.6rem" class="nota">Conectado como ' + esc(usuario.email || "") + ' · <button class="link" data-a="sair" type="button">Sair da conta</button></p>' : "") +
+    (usuario ? '<p style="margin-top:1.6rem" class="nota">Conectado como ' + esc(usuario.email || "") + '</p>' : "") +
     (usuario && !demo ? '<p class="nota" style="margin-top:.4rem"><button class="link" data-a="apagarTudo" type="button">Apagar todos os meus registros</button></p><p class="estado" id="estApagar" role="status"></p>' : "") +
     '<p class="rodape">O Percebi é uma ferramenta de reflexão e planejamento. Não faz diagnóstico e não substitui tratamento. Se a semana pesar demais, fale com quem cuida da sua saúde. Em crise, ligue 188 (CVV, 24 horas, gratuito). O que você escreve fica guardado só para você.</p>';
 }
@@ -2509,7 +2512,12 @@ function telaComo() { return '<button class="voltar" data-a="voltar" data-p="per
 // ---------- roteador ----------
 const ABAS = ["hoje", "caminhos", "praticas", "diario", "perfil"];
 function ir(r) { origemInterna = true; location.hash = r; }
-function rota() { let h = location.hash.replace(/^#/, ""); if (h === "eu") { h = "perfil"; try { history.replaceState(null, "", "#perfil"); } catch (e) {} } return /^(hoje|caminhos|diario|perfil|checkin|teste|ajuda|espiral|volta|revisao|ajustes|como|manha|praticas|respirar|zanshin|aperta|pensar|pensamento-[a-z0-9]+|presenca|presenca-resultado|estado-[a-e]|pratica-[a-z0-9]+|desafio-(?:respirar|zanshin|presenca7|trabalho21|percebendo7|percebendo30)|juntos(?:-(?:acompanhar|reconhecer|pausa|teste|corrente))?|pausa|mes-\d{4}-\d{2}|dupla-[A-HJ-NP-Z2-9]{6}|decisoes|decisoes-s[1-6]|decisoes-retorno|relato-\d{4}-\d{2}-\d{2}|lista-\d+)$/.test(h) ? h : "hoje"; }
+function rota() { let h = location.hash.replace(/^#/, ""); if (h === "eu" || h === "primeiro") { h = h === "eu" ? "perfil" : "checkin"; try { history.replaceState(null, "", "#" + h); } catch (e) {} } return /^(hoje|caminhos|diario|perfil|checkin|teste|ajuda|espiral|volta|revisao|ajustes|como|manha|praticas|respirar|zanshin|aperta|pensar|pensamento-[a-z0-9]+|presenca|presenca-resultado|estado-[a-e]|pratica-[a-z0-9]+|desafio-(?:respirar|zanshin|presenca7|trabalho21|percebendo7|percebendo30)|juntos(?:-(?:acompanhar|reconhecer|pausa|teste|corrente))?|pausa|mes-\d{4}-\d{2}|dupla-[A-HJ-NP-Z2-9]{6}|decisoes|decisoes-s[1-6]|decisoes-retorno|relato-\d{4}-\d{2}-\d{2}|lista-\d+)$/.test(h) ? h : "hoje"; }
+/* rodapé de todas as telas: termos, ajuda e, no Eu, a saída de cada modo (com conta: Sair da conta; no exemplo: Sair do exemplo; sem conta: criar ou entrar) */
+function peLinks(r) {
+  const saida = r !== "perfil" ? "" : usuario ? ' · <button class="link" data-a="sair" type="button">Sair da conta</button>' : demo ? ' · <button class="link" data-a="comecar" type="button">Sair do exemplo</button>' : ' · <a class="link" href="#criar">Criar conta</a> · <a class="link" href="#entrar">Entrar</a>';
+  return '<p class="pe-links"><a class="link" href="/termos.html" target="_blank" rel="noopener">Termos de uso e privacidade</a> · <a class="link"' + (r === "como" ? ' href="/termos.html" target="_blank" rel="noopener">Ajuda e termos' : ' href="#como">Ajuda: como o Percebi funciona') + '</a>' + saida + '</p>';
+}
 function render(manterScroll) {
   const r = rota();
   if (ABAS.includes(telaAtual) && telaAtual !== r) posicao[telaAtual] = window.scrollY;
@@ -2518,7 +2526,7 @@ function render(manterScroll) {
   const aba = aba0 === "caminhos" ? "perfil" : aba0;
   const html = r === "hoje" ? telaHoje() : r === "caminhos" ? telaCaminhos() : r === "diario" ? telaDiario() : r === "perfil" ? telaPerfil() : r === "checkin" ? telaCheckin() : r === "teste" ? telaTeste() : r === "ajuda" ? telaAjuda() : r === "espiral" ? telaEspiral() : r === "volta" ? telaVolta() : r === "revisao" ? telaRevisao() : r === "ajustes" ? telaAjustes() : r === "como" ? telaComo() : r === "manha" ? telaManha() : r === "praticas" ? telaPraticas() : r === "respirar" ? telaRespirar() : r === "zanshin" ? telaZanshin() : r === "aperta" ? telaAperta() : r === "pensar" ? telaPensar() : r.startsWith("pensamento-") ? telaPensamento(r.slice(11)) : r === "presenca" ? telaPresenca() : r === "presenca-resultado" ? telaPresencaResultado() : r.startsWith("estado-") ? telaEstado(r.slice(7)) : r.startsWith("pratica-") ? telaPratica(r.slice(8)) : r.startsWith("desafio-") ? telaDesafio(r.slice(8)) : r === "juntos" || r.startsWith("juntos-") ? telaJuntos(r.slice(7)) : r === "pausa" ? telaPausa() : r.startsWith("mes-") ? telaMes(r.slice(4)) : r.startsWith("dupla-") ? telaDuplaConvite(r.slice(6)) : r === "decisoes" ? telaDecisoes() : r === "decisoes-retorno" ? telaRetornoDec() : r.startsWith("decisoes-s") ? telaSemanaDec(Number(r.slice(10))) : r.startsWith("relato-") ? telaRelato(r.slice(7)) : telaLista(r.slice(6));
   const mudou = telaAtual !== r; telaAtual = r;
-  $("tela").innerHTML = html + (/^(hoje|diario|checkin|perfil)$/.test(r) ? '<p class="pe-links"><a class="link" href="/termos.html" target="_blank" rel="noopener">Termos de uso e privacidade</a> · <a class="link" href="#como">Ajuda: como o Percebi funciona</a></p>' : "");
+  $("tela").innerHTML = html + peLinks(r);
   document.querySelectorAll(".campo").forEach(crescer);
   document.querySelectorAll(".nav a[data-tab]").forEach((a) => { if (a.dataset.tab === aba) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   if (!demo) setTimeout(conferirSelos, 0);
@@ -2574,7 +2582,7 @@ document.addEventListener("click", async (ev) => {
   if (a === "sair") { try { localStorage.removeItem("michi:v3"); localStorage.removeItem("michi:rascunho"); } catch (e) {} if (auth) await auth.signOut(); location.replace("/"); return; }
   if (a === "voltar") { location.hash = b.dataset.p; return; }
   if (a === "exemplo") { demo = true; rascunho = null; if (!usuario) { ligarExemplo(true); nav.hidden = false; } if (rota() !== "hoje") location.hash = "hoje"; else render(true); window.scrollTo(0, 0); return; }
-  if (a === "comecar") { demo = false; rascunho = null; ligarExemplo(false); if (auth && !usuario) { if (contaNoAparelho()) { location.hash = "entrar"; return; } if (rota() === "hoje" && location.hash) abrirSemConta(); else location.hash = "hoje"; window.scrollTo(0, 0); return; } if (rota() === "hoje") { render(true); window.scrollTo(0, 0); } else ir("hoje"); return; }
+  if (a === "comecar") { demo = false; rascunho = null; ligarExemplo(false); if (auth && !usuario) { if (contaNoAparelho()) { location.hash = "entrar"; return; } try { history.replaceState(null, "", "#hoje"); } catch (e) {} abrirSemConta(); window.scrollTo(0, 0); return; } if (rota() === "hoje") { render(true); window.scrollTo(0, 0); } else ir("hoje"); return; }
   if (a === "relato") { ir("relato-" + b.dataset.k); return; }
   if (a === "guia") { abrirGuia(); return; }
   if (a === "ativarAvisos") { ativarAvisos(); return; }
@@ -2999,7 +3007,7 @@ async function guardarDia(modo) {
   $("btnGuardar").disabled = true; st.textContent = "Guardando...";
   try {
     if (!S.perfil.inicio) { S.perfil.inicio = HOJE; await gravar("perfil", S.perfil); }
-    S.dias[HOJE] = d; await gravar(HOJE, d); apagarRascunho(); await marcarPercebendo(d.texto);
+    S.dias[HOJE] = d; await gravar(HOJE, d); apagarRascunho(); await marcarPercebendo(d.texto); contarRegistrosSemConta();
     lendo = !!sample && !!d.texto; location.hash = "hoje"; render(); window.scrollTo(0, 0);
     if (sample && d.texto) {
       try {
@@ -3164,10 +3172,15 @@ let testadores = null, convite = null, cfgDono = { aberto: true, gasto: 0, teto:
 async function carregarTestadores() { try { testadores = (await api({ acao: "testadoresVer" })).lista || []; } catch (e) { testadores = []; } if (rota() === "ajustes") render(true); }
 function textoConvite(nome, email) { return "Oi" + (nome ? ", " + nome.split(" ")[0] : "") + "! Liberei o seu acesso ao Percebi, um diário de 30 dias que estou testando. Abra percebi.netlify.app, escreva o seu e-mail (" + email + "), toque em \"Primeiro acesso: criar minha senha\" e crie a senha pelo link que chega no e-mail (olhe também o spam). Depois é só entrar. Quero muito saber o que você achou."; }
 const ROT_METRICAS = [["visita", "Abriram a apresentação"], ["contas", "Criaram a conta e aceitaram"], ["registros1", "Fizeram o 1º registro"], ["registros2", "Chegaram a 2 registros"], ["registros3", "Chegaram a 3 registros"], ["registros7", "Chegaram a 7 registros"], ["registros14", "Chegaram a 14 registros"], ["registros30", "Chegaram a 30 registros"]];
+const ROT_SEM_CONTA = [["semConta1", "Fizeram o 1º registro sem conta"], ["semConta2", "Chegaram a 2 registros sem conta"], ["semConta3", "Chegaram a 3 registros sem conta"], ["semConta7", "Chegaram a 7 registros sem conta"], ["contaDepois", "Criaram a conta depois de usar sem conta"]];
 function metricasHTML() {
-  const m = cfgDono.metricas || {}, max = Math.max(1, ...ROT_METRICAS.map(([k]) => m[k] || 0));
+  const m = cfgDono.metricas || {};
   return '<div class="secao"><h2>Caminho de quem chega</h2><p class="nota" style="margin:.2rem 0 .8rem">Só números, sem nomes e sem nada do que as pessoas escrevem. Você não entra na conta. Desde 3/12/2026.</p><ul class="funil">' +
-    ROT_METRICAS.map(([k, r]) => '<li><span>' + r + '</span><span class="barra-f" aria-hidden="true"><i style="width:' + Math.round(((m[k] || 0) / max) * 100) + '%"></i></span><b>' + (m[k] || 0) + "</b></li>").join("") + "</ul></div>";
+    linhasFunil(ROT_METRICAS, m) + '</ul><h3 style="margin-top:1.4rem">Sem conta, só no aparelho</h3><p class="nota" style="margin:.2rem 0 .8rem">Quem usa sem criar conta. Conta uma vez por aparelho; desde 9/12/2026.</p><ul class="funil">' + linhasFunil(ROT_SEM_CONTA, m) + "</ul></div>";
+}
+function linhasFunil(rot, m) {
+  const max = Math.max(1, ...rot.map(([k]) => m[k] || 0));
+  return rot.map(([k, r]) => '<li><span>' + r + '</span><span class="barra-f" aria-hidden="true"><i style="width:' + Math.round(((m[k] || 0) / max) * 100) + '%"></i></span><b>' + (m[k] || 0) + "</b></li>").join("");
 }
 function testadoresHTML() {
   if (!souDono || demo) return "";
@@ -3195,6 +3208,11 @@ function salvarPrimeiroPendente() {
   rascunho = null; garantirRascunho(); render(true);
   if ($("btnGuardar")) guardarDia();
 }
+/* 9/12/2026: contadores anônimos de quem usa sem conta (uma vez por aparelho cada; só o número vai ao servidor) */
+function contarSemConta(chave) {
+  try { const k = "percebi:contou:" + chave; if (localStorage.getItem(k)) return; localStorage.setItem(k, "1"); fetch("/api/michi", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ acao: "semConta", chave }), keepalive: true }).catch(() => {}); } catch (e) {}
+}
+function contarRegistrosSemConta() { if (!semContaAqui()) return; const n = feitos(S).length; [1, 2, 3, 7].forEach((m) => { if (n >= m) contarSemConta("semConta" + m); }); }
 async function passarDoAparelho() {
   let A = null; try { A = JSON.parse(localStorage.getItem(APARELHO_K) || "null"); } catch (e) {}
   if (!A || !A.dias) return;
@@ -3203,6 +3221,7 @@ async function passarDoAparelho() {
     for (const k of ks) { S.dias[k] = A.dias[k]; await gravar(k, A.dias[k]); }
     if (ks.length && !S.perfil.inicio) { S.perfil.inicio = ks.sort()[0]; await gravar("perfil", S.perfil); }
     localStorage.removeItem(APARELHO_K);
+    if (ks.length && !souDono) contarSemConta("contaDepois");
   } catch (e) {}
 }
 async function carregarNuvem() {
@@ -3237,11 +3256,14 @@ if (window.firebase && typeof MTY_CONFIG !== "undefined") {
 if (auth) {
   telaSimples('<p class="carregando">Abrindo o seu diário…</p>');
   /* quem chega sem conta neste aparelho e sem link de tela (#criar, #entrar…) vê primeiro a apresentação (conheca.html) */
-    auth.onAuthStateChanged((u) => { usuario = u; if (u) carregarNuvem(); else { col = null; sample = null; if (!location.hash && !contaNoAparelho()) { location.replace("/conheca.html"); return; } porta(""); } });
+    /* 9/12/2026: no iPhone o Firebase às vezes demora a dizer se há conta; sem conta neste aparelho, abre os registros do aparelho em 3 s e segue se a resposta chegar depois */
+    let respondeu = false, adiantou = false;
+    setTimeout(() => { if (respondeu || contaNoAparelho()) return; adiantou = true; if (!location.hash) { location.replace("/conheca.html"); return; } porta(""); }, 3000);
+    auth.onAuthStateChanged((u) => { respondeu = true; usuario = u; if (u) carregarNuvem(); else { col = null; sample = null; if (adiantou) return; if (!location.hash && !contaNoAparelho()) { location.replace("/conheca.html"); return; } porta(""); } });
 } else {
   /* sem o Firebase (sem internet ao abrir, ou arquivo aberto fora do site): usa a cópia do aparelho */
   const l0 = local.ler(); if (l0 && l0.dias) S = normalizar(Object.assign(vazioS(), l0));
-  render();
+  nav.hidden = false; render();
 }
 }
 </script>
