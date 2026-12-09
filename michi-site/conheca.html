@@ -144,7 +144,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .btn:hover{background-color:rgba(203,222,192,.7)}
 .btn:active,.escala button:active{transform:scale(.96)}
 .passos .n{background-image:linear-gradient(180deg,rgba(255,255,255,.28),transparent 55%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 12px rgba(58,19,54,.22)}
-@media(max-width:899px){body::before{opacity:.38}}
+@media(max-width:899px){body::before{display:none}}
 @media(prefers-reduced-motion:reduce){body::before{animation:none}.btn:active,.escala button:active{transform:none}}
 @media(prefers-reduced-transparency:reduce){body::before,.registro::after,.teste::after,.diario::after{display:none}.registro,.teste,.diario{background-color:var(--papel);background-image:none;-webkit-backdrop-filter:none;backdrop-filter:none}.btn{background:var(--verde-claro);-webkit-backdrop-filter:none;backdrop-filter:none}.escala button{background:transparent}.cena textarea{background:#fff}}
 </style>
@@ -258,7 +258,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
   </section>
 </main>
 <footer class="pagina">
-  <p>Já tem conta? <a href="/#entrar">Entrar</a> · <a href="/termos.html">Termos de uso e privacidade</a> · <a href="/#como">Ajuda: como o Percebi funciona</a></p>
+  <p>Já tem conta? <a href="/#entrar">Entrar</a> · <a href="/termos.html">Termos de uso e privacidade</a> · <a href="#t-como">Ajuda: como o Percebi funciona</a></p>
   <p>Percebi é um app da Alvor by Tsukada. É uma ferramenta de reflexão: não faz diagnóstico e não substitui tratamento. Em crise, ligue 188 (CVV, 24 horas).</p>
 </footer>
 <script>
