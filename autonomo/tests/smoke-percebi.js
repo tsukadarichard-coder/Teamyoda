@@ -58,6 +58,15 @@ const hojeSP = (off) => { const d = new Date(Date.now() + (off || 0) * 864e5); r
   await foto(p, "1-hoje");
   ok(await p.isVisible("h1 >> text=Como você chega agora?") && (await p.$$("[data-a=chegada]")).length === 6 && !(await p.isVisible("#textoHoje")), "Hoje: primeiro, como você chega agora (seis estados)");
   ok(/Hoje.*Percepções.*Práticas.*Eu/s.test(await p.textContent(".nav")), "menu: Hoje · Percepções · Práticas · Eu");
+  /* menu de baixo: as quatro abas ocupam a barra por igual e a barra fica no meio (8/12/2026, "botões todos amontoados") */
+  for (const w of [390, 320]) {
+    await p.setViewportSize({ width: w, height: 760 }); await p.waitForTimeout(150);
+    if (FOTOS) await p.screenshot({ path: path.join(FOTOS, "0-menu-" + w + ".png") });
+    const m = await p.evaluate(() => { const n = document.querySelector(".nav").getBoundingClientRect(); const ls = [...document.querySelectorAll(".nav a:not(.marca)")].map((a) => { const r = a.getBoundingClientRect(); return { w: r.width, x: r.left, h: r.height, quebra: [...a.querySelectorAll(".nome")].some((e) => e.getClientRects().length > 1 || e.scrollWidth > e.clientWidth + 1) }; }); return { esq: n.left, dir: innerWidth - n.right, larg: n.width, ls }; });
+    const ws = m.ls.map((l) => l.w), soma = ws.reduce((a, x) => a + x, 0);
+    ok(m.ls.length === 4 && Math.max(...ws) - Math.min(...ws) < 2 && soma > m.larg * 0.9 && Math.abs(m.esq - m.dir) < 2 && !m.ls.some((l) => l.quebra), "menu de baixo a " + w + " px: quatro botões iguais, barra cheia e centrada, nomes sem quebrar");
+  }
+  await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(150);
   await p.click('[data-a=chegada][data-v="tenso"]'); await p.waitForTimeout(300);
   ok(await p.isVisible("text=O que você percebeu?") && (await p.textContent("#btnGuardar")).trim() === "Guardar só como estou", "depois do estado: O que você percebeu? e Guardar só como estou");
   ok(!(await p.isVisible("[data-a=energia]")), "a energia fica guardada em Energia e cuidados (opcional)");
