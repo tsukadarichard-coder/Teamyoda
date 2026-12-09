@@ -54,6 +54,15 @@ h1,h2,h3{font-family:"Source Sans 3",system-ui,sans-serif;font-weight:600;color:
 .cena .btn{width:100%;margin-top:.9rem}
 .estado{min-height:1.2rem;font-size:.9rem;color:var(--suave);margin:.6rem 0 0}
 .privado{font-size:.8125rem;color:var(--suave);margin:.5rem 0 0;text-align:center}
+.topo{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding-top:.8rem}
+.topo .marca{display:flex;align-items:center;gap:.5rem;font:700 1.125rem/1 "Source Sans 3",sans-serif;color:var(--verde);text-decoration:none}
+.topo .marca img{width:2rem;height:2rem;border-radius:8px}
+.topo nav{display:flex;align-items:center;gap:.4rem}
+.topo nav a{display:inline-flex;align-items:center;min-height:2.75rem;padding:.4rem .9rem;border-radius:999px;font-weight:600;text-decoration:none;color:var(--verde)}
+.topo nav a.entrar-topo{border:1.5px solid var(--verde)}
+.passo-guia{margin:0 0 .8rem;padding:.6rem .85rem;border-radius:12px;background:#FCE6D6;color:#7A2E12;font-weight:700;font-size:.9375rem}
+.passo-guia[hidden]{display:none}
+.fecho .outro{display:block;margin:1rem auto 0;font-weight:600}
 .escolhida{min-height:1.3rem;margin:.5rem 0 0;font-weight:600;font-size:.9375rem;color:var(--verde)}
 .estado.aviso{color:#A3341F;font-weight:600;font-size:.9375rem}
 .registro.chamando{animation:chamar 1.2s ease}
@@ -118,6 +127,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 </style>
 </head>
 <body>
+<header class="pagina topo"><a class="marca" href="/conheca.html"><img src="percebi-icone.svg" alt="" width="64" height="64">Percebi</a><nav aria-label="Conta"><a href="/#criar">Criar conta</a><a class="entrar-topo" href="/#entrar">Entrar</a></nav></header>
 <main class="pagina">
   <section class="heroi" aria-labelledby="titulo">
     <div>
@@ -127,6 +137,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
       <p class="apoio">Em dois minutos por dia, registre uma cena e como você se sentiu. Com o tempo, o Percebi ajuda você a perceber o que te dá energia e a escolher uma pequena mudança para experimentar na semana.</p>
     </div>
     <form class="registro" id="registro" novalidate>
+      <p class="passo-guia" id="passoGuia" role="status" hidden></p>
       <h2 id="tEnergia">Como está sua energia hoje?</h2>
       <div class="escala" role="radiogroup" aria-labelledby="tEnergia" id="escala">
         <button type="button" role="radio" aria-checked="false" data-n="1" aria-label="1, muito baixa">1</button>
@@ -176,11 +187,11 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 
   <section class="bloco" aria-labelledby="t-depois">
     <div class="duas">
-      <h2 id="t-depois">O que acontece depois do primeiro registro</h2>
+      <h2 id="t-depois">Como seus registros viram padrões</h2>
       <ol class="passos">
-        <li><span class="n" aria-hidden="true">1</span><p><b>No primeiro dia</b>, sua frase fica guardada no seu diário, com a energia que você marcou.</p></li>
-        <li><span class="n" aria-hidden="true">2</span><p><b>Com 3 dias registrados no mês</b>, a aba Percepções começa a mostrar um padrão, feito só com os seus números.</p></li>
-        <li><span class="n" aria-hidden="true">3</span><p><b>Ao longo da semana</b>, você vê a sua semana em luz e pode escolher um pequeno teste para os próximos dias.</p></li>
+        <li><span class="n" aria-hidden="true">1</span><p><b>1 registro:</b> sua frase fica guardada no seu diário, com a energia que você marcou, e o Percebi sugere um próximo passo pequeno.</p></li>
+        <li><span class="n" aria-hidden="true">3</span><p><b>3 registros com energia no mês:</b> a aba Percepções pode mostrar o primeiro padrão, quando três das suas frases falam do mesmo assunto. Feito só com o que você escreveu.</p></li>
+        <li><span class="n" aria-hidden="true">7</span><p><b>7 registros:</b> você já vê quantos dias tiveram energia boa no mês e, numa semana registrada, a sua semana em luz completa. Daí sai um pequeno teste para a semana seguinte.</p></li>
       </ol>
     </div>
   </section>
@@ -189,7 +200,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
     <div class="duas">
       <h2 id="t-aperta">Respire por 30 segundos</h2>
       <div>
-        <p class="reflexao">Dentro do app, o botão <b>Quando aperta</b> fica sempre no alto da tela: 30 segundos de respiração guiada, sem sair do que você estava fazendo. Se quiser mais, há práticas de 1 a 15 minutos.</p>
+        <p class="reflexao">Dentro do app, o botão “Quando aperta” fica sempre no alto da tela: 30 segundos de respiração guiada, sem sair do que você estava fazendo. Se quiser mais, há práticas de 1 a 15 minutos.</p>
         <p class="nota-cvv">Se estiver muito difícil, fale com alguém agora: CVV, <a href="tel:188">188</a>, 24 horas, de graça.</p>
       </div>
     </div>
@@ -211,6 +222,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
   <section class="fecho" aria-labelledby="t-fecho">
     <h2 id="t-fecho">Que cena de hoje você guardaria?</h2>
     <a class="btn" href="#registro" id="irRegistro">Fazer meu primeiro registro</a>
+    <a class="outro" href="/#criar">Prefiro criar a conta primeiro</a>
   </section>
 </main>
 <footer class="pagina">
@@ -231,6 +243,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
     r.energia = n;
     botoes.forEach(function (b) { var on = +b.dataset.n === n; b.setAttribute("aria-checked", String(on)); b.tabIndex = on || (!n && b.dataset.n === "1") ? 0 : -1; if (on && focar) b.focus(); });
     if (n) { $("cena").hidden = false; $("estado").textContent = ""; }
+    if (!$("passoGuia").hidden) guia();
     $("escolhida").textContent = n ? "Sua energia hoje: " + n + " de 5 · " + ["muito baixa", "baixa", "ok", "boa", "muito alta"][n - 1] : "";
     guardar();
   }
@@ -243,7 +256,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
     });
   });
   $("texto").value = r.texto || "";
-  $("texto").addEventListener("input", function () { r.texto = $("texto").value; guardar(); if ($("estado").classList.contains("aviso") && r.texto.trim()) { $("estado").textContent = ""; $("estado").classList.remove("aviso"); } });
+  $("texto").addEventListener("input", function () { r.texto = $("texto").value; guardar(); if (!$("passoGuia").hidden) guia(); if ($("estado").classList.contains("aviso") && r.texto.trim()) { $("estado").textContent = ""; $("estado").classList.remove("aviso"); } });
   marcar(r.energia || 0, false);
   /* conta a visita uma vez por aparelho (só o número; nada da pessoa) */
   try { if (!localStorage.getItem("michi:visitou")) { localStorage.setItem("michi:visitou", "1"); fetch("/api/michi", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ acao: "visita" }), keepalive: true }).catch(function () {}); } } catch (e) {}
@@ -259,14 +272,20 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
     try { localStorage.setItem("michi:salvarPrimeiro", HOJE); } catch (e) {}
     location.href = "/#primeiro";
   });
-  /* o botão do fim volta à escala ou, com o rascunho começado, ao texto */
+  /* o guia do passo fica no alto do cartão (sempre visível, mesmo antes de a cena abrir) */
+  function guia() {
+    var t = !r.energia ? "Passo 1 de 2: toque num número de 1 a 5 para a sua energia." : !r.texto.trim() ? "Passo 2 de 2: escreva uma frase sobre o seu dia." : "Pronto: toque em “Salvar meu primeiro registro” para criar a conta e guardar.";
+    $("passoGuia").textContent = t; $("passoGuia").hidden = false;
+  }
+  /* o botão do fim: com energia e frase, segue direto para criar a conta; senão, leva ao passo que falta */
   $("irRegistro").addEventListener("click", function (ev) {
     ev.preventDefault();
+    if (r.energia && r.texto.trim()) { $("registro").requestSubmit ? $("registro").requestSubmit() : $("salvar").click(); return; }
+    $("estado").classList.remove("aviso"); $("estado").textContent = "";
+    guia();
     $("registro").scrollIntoView({ block: "start" });
     var f = $("registro"); f.classList.remove("chamando"); void f.offsetWidth; f.classList.add("chamando");
-    var alvo = r.energia ? $("texto") : (botoes[(r.energia || 1) - 1]);
-    $("estado").classList.remove("aviso");
-    $("estado").textContent = !r.energia ? "Passo 1 de 2: escolha um número para a sua energia." : !r.texto.trim() ? "Passo 2 de 2: escreva uma frase sobre o seu dia." : "Tudo pronto: toque em Salvar meu primeiro registro.";
+    var alvo = r.energia ? $("texto") : botoes[0];
     setTimeout(function () { alvo.focus({ preventScroll: true }); }, 350);
   });
 })();
