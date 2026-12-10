@@ -67,6 +67,7 @@ if (window.NA_CENTRAL && window.fetch) {
 <script src="equipe-rendimento.js"></script>
 <script src="aulas-mes.js"></script>
 <script src="planos-aluno.js"></script>
+<script src="agenda-mover.js"></script>
 <script src="situacoes-jogo.js"></script>
 <script src="tecnica-especifica.js"></script>
 <script src="alto-rendimento.js"></script>
@@ -3243,7 +3244,9 @@ function Etiqueta({ children, cor = C.grafite }) {
   );
 }
 
-function Botao({ children, onClick, variante = "cheio", pequeno, disabled, style, type }) {
+function Botao({ children, onClick, variante = "cheio", pequeno, disabled, style, type, ...resto }) {
+  /* data-* e aria-* passam para o botão (10/12/2026: os testes e o leitor de tela acham o botão por eles) */
+  const marcas = {}; Object.keys(resto).forEach((k) => { if (/^(data|aria)-/.test(k)) marcas[k] = resto[k]; });
   const base = {
     fontFamily: ARCH, fontSize: pequeno ? 12 : 14, fontWeight: 600,
     padding: pequeno ? "6px 12px" : "11px 18px", borderRadius: 10,
@@ -3260,7 +3263,7 @@ function Botao({ children, onClick, variante = "cheio", pequeno, disabled, style
        5:1 sem perder a identidade verde-lima/verde-escuro. */
     saibro: { ...base, background: "#3D7A1A", color: "#fff", borderColor: "#3D7A1A" },
   };
-  return <button type={type} onClick={onClick} disabled={disabled} style={{ ...v[variante], ...style }}>{children}</button>;
+  return <button type={type} onClick={onClick} disabled={disabled} style={{ ...v[variante], ...style }} {...marcas}>{children}</button>;
 }
 
 function abrirCheckoutEduzz(plano) {
@@ -22930,15 +22933,93 @@ function LegendaSituacaoAgenda() {
     </div>
   );
 }
-function GradeColunas({ colunas, horasEixo, aoClicarSlotVazio, aoClicarBloco }) {
+/* arrasto (10/12/2026, mover aula arrastando): { pode(b), avaliar(b, colKey, hora) -> { ok, mesmo, texto, rotulo }, soltar(b, colKey, hora),
+   movendoId }. No computador o bloco anda com o mouse; no celular, segurar meio segundo pega a aula (vibra) e aí ela anda com o dedo.
+   A sombra mostra onde a aula cai: verde livre, vermelha com o conflito. */
+function GradeColunas({ colunas, horasEixo, aoClicarSlotVazio, aoClicarBloco, arrasto }) {
   const origemMin = minutosDeHora(horasEixo[0]);
+  const [drag, setDrag] = useState(null); // { b, colKey, hora, av }
+  const pressRef = useRef(null);
+  const suprimirClique = useRef(false);
+  const arrastoRef = useRef(arrasto); arrastoRef.current = arrasto;
+  const colunasRef = useRef(colunas); colunasRef.current = colunas;
   function posicao(horaInicio, horaFim) {
     const top = ((minutosDeHora(horaInicio) - origemMin) / 30) * AGENDA_SLOT_H;
     const altura = Math.max(((minutosDeHora(horaFim) - minutosDeHora(horaInicio)) / 30) * AGENDA_SLOT_H - 2, AGENDA_SLOT_H - 2);
     return { top, altura };
   }
+  function limpar() {
+    const p = pressRef.current;
+    if (p) {
+      clearTimeout(p.timer);
+      window.removeEventListener("pointermove", p.mover); window.removeEventListener("pointerup", p.fim); window.removeEventListener("pointercancel", p.cancelar);
+      document.removeEventListener("touchmove", p.travar, { passive: false });
+      document.removeEventListener("contextmenu", p.semMenu);
+    }
+    pressRef.current = null;
+    document.body.style.userSelect = ""; document.body.style.webkitUserSelect = "";
+  }
+  useEffect(() => () => limpar(), []);
+  function atualizar(p, x, y) {
+    if (y < 70) window.scrollBy(0, -14); else if (y > window.innerHeight - 70) window.scrollBy(0, 14);
+    const el = document.elementFromPoint(x, y);
+    const colEl = el && el.closest ? el.closest("[data-col-key]") : null;
+    if (!colEl) { p.alvo = null; setDrag({ b: p.b, colKey: null }); return; }
+    const col = colunasRef.current.find((c) => String(c.key) === colEl.getAttribute("data-col-key"));
+    if (!col) { p.alvo = null; setDrag({ b: p.b, colKey: null }); return; }
+    const r = colEl.getBoundingClientRect();
+    const idx = Math.max(0, Math.min(horasEixo.length - 1, Math.round((y - r.top - p.offY) / AGENDA_SLOT_H)));
+    const hora = horasEixo[idx];
+    if (p.alvo && p.alvo.colKey === col.key && p.alvo.hora === hora) return;
+    const av = arrastoRef.current.avaliar(p.b, col.key, hora) || {};
+    p.alvo = { colKey: col.key, hora };
+    setDrag({ b: p.b, colKey: col.key, hora, av });
+  }
+  function iniciar(p) {
+    if (pressRef.current !== p || p.ativo) return;
+    p.ativo = true;
+    try { if (p.tipo !== "mouse" && navigator.vibrate) navigator.vibrate(25); } catch (e) {}
+    document.body.style.userSelect = "none"; document.body.style.webkitUserSelect = "none";
+    atualizar(p, p.x, p.y);
+  }
+  function aoPressionar(e, b) {
+    const a = arrastoRef.current;
+    if (!a || !a.pode(b) || (e.button && e.button !== 0)) return;
+    limpar();
+    const r = e.currentTarget.getBoundingClientRect();
+    const p = { b, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, offY: e.clientY - r.top, tipo: e.pointerType || "mouse", ativo: false, alvo: null };
+    p.mover = (ev) => {
+      if (pressRef.current !== p) return;
+      p.x = ev.clientX; p.y = ev.clientY;
+      const dist = Math.hypot(p.x - p.x0, p.y - p.y0);
+      if (!p.ativo) {
+        if (p.tipo === "mouse") { if (dist > 6) iniciar(p); }
+        else if (dist > 10) limpar(); // o dedo andou antes de segurar: é rolagem
+        return;
+      }
+      ev.preventDefault && ev.preventDefault();
+      atualizar(p, p.x, p.y);
+    };
+    p.fim = () => {
+      if (pressRef.current !== p) return;
+      const ativo = p.ativo, alvo = p.alvo;
+      limpar(); setDrag(null);
+      if (!ativo) return;
+      suprimirClique.current = true; setTimeout(() => { suprimirClique.current = false; }, 350);
+      if (alvo) arrastoRef.current.soltar(p.b, alvo.colKey, alvo.hora);
+    };
+    p.cancelar = () => { if (pressRef.current === p) { limpar(); setDrag(null); } };
+    p.travar = (ev) => { if (p.ativo && ev.cancelable) ev.preventDefault(); };
+    p.semMenu = (ev) => { if (pressRef.current === p) ev.preventDefault(); };
+    pressRef.current = p;
+    window.addEventListener("pointermove", p.mover); window.addEventListener("pointerup", p.fim); window.addEventListener("pointercancel", p.cancelar);
+    document.addEventListener("touchmove", p.travar, { passive: false });
+    document.addEventListener("contextmenu", p.semMenu);
+    if (p.tipo !== "mouse") p.timer = setTimeout(() => iniciar(p), 450);
+  }
+  const movendoId = arrasto && arrasto.movendoId;
   return (
-    <div style={{ display: "flex", border: "1px solid " + C.linha, overflowX: "auto", background: C.papel }}>
+    <div style={{ display: "flex", border: "1px solid " + C.linha, overflowX: "auto", background: C.papel }} data-grade-agenda>
       <div style={{ width: 46, flexShrink: 0 }}>
         <div style={{ height: 44, borderBottom: "1px solid " + C.linha }} />
         {horasEixo.map((h) => (
@@ -22953,22 +23034,29 @@ function GradeColunas({ colunas, horasEixo, aoClicarSlotVazio, aoClicarBloco }) 
             <div style={{ fontFamily: ARCH, fontSize: 11.5, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{col.titulo}</div>
             {col.subtitulo && <div style={{ fontSize: 9.5, color: C.grafite, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{col.subtitulo}</div>}
           </div>
-          <div style={{ position: "relative", height: horasEixo.length * AGENDA_SLOT_H }}>
+          <div data-col-key={String(col.key)} style={{ position: "relative", height: horasEixo.length * AGENDA_SLOT_H, background: movendoId ? "#FAFDF7" : undefined }}>
             {horasEixo.map((h, i) => (
-              <div key={h} onClick={() => aoClicarSlotVazio && aoClicarSlotVazio(col.key, h)}
+              <div key={h} data-slot={h} onClick={() => aoClicarSlotVazio && aoClicarSlotVazio(col.key, h)}
                 style={{ position: "absolute", top: i * AGENDA_SLOT_H, left: 0, right: 0, height: AGENDA_SLOT_H,
                   borderBottom: "1px solid #F0EEE9", cursor: aoClicarSlotVazio ? "pointer" : "default" }} />
             ))}
             {agruparBlocosConcorrentes(col.blocos).map((b) => {
               const { top, altura } = posicao(b.horaInicio, b.horaFim);
               const largura = 100 / b.colTotal;
+              const arrastavel = !!(arrasto && arrasto.pode(b));
+              const pegando = drag && drag.b.id === b.id;
               return (
                 (() => { const sit = SITUACAO_AGENDA[b.situacao] || null; return (
-                <button key={b.id} onClick={(e) => { e.stopPropagation(); aoClicarBloco(b); }} data-situacao={b.situacao || ""}
-                  aria-label={b.horaInicio + "–" + b.horaFim + " " + b.titulo + (sit && b.situacao !== "agendada" ? " · " + sit.rotulo : "")}
+                <button key={b.id} onClick={(e) => { e.stopPropagation(); if (suprimirClique.current) return; aoClicarBloco(b); }} data-situacao={b.situacao || ""}
+                  data-bloco-id={b.id} data-arrastavel={arrastavel ? "1" : undefined}
+                  onPointerDown={arrastavel ? (e) => aoPressionar(e, b) : undefined}
+                  onContextMenu={arrastavel ? (e) => e.preventDefault() : undefined}
+                  aria-label={b.horaInicio + "–" + b.horaFim + " " + b.titulo + (sit && b.situacao !== "agendada" ? " · " + sit.rotulo : "") + (arrastavel ? " · arraste para mover" : "")}
                   style={{ position: "absolute", top, height: altura, left: (b.colIndex * largura) + "%", width: largura + "%",
                     background: sit ? sit.fundo : "#fff", border: "1px solid " + C.linha, borderLeft: "3px solid " + b.cor, borderRadius: 4,
-                    padding: "2px 5px", overflow: "hidden", textAlign: "left", cursor: "pointer", opacity: b.cancelada ? 0.6 : 1, zIndex: 2 }}>
+                    padding: "2px 5px", overflow: "hidden", textAlign: "left", cursor: arrastavel ? "grab" : "pointer", opacity: pegando ? 0.35 : b.cancelada ? 0.6 : 1, zIndex: 2,
+                    outline: movendoId === b.id ? "2px dashed " + C.saibro : "none", outlineOffset: 1,
+                    WebkitTouchCallout: arrastavel ? "none" : undefined, WebkitUserSelect: arrastavel ? "none" : undefined, userSelect: arrastavel ? "none" : undefined }}>
                   <div style={{ fontFamily: ARCH, fontSize: 10, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                     {sit && sit.marca ? <span style={{ color: sit.texto }}>{sit.marca} </span> : null}{b.horaInicio}–{b.horaFim}
                     {sit && b.situacao !== "agendada" ? <span style={{ color: sit.texto, fontWeight: 700 }}> · {sit.rotulo.toLowerCase()}</span> : null}
@@ -22981,6 +23069,19 @@ function GradeColunas({ colunas, horasEixo, aoClicarSlotVazio, aoClicarBloco }) 
                 ); })()
               );
             })}
+            {drag && drag.colKey === col.key && drag.hora && (() => {
+              const dur = minutosDeHora(drag.b.horaFim) - minutosDeHora(drag.b.horaInicio);
+              const fimMin = Math.min(minutosDeHora(drag.hora) + dur, 24 * 60 - 1);
+              const { top, altura } = posicao(drag.hora, String(Math.floor(fimMin / 60)).padStart(2, "0") + ":" + String(fimMin % 60).padStart(2, "0"));
+              const av = drag.av || {}, ok = av.ok !== false;
+              return (
+                <div data-sombra-mover={ok ? "livre" : "conflito"} style={{ position: "absolute", top, height: altura, left: 0, right: 0, zIndex: 5, pointerEvents: "none",
+                  background: ok ? "#E3F1D8" : "#FBE3DA", boxShadow: "0 4px 14px rgba(0,0,0,.18)", border: "2px dashed " + (ok ? "#3F7A22" : "#B42318"), borderRadius: 6, padding: "2px 6px",
+                  fontFamily: ARCH, fontSize: 10.5, fontWeight: 700, color: ok ? "#1F4D0F" : "#8A2419", overflow: "hidden" }}>
+                  {drag.hora} · {av.mesmo ? "mesmo horário" : ok ? (av.rotulo || "livre") : (av.texto || "conflito")}
+                </div>
+              );
+            })()}
           </div>
         </div>
       ))}
@@ -23073,7 +23174,7 @@ function construirBlocosPeriodo({ inicioISO, fimISO, alunos, turmas, ocorrencias
       id: "oc:" + o.id, kind: "ocorrencia", data: o.data, horaInicio: o.horaInicio, horaFim: o.horaFim,
       categoria: categoriaOcorrencia(o.tipo), cor: corCategoriaOcorrencia(o.tipo),
       titulo: tituloOcorrencia(o, alunos || [], turmas || []) + (o.tipo === "reposicao" ? (o.minutosReposicao ? " (reposição +" + o.minutosReposicao + " min)" : " (reposição)") : ""),
-      linha2: (o.professorNome || "sem professor") + (o.quadraId ? "" : " · quadra pendente"),
+      linha2: (o.professorNome || "sem professor") + (o.quadraId ? "" : " · quadra pendente") + (o.remarcadaDe && o.status !== "cancelada" ? " · remarcada" + (o.motivoRemarcacao === "chuva" ? " (chuva)" : "") : ""),
       cancelada: o.status === "cancelada", quadraId: o.quadraId || "", semQuadra: !o.quadraId,
       professorUid: o.professorUid, professorAuxiliarUid: o.professorAuxiliarUid,
       ocorrencia: o,
@@ -23175,8 +23276,97 @@ function TelaAgenda({ alunos, setAlunos, turmas, setTurmas, ocorrencias, setOcor
   }
   function nomeQuadraPorId(id) { return quadrasAtivas.find((q) => q.id === id)?.nome || ""; }
 
+  /* mover aula (10/12/2026): arrastar, botão Mover, Choveu hoje e aviso no WhatsApp — regras em mty/agenda-mover.js */
+  const QM = window.QLMoverAula;
+  const quemMove = { uid: uidAtual, gestao: !!podeGestao, semLogin: !exigeLogin };
+  const [movendoId, setMovendoId] = useState(null);
+  const [pedidoMover, setPedidoMover] = useState(null); // { oc, novo, av }
+  const [avisoMover, setAvisoMover] = useState(null); // { texto, antes, movidas: [{ oc, novo }], motivo }
+  const [avisarMovidas, setAvisarMovidas] = useState(null);
+  const [chuvaAberta, setChuvaAberta] = useState(false);
+  useEffect(() => { if (!avisoMover) return; const t = setTimeout(() => setAvisoMover((v) => (v === avisoMover ? null : v)), 15000); return () => clearTimeout(t); }, [avisoMover]);
+  function ocAtual(id) { return ocorrencias.find((o) => o.id === id) || null; }
+  function checarMover(cand, lista) {
+    const out = conflitosDeOcorrencia(lista || ocorrencias, cand, turmas || []).map((c) => ({ tipo: c.tipo, texto: textoConflito(c, turmas, alunos, quadras) }));
+    if (cand.quadraId) {
+      const r = (reservas || []).find((x) => reservasSeSobrepoem(x, cand));
+      if (r) out.push({ tipo: "reserva", texto: (nomeQuadraPorId(cand.quadraId) || "A quadra") + " está reservada (locação) nesse horário (" + r.horaInicio + "–" + r.horaFim + ")." });
+    }
+    return out;
+  }
+  function alvoDaColuna(colKey, hora) {
+    if (visualizacao === "semana") return { data: dataDoDiaNaSemana(colKey), horaInicio: hora };
+    if (visualizacao === "quadra") return { data: dataRef, horaInicio: hora, quadraId: colKey };
+    return { data: dataRef, horaInicio: hora };
+  }
+  function avaliarMover(oc, novo, lista) { const a = agoraLocalAgenda(); return QM.avaliar(oc, novo, { hojeISO: a.data, agoraHHMM: a.hora, checar: (c) => checarMover(c, lista) }); }
+  function podeMoverOc(oc) { return !!(QM && setOcorrencias && oc && QM.podeMover(oc, quemMove).ok); }
+  const arrasto = QM && setOcorrencias ? {
+    movendoId: movendoId ? "oc:" + movendoId : null,
+    pode: (b) => b.kind === "ocorrencia" && podeMoverOc(ocAtual(b.ocorrencia.id)),
+    avaliar: (b, colKey, hora) => {
+      const oc = ocAtual(b.ocorrencia.id); if (!oc) return { ok: false };
+      const novo = QM.destino(oc, alvoDaColuna(colKey, hora));
+      return { ...avaliarMover(oc, novo), rotulo: QM.dataCurta(novo.data) + (novo.quadraId && novo.quadraId !== (oc.quadraId || "") ? " · " + nomeQuadraPorId(novo.quadraId) : "") };
+    },
+    soltar: (b, colKey, hora) => pedirMover(b.ocorrencia.id, alvoDaColuna(colKey, hora)),
+  } : null;
+  function pedirMover(id, alvo) {
+    const oc = ocAtual(id); if (!oc) return;
+    const novo = QM.destino(oc, alvo), av = avaliarMover(oc, novo);
+    if (av.mesmo) return;
+    setMovendoId(null);
+    setPedidoMover({ oc, novo, av });
+  }
+  function confirmarMover(movs, motivo, motivoTexto) {
+    if (!movs.length) return;
+    const guardar = QM.motivoParaGuardar(motivo, motivoTexto);
+    const r = QM.aplicar(ocorrencias, movs.map(({ oc, novo }) => ({ id: oc.id, ...novo })), { motivo: guardar, por: uidAtual || "" });
+    setOcorrencias(r.ocorrencias);
+    /* aula fixa: o lugar antigo não ganha outra aula igual (como no Editar › Só esta aula) */
+    r.excluidas.forEach((x) => mexerNaOrigem({ oc: { origemTipo: x.origemTipo, origemId: x.origemId }, turmas, setTurmas, alunos, setAlunos,
+      mudar: (e) => ({ ...e, agendaExcluidas: anotarExcluida(e.agendaExcluidas, x.chave) }) }));
+    setPedidoMover(null);
+    const um = movs.length === 1 ? movs[0] : null;
+    setAvisoMover({ antes: r.antes, movidas: movs, motivo: guardar,
+      texto: um ? "Aula movida para " + QM.dataCurta(um.novo.data) + " " + um.novo.horaInicio : plural(movs.length, "aula") + " movidas para " + QM.dataCurta(movs[0].novo.data) });
+  }
+  function desfazerMover() {
+    if (!avisoMover) return;
+    setOcorrencias(QM.desfazer(ocorrencias, avisoMover.antes));
+    setAvisoMover(null);
+  }
+  /* "Cancelar por chuva" no lote: o mesmo cancelamento do cartão da aula, com o motivo Chuva (e o crédito de reposição quando a
+     regra da unidade dá crédito para chuva) */
+  function cancelarPorChuva(lista) {
+    if (!lista.length) return;
+    const agora = new Date().toISOString(), ids = new Set(lista.map((o) => o.id));
+    const nova = ocorrencias.map((o) => (ids.has(o.id) ? { ...o, status: "cancelada", motivoCancelamento: "Chuva", excluirDoRelatorio: false, membrosNaAula: alunosDaOcorrencia(o, turmas || []), atualizadoEm: agora } : o));
+    setOcorrencias(nova);
+    if (setAlunos) {
+      const darCredito = reposicaoSugerida("Chuva", regrasReposicao);
+      setAlunos((atual) => {
+        let lst = atual;
+        lista.forEach((o) => { lst = aplicarEfeitoCreditoNaOcorrencia(lst, o, { ...o, status: "cancelada" }, regrasReposicao); });
+        if (!darCredito) return lst;
+        return lst.map((a) => {
+          const daqui = lista.filter((o) => o.tipo !== "reposicao" && alunosDaOcorrencia(o, turmas || []).includes(a.id)
+            && !(a.creditosReposicao || []).some((c) => c.origemOcorrenciaId === o.id && c.status !== "cancelado"));
+          if (!daqui.length) return a;
+          return { ...a, creditosReposicao: [...(a.creditosReposicao || []), ...daqui.map((o) => novoCreditoReposicao({ alunoId: a.id, origemOcorrenciaId: o.id, motivo: "Chuva", regras: regrasReposicao }))] };
+        });
+      });
+    }
+    setChuvaAberta(false);
+  }
+  const hojeLocalAgenda = agoraLocalAgenda().data;
+  const chuvaHoje = QM && setOcorrencias ? QM.aulasDaChuva(ocorrencias, quadras, { data: hojeLocalAgenda, agoraHHMM: agoraLocalAgenda().hora, quem: quemMove }) : { descobertas: [], cobertas: [] };
+  const temChuva = chuvaHoje.descobertas.length + chuvaHoje.cobertas.length > 0;
+  const ocMovendo = movendoId ? ocAtual(movendoId) : null;
+
   function abrirAgendarGenerico() { setAgendarContexto(null); setAgendarAberto(true); }
   function aoClicarSlotVazio(colKey, hora) {
+    if (movendoId) { pedirMover(movendoId, alvoDaColuna(colKey, hora)); return; }
     let data = dataRef, quadraId = "";
     if (visualizacao === "semana") data = dataDoDiaNaSemana(colKey);
     else if (visualizacao === "quadra") quadraId = colKey;
@@ -23218,8 +23408,26 @@ function TelaAgenda({ alunos, setAlunos, turmas, setTurmas, ocorrencias, setOcor
               : formatarDataLonga(dataRef)}
           </p>
         </div>
-        <Botao variante="saibro" onClick={abrirAgendarGenerico}>+ Agendar</Botao>
+        <div className="flex gap-2 flex-wrap">
+          {temChuva && <Botao variante="vazio" onClick={() => setChuvaAberta(true)} data-choveu-hoje>🌧️ Choveu hoje</Botao>}
+          <Botao variante="saibro" onClick={abrirAgendarGenerico}>+ Agendar</Botao>
+        </div>
       </div>
+
+      {ocMovendo && (
+        <div data-modo-mover className="mb-3" style={{ background: "#EEF6E8", border: "1px solid #B9D7A6", borderRadius: 10, padding: "10px 12px", position: "sticky", top: 8, zIndex: 15 }}>
+          <p style={{ ...prosa, fontSize: 13.5, fontWeight: 700, color: "#1F4D0F" }}>
+            Movendo {tituloOcorrencia(ocMovendo, alunos || [], turmas || [])} ({QM.dataCurta(ocMovendo.data)} {ocMovendo.horaInicio})
+          </p>
+          <p style={{ ...prosa, fontSize: 12.5, color: C.grafite, marginTop: 2 }}>Toque no novo horário na grade. Para outro dia, use Próximo → ou a Semana.</p>
+          <div className="flex gap-2 flex-wrap mt-2">
+            <Botao pequeno onClick={() => pedirMover(ocMovendo.id, { data: somaDiasISO(ocMovendo.data, 1), horaInicio: ocMovendo.horaInicio })} data-mover-amanha>
+              {QM.dataCurta(somaDiasISO(ocMovendo.data, 1))}, mesmo horário
+            </Botao>
+            <Botao pequeno variante="vazio" onClick={() => setMovendoId(null)}>Cancelar</Botao>
+          </div>
+        </div>
+      )}
 
       {semQuadraNoPeriodo.length > 0 && (
         <div className="flex items-center justify-between gap-3 flex-wrap mb-3" style={{ background: "#FBF3E1", border: "1px solid #E8D2A0", borderRadius: 8, padding: "8px 12px" }}>
@@ -23320,7 +23528,12 @@ function TelaAgenda({ alunos, setAlunos, turmas, setTurmas, ocorrencias, setOcor
       ) : (
         <>
         <LegendaSituacaoAgenda />
-        <GradeColunas colunas={colunas} horasEixo={FAIXAS_MEIA_HORA.slice(0, -1)} aoClicarSlotVazio={aoClicarSlotVazio} aoClicarBloco={setDetalheAberto} />
+        {arrasto && !ocMovendo && (
+          <p style={{ ...prosa, fontSize: 11.5, color: C.grafite, margin: "0 0 6px" }} data-dica-arrastar>
+            Para mudar uma aula de horário, arraste a aula{typeof window !== "undefined" && "ontouchstart" in window ? " (segure meio segundo e arraste)" : ""} ou abra a aula e toque em Mover.
+          </p>
+        )}
+        <GradeColunas colunas={colunas} horasEixo={FAIXAS_MEIA_HORA.slice(0, -1)} aoClicarSlotVazio={aoClicarSlotVazio} aoClicarBloco={(b) => { if (movendoId) { if (b.id === "oc:" + movendoId) setMovendoId(null); return; } setDetalheAberto(b); }} arrasto={arrasto} />
         </>
       )}
 
@@ -23346,6 +23559,20 @@ function TelaAgenda({ alunos, setAlunos, turmas, setTurmas, ocorrencias, setOcor
             <div style={{ padding: "12px 18px 20px" }}>
               {detalheAberto.kind === "ocorrencia" ? (
                 <>
+                  {ocorrenciaDoDetalhe.remarcadaDe && (
+                    <p data-remarcada style={{ ...prosa, fontSize: 12.5, color: "#1F4D0F", background: "#EEF6E8", borderRadius: 8, padding: "6px 10px", marginBottom: 8 }}>
+                      Remarcada de {QM ? QM.dataCurta(ocorrenciaDoDetalhe.remarcadaDe.data) : ocorrenciaDoDetalhe.remarcadaDe.data} {ocorrenciaDoDetalhe.remarcadaDe.horaInicio}
+                      {ocorrenciaDoDetalhe.motivoRemarcacao ? " · " + (QM ? QM.rotuloMotivo(ocorrenciaDoDetalhe.motivoRemarcacao) : ocorrenciaDoDetalhe.motivoRemarcacao) : ""}
+                    </p>
+                  )}
+                  {podeMoverOc(ocorrenciaDoDetalhe) && (
+                    <div className="flex gap-2 flex-wrap mb-3">
+                      <Botao pequeno onClick={() => { setMovendoId(ocorrenciaDoDetalhe.id); setDetalheAberto(null); setAvisoMover(null); }} data-mover-aula>↔ Mover esta aula</Botao>
+                      <Botao pequeno variante="vazio" onClick={() => { setDetalheAberto(null); pedirMover(ocorrenciaDoDetalhe.id, { data: somaDiasISO(ocorrenciaDoDetalhe.data, 1), horaInicio: ocorrenciaDoDetalhe.horaInicio }); }}>
+                        Para {QM.dataCurta(somaDiasISO(ocorrenciaDoDetalhe.data, 1))}, mesmo horário
+                      </Botao>
+                    </div>
+                  )}
                   <CartaoOcorrencia ocorrencia={ocorrenciaDoDetalhe} alunos={alunos} setAlunos={setAlunos} turmas={turmas} quadras={quadras} regras={regrasReposicao}
                     conflitos={conflitosDeOcorrencia(ocorrencias, ocorrenciaDoDetalhe, turmas)}
                     aberta={true} aoAbrir={() => {}} aoAtualizar={(patch) => atualizarOcorrencia(ocorrenciaDoDetalhe.id, patch)} uidAtual={uidAtual} papelAtual={papelAtual}
@@ -23425,6 +23652,34 @@ function TelaAgenda({ alunos, setAlunos, turmas, setTurmas, ocorrencias, setOcor
         </>
       )}
 
+      {pedidoMover && (
+        <CartaoMoverAula pedido={pedidoMover} alunos={alunos} turmas={turmas} nomeQuadra={nomeQuadraPorId}
+          reavaliar={(novo) => avaliarMover(pedidoMover.oc, novo)}
+          aoConfirmar={(novo, motivo, texto) => confirmarMover([{ oc: pedidoMover.oc, novo }], motivo, texto)}
+          aoVoltar={() => setPedidoMover(null)} />
+      )}
+      {chuvaAberta && (
+        <ChuvaHoje chuva={chuvaHoje} hojeISO={hojeLocalAgenda} alunos={alunos} turmas={turmas} nomeQuadra={nomeQuadraPorId} ocorrencias={ocorrencias}
+          planejar={(aulas, dataDestino) => { const a = agoraLocalAgenda(); return QM.planoLote(ocorrencias, aulas, { dataDestino, hojeISO: a.data, agoraHHMM: a.hora, checar: (c, lista) => checarMover(c, lista) }); }}
+          aoMover={(movs) => confirmarMover(movs, "chuva")}
+          aoCancelar={cancelarPorChuva}
+          aoMoverAMao={(oc, data) => { setChuvaAberta(false); setDataRef(data); if (visualizacao === "quadra") setVisualizacao("dia"); setMovendoId(oc.id); }}
+          aoFechar={() => setChuvaAberta(false)} />
+      )}
+      {avisoMover && (
+        <div role="status" data-aviso-mover style={{ position: "fixed", left: 12, right: 12, bottom: "calc(16px + env(safe-area-inset-bottom))", margin: "0 auto", maxWidth: 520, zIndex: 45,
+          background: C.tinta, color: "#fff", borderRadius: 12, padding: "10px 12px", boxShadow: SOMBRA_ALTA, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          <span style={{ ...prosa, fontSize: 13.5, color: "#fff", flex: "1 1 160px" }}>✓ {avisoMover.texto}</span>
+          <button onClick={() => { setAvisarMovidas({ movidas: avisoMover.movidas, motivo: avisoMover.motivo }); setAvisoMover(null); }} data-avisar-whatsapp
+            style={{ fontFamily: ARCH, fontSize: 12.5, fontWeight: 700, padding: "7px 10px", borderRadius: 8, border: "1px solid rgba(255,255,255,.5)", background: "transparent", color: "#fff", cursor: "pointer" }}>Avisar no WhatsApp</button>
+          <button onClick={desfazerMover} data-desfazer-mover
+            style={{ fontFamily: ARCH, fontSize: 12.5, fontWeight: 700, padding: "7px 10px", borderRadius: 8, border: "none", background: "#fff", color: C.tinta, cursor: "pointer" }}>Desfazer</button>
+        </div>
+      )}
+      {avisarMovidas && (
+        <AvisarRemarcacao movidas={avisarMovidas.movidas} motivo={avisarMovidas.motivo} alunos={alunos} turmas={turmas} aoFechar={() => setAvisarMovidas(null)} />
+      )}
+
       <ModalAgendar aberto={agendarAberto} aoFechar={() => setAgendarAberto(false)}
         dataInicial={agendarContexto?.data || dataRef} horaInicial={agendarContexto?.hora} quadraIdInicial={agendarContexto?.quadraId}
         alunos={alunos} setAlunos={setAlunos} turmas={turmas} setTurmas={setTurmas}
@@ -23433,6 +23688,194 @@ function TelaAgenda({ alunos, setAlunos, turmas, setTurmas, ocorrencias, setOcor
         aoIrParaReposicoes={() => setAba && setAba("reposicoes")}
         aoIrParaRecorrentes={() => setAba && setAba("grade-aulas")} podeGestao={podeGestao} />
     </div>
+  );
+}
+
+/* ── Mover aula na Agenda (10/12/2026) ─────────────────────────────── */
+function agoraLocalAgenda() {
+  const d = new Date(), z = (n) => String(n).padStart(2, "0");
+  return { data: d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()), hora: z(d.getHours()) + ":" + z(d.getMinutes()) };
+}
+function FolhaAgenda({ titulo, aoFechar, children, dados }) {
+  return (
+    <>
+      <div onClick={aoFechar} style={{ position: "fixed", inset: 0, background: "rgba(16,30,25,.4)", zIndex: 41 }} />
+      <div role="dialog" aria-modal="true" aria-label={titulo} {...(dados || {})}
+        style={{ position: "fixed", left: 0, right: 0, bottom: 0, background: C.cal, zIndex: 42, borderRadius: "16px 16px 0 0", boxShadow: SOMBRA_ALTA,
+          maxHeight: "88vh", overflowY: "auto", paddingBottom: "env(safe-area-inset-bottom)", maxWidth: 640, margin: "0 auto" }}>
+        <div className="flex items-center justify-between" style={{ padding: "12px 18px", borderBottom: "1px solid " + C.linha }}>
+          <span style={{ fontFamily: ARCH, fontSize: 15, fontWeight: 700 }}>{titulo}</span>
+          <button onClick={aoFechar} aria-label="Fechar" style={{ width: 44, height: 44, border: "none", background: "none", cursor: "pointer", fontSize: 20, color: C.grafite }}>×</button>
+        </div>
+        <div style={{ padding: "12px 18px 20px" }}>{children}</div>
+      </div>
+    </>
+  );
+}
+function ChipsMotivoMover({ motivo, setMotivo, texto, setTexto }) {
+  const QM = window.QLMoverAula;
+  return (
+    <div data-motivos-mover>
+      <p style={{ ...prosa, fontSize: 13, fontWeight: 700, marginBottom: 6 }}>Por quê? <span style={{ fontWeight: 400, color: C.grafite }}>(opcional)</span></p>
+      <div className="flex gap-2 flex-wrap">
+        {QM.MOTIVOS.map((m) => (
+          <button key={m.v} onClick={() => setMotivo(motivo === m.v ? "" : m.v)} data-motivo={m.v} aria-pressed={motivo === m.v}
+            style={{ fontFamily: ARCH, fontSize: 13, fontWeight: 700, padding: "8px 12px", borderRadius: 999, cursor: "pointer", minHeight: 38,
+              border: "1px solid " + (motivo === m.v ? C.saibro : C.linha), background: motivo === m.v ? C.saibro : C.papel, color: motivo === m.v ? "#fff" : C.tinta }}>
+            {m.icone ? m.icone + " " : ""}{m.r}
+          </button>
+        ))}
+      </div>
+      {motivo === "outro" && <input style={{ ...entrada, marginTop: 8 }} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Qual o motivo?" maxLength={80} data-motivo-texto />}
+    </div>
+  );
+}
+/* Cartão de confirmação depois de soltar a aula: de → para, o conflito (se houver) e o motivo. */
+function CartaoMoverAula({ pedido, alunos, turmas, nomeQuadra, reavaliar, aoConfirmar, aoVoltar }) {
+  const QM = window.QLMoverAula;
+  const [motivo, setMotivo] = useState("");
+  const [texto, setTexto] = useState("");
+  const [semQuadra, setSemQuadra] = useState(false);
+  const { oc } = pedido;
+  const novo = semQuadra ? { ...pedido.novo, quadraId: "" } : pedido.novo;
+  const av = semQuadra ? reavaliar(novo) : pedido.av;
+  const quadraDe = nomeQuadra(oc.quadraId), quadraPara = nomeQuadra(novo.quadraId);
+  return (
+    <FolhaAgenda titulo="Mover aula" aoFechar={aoVoltar} dados={{ "data-cartao-mover": "" }}>
+      <p style={{ fontFamily: ARCH, fontSize: 15, fontWeight: 700 }}>{tituloOcorrencia(oc, alunos || [], turmas || [])}</p>
+      <p style={{ ...prosa, fontSize: 14, marginTop: 4 }} data-de-para>
+        <span style={{ color: C.grafite, textDecoration: "line-through" }}>{QM.dataCurta(oc.data)} {oc.horaInicio}{quadraDe ? " · " + quadraDe : ""}</span>
+        {" → "}<strong>{QM.dataCurta(novo.data)} {novo.horaInicio}–{novo.horaFim}{quadraPara ? " · " + quadraPara : novo.quadraId === "" && oc.quadraId ? " · sem quadra" : ""}</strong>
+      </p>
+      <p style={{ ...prosa, fontSize: 12, color: C.grafite, marginTop: 4 }}>Só esta aula muda. O horário fixo continua o mesmo, não conta falta nem gera reposição.</p>
+      {!av.ok && (
+        <div role="alert" data-conflito-mover style={{ background: "#FBE3DA", color: "#8A2419", borderRadius: 8, padding: "8px 10px", marginTop: 10, ...prosa, fontSize: 13 }}>
+          {av.texto || "Esse horário não está livre."}
+          {av.soQuadra && !semQuadra && (
+            <div className="mt-2"><Botao pequeno variante="vazio" onClick={() => setSemQuadra(true)} data-mover-sem-quadra>Mover sem quadra (escolher depois)</Botao></div>
+          )}
+        </div>
+      )}
+      {av.ok && (
+        <div className="mt-3"><ChipsMotivoMover motivo={motivo} setMotivo={setMotivo} texto={texto} setTexto={setTexto} /></div>
+      )}
+      <div className="flex gap-2 flex-wrap mt-4">
+        {av.ok && <Botao onClick={() => aoConfirmar(novo, motivo, texto)} data-confirmar-mover>Confirmar</Botao>}
+        <Botao variante="vazio" onClick={aoVoltar}>{av.ok ? "Cancelar" : "Voltar"}</Botao>
+      </div>
+    </FolhaAgenda>
+  );
+}
+/* Avisar no WhatsApp: uma mensagem pronta por aluno (o responsável, quando é criança); o app não envia nada sozinho. */
+function AvisarRemarcacao({ movidas, motivo, alunos, turmas, aoFechar }) {
+  const QM = window.QLMoverAula;
+  const [copiado, setCopiado] = useState("");
+  const linhas = [];
+  (movidas || []).forEach(({ oc, novo }) => {
+    alunosDaOcorrencia(oc, turmas || []).forEach((id) => {
+      const a = (alunos || []).find((x) => x.id === id); if (!a) return;
+      linhas.push({ chave: oc.id + ":" + id, nome: a.nome, aula: tituloOcorrencia(oc, alunos || [], turmas || []), fone: numeroWhatsApp(contatoDoAluno(a)),
+        texto: QM.textoAviso({ nome: a.nome, de: oc, para: novo, motivo }) });
+    });
+  });
+  async function copiar(l) { try { await navigator.clipboard.writeText(l.texto); setCopiado(l.chave); setTimeout(() => setCopiado(""), 2000); } catch (e) {} }
+  return (
+    <FolhaAgenda titulo="Avisar no WhatsApp" aoFechar={aoFechar} dados={{ "data-avisar-remarcacao": "" }}>
+      <p style={{ ...prosa, fontSize: 12.5, color: C.grafite, marginBottom: 10 }}>A mensagem já vem escrita. O WhatsApp abre e quem envia é você.</p>
+      {!linhas.length && <p style={{ ...prosa, fontSize: 13 }}>Nenhum jogador ligado a esta aula.</p>}
+      {linhas.map((l) => (
+        <div key={l.chave} style={{ background: C.papel, border: "1px solid " + C.linha, borderRadius: 10, padding: "10px 12px", marginBottom: 8 }}>
+          <p style={{ fontFamily: ARCH, fontSize: 13.5, fontWeight: 700 }}>{l.nome}{linhas.some((x) => x.aula !== l.aula) ? <span style={{ fontWeight: 400, color: C.grafite }}> · {l.aula}</span> : null}</p>
+          <p style={{ ...prosa, fontSize: 12.5, color: C.grafite, marginTop: 4 }}>{l.texto}</p>
+          <div className="flex gap-2 flex-wrap mt-2">
+            {l.fone ? <a href={"https://wa.me/" + l.fone + "?text=" + encodeURIComponent(l.texto)} target="_blank" rel="noopener" data-zap-remarcacao
+              style={{ fontFamily: ARCH, fontSize: 12.5, fontWeight: 700, padding: "7px 11px", borderRadius: 8, background: "#1F8F4E", color: "#fff", textDecoration: "none" }}>Abrir no WhatsApp</a>
+              : <span style={{ ...prosa, fontSize: 12, color: C.grafite, alignSelf: "center" }}>Sem WhatsApp na ficha</span>}
+            <Botao pequeno variante="vazio" onClick={() => copiar(l)}>{copiado === l.chave ? "✓ Copiada" : "Copiar mensagem"}</Botao>
+          </div>
+        </div>
+      ))}
+    </FolhaAgenda>
+  );
+}
+/* "Choveu hoje": as aulas de hoje que dá para mover; as das quadras descobertas (e sem quadra) já vêm marcadas. Passar todas para
+   outro dia no mesmo horário (as que batem com outra aula ficam listadas para mover à mão) ou cancelar por chuva. */
+function ChuvaHoje({ chuva, hojeISO, alunos, turmas, nomeQuadra, planejar, aoMover, aoCancelar, aoMoverAMao, aoFechar }) {
+  const QM = window.QLMoverAula;
+  const todas = [...chuva.descobertas, ...chuva.cobertas];
+  const [marcadas, setMarcadas] = useState(() => new Set(chuva.descobertas.map((o) => o.id)));
+  const [dataDestino, setDataDestino] = useState(() => QM.somaDias(hojeISO, 1));
+  const [resultado, setResultado] = useState(null); // { movidas, naoCabem }
+  const [cancelando, setCancelando] = useState(false);
+  const escolhidas = todas.filter((o) => marcadas.has(o.id));
+  function alternar(id) { const n = new Set(marcadas); if (n.has(id)) n.delete(id); else n.add(id); setMarcadas(n); }
+  function passar() {
+    const plano = planejar(escolhidas, dataDestino);
+    if (plano.mover.length) aoMover(plano.mover);
+    setResultado({ movidas: plano.mover.length, naoCabem: plano.naoCabem });
+  }
+  const linha = (o) => (
+    <label key={o.id} style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 44, padding: "6px 4px", borderBottom: "1px solid " + C.linha, cursor: "pointer" }}>
+      <input type="checkbox" checked={marcadas.has(o.id)} onChange={() => alternar(o.id)} style={{ width: 20, height: 20 }} data-chuva-aula={o.id} />
+      <span style={{ ...prosa, fontSize: 13.5 }}>
+        <strong>{o.horaInicio}–{o.horaFim}</strong> · {tituloOcorrencia(o, alunos || [], turmas || [])}
+        <span style={{ color: C.grafite }}>{nomeQuadra(o.quadraId) ? " · " + nomeQuadra(o.quadraId) : " · sem quadra"}{o.professorNome ? " · " + o.professorNome : ""}</span>
+      </span>
+    </label>
+  );
+  if (resultado) return (
+    <FolhaAgenda titulo="🌧️ Choveu hoje" aoFechar={aoFechar} dados={{ "data-chuva-hoje": "" }}>
+      <p style={{ ...prosa, fontSize: 14, fontWeight: 700 }} data-chuva-resultado>
+        {resultado.movidas ? "✓ " + (resultado.movidas === 1 ? "1 aula passou" : resultado.movidas + " aulas passaram") + " para " + QM.dataCurta(dataDestino) + ", mesmo horário." : "Nenhuma aula foi movida."}
+      </p>
+      {resultado.naoCabem.length > 0 && (
+        <div className="mt-3" data-chuva-nao-cabem>
+          <p style={{ ...prosa, fontSize: 13, fontWeight: 700, color: "#8A2419" }}>Não couberam no mesmo horário ({resultado.naoCabem.length}):</p>
+          {resultado.naoCabem.map(({ oc, texto }) => (
+            <div key={oc.id} style={{ background: C.papel, border: "1px solid " + C.linha, borderRadius: 10, padding: "8px 10px", marginTop: 6 }}>
+              <p style={{ ...prosa, fontSize: 13.5 }}><strong>{oc.horaInicio}</strong> · {tituloOcorrencia(oc, alunos || [], turmas || [])}</p>
+              <p style={{ ...prosa, fontSize: 12.5, color: C.grafite, marginTop: 2 }}>{texto}</p>
+              <div className="mt-2"><Botao pequeno variante="vazio" onClick={() => aoMoverAMao(oc, dataDestino)}>Escolher outro horário</Botao></div>
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="mt-4"><Botao onClick={aoFechar}>Fechar</Botao></div>
+    </FolhaAgenda>
+  );
+  return (
+    <FolhaAgenda titulo="🌧️ Choveu hoje" aoFechar={aoFechar} dados={{ "data-chuva-hoje": "" }}>
+      <p style={{ ...prosa, fontSize: 12.5, color: C.grafite, marginBottom: 8 }}>
+        Aulas de hoje que ainda não acabaram. As de quadra descoberta já vêm marcadas.
+      </p>
+      {chuva.descobertas.length > 0 && <p style={{ ...prosa, fontSize: 12, fontWeight: 700, marginTop: 4 }}>Quadra descoberta ou sem quadra</p>}
+      {chuva.descobertas.map(linha)}
+      {chuva.cobertas.length > 0 && <p style={{ ...prosa, fontSize: 12, fontWeight: 700, marginTop: 10 }}>Quadra coberta (seguem normais, se não marcar)</p>}
+      {chuva.cobertas.map(linha)}
+      {!cancelando ? (
+        <>
+          <div className="mt-4" style={{ background: C.papel, border: "1px solid " + C.linha, borderRadius: 10, padding: 12 }}>
+            <label style={{ ...prosa, fontSize: 13, fontWeight: 700, display: "block" }}>Passar para
+              <input type="date" style={{ ...entrada, marginTop: 4, maxWidth: 200 }} value={dataDestino} min={QM.somaDias(hojeISO, 1)} onChange={(e) => setDataDestino(e.target.value)} data-chuva-data />
+            </label>
+            <p style={{ ...prosa, fontSize: 12, color: C.grafite, marginTop: 4 }}>Mesmo horário e mesma quadra. O horário fixo não muda.</p>
+            <div className="mt-2"><Botao disabled={!escolhidas.length || !dataDestino} onClick={passar} data-chuva-passar>
+              Passar {escolhidas.length === 1 ? "1 aula" : escolhidas.length + " aulas"} para {QM.dataCurta(dataDestino)}
+            </Botao></div>
+          </div>
+          <div className="mt-3"><Botao variante="vazio" disabled={!escolhidas.length} onClick={() => setCancelando(true)} data-chuva-cancelar>Cancelar por chuva</Botao></div>
+        </>
+      ) : (
+        <div className="mt-4" style={{ background: "#FBE3DA", borderRadius: 10, padding: 12 }}>
+          <p style={{ ...prosa, fontSize: 13.5, fontWeight: 700 }}>Cancelar {escolhidas.length === 1 ? "1 aula" : escolhidas.length + " aulas"} por chuva?</p>
+          <p style={{ ...prosa, fontSize: 12.5, marginTop: 4 }}>Fica como "Cancelada · Chuva", igual a cancelar no cartão da aula (a reposição segue a regra da academia).</p>
+          <div className="flex gap-2 flex-wrap mt-2">
+            <Botao onClick={() => aoCancelar(escolhidas)} data-chuva-confirmar-cancelar>Cancelar as aulas</Botao>
+            <Botao variante="vazio" onClick={() => setCancelando(false)}>Voltar</Botao>
+          </div>
+        </div>
+      )}
+    </FolhaAgenda>
   );
 }
 
@@ -26507,7 +26950,7 @@ function TelaEquipes({ alunos, setAlunos, uidAtual, papelAtual, identidade, aoAb
   );
 }
 /* Novidades do Team Yoda (abre ao entrar; nova versão da lista volta a aparecer) */
-const NOVIDADES_TY_VERSAO = "ty-2026-12-rotina-ar";
+const NOVIDADES_TY_VERSAO = "ty-2026-12-mover-aula";
 /* Itens com `so: "financeiro"` só aparecem para o dono e para a parte administrativa. Enquanto o item novo do topo for um
    desses, quem não o vê continua na versão da equipe abaixo (a janela não reabre vazia para os professores). */
 const NOVIDADES_TY_VERSAO_EQUIPE = "ty-2026-12-head";
@@ -26516,7 +26959,8 @@ function novidadesTYPara(veFinanceiro) {
   return { itens, versao: itens.some((x) => x.novo) ? NOVIDADES_TY_VERSAO : NOVIDADES_TY_VERSAO_EQUIPE };
 }
 const NOVIDADES_TY = [
-  { novo: true, t: "Alto rendimento: rotina de treino antes do plano", d: "Antes de gerar o plano de um atleta do alto rendimento, o app pergunta a rotina de treino: um turno ou dois (manhã e tarde), os dias de treino, em quais dias tem manhã e tarde e quantos minutos tem cada treino. Os minutos da semana saem dessa resposta, a IA recebe a rotina e, com dois turnos, o plano já vem com mais vezes de técnica, movimentação e situações de jogo. Se o atleta está numa turma com horários, aparece “Pela turma” com a rotina pronta para usar. A resposta fica guardada para o próximo ciclo.", onde: "Alto rendimento › atleta › Plano", aba: "equipes" },
+  { novo: true, t: "Agenda: arraste a aula para mudar o horário", d: "Na Agenda, arraste a aula para outro horário ou outro dia (no celular, segure a aula meio segundo e arraste). A aula fica verde onde cabe e vermelha onde bate com outra aula, dizendo com qual. Ao soltar, escolha o motivo se quiser (Chuva, Professor, Aluno pediu, Outro) e confirme; se mudou de ideia, toque em Desfazer. Também dá para abrir a aula e tocar em Mover esta aula (ou em Para amanhã, mesmo horário). Só aquela aula muda: o horário fixo continua o mesmo, não conta falta nem gera reposição, e o aluno vê a aula no horário novo, marcada como remarcada. Depois de mover, Avisar no WhatsApp traz a mensagem pronta para cada aluno. Em dia de chuva, o botão Choveu hoje passa as aulas das quadras descobertas para outro dia, no mesmo horário (as que batem com outra aula ficam listadas para escolher o horário), ou cancela por chuva. O professor move as aulas dele; a coordenação, todas.", onde: "Agenda", aba: "agenda" },
+  { t: "Alto rendimento: rotina de treino antes do plano", d: "Antes de gerar o plano de um atleta do alto rendimento, o app pergunta a rotina de treino: um turno ou dois (manhã e tarde), os dias de treino, em quais dias tem manhã e tarde e quantos minutos tem cada treino. Os minutos da semana saem dessa resposta, a IA recebe a rotina e, com dois turnos, o plano já vem com mais vezes de técnica, movimentação e situações de jogo. Se o atleta está numa turma com horários, aparece “Pela turma” com a rotina pronta para usar. A resposta fica guardada para o próximo ciclo.", onde: "Alto rendimento › atleta › Plano", aba: "equipes" },
   { t: "Alto rendimento: sessão em grupo, dois turnos e movimentação em V e X", d: "A sessão do alto rendimento agora é um exercício por vez para o grupo todo: a técnica específica é um exercício só, em fila, e cada atleta recebe a bola no golpe dele; o que o plano de cada um pede aparece como “Foco” abaixo do nome, e o golpe do dia volta na movimentação, no jogo e no saque e devolução. Saíram os exercícios físicos sem bola (força, corrida, escada): o físico agora é a movimentação em V e em X, com bola, que entra em toda sessão, também nas aulas individuais e nas turmas. Turma com dois treinos no mesmo dia tem uma sessão por turno: manhã técnica e tarde de jogo, sem repetir o que foi de manhã, e os minutos da semana do plano contam os dois turnos.", onde: "Alto rendimento › Turmas › Sessão da manhã / da tarde", aba: "equipes" },
   { so: "financeiro", t: "Novo aluno pela Cobrança e Turmas e duplas na gestão", d: "Para adiantar a implantação: na Cobrança, “+ Novo aluno” cadastra o aluno (só o nome é obrigatório; professor, responsável, WhatsApp e e-mail de acesso são opcionais) e já abre o Plano do aluno para pôr o valor. Em Turmas e duplas, monte a turma ou a dupla com o professor e os alunos, sem horário, e ponha o preço. Depois o professor só coloca o horário no app. O filtro “Sem aula marcada” da Cobrança mostra quem tem plano e ainda não tem aula na Agenda.", onde: "Central › Gestão do Team Yoda › Cobrança", aba: "cobranca" },
   { so: "financeiro", t: "Agenda de aulas na gestão e a Central inteira para o administrativo", d: "No painel de gestão (Central › Gestão do Team Yoda) entraram a Agenda de aulas e as Reposições, com a academia toda: dá para ver o dia e a semana de todos os professores, a situação de cada aula (dada, faltou, sem registro), agendar e remarcar. Abrir a sessão da aula continua com o professor, no app. Na Central, o administrativo passou a ver o mesmo que o Richard na operação: os números das academias (com o atalho para a Agenda), a Implantação, a Rotina do Head Trainer, os agentes, os chamados dos professores e as Gravações. O que é pessoal do Richard (agenda dele, Negócios, Equipe, teto da IA e a voz) continua só dele.", onde: "Central › Gestão do Team Yoda › Agenda de aulas", aba: "agenda" },
