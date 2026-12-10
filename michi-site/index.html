@@ -153,6 +153,7 @@ h3{font-size:1.3rem;line-height:1.25}
 .cartao{background:var(--papel);border:1px solid var(--linha);border-radius:14px;padding:1.1rem 1.15rem}
 .cartao+.cartao{margin-top:.8rem}
 .faixa{background:var(--verde2);border-radius:12px;padding:.8rem 1rem;display:flex;justify-content:space-between;align-items:center;gap:.6rem 1rem;flex-wrap:wrap;margin-bottom:1rem}
+.faixa .acoes-faixa{display:flex;align-items:center;gap:.4rem 1rem;flex-wrap:wrap;margin:0}
 .faixa p{margin:0;font-weight:600}
 .voltar{display:inline-flex;align-items:center;gap:.35rem;min-height:2.75rem;font-weight:600;color:var(--verde);background:none;border:0;padding:0;cursor:pointer;text-decoration:none}
 .lista{list-style:none;margin:0;padding:0}
@@ -235,6 +236,7 @@ details.saiba .corpo{padding:0 0 1rem}
 .assinatura{display:flex;align-items:center;gap:1rem;margin-top:2.4rem;padding-top:1.2rem;border-top:1px solid var(--linha)}
 .assinatura img{width:6.5rem;height:6.5rem;border-radius:12px;flex:0 0 auto}
 .assinatura p{margin:0}
+.pe-links{font-size:.875rem;color:var(--suave);margin:1.6rem 0 0;text-align:center}
 .rodape{font-size:.875rem;color:var(--suave);margin-top:2.4rem;border-top:1px solid var(--linha);padding-top:1rem}
 .respirar{position:fixed;inset:0;z-index:50;background:var(--fundo);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.6rem;padding:calc(env(safe-area-inset-top,0px) + 1.5rem) max(20px,6vw) calc(env(safe-area-inset-bottom,0px) + 1.5rem);text-align:center}
 .respirar .circulo{width:min(10rem,40vw);aspect-ratio:1;border-radius:50%;border:2px solid var(--ouro);background:var(--verde2);transform:scale(.6);transition:transform 4s ease-in-out}
@@ -244,6 +246,7 @@ details.saiba .corpo{padding:0 0 1rem}
 @media(prefers-reduced-motion:reduce){.respirar .circulo{transition:none;transform:scale(.8)}}
 .respirar .instr{font:600 clamp(1.6rem,6.5vw,2.2rem)/1.2 "Source Sans 3",system-ui,sans-serif;max-width:20ch;margin:0}
 .respirar .cont{color:var(--suave);font-weight:600;margin:0}
+.resp-barra{width:min(16rem,70vw);height:6px;border-radius:999px;background:var(--linha);overflow:hidden}.resp-barra span{display:block;height:100%;width:0;background:var(--barro);border-radius:inherit;transition:width 1s linear}
 .respirar .acoes{justify-content:center}
 .guia{position:fixed;inset:0;z-index:60;background:var(--fundo);overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 1rem) max(20px,6vw) calc(env(safe-area-inset-bottom,0px) + 1.2rem)}
 .guia-in{max-width:30rem;min-height:100%;margin:0 auto;display:flex;flex-direction:column;gap:1rem}
@@ -374,13 +377,29 @@ html{scroll-padding-bottom:calc(6.5rem + env(safe-area-inset-bottom,0px))}
   .pinheiro{margin-right:0}
 }
 @media(max-width:360px){.circulos button{width:2.9rem;height:2.9rem;font-size:1.35rem}.fasesv{max-width:66%}}
-@media(prefers-reduced-transparency:reduce){.nav{background:var(--papel);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media(prefers-reduced-transparency:reduce),(max-width:899px){.nav{background:var(--papel);-webkit-backdrop-filter:none;backdrop-filter:none}}
 /* plataforma de presença (4/12/2026): teste, práticas guiadas, Quando aperta, trilhas */
 .pill-aperta{position:fixed;z-index:45;top:calc(env(safe-area-inset-top,0px) + .7rem);right:calc(env(safe-area-inset-right,0px) + 12px);display:inline-flex;align-items:center;gap:.35rem;min-height:2.6rem;padding:.3rem .95rem .3rem .75rem;border-radius:999px;border:1px solid var(--borda-v);background:var(--vidro);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);box-shadow:var(--sombra-v);color:var(--barro);font:700 .9rem/1 "Source Sans 3",sans-serif;cursor:pointer}
 .pill-aperta svg{width:1.15rem;height:1.15rem;flex:0 0 auto}
 .pill-aperta:hover{border-color:var(--barro)}
-body.digitando .pill-aperta,body.guiando .pill-aperta{display:none}
+body.guiando .pill-aperta{display:none}
+/* 10ª revisão: rolando a página, a pílula fica só com o ícone para cobrir menos o conteúdo */
+body.rolou .pill-aperta{padding:0;width:2.6rem;justify-content:center;gap:0}
+body.rolou .pill-aperta span{display:none}
+/* 11ª revisão (celular): faixa sólida no alto atrás do "Quando aperta" e barra de baixo de ponta a ponta; o texto passa por baixo delas sem aparecer nem ficar coberto em repouso */
+@media(max-width:899px){
+  body:has(#pillAperta:not([hidden]))::after{content:"";position:fixed;z-index:44;top:0;left:0;right:0;height:calc(env(safe-area-inset-top,0px) + 4rem);background:var(--fundo);border-bottom:1px solid var(--linha);pointer-events:none}
+  body.guiando::after{display:none}
+  .respirar{background:var(--fundo);-webkit-backdrop-filter:none;backdrop-filter:none}
+  body:has(#pillAperta:not([hidden])) main{padding-top:calc(env(safe-area-inset-top,0px) + 4.8rem)}
+  body:has(#pillAperta:not([hidden])){scroll-padding-top:5rem}
+  html:has(#pillAperta:not([hidden])){scroll-padding-top:calc(env(safe-area-inset-top,0px) + 5rem)}
+  .nav{left:0;right:0;bottom:0;max-width:none;border-radius:0;border-width:1px 0 0;padding:.35rem max(.5rem,env(safe-area-inset-right,0px)) calc(.35rem + env(safe-area-inset-bottom,0px)) max(.5rem,env(safe-area-inset-left,0px));box-shadow:none}
+  body.rolou .pill-aperta{padding:.3rem .95rem .3rem .75rem;width:auto;gap:.35rem}body.rolou .pill-aperta span{display:inline}
+}
 @media(max-width:360px){.pill-aperta{padding:.25rem .7rem .25rem .55rem;gap:.25rem;font-size:.8125rem;min-height:2.4rem}.pill-aperta svg{width:1rem;height:1rem}}
+@media(max-width:899px){#tela > .faixa:first-child{margin-top:3.4rem}}
+@media(max-width:899px){.entrar-duas{display:flex;flex-direction:column}.entrar-duas .entrar-lado{order:-1}.entrar-duas .entrar-lado > h1:first-child{margin-top:.6rem!important}.entrar-duas .entrar-intro{margin-top:2.4rem;padding-top:1.6rem;border-top:1px solid var(--linha)}.entrar-topo a,.entrar-topo button{white-space:nowrap}}
 .aperta-card{margin-top:1.2rem;padding:1.1rem 1.15rem;border-radius:20px;background:var(--barro2);border:1px solid light-dark(#E6C9BD,#5a3226)}
 .aperta-card h3{margin:0 0 .8rem;font-size:1.45rem;color:var(--tinta)}.aperta-card .rotulo{color:var(--barro)}
 .aperta-card .btn{background:var(--barro);border-color:var(--barro);color:light-dark(#fff,#1a0f0b)}.aperta-card .link{color:var(--barro)}
@@ -491,6 +510,11 @@ body.digitando .pill-aperta,body.guiando .pill-aperta{display:none}
 .entrar form{margin-top:1.4rem}
 .entrar .btn{margin-top:1.2rem}
 .estado.aviso{color:#A3341F;font-weight:600}
+.entrar-topo{display:flex;align-items:center;justify-content:space-between;gap:1rem;max-width:min(84rem,92vw);margin:0 auto;padding:.4rem 0}
+.entrar-topo span{display:flex;gap:.4rem}
+.entrar-topo .link{min-height:2.75rem;padding:.4rem .9rem;border-radius:999px;text-decoration:none;font-weight:600}
+.entrar-topo .link.borda{border:1.5px solid currentColor}
+.entrar-topo [aria-current=true]{background:var(--verde-claro,rgba(220,200,245,.35))}
 .entrar input[aria-invalid=true]{border-color:#A3341F!important;box-shadow:0 0 0 3px rgba(163,52,31,.18)}
 .carregando{color:var(--suave);margin-top:3rem;text-align:center}
 /* Decisões Aprendidas (7/12/2026) */
@@ -506,6 +530,7 @@ details.repeti{border:1px solid var(--linha);border-radius:16px;padding:.8rem 1r
 :root{--lg:light-dark(rgba(255,255,255,.30),rgba(255,255,255,.055));--lg-forte:light-dark(rgba(255,255,255,.52),rgba(255,255,255,.08));--lg-flut:light-dark(rgba(255,255,255,.38),rgba(32,28,48,.42));--lg-borda:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.12));--lg-aro1:light-dark(rgba(255,255,255,1),rgba(255,255,255,.55));--lg-aro2:light-dark(rgba(255,255,255,.08),rgba(255,255,255,.02));--lg-aro3:light-dark(rgba(255,255,255,.7),rgba(255,255,255,.22));--lg-reflexo:light-dark(rgba(255,255,255,.65),rgba(255,255,255,.10));--lg-brilho:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.09));--lg-sombra:light-dark(rgba(58,19,54,.13),rgba(0,0,0,.45));--lg-blur:blur(16px) saturate(1.9) brightness(1.04);
 --m1:light-dark(rgba(242,179,138,.48),rgba(242,179,138,.16));--m2:light-dark(rgba(200,168,240,.50),rgba(170,130,220,.22));--m3:light-dark(rgba(150,80,140,.22),rgba(150,80,140,.20));--m4:light-dark(rgba(220,200,245,.45),rgba(110,76,154,.20))}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(34vmax 24vmax at 18% 30%,var(--m1),transparent 70%),radial-gradient(36vmax 26vmax at 86% 44%,var(--m2),transparent 70%),radial-gradient(32vmax 22vmax at 24% 66%,var(--m3),transparent 70%),radial-gradient(28vmax 20vmax at 80% 72%,var(--m4),transparent 70%);animation:lgMove 38s ease-in-out infinite alternate}
+@media(max-width:899px){body::before{display:none}}
 @keyframes lgMove{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(4vw,-1.5vh,0) scale(1.04)}100%{transform:translate3d(-4vw,1.5vh,0) scale(.98)}}
 .cartao,.peca-semana,.desafio-card,.faixa-jornada,.linha-estado,.lista-prat,.dia-organizado,.passo-ontem,.passo-dia,.aperta-card{position:relative;isolation:isolate;background-color:var(--lg);background-image:linear-gradient(160deg,var(--lg-reflexo) 0%,transparent 34%,transparent 70%,var(--lg-brilho) 100%);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);border-color:var(--lg-borda);box-shadow:inset 0 0 22px light-dark(rgba(255,255,255,.35),rgba(255,255,255,.035)),0 10px 30px var(--lg-sombra),0 1px 2px var(--lg-sombra)}
 .nav,.pill-aperta,.toast-selo{isolation:isolate;background-color:var(--lg-flut);background-image:linear-gradient(170deg,var(--lg-reflexo) 0%,transparent 45%,transparent 75%,var(--lg-brilho) 100%);border-color:var(--lg-borda);-webkit-backdrop-filter:blur(20px) saturate(2) brightness(1.06);backdrop-filter:blur(20px) saturate(2) brightness(1.06);box-shadow:inset 0 0 18px light-dark(rgba(255,255,255,.4),rgba(255,255,255,.04)),0 14px 36px var(--lg-sombra),0 2px 6px var(--lg-sombra)}
@@ -533,7 +558,8 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .btn:active,.chip:active,.circulos button:active,.opcoes button:active{transform:scale(.96)}
 .nav a[aria-current=page]{background:light-dark(rgba(255,255,255,.62),rgba(255,255,255,.12));background-image:linear-gradient(180deg,var(--lg-reflexo),transparent 60%);box-shadow:inset 0 1px 0 var(--lg-aro1),inset 0 -1px 0 var(--lg-aro2),0 3px 10px var(--lg-sombra)}
 @media(prefers-reduced-motion:reduce){body::before{animation:none}.btn{transition:none}.btn:active,.chip:active,.circulos button:active,.opcoes button:active{transform:none}}
-@media(prefers-reduced-transparency:reduce){body::before{display:none}.cartao::after,.peca-semana::after,.desafio-card::after,.faixa-jornada::after,.linha-estado::after,.lista-prat::after,.dia-organizado::after,.passo-ontem::after,.passo-dia::after,.aperta-card::after,.nav::after,.pill-aperta::after,.toast-selo::after{display:none}.cartao,.peca-semana,.desafio-card,.faixa-jornada,.linha-estado,.lista-prat,.dia-organizado,.passo-ontem,.passo-dia,.aperta-card,.nav,.pill-aperta,.toast-selo,.chip,.opcoes button,.circulos button,.btn.sec,.btn.leve{background-color:var(--papel);background-image:none;-webkit-backdrop-filter:none;backdrop-filter:none}.aperta-card{background:var(--barro2)}.passo-dia:not(.claro){background:var(--verde)}.campo,textarea,input[type=text]{background-color:var(--papel);-webkit-backdrop-filter:none;backdrop-filter:none}}
+/* celular: sem vidro (cartões sólidos, sem aro com máscara), para nada virar bloco escuro em aparelho ou captura que não desenha o desfoque */
+@media(prefers-reduced-transparency:reduce),(max-width:899px){body::before{display:none}.cartao::after,.peca-semana::after,.desafio-card::after,.faixa-jornada::after,.linha-estado::after,.lista-prat::after,.dia-organizado::after,.passo-ontem::after,.passo-dia::after,.aperta-card::after,.nav::after,.pill-aperta::after,.toast-selo::after{display:none}.cartao,.peca-semana,.desafio-card,.faixa-jornada,.linha-estado,.lista-prat,.dia-organizado,.passo-ontem,.passo-dia,.aperta-card,.nav,.pill-aperta,.toast-selo,.chip,.opcoes button,.circulos button,.btn.sec,.btn.leve{background-color:var(--papel);background-image:none;-webkit-backdrop-filter:none;backdrop-filter:none}.aperta-card{background:var(--barro2)}.passo-dia:not(.claro){background:var(--verde)}.campo,textarea,input[type=text]{background-color:var(--papel);-webkit-backdrop-filter:none;backdrop-filter:none}}
 
 /* Percebi (8/12/2026): Hoje eu percebi…, compartilhar, Juntos, Pausa juntos, mês percebido (percebi.js e percebi-telas.js) */
 .mao{font:italic 400 1.4rem/1.3 Spectral,Georgia,serif;color:var(--tinta)}
@@ -720,7 +746,7 @@ body.sem-rolar{overflow:hidden}
   </div>
 </div>
 
-<button class="pill-aperta" id="pillAperta" type="button" data-a="pausa30" aria-label="Quando aperta: uma pausa de 30 segundos" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5h10.5a2.8 2.8 0 1 0-2.8-2.8M3 14.5h14a2.8 2.8 0 1 1-2.8 2.8M3 12h6.5"/></svg>Quando aperta</button>
+<button class="pill-aperta" id="pillAperta" type="button" data-a="pausa30" aria-label="Quando aperta: uma pausa de 30 segundos" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5h10.5a2.8 2.8 0 1 0-2.8-2.8M3 14.5h14a2.8 2.8 0 1 1-2.8 2.8M3 12h6.5"/></svg><span>Quando aperta</span></button>
 <div class="guiado" id="guiado" role="dialog" aria-modal="true" aria-labelledby="guiNome" hidden>
   <div class="gui-topo"><span class="nome" id="guiNome"></span><span class="esp"></span><button class="gui-voz" id="guiVoz" type="button" aria-pressed="false">Voz</button></div>
   <div class="gui-centro">
@@ -729,13 +755,14 @@ body.sem-rolar{overflow:hidden}
     <p class="gui-txt" id="guiTxt" aria-live="polite"></p>
     <div class="gui-fim" id="guiFimBox" hidden></div>
   </div>
-  <div class="gui-pe" id="guiAndamento"><div class="gui-barra" aria-hidden="true"><span id="guiBarra"></span></div><span class="nota" id="guiResta"></span><div class="gui-ctl"><button class="btn" id="guiPausa" type="button">Pausar</button><button class="link" id="guiEncerrar" type="button">Encerrar</button></div></div>
+  <div class="gui-pe" id="guiAndamento"><div class="gui-barra" aria-hidden="true"><span id="guiBarra"></span></div><span class="nota" id="guiResta"></span><div class="gui-ctl"><button class="btn" id="guiPausa" type="button">Pausar</button><button class="link" id="guiEncerrar" type="button">Encerrar</button><button class="link" id="guiVoltar" type="button">← Voltar</button></div></div>
 </div>
 <div class="toast-selo" id="toastSelo" role="status" hidden></div>
 <div class="respirar" id="respirar" role="dialog" aria-modal="true" aria-labelledby="respInstr" hidden>
   <div class="circulo" id="respCirc" aria-hidden="true"></div>
   <p class="instr" id="respInstr" aria-live="polite"></p>
   <p class="cont" id="respCont"></p>
+  <div class="resp-barra" id="respBarra" hidden><span id="respBarraIn"></span></div>
   <div class="acoes"><button class="btn" id="respVoltar" type="button">Voltar para a escrita</button></div>
 </div>
 
@@ -1500,9 +1527,13 @@ async function fecharVolta() {
 }
 
 // ---------- armazenamento ----------
+/* com conta (ou sem o Firebase): cópia da conta em "michi:v3"; sem conta: os registros ficam só neste aparelho, em "percebi:aparelho",
+   e passam para a conta quando a pessoa entra (passarDoAparelho) */
+const APARELHO_K = "percebi:aparelho";
+const chaveLocal = () => (usuario ? "michi:v3" : auth || !contaNoAparelho() ? APARELHO_K : "michi:v3");
 const local = {
-  ler() { try { return JSON.parse(localStorage.getItem("michi:v3") || "null"); } catch (e) { return null; } },
-  gravar() { try { localStorage.setItem("michi:v3", JSON.stringify(S)); } catch (e) {} }
+  ler() { try { return JSON.parse(localStorage.getItem(chaveLocal()) || "null"); } catch (e) { return null; } },
+  gravar() { try { localStorage.setItem(chaveLocal(), JSON.stringify(S)); } catch (e) {} }
 };
 async function gravar(docId, valor) { if (demo) return; if (col) await col.doc(docId).set(valor); local.gravar(); }
 function lerRascunho() { try { const r = JSON.parse(localStorage.getItem("michi:rascunho") || "null"); return r && r.data === HOJE ? r : null; } catch (e) { return null; } }
@@ -1512,7 +1543,9 @@ const prefs = () => Object.assign({ perguntas: "ia", respiracao: "animada" }, S.
 
 // ---------- pedaços de tela ----------
 const MARCA = '<span class="marca"><img src="percebi-icone.svg" alt="" width="192" height="192"><span><b>Percebi</b><small>by Alvor</small></span></span>';
-const bandaExemplo = () => (demo ? '<div class="faixa" role="status"><p>Você está explorando um exemplo</p><button class="btn sec" data-a="comecar" type="button">Começar minha jornada</button></div>' : "");
+const semContaAqui = () => !usuario && !demo && (!!auth || !contaNoAparelho());
+const bandaExemplo = () => (demo ? '<div class="faixa" role="status"><p>Você está explorando um exemplo</p><button class="btn sec" data-a="comecar" type="button">Começar minha jornada</button></div>' :
+  semContaAqui() ? '<div class="faixa faixa-aparelho" role="status"><p>Sem conta: seus registros ficam só neste aparelho.</p><p class="acoes-faixa"><a class="btn sec" href="#criar">Criar conta para guardar</a> <a class="link" href="#entrar">Entrar</a></p></div>' : "");
 function linhaProgresso(d) { const n = diaJornada(d), f = FASES[faseDe(n)]; return '<div class="progresso">Volta ' + numVolta(d) + " · dia " + n + " de 30 · " + f.nome + '<div class="barra" aria-hidden="true"><i style="width:' + Math.round((n / 30) * 100) + '%"></i></div></div>'; }
 const pontos = (e) => '<span class="pts" aria-hidden="true">' + [1, 2, 3, 4, 5].map((i) => '<i class="' + (i <= e ? "on" : "") + '"></i>').join("") + "</span>";
 function itemRegistro(d, k) { const x = d.dias[k]; return '<li><button class="reg" type="button" data-a="relato" data-k="' + k + '"><span class="d">' + esc(k === HOJE ? "Hoje" : fmt(k)) + '</span><span class="e">' + (x.energia ? pontos(x.energia) + "<span>Energia " + x.energia + "</span>" : "<span>" + esc(nomeChegada(x.chegada) || "Registro") + "</span>") + '</span><span class="p">' + esc(x.texto || nomeChegada(x.chegada) || "Sem texto.") + "</span></button></li>"; }
@@ -1523,7 +1556,7 @@ const PERGUNTA_PERCEBI = "Hoje eu percebi…";
 const perguntaInicial = (d) => { const t = desafioPercebendoHoje(d); return t ? t.pergunta : PERGUNTA_PERCEBI; };
 
 // ---------- telas ----------
-function garantirRascunho() { const d = D(), salvo = S.dias[HOJE] || {}; if (!rascunho) rascunho = lerRascunho() || { data: HOJE, chegada: salvo.chegada || "", energia: salvo.energia || 0, texto: salvo.texto || "", amigo: salvo.amigo || "", movimento: salvo.movimento || null, pausa: salvo.pausa || null, pergunta: salvo.pergunta || perguntaHoje || perguntaInicial(d), solto: salvo.solto || "", flui: salvo.flui || "", passo: salvo.passo || "", frase: salvo.frase || "", etapa: 0 }; return rascunho; }
+function garantirRascunho() { const d = D(), salvo = d.dias[HOJE] || {}; const rv = demo ? null : lerRascunho(); if (!rascunho) rascunho = (rv && (rv.chegada || (rv.texto || "").trim() || rv.energia) ? rv : null) || { data: HOJE, chegada: salvo.chegada || "", energia: salvo.energia || 0, texto: salvo.texto || "", amigo: salvo.amigo || "", movimento: salvo.movimento || null, pausa: salvo.pausa || null, pergunta: salvo.pergunta || perguntaHoje || perguntaInicial(d), solto: salvo.solto || "", flui: salvo.flui || "", passo: salvo.passo || "", frase: salvo.frase || "", etapa: 0 }; return rascunho; }
 const ROT_E = ["", "1, muito baixa", "2, baixa", "3, ok", "4, boa", "5, muito alta"];
 function energiaHTML(sel) { return '<div class="circulos" role="radiogroup" aria-label="Sua energia, de 1 (muito baixa) a 5 (muito alta)">' + [1, 2, 3, 4, 5].map((n) => '<button type="button" role="radio" aria-checked="' + (sel === n) + '" aria-label="' + ROT_E[n] + '" data-a="energia" data-n="' + n + '">' + n + "</button>").join("") + '</div><div class="extremos" aria-hidden="true"><span>Muito baixa</span><span>Muito alta</span></div>'; }
 let cuidAberto = {};
@@ -1600,7 +1633,8 @@ function telaPensar() {
 function telaPensamento(id) {
   const x = pensamentos(D()).find((p) => p.id === id);
   if (!x) return '<button class="voltar" data-a="voltar" data-p="diario" type="button">← Percepções</button><p class="nota">Esse pensamento não foi encontrado.</p>';
-  return '<button class="voltar" data-a="voltar" data-p="diario" type="button">← Voltar</button><p class="rotulo" style="margin-top:.8rem">Pensamento organizado · ' + esc(fmtLongo(x.em)) + '</p><h1 style="font-size:2rem">' + esc(x.texto.length > 70 ? x.texto.slice(0, 67) + "…" : x.texto) + "</h1>" + organizadoHTML(x) +
+  const vd = ["hoje", "diario", "praticas", "perfil"].includes(telaAnterior) ? telaAnterior : "diario";
+  return '<button class="voltar" data-a="voltar" data-p="' + vd + '" type="button">← ' + ({ hoje: "Hoje", diario: "Percepções", praticas: "Práticas", perfil: "Eu" })[vd] + '</button><p class="rotulo" style="margin-top:.8rem">Pensamento organizado · ' + esc(fmtLongo(x.em)) + '</p><h1 style="font-size:2rem">' + esc(x.texto.length > 70 ? x.texto.slice(0, 67) + "…" : x.texto) + "</h1>" + organizadoHTML(x) +
     (pzLendo === id ? '<p class="estado" role="status">O Percebi está organizando…</p>' : x.leitura ? '<div class="secao"><p class="rotulo">O que o Percebi organizou</p><p class="leitura">' + esc(x.leitura) + "</p></div>" : "") +
     '<div class="acoes" style="margin-top:1.6rem"><a class="btn leve" href="#pensar">Organizar outro</a><button class="link" data-a="pzApagar" data-id="' + esc(x.id) + '" type="button">Apagar este pensamento</button></div>';
 }
@@ -1925,7 +1959,8 @@ function telaAjuda() {
 function telaRelato(k) {
   const d = D(), x = d.dias[k];
   if (!x) return '<button class="voltar" data-a="voltar" data-p="diario" type="button">← Percepções</button><p class="nota">Esse relato não foi encontrado.</p>';
-  return '<button class="voltar" data-a="voltar" data-p="diario" type="button">← Voltar</button>' + bandaExemplo() +
+  const vd = ["hoje", "diario", "praticas", "perfil"].includes(telaAnterior) ? telaAnterior : "diario";
+  return '<button class="voltar" data-a="voltar" data-p="' + vd + '" type="button">← ' + ({ hoje: "Hoje", diario: "Percepções", praticas: "Práticas", perfil: "Eu" })[vd] + '</button>' + bandaExemplo() +
     '<p class="rotulo" style="margin-top:.8rem">' + esc(fmtLongo(k)) + '</p><h1 style="font-size:2rem">' + (x.energia ? "Energia " + x.energia + " · " + NOMES_E[x.energia] : esc(nomeChegada(x.chegada) || "Registro do dia")) + "</h1>" + (x.energia && x.chegada ? '<p class="nota">Chegou: ' + esc(nomeChegada(x.chegada).toLowerCase()) + "</p>" : "") +
     (x.movimento || x.pausa ? '<p class="nota">' + [x.movimento && x.movimento.min ? "Mexeu o corpo: " + x.movimento.min + " min" + (x.movimento.tipo ? " (" + esc((NOME_MOV[x.movimento.tipo] || "").toLowerCase()) + ")" : "") : "", x.pausa && x.pausa.min ? "Pausa ou meditação: " + x.pausa.min + " min" : ""].filter(Boolean).join(" · ") + "</p>" : "") +
     (x.pergunta ? '<p class="nota" style="font-style:italic;margin-top:1rem">' + esc(x.pergunta) + "</p>" : "") +
@@ -2480,13 +2515,13 @@ function telaPerfil() {
     '<p style="margin-top:0">' + (demo ? '<button class="btn sec" data-a="comecar" type="button">Sair do exemplo</button>' : '<button class="link" data-a="exemplo" type="button">Explorar um exemplo</button>') + "</p></div>" +
     
     '<div class="assinatura"><img src="alvor-logo.jpg" alt="Logo da Alvor by Tsukada: ensō branco em pincel com o kanji 旭, sobre verde"><p><b>Percebi é um app da Alvor by Tsukada.</b><br><span class="nota">Alvor: a primeira luz do dia. O Percebi leva para a vida o Protocolo Zanshin, o Caderno de Presença e o Manual de Autocoaching.</span></p></div>' +
-    (usuario ? '<p style="margin-top:1.6rem" class="nota">Conectado como ' + esc(usuario.email || "") + ' · <button class="link" data-a="sair" type="button">Sair da conta</button></p>' : "") +
+    (usuario ? '<p style="margin-top:1.6rem" class="nota">Conectado como ' + esc(usuario.email || "") + '</p>' : "") +
     (usuario && !demo ? '<p class="nota" style="margin-top:.4rem"><button class="link" data-a="apagarTudo" type="button">Apagar todos os meus registros</button></p><p class="estado" id="estApagar" role="status"></p>' : "") +
     '<p class="rodape">O Percebi é uma ferramenta de reflexão e planejamento. Não faz diagnóstico e não substitui tratamento. Se a semana pesar demais, fale com quem cuida da sua saúde. Em crise, ligue 188 (CVV, 24 horas, gratuito). O que você escreve fica guardado só para você.</p>';
 }
 
 function telaAjustes() { return '<button class="voltar" data-a="voltar" data-p="perfil" type="button">← Eu</button><h1 style="margin-top:.6rem">Ajustes do teste</h1>' + (souDono ? metricasHTML() + testadoresHTML() : '<p class="nota">Só o dono do Percebi vê esta parte.</p>'); }
-function telaComo() { return '<button class="voltar" data-a="voltar" data-p="perfil" type="button">← Eu</button>' + '<h1 style="margin-top:.6rem">Para que serve</h1><p class="para-que">' + PARA_QUE + "</p>" + comoHTML() + '<p class="nota">' + PARA_QUEM + "</p>" +
+function telaComo() { const vd = ["hoje", "diario", "praticas", "perfil"].includes(telaAnterior) ? telaAnterior : "perfil"; return '<button class="voltar" data-a="voltar" data-p="' + vd + '" type="button">← ' + ({ hoje: "Hoje", diario: "Percepções", praticas: "Práticas", perfil: "Eu" })[vd] + '</button>' + '<h1 style="margin-top:.6rem">Para que serve</h1><p class="para-que">' + PARA_QUE + "</p>" + comoHTML() + '<p class="nota">' + PARA_QUEM + "</p>" +
     '<h2 style="margin-top:2.2rem">Como o Percebi funciona</h2><div><p class="nota" style="margin:.3rem 0 1rem">Sem promessa de resultado: ferramentas estudadas pela psicologia, com os limites de cada uma, e você no comando.</p>' +
     '<details class="saiba"><summary>As quatro semanas de cada volta</summary><div class="corpo">' + FASES.map((f) => "<p><b>" + f.nome + " · " + f.jp + " (dias " + f.dias + "):</b> " + f.faz + "</p>").join("") + "</div></details>" +
     CIENCIA.map(([c, nv, t, txt, fonte, url]) => '<details class="saiba"><summary>' + esc(t) + '</summary><div class="corpo"><span class="nivel ' + c + '">' + esc(nv) + "</span><p>" + esc(txt) + '</p><p class="nota">' + (url ? '<a href="' + esc(url) + '">' + esc(fonte) + "</a>" : esc(fonte)) + "</p></div></details>").join("") + "</div>" +
@@ -2494,7 +2529,12 @@ function telaComo() { return '<button class="voltar" data-a="voltar" data-p="per
 // ---------- roteador ----------
 const ABAS = ["hoje", "caminhos", "praticas", "diario", "perfil"];
 function ir(r) { origemInterna = true; location.hash = r; }
-function rota() { const h = location.hash.replace(/^#/, ""); return /^(hoje|caminhos|diario|perfil|checkin|teste|ajuda|espiral|volta|revisao|ajustes|como|manha|praticas|respirar|zanshin|aperta|pensar|pensamento-[a-z0-9]+|presenca|presenca-resultado|estado-[a-e]|pratica-[a-z0-9]+|desafio-(?:respirar|zanshin|presenca7|trabalho21|percebendo7|percebendo30)|juntos(?:-(?:acompanhar|reconhecer|pausa|teste|corrente))?|pausa|mes-\d{4}-\d{2}|dupla-[A-HJ-NP-Z2-9]{6}|decisoes|decisoes-s[1-6]|decisoes-retorno|relato-\d{4}-\d{2}-\d{2}|lista-\d+)$/.test(h) ? h : "hoje"; }
+function rota() { let h = location.hash.replace(/^#/, ""); if (h === "eu" || h === "primeiro") { h = h === "eu" ? "perfil" : "checkin"; try { history.replaceState(null, "", "#" + h); } catch (e) {} } return /^(hoje|caminhos|diario|perfil|checkin|teste|ajuda|espiral|volta|revisao|ajustes|como|manha|praticas|respirar|zanshin|aperta|pensar|pensamento-[a-z0-9]+|presenca|presenca-resultado|estado-[a-e]|pratica-[a-z0-9]+|desafio-(?:respirar|zanshin|presenca7|trabalho21|percebendo7|percebendo30)|juntos(?:-(?:acompanhar|reconhecer|pausa|teste|corrente))?|pausa|mes-\d{4}-\d{2}|dupla-[A-HJ-NP-Z2-9]{6}|decisoes|decisoes-s[1-6]|decisoes-retorno|relato-\d{4}-\d{2}-\d{2}|lista-\d+)$/.test(h) ? h : "hoje"; }
+/* rodapé de todas as telas: termos, ajuda e, no Eu, a saída de cada modo (com conta: Sair da conta; no exemplo: Sair do exemplo; sem conta: criar ou entrar) */
+function peLinks(r) {
+  const saida = r !== "perfil" ? "" : usuario ? ' · <button class="link" data-a="sair" type="button">Sair da conta</button>' : demo ? ' · <button class="link" data-a="comecar" type="button">Sair do exemplo</button>' : ' · <a class="link" href="#criar">Criar conta</a> · <a class="link" href="#entrar">Entrar</a>';
+  return '<p class="pe-links"><a class="link" href="/termos.html" target="_blank" rel="noopener">Termos de uso e privacidade</a> · <a class="link"' + (r === "como" ? ' href="/termos.html" target="_blank" rel="noopener">Ajuda e termos' : ' href="#como">Ajuda: como o Percebi funciona') + '</a>' + saida + '</p>';
+}
 function render(manterScroll) {
   const r = rota();
   if (ABAS.includes(telaAtual) && telaAtual !== r) posicao[telaAtual] = window.scrollY;
@@ -2503,23 +2543,64 @@ function render(manterScroll) {
   const aba = aba0 === "caminhos" ? "perfil" : aba0;
   const html = r === "hoje" ? telaHoje() : r === "caminhos" ? telaCaminhos() : r === "diario" ? telaDiario() : r === "perfil" ? telaPerfil() : r === "checkin" ? telaCheckin() : r === "teste" ? telaTeste() : r === "ajuda" ? telaAjuda() : r === "espiral" ? telaEspiral() : r === "volta" ? telaVolta() : r === "revisao" ? telaRevisao() : r === "ajustes" ? telaAjustes() : r === "como" ? telaComo() : r === "manha" ? telaManha() : r === "praticas" ? telaPraticas() : r === "respirar" ? telaRespirar() : r === "zanshin" ? telaZanshin() : r === "aperta" ? telaAperta() : r === "pensar" ? telaPensar() : r.startsWith("pensamento-") ? telaPensamento(r.slice(11)) : r === "presenca" ? telaPresenca() : r === "presenca-resultado" ? telaPresencaResultado() : r.startsWith("estado-") ? telaEstado(r.slice(7)) : r.startsWith("pratica-") ? telaPratica(r.slice(8)) : r.startsWith("desafio-") ? telaDesafio(r.slice(8)) : r === "juntos" || r.startsWith("juntos-") ? telaJuntos(r.slice(7)) : r === "pausa" ? telaPausa() : r.startsWith("mes-") ? telaMes(r.slice(4)) : r.startsWith("dupla-") ? telaDuplaConvite(r.slice(6)) : r === "decisoes" ? telaDecisoes() : r === "decisoes-retorno" ? telaRetornoDec() : r.startsWith("decisoes-s") ? telaSemanaDec(Number(r.slice(10))) : r.startsWith("relato-") ? telaRelato(r.slice(7)) : telaLista(r.slice(6));
   const mudou = telaAtual !== r; telaAtual = r;
-  $("tela").innerHTML = html;
+  $("tela").innerHTML = html + peLinks(r);
+  if (!document.activeElement || !document.activeElement.matches("textarea,input[type=text]")) document.body.classList.remove("digitando");
   document.querySelectorAll(".campo").forEach(crescer);
   document.querySelectorAll(".nav a[data-tab]").forEach((a) => { if (a.dataset.tab === aba) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   if (!demo) setTimeout(conferirSelos, 0);
-  const pill = $("pillAperta"); if (pill) pill.hidden = !(usuario || demo) || r === "aperta" || r === "presenca";
+  const pill = $("pillAperta"); if (pill) pill.hidden = !(usuario || demo || semContaAqui()) || r === "aperta" || r === "presenca";
   if (mudou && !manterScroll) { window.scrollTo(0, ABAS.includes(r) ? posicao[r] || 0 : 0); $("tela").focus({ preventScroll: true }); }
 }
-window.addEventListener("hashchange", () => { if (G && !G.fim) guiTerminar(false); render(); });
+/* a tela mostrada segue o endereço: sem conta, toda tela do app leva à entrada (e o destino fica guardado para depois de entrar);
+   com conta, #entrar/#criar/#primeiro voltam ao app */
+const ROTAS_CONTA = /^#(entrar|criar)$/;
+/* modo exemplo sem conta: marca na aba do navegador ("percebi:exemplo"), então segue o endereço, navegar e recarregar.
+   #exemplo liga o modo e abre o Hoje do exemplo. Quem já teve conta neste aparelho vai para a entrada, como antes. */
+const EXEMPLO_K = "percebi:exemplo";
+const contaNoAparelho = () => { try { return !!localStorage.getItem("michi:conta"); } catch (e) { return false; } };
+const exemploLigado = () => { try { return sessionStorage.getItem(EXEMPLO_K) === "1"; } catch (e) { return false; } };
+function ligarExemplo(sim) { try { if (sim) sessionStorage.setItem(EXEMPLO_K, "1"); else sessionStorage.removeItem(EXEMPLO_K); } catch (e) {} }
+function pedidoDeExemplo() { if (location.hash !== "#exemplo") return false; ligarExemplo(true); try { history.replaceState(null, "", "#hoje"); } catch (e) {} return true; }
+function porta(msg) {
+  if (pedidoDeExemplo() || (exemploLigado() && !ROTAS_CONTA.test(location.hash))) {
+    if (!location.hash) { try { history.replaceState(null, "", "#hoje"); } catch (e) {} }
+    demo = true; rascunho = null; nav.hidden = false; render(); return;
+  }
+  /* sem conta neste aparelho, as telas do app (#hoje, #primeiro, #diario…) abrem com os registros da própria pessoa, guardados só aqui;
+     quem já teve conta aqui vai para a entrada */
+  if (location.hash && !ROTAS_CONTA.test(location.hash) && !contaNoAparelho()) { abrirSemConta(); return; }
+  if (!ROTAS_CONTA.test(location.hash)) {
+    if (location.hash && rota() !== "hoje") { try { sessionStorage.setItem("percebi:destino", location.hash); } catch (e) {} }
+    try { history.replaceState(null, "", "#entrar"); } catch (e) {}
+  }
+  telaEntrar(msg || "");
+}
+function temNoAparelho() { try { const A = JSON.parse(localStorage.getItem(APARELHO_K) || "null"); return !!(A && A.dias && Object.keys(A.dias).some((k) => PC.temRegistro(A.dias[k]))); } catch (e) { return false; } }
+function abrirSemConta() {
+  demo = false; const l0 = local.ler(); S = normalizar(Object.assign(vazioS(), l0 && l0.dias ? l0 : {}));
+  nav.hidden = false; render();
+  if (primeiroPendente()) salvarPrimeiroPendente();
+}
+function hashDoApp() {
+  if (!ROTAS_CONTA.test(location.hash)) return;
+  let d = ""; try { d = sessionStorage.getItem("percebi:destino") || ""; sessionStorage.removeItem("percebi:destino"); } catch (e) {}
+  try { history.replaceState(null, "", d && !ROTAS_CONTA.test(d) ? d : "#hoje"); } catch (e) {}
+}
+window.addEventListener("hashchange", () => {
+  if (G && !G.fim) guiTerminar(false);
+  if (auth && !usuario) { porta(); return; }
+  if (pedidoDeExemplo()) { demo = true; rascunho = null; }
+  hashDoApp(); render();
+});
 
 // ---------- ações ----------
 document.addEventListener("click", async (ev) => {
   const b = ev.target.closest("[data-a]"); if (!b) return;
   const a = b.dataset.a, d = D();
   if (a === "sair") { try { localStorage.removeItem("michi:v3"); localStorage.removeItem("michi:rascunho"); } catch (e) {} if (auth) await auth.signOut(); location.replace("/"); return; }
-  if (a === "voltar") { if (origemInterna && history.length > 1) history.back(); else location.hash = b.dataset.p; return; }
-  if (a === "exemplo") { demo = true; if (rota() !== "hoje") location.hash = "hoje"; else render(true); window.scrollTo(0, 0); return; }
-  if (a === "comecar") { demo = false; if (rota() === "hoje") { render(true); window.scrollTo(0, 0); } else ir("hoje"); return; }
+  if (a === "voltar") { location.hash = b.dataset.p; return; }
+  if (a === "exemplo") { demo = true; rascunho = null; if (!usuario) { ligarExemplo(true); nav.hidden = false; } if (rota() !== "hoje") location.hash = "hoje"; else render(true); window.scrollTo(0, 0); return; }
+  if (a === "comecar") { demo = false; rascunho = null; ligarExemplo(false); if (auth && !usuario) { if (contaNoAparelho()) { location.hash = "entrar"; return; } try { history.replaceState(null, "", "#hoje"); } catch (e) {} abrirSemConta(); window.scrollTo(0, 0); return; } if (rota() === "hoje") { render(true); window.scrollTo(0, 0); } else ir("hoje"); return; }
   if (a === "relato") { ir("relato-" + b.dataset.k); return; }
   if (a === "guia") { abrirGuia(); return; }
   if (a === "ativarAvisos") { ativarAvisos(); return; }
@@ -2620,7 +2701,7 @@ document.addEventListener("click", async (ev) => {
   if (a === "sobre") { S.perfil.sobre = $("sobre").value.trim(); try { await gravar("perfil", S.perfil); $("estSobre").textContent = "Guardado."; } catch (e) { $("estSobre").textContent = "Não consegui guardar agora."; } return; }
   if (a === "pref") { if (demo) return; S.perfil.prefs = Object.assign(prefs(), { [b.dataset.c]: b.dataset.v }); await gravar("perfil", S.perfil); render(true); return; }
 });
-document.addEventListener("input", (ev) => { const c = ev.target.dataset && ev.target.dataset.campo; if (c) { const o = formDe(ev.target); if (o) { o[c] = ev.target.value; salvarForm(o); if (ev.target.id === "textoHoje") { const bt = $("btnGuardar"); if (bt && !bt.disabled) bt.textContent = rotuloGuardar(o); } } } const z = ev.target.dataset && ev.target.dataset.pz; if (z && pz) { pz[z] = ev.target.value; guardarPz(); } });
+document.addEventListener("input", (ev) => { const c = ev.target.dataset && ev.target.dataset.campo; if (c === "texto") { semFraseOk = false; ev.target.removeAttribute("aria-invalid"); } if (c) { const o = formDe(ev.target); if (o) { o[c] = ev.target.value; salvarForm(o); if (ev.target.id === "textoHoje") { const bt = $("btnGuardar"); if (bt && !bt.disabled) bt.textContent = rotuloGuardar(o); } } } const z = ev.target.dataset && ev.target.dataset.pz; if (z && pz) { pz[z] = ev.target.value; guardarPz(); } });
 document.addEventListener("toggle", (ev) => { if (ev.target && ev.target.id === "extrasHoje") { const o = formDe(ev.target); if (o) { o.extras = ev.target.open; salvarForm(o); } } }, true);
 document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && p30) fecharPausa30(false); });
 const crescer = (t) => { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; };
@@ -2667,11 +2748,11 @@ document.addEventListener("keydown", (ev) => {
 });
 
 // ---------- respiração guiada ----------
-let respTimer = null, respInicio = 0, respModo = "tres", respFim = false;
+let respTimer = null, respInicio = 0, respModo = "tres", respFim = false, respConta = null, semFraseOk = false;
 function abrirRespiracao(modo) {
   const r = $("respirar"), c = $("respCirc"), sem = prefs().respiracao === "texto";
-  respModo = modo; respInicio = Date.now(); respFim = false;
-  r.classList.toggle("sem-anim", sem); r.hidden = false; $("respVoltar").textContent = modo === "medita" || (tecnica(modo) && tecnica(modo).ciclo) ? "Encerrar" : "Voltar para a escrita"; $("respVoltar").focus();
+  respModo = modo; respInicio = Date.now(); respFim = false; clearTimeout(respConta); $("respBarra").hidden = true;
+  r.classList.toggle("sem-anim", sem); r.hidden = false; $("respVoltar").textContent = modo === "medita" || (tecnica(modo) && tecnica(modo).ciclo) ? "Encerrar" : rota() === "checkin" || rota() === "pensar" ? "Voltar para a escrita" : "Voltar"; $("respVoltar").focus();
   if (tecnica(modo) && tecnica(modo).ciclo) { $("respInstr").textContent = "Solte os ombros e apoie os pés no chão."; respTimer = setTimeout(() => respiracaoCiclo(tecnica(modo), sem), 2500); return; }
   if (modo === "medita") {
     const total = 300, etapas = [["Sente-se com as costas retas e os ombros soltos.", 8], ["Respire normalmente. A cada vez que soltar o ar, conte: 1, 2, 3… até 10.", 25], ["Quando a mente fugir, perceba e volte para o 1. Sem julgamento: voltar é o exercício.", 0]];
@@ -2688,12 +2769,18 @@ function abrirRespiracao(modo) {
   const etapas = [["Solte os ombros e apoie os pés no chão.", "", 3000, ""]];
   for (let i = 1; i <= 3; i++) etapas.push(["Puxe o ar pelo nariz, enchendo a barriga.", "Respiração " + i + " de 3", 4000, "dentro"], ["Solte devagar pela boca.", "Respiração " + i + " de 3", 6000, "fora"]);
   etapas.push(["Pronto. Volte para a sua cena.", "", 0, ""]);
-  let i = 0;
-  const passo = () => { const [t, n, ms, cl] = etapas[i]; $("respInstr").textContent = t; $("respCont").textContent = n; c.className = "circulo" + (cl ? " " + cl : ""); i++; if (!ms) respFim = true; if (ms && i < etapas.length) respTimer = setTimeout(passo, ms); };
+  /* 11ª revisão: contador e barra durante a pausa (cerca de 30 segundos) */
+  const total = etapas.reduce((a, e) => a + e[2], 0), t0 = Date.now(), barra = $("respBarra"), barraIn = $("respBarraIn");
+  let i = 0, rotulo = "";
+  barra.hidden = false; barraIn.style.width = "0";
+  const conta = () => { if ($("respirar").hidden || respModo !== modo) return; const pass = Math.min(total, Date.now() - t0), rest = Math.ceil((total - pass) / 1000);
+    barraIn.style.width = Math.round((pass / total) * 100) + "%"; $("respCont").textContent = respFim ? "Pausa feita" : (rotulo ? rotulo + " · " : "") + rest + " s";
+    if (!respFim) respConta = setTimeout(conta, 250); };
+  const passo = () => { const [t, n, ms, cl] = etapas[i]; $("respInstr").textContent = t; rotulo = n; c.className = "circulo" + (cl ? " " + cl : ""); i++; if (!ms) { respFim = true; barraIn.style.width = "100%"; } conta(); if (ms && i < etapas.length) respTimer = setTimeout(passo, ms); };
   passo();
 }
 async function fecharRespiracao() {
-  clearTimeout(respTimer); $("respirar").hidden = true;
+  clearTimeout(respTimer); clearTimeout(respConta); $("respirar").hidden = true; $("respBarra").hidden = true;
   $("respCirc").style.transitionDuration = "";
   const seg = (Date.now() - respInicio) / 1000, min = respModo === "medita" || (tecnica(respModo) && tecnica(respModo).ciclo) ? Math.round(seg / 60) : respFim ? 1 : 0;
   if (respFim && !demo && (await marcarDesafio("respirar", { tecnica: respModo }))) { const st = $("toastSelo"); if (st) { st.innerHTML = '<span class="hanko" aria-hidden="true">息</span><span><b>Dia do desafio feito</b><br><span class="nota">7 dias de respirar</span></span><a class="link" href="#desafio-respirar">Ver</a>'; st.hidden = false; setTimeout(() => { st.hidden = true; }, 5000); } if (rota().startsWith("desafio") || rota() === "respirar") render(true); }
@@ -2705,6 +2792,8 @@ async function fecharRespiracao() {
   const t = $("texto") || $("textoHoje"); if (t) t.focus();
 }
 $("respVoltar").onclick = fecharRespiracao;
+/* 10ª revisão: a pílula "Quando aperta" encolhe para o ícone depois de rolar um pouco, para não cobrir o texto */
+window.addEventListener("scroll", () => document.body.classList.toggle("rolou", window.scrollY > 60), { passive: true });
 document.addEventListener("keydown", (ev) => { if ($("respirar").hidden) return; if (ev.key === "Escape") fecharRespiracao(); if (ev.key === "Tab") { ev.preventDefault(); $("respVoltar").focus(); } });
 
 // ---------- teste: responder (toque, ou teclas 1 a 4) ----------
@@ -2866,6 +2955,7 @@ function guiFechar(msg) {
 }
 $("guiPausa").onclick = guiPausar;
 $("guiEncerrar").onclick = () => guiTerminar(false);
+$("guiVoltar").onclick = () => guiFechar();
 $("guiVoz").onclick = () => { if (!G) return; G.voz = !G.voz; try { localStorage.setItem("michi:voz", G.voz ? "1" : "0"); } catch (e) {} botaoVoz(); if (!G.voz) calar(); else if (!G.fim && !G.pausado && G.passos[G.i]) falar(G.passos[G.i].fala || G.passos[G.i].t); };
 $("guiFimBox").addEventListener("click", async (ev) => {
   const b = ev.target.closest("[data-g]"); if (!b || !G) return; const v = b.dataset.g;
@@ -2932,9 +3022,12 @@ async function novaPergunta() {
 }
 async function guardarDia(modo) {
   const st = $("estCheck");
-  if (demo) { st.textContent = "No exemplo nada é guardado. Toque em Começar minha jornada."; return; }
+  if (demo) { st.textContent = "Isto é um exemplo: nada foi guardado. Para fazer o seu registro, toque em Começar minha jornada, no alto da tela."; st.classList.add("aviso"); st.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
   if (modo === "momento") { guardarMomentoDia(); return; }
-  const tx = (rascunho.texto || "").trim();
+  const tx = (rascunho.texto || "").trim(), antes = ((S.dias[HOJE] || {}).texto || "").trim();
+  /* 11ª revisão: apagar a frase de um registro salvo pede um segundo toque, com aviso */
+  if (antes && !tx && !semFraseOk) { semFraseOk = true; st.textContent = "A frase está vazia. O registro salvo tem: “" + (antes.length > 80 ? antes.slice(0, 80) + "…" : antes) + "”. Escreva a frase de novo ou toque em Salvar outra vez para guardar o registro sem a frase."; st.classList.add("aviso"); st.scrollIntoView({ block: "center", behavior: "smooth" }); const t = $("texto") || $("textoHoje"); if (t) t.setAttribute("aria-invalid", "true"); return; }
+  semFraseOk = false;
   if (!rascunho.chegada && !tx && !rascunho.energia) { st.textContent = "Escolha como você chega agora ou escreva o que percebeu."; const c = document.querySelector('[data-a="chegada"]'); if (c) c.focus(); return; }
   const d = Object.assign({}, S.dias[HOJE] || {}, { pergunta: rascunho.pergunta, texto: tx, amigo: rascunho.energia && rascunho.energia <= 2 ? (rascunho.amigo || "").trim() : "", movimento: rascunho.movimento && rascunho.movimento.min ? rascunho.movimento : null, pausa: rascunho.pausa && rascunho.pausa.min ? rascunho.pausa : null, em: new Date().toISOString() });
   if (rascunho.energia) d.energia = rascunho.energia; else delete d.energia;
@@ -2943,7 +3036,7 @@ async function guardarDia(modo) {
   $("btnGuardar").disabled = true; st.textContent = "Guardando...";
   try {
     if (!S.perfil.inicio) { S.perfil.inicio = HOJE; await gravar("perfil", S.perfil); }
-    S.dias[HOJE] = d; await gravar(HOJE, d); apagarRascunho(); await marcarPercebendo(d.texto);
+    S.dias[HOJE] = d; await gravar(HOJE, d); apagarRascunho(); await marcarPercebendo(d.texto); contarRegistrosSemConta();
     lendo = !!sample && !!d.texto; location.hash = "hoje"; render(); window.scrollTo(0, 0);
     if (sample && d.texto) {
       try {
@@ -3022,6 +3115,7 @@ function normalizar(N) {
 const API = "/api/michi";
 let auth = null, usuario = null, souDono = false;
 async function api(corpo) {
+  if (!usuario) { const e = new Error("Para isso é preciso entrar com a sua conta."); e.status = 0; e.code = "sem_conta"; throw e; }
   const tk = await usuario.getIdToken();
   const r = await fetch(API, { method: corpo ? "POST" : "GET", headers: Object.assign({ authorization: "Bearer " + tk }, corpo ? { "content-type": "application/json" } : {}), body: corpo ? JSON.stringify(corpo) : undefined });
   const j = await r.json().catch(() => ({}));
@@ -3040,7 +3134,7 @@ function criarSample() {
   return f;
 }
 const nav = document.querySelector(".nav");
-function telaSimples(html) { nav.hidden = true; $("tela").innerHTML = html; }
+function telaSimples(html) { nav.hidden = true; const pl = $("pillAperta"); if (pl) pl.hidden = true; demo = false; $("tela").innerHTML = html; }
 function motivoLogin(e) {
   const c = (e && e.code) || "";
   if (/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c)) return "E-mail ou senha não conferem. Se é a sua primeira vez, toque em \"Primeiro acesso\" para criar a senha.";
@@ -3053,24 +3147,33 @@ function motivoLogin(e) {
   if (/operation-not-allowed/.test(c)) return "Criar conta por e-mail está desligado agora. Mande um print deste aviso.";
   return "Não deu para entrar (" + (c || "erro desconhecido") + "). Mande um print deste aviso.";
 }
+const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/* um subtítulo só para criar a conta, venha a pessoa de onde vier */
+const SUB_CRIAR = "Use o seu e-mail e escolha uma senha. Sem conta, o que você escreveu fica só neste aparelho; com a conta, fica guardado na sua conta, só para você.";
 function telaEntrar(msg) {
-  telaSimples('<div class="entrar entrar-duas"><div class="entrar-intro">' + '<img class="logo-claro" src="percebi-logo.svg" alt="Percebi" width="768" height="240" style="display:block;width:min(17rem,80%);height:auto;margin:0 auto"><img class="logo-escuro" src="percebi-logo-escuro.svg" alt="" width="768" height="240" style="display:block;width:min(17rem,80%);height:auto;margin:0 auto">' + '<p class="para-que">' + PARA_QUE + '</p>' + comoHTML() + '<p class="nota">' + PARA_QUEM + ' Em teste, de graça.</p></div><div class="entrar-lado"><h1 style="margin-top:1.6rem" id="tEntrar">Entrar</h1><p class="nota" id="nEntrar">Entre ou crie a sua conta.</p>' +
+  telaSimples('<nav class="entrar-topo" aria-label="Conta"><a class="link" href="/conheca.html">Conheça o Percebi</a><span><button class="link" type="button" data-modo="criar">Criar conta</button><button class="link borda" type="button" data-modo="entrar">Entrar</button></span></nav><div class="entrar entrar-duas"><div class="entrar-intro">' + '<img class="logo-claro" src="percebi-logo.svg" alt="Percebi" width="768" height="240" style="display:block;width:min(17rem,80%);height:auto;margin:0 auto"><img class="logo-escuro" src="percebi-logo-escuro.svg" alt="" width="768" height="240" style="display:block;width:min(17rem,80%);height:auto;margin:0 auto">' + '<p class="para-que">' + PARA_QUE + '</p>' + comoHTML() + '<p class="nota">' + PARA_QUEM + ' Em teste, de graça.</p></div><div class="entrar-lado"><h1 style="margin-top:1.6rem" id="tEntrar">Entrar</h1><p class="nota" id="nEntrar">Entre ou crie a sua conta.</p>' +
     '<form id="fEntrar" novalidate><label for="email">E-mail</label><input type="text" id="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false"><label for="senha">Senha</label><input type="password" id="senha" autocomplete="current-password" style="width:100%;padding:.75rem .9rem;border:1px solid var(--linha);border-radius:12px;background:var(--campo);font-size:1.0625rem">' +
     '<div id="campoConf" hidden><label for="senha2">Repita a senha<small>Pelo menos 6 caracteres.</small></label><input type="password" id="senha2" autocomplete="new-password" style="width:100%;padding:.75rem .9rem;border:1px solid var(--linha);border-radius:12px;background:var(--campo);font-size:1.0625rem"></div>' +
-    '<button class="btn cheio" type="submit" id="btEntrar">Entrar</button></form><p style="margin:.8rem 0 0"><button class="link" type="button" id="btModo">Não tenho conta: criar minha conta</button></p><p style="margin:.6rem 0 0"><button class="link" type="button" id="btPrimeiro">Primeiro acesso: criar minha senha</button></p><button class="link" type="button" id="btEsqueci">Esqueci a senha</button><p style="margin:1rem 0 0"><a class="link" href="/conheca.html">Conheça o Percebi</a></p><p class="estado" id="estEntrar" role="status">' + esc(msg || "") + "</p></div></div>");
+    '<button class="btn cheio" type="submit" id="btEntrar">Entrar</button></form><p style="margin:.8rem 0 0"><button class="link" type="button" id="btModo">Não tenho conta: criar minha conta</button></p><p style="margin:.6rem 0 0"><button class="link" type="button" id="btPrimeiro">Primeiro acesso: criar minha senha</button></p><button class="link" type="button" id="btEsqueci">Esqueci a senha</button><p class="nota sem-conta" id="semConta" hidden>Seus registros estão guardados neste aparelho e passam para a conta assim que você entrar. <a class="link" href="#hoje">Agora não: continuar sem conta</a></p><p style="margin:1rem 0 0"><a class="link" href="#exemplo">Ver um exemplo</a> · <a class="link" href="/conheca.html">Conheça o Percebi</a> · <a class="link" href="/termos.html">Termos de uso e privacidade</a> · <a class="link" href="/conheca.html#t-como">Ajuda: como o Percebi funciona</a></p><p class="estado" id="estEntrar" role="status">' + esc(msg || "") + "</p></div></div>");
   let criar = false;
   $("btModo").onclick = () => {
     criar = !criar; $("campoConf").hidden = !criar; $("tEntrar").textContent = criar ? "Criar minha conta" : "Entrar";
-    $("nEntrar").textContent = criar ? "Use o seu e-mail e escolha uma senha. Com a conta, o que você escreve fica guardado só para você." : "Entre ou crie a sua conta.";
     $("btEntrar").textContent = criar ? "Criar conta" : "Entrar"; $("btModo").textContent = criar ? "Já tenho conta: entrar" : "Não tenho conta: criar minha conta";
     $("senha").setAttribute("autocomplete", criar ? "new-password" : "current-password"); $("estEntrar").textContent = ""; $("email").focus();
-    /* o endereço acompanha a tela (#criar ou #entrar); #primeiro fica enquanto a conta é criada, para o aviso do primeiro registro */
-    try { const h = criar ? (location.hash === "#primeiro" ? "#primeiro" : "#criar") : "#entrar"; if (location.hash !== h) history.replaceState(null, "", h); } catch (e) {}
+    /* uma rota só para criar a conta (#criar; o #primeiro antigo vira #criar) e #entrar; o aviso do erro sai junto com a troca */
+    try { const h = criar ? "#criar" : "#entrar"; if (location.hash !== h && !(criar && location.hash === "#primeiro")) history.replaceState(null, "", h); } catch (e) {}
+    if ($("email").getAttribute("aria-invalid") === "true" || ($("email").value.trim() && !EMAIL_OK.test($("email").value.trim()))) $("email").value = "";
+    $("email").removeAttribute("aria-invalid"); $("estEntrar").classList.remove("aviso"); avisoPrimeiro();
+    document.querySelectorAll(".entrar-topo [data-modo]").forEach((b) => b.setAttribute("aria-current", String((b.dataset.modo === "criar") === criar)));
   };
-  if (location.hash === "#criar" || location.hash === "#primeiro") $("btModo").click();
-  if (location.hash === "#primeiro" && primeiroPendente()) $("nEntrar").textContent = "Crie a sua conta (ou entre, se já tiver uma) para guardar o seu primeiro registro. A energia e a cena que você escreveu continuam guardadas neste aparelho.";
+  /* o texto de onde as coisas ficam é o mesmo em todo lugar: sem conta, o rascunho fica neste aparelho; com conta, na sua conta */
+  function avisoPrimeiro() { $("nEntrar").textContent = criar ? SUB_CRIAR : "Entre ou crie a sua conta."; $("semConta").hidden = !(primeiroPendente() || temNoAparelho()); }
+  if (location.hash === "#criar" || location.hash === "#primeiro") $("btModo").click(); else avisoPrimeiro();
+  document.querySelectorAll(".entrar-topo [data-modo]").forEach((b) => { b.onclick = () => { if ((b.dataset.modo === "criar") !== criar) $("btModo").click(); }; });
   $("fEntrar").addEventListener("submit", async (ev) => {
-    ev.preventDefault(); const em = $("email").value.trim(), se = $("senha").value; if (!em || !se) { estado("Preencha o e-mail e a senha.", true); (em ? $("senha") : $("email")).focus(); return; }
+    ev.preventDefault(); const em = $("email").value.trim(), se = $("senha").value; if (!em) { estado("Escreva o seu e-mail.", true); $("email").setAttribute("aria-invalid", "true"); $("email").focus(); return; }
+    if (!EMAIL_OK.test(em)) { estado("Este e-mail parece incompleto. Confira se tem @ e o final (por exemplo, nome@gmail.com).", true); $("email").setAttribute("aria-invalid", "true"); $("email").focus(); return; }
+    if (!se) { estado("Escreva a sua senha.", true); $("senha").focus(); return; }
     if (criar && se.length < 6) { $("estEntrar").textContent = "A senha precisa de pelo menos 6 caracteres."; $("senha").focus(); return; }
     if (criar && se !== $("senha2").value) { $("estEntrar").textContent = "As duas senhas não são iguais."; $("senha2").focus(); return; }
     $("btEntrar").disabled = true; $("estEntrar").textContent = criar ? "Criando a conta..." : "Entrando...";
@@ -3090,7 +3193,7 @@ function telaAceite() {
     '<li>No Perfil você pode apagar todos os seus registros quando quiser.</li>' +
     '<li>O Percebi é uma ferramenta de reflexão. Não faz diagnóstico e não substitui tratamento. Em crise, ligue 188 (CVV, 24 horas, gratuito).</li></ul>' +
     '<label style="display:flex;gap:.6rem;align-items:flex-start;font-weight:400;margin:.6rem 0 1rem"><input type="checkbox" id="cbMaior" style="width:1.3rem;height:1.3rem;margin-top:.15rem;flex:0 0 auto"> Tenho 18 anos ou mais.</label>' +
-    '<button class="btn cheio" type="button" id="btAceito">Entendi, quero começar</button> <button class="link" data-a="sair" type="button">Sair</button><p class="estado" id="estAceite" role="status"></p></div>');
+    '<p style="margin:0 0 1rem"><a class="link" href="/termos.html" target="_blank" rel="noopener">Ler os termos de uso e privacidade</a></p><button class="btn cheio" type="button" id="btAceito">Entendi, quero começar</button> <button class="link" data-a="sair" type="button">Sair</button><p class="estado" id="estAceite" role="status"></p></div>');
   $("btAceito").onclick = async () => { if (!$("cbMaior").checked) { $("estAceite").textContent = "O teste do Percebi é para quem tem 18 anos ou mais. Marque a caixa acima para seguir."; return; } $("btAceito").disabled = true; try { await api({ acao: "consentir", maior: true }); carregarNuvem(); } catch (e) { $("btAceito").disabled = false; $("estAceite").textContent = "Não deu para guardar agora. Tente de novo."; } };
 }
 // ---------- pessoas no teste (só o dono) ----------
@@ -3098,10 +3201,15 @@ let testadores = null, convite = null, cfgDono = { aberto: true, gasto: 0, teto:
 async function carregarTestadores() { try { testadores = (await api({ acao: "testadoresVer" })).lista || []; } catch (e) { testadores = []; } if (rota() === "ajustes") render(true); }
 function textoConvite(nome, email) { return "Oi" + (nome ? ", " + nome.split(" ")[0] : "") + "! Liberei o seu acesso ao Percebi, um diário de 30 dias que estou testando. Abra percebi.netlify.app, escreva o seu e-mail (" + email + "), toque em \"Primeiro acesso: criar minha senha\" e crie a senha pelo link que chega no e-mail (olhe também o spam). Depois é só entrar. Quero muito saber o que você achou."; }
 const ROT_METRICAS = [["visita", "Abriram a apresentação"], ["contas", "Criaram a conta e aceitaram"], ["registros1", "Fizeram o 1º registro"], ["registros2", "Chegaram a 2 registros"], ["registros3", "Chegaram a 3 registros"], ["registros7", "Chegaram a 7 registros"], ["registros14", "Chegaram a 14 registros"], ["registros30", "Chegaram a 30 registros"]];
+const ROT_SEM_CONTA = [["semConta1", "Fizeram o 1º registro sem conta"], ["semConta2", "Chegaram a 2 registros sem conta"], ["semConta3", "Chegaram a 3 registros sem conta"], ["semConta7", "Chegaram a 7 registros sem conta"], ["contaDepois", "Criaram a conta depois de usar sem conta"]];
 function metricasHTML() {
-  const m = cfgDono.metricas || {}, max = Math.max(1, ...ROT_METRICAS.map(([k]) => m[k] || 0));
+  const m = cfgDono.metricas || {};
   return '<div class="secao"><h2>Caminho de quem chega</h2><p class="nota" style="margin:.2rem 0 .8rem">Só números, sem nomes e sem nada do que as pessoas escrevem. Você não entra na conta. Desde 3/12/2026.</p><ul class="funil">' +
-    ROT_METRICAS.map(([k, r]) => '<li><span>' + r + '</span><span class="barra-f" aria-hidden="true"><i style="width:' + Math.round(((m[k] || 0) / max) * 100) + '%"></i></span><b>' + (m[k] || 0) + "</b></li>").join("") + "</ul></div>";
+    linhasFunil(ROT_METRICAS, m) + '</ul><h3 style="margin-top:1.4rem">Sem conta, só no aparelho</h3><p class="nota" style="margin:.2rem 0 .8rem">Quem usa sem criar conta. Conta uma vez por aparelho; desde 9/12/2026.</p><ul class="funil">' + linhasFunil(ROT_SEM_CONTA, m) + "</ul></div>";
+}
+function linhasFunil(rot, m) {
+  const max = Math.max(1, ...rot.map(([k]) => m[k] || 0));
+  return rot.map(([k, r]) => '<li><span>' + r + '</span><span class="barra-f" aria-hidden="true"><i style="width:' + Math.round(((m[k] || 0) / max) * 100) + '%"></i></span><b>' + (m[k] || 0) + "</b></li>").join("");
 }
 function testadoresHTML() {
   if (!souDono || demo) return "";
@@ -3129,7 +3237,24 @@ function salvarPrimeiroPendente() {
   rascunho = null; garantirRascunho(); render(true);
   if ($("btnGuardar")) guardarDia();
 }
+/* 9/12/2026: contadores anônimos de quem usa sem conta (uma vez por aparelho cada; só o número vai ao servidor) */
+function contarSemConta(chave) {
+  try { const k = "percebi:contou:" + chave; if (localStorage.getItem(k)) return; localStorage.setItem(k, "1"); fetch("/api/michi", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ acao: "semConta", chave }), keepalive: true }).catch(() => {}); } catch (e) {}
+}
+function contarRegistrosSemConta() { if (!semContaAqui()) return; const n = feitos(S).length; [1, 2, 3, 7].forEach((m) => { if (n >= m) contarSemConta("semConta" + m); }); }
+async function passarDoAparelho() {
+  let A = null; try { A = JSON.parse(localStorage.getItem(APARELHO_K) || "null"); } catch (e) {}
+  if (!A || !A.dias) return;
+  const ks = Object.keys(A.dias).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k) && PC.temRegistro(A.dias[k]) && !PC.temRegistro(S.dias[k]));
+  try {
+    for (const k of ks) { S.dias[k] = A.dias[k]; await gravar(k, A.dias[k]); }
+    if (ks.length && !S.perfil.inicio) { S.perfil.inicio = ks.sort()[0]; await gravar("perfil", S.perfil); }
+    localStorage.removeItem(APARELHO_K);
+    if (ks.length && !souDono) contarSemConta("contaDepois");
+  } catch (e) {}
+}
 async function carregarNuvem() {
+  ligarExemplo(false);
   telaSimples('<p class="carregando">Abrindo o seu diário…</p>');
   try {
     const j = await api();
@@ -3140,7 +3265,8 @@ async function carregarNuvem() {
     try { localStorage.setItem("michi:conta", "1"); } catch (e) {}
     sample = j.ia ? criarSample() : null; souDono = !!j.dono; if (souDono) cfgDono = { aberto: j.aberto !== false, gasto: j.gastoGeral || 0, teto: j.tetoGeral || 0, metricas: j.metricas || {} };
     if (!souDono && !j.consentiu) { telaAceite(); return; }
-    nav.hidden = false; render();
+    await passarDoAparelho();
+    hashDoApp(); nav.hidden = false; render();
     if (primeiroPendente()) { salvarPrimeiroPendente(); }
     else if (!feitos(S).length && !guiaJaVisto()) abrirGuia();
     verAvisos();
@@ -3149,7 +3275,7 @@ async function carregarNuvem() {
     if (e.status === 401) { telaEntrar("Sua sessão expirou. Entre de novo."); return; }
     if (e.status >= 500 || e.status === 404) { telaSimples('<div class="entrar">' + MARCA + '<h1 style="margin-top:1.4rem">O servidor não respondeu</h1><p>' + esc(e.message) + ' (código ' + e.status + ').</p><button class="btn sec" type="button" onclick="location.reload()">Tentar de novo</button> <button class="link" data-a="sair" type="button">Sair</button></div>'); return; }
     const l0 = local.ler(); if (l0 && l0.dias) S = normalizar(Object.assign(vazioS(), l0));
-    nav.hidden = false; render();
+    hashDoApp(); nav.hidden = false; render();
     const st = document.createElement("p"); st.className = "faixa"; st.setAttribute("role", "status"); st.textContent = "Sem conexão com o servidor agora: você está vendo a cópia guardada neste aparelho. O que escrever pode não ser guardado."; $("tela").prepend(st);
   }
 }
@@ -3159,12 +3285,14 @@ if (window.firebase && typeof MTY_CONFIG !== "undefined") {
 if (auth) {
   telaSimples('<p class="carregando">Abrindo o seu diário…</p>');
   /* quem chega sem conta neste aparelho e sem link de tela (#criar, #entrar…) vê primeiro a apresentação (conheca.html) */
-  const semConta = () => { try { return !localStorage.getItem("michi:conta") && !localStorage.getItem("michi:v3"); } catch (e) { return false; } };
-  auth.onAuthStateChanged((u) => { usuario = u; if (u) carregarNuvem(); else { col = null; sample = null; if (!location.hash && semConta()) { location.replace("/conheca.html"); return; } telaEntrar(""); } });
+    /* 9/12/2026: no iPhone o Firebase às vezes demora a dizer se há conta; sem conta neste aparelho, abre os registros do aparelho em 3 s e segue se a resposta chegar depois */
+    let respondeu = false, adiantou = false;
+    setTimeout(() => { if (respondeu || contaNoAparelho()) return; adiantou = true; if (!location.hash) { location.replace("/conheca.html"); return; } porta(""); }, 3000);
+    auth.onAuthStateChanged((u) => { respondeu = true; usuario = u; if (u) carregarNuvem(); else { col = null; sample = null; if (adiantou) return; if (!location.hash && !contaNoAparelho()) { location.replace("/conheca.html"); return; } porta(""); } });
 } else {
   /* sem o Firebase (sem internet ao abrir, ou arquivo aberto fora do site): usa a cópia do aparelho */
   const l0 = local.ler(); if (l0 && l0.dias) S = normalizar(Object.assign(vazioS(), l0));
-  render();
+  nav.hidden = false; render();
 }
 }
 </script>

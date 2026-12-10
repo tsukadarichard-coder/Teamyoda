@@ -155,5 +155,7 @@ const ID_CORRENTE = /^[a-z0-9]{8,16}$/;
 const temRegistro = (x) => !!(x && (x.energia || x.chegada || String(x.texto || "").trim()));
 
 /* caminho de quem chega (contadores anônimos em michiConfig/metricas): visita à apresentação, conta aceita e registros 1, 2, 3, 7, 14 e 30 */
-const METRICAS = ["visita", "contas", "registros1", "registros2", "registros3", "registros7", "registros14", "registros30"];
-module.exports = { temRegistro, pausaHorario, LETRAS_CODIGO, CODIGO, gerarCodigo, nomeDupla, semanaDe, outroDaDupla, ehDaDupla, ID_CORRENTE, METRICAS, itensManha, mensagemManha, tetoGeral, abertoDe, ehDono, MAX_TESTADORES, normalizarEmail, adicionarTestador, removerTestador, HORA, endpointValido, inscricaoValida, prefsAvisos, agoraSP, naJanela, avisosDevidos, marcarEnviados, Erro, IDS_FIXOS, ID_DIA, MAX_PROMPT, MODELO: AG.MODELO, donos, podeEntrar, idValido, validarDoc, mesDe, teto, dentroDoTeto, somarGasto, custoUSD, esforco, validarPrompt };
+const METRICAS = ["visita", "contas", "registros1", "registros2", "registros3", "registros7", "registros14", "registros30", "semConta1", "semConta2", "semConta3", "semConta7", "contaDepois"];
+/* 9/12/2026: uso sem conta (só no aparelho) também conta, sem login e uma vez por aparelho, controlado na página; só números */
+const METRICAS_SEM_CONTA = ["semConta1", "semConta2", "semConta3", "semConta7", "contaDepois"];
+module.exports = { temRegistro, pausaHorario, LETRAS_CODIGO, CODIGO, gerarCodigo, nomeDupla, semanaDe, outroDaDupla, ehDaDupla, ID_CORRENTE, METRICAS, METRICAS_SEM_CONTA, itensManha, mensagemManha, tetoGeral, abertoDe, ehDono, MAX_TESTADORES, normalizarEmail, adicionarTestador, removerTestador, HORA, endpointValido, inscricaoValida, prefsAvisos, agoraSP, naJanela, avisosDevidos, marcarEnviados, Erro, IDS_FIXOS, ID_DIA, MAX_PROMPT, MODELO: AG.MODELO, donos, podeEntrar, idValido, validarDoc, mesDe, teto, dentroDoTeto, somarGasto, custoUSD, esforco, validarPrompt };
