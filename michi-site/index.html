@@ -2639,7 +2639,7 @@ document.addEventListener("click", async (ev) => {
       const j = await api({ acao: "testadorAdicionar", email, nome }); testadores = j.lista;
       let mandou = true; try { await auth.sendPasswordResetEmail(email); } catch (e) { mandou = false; }
       convite = textoConvite(nome, email); render(true);
-      $("estPessoas").textContent = (j.criada ? "Conta criada e acesso liberado. " : "Acesso liberado (a pessoa já tinha conta). ") + (mandou ? "Chegou no e-mail dela um link para criar a senha." : "Não consegui mandar o e-mail da senha: ela toca em \"Primeiro acesso\" na entrada.");
+      $("estPessoas").textContent = (j.criada ? "Conta criada e acesso liberado. " : "Acesso liberado (a pessoa já tinha conta). ") + (mandou ? "Chegou no e-mail dela um link para criar a senha." : "Não consegui mandar o e-mail da senha: ela toca em \"Recebi um convite\" na entrada.");
     } catch (e) { b.disabled = false; st.textContent = e.message || "Não deu para liberar agora."; }
     return;
   }
@@ -2648,7 +2648,15 @@ document.addEventListener("click", async (ev) => {
   if (a === "tCopiar") { try { await navigator.clipboard.writeText(convite); $("estPessoas").textContent = "Mensagem copiada."; } catch (e) { $("estPessoas").textContent = "Selecione o texto e copie."; } return; }
   if (a === "tRemover") { if (!confirm("Tirar " + b.dataset.e + " do teste? A pessoa não entra mais; os registros dela ficam guardados.")) return; try { testadores = (await api({ acao: "testadorRemover", email: b.dataset.e })).lista; convite = null; render(true); } catch (e) { $("estPessoas").textContent = "Não deu para tirar agora."; } return; }
   if (a === "apagarTudo") {
-    if (!confirm("Apagar todos os seus registros do Percebi? Isso não pode ser desfeito.") || !confirm("Tem certeza? Os dias, as pistas, os caminhos e o perfil somem para sempre.")) return;
+    /* 12ª revisão: confirmação na própria tela (o confirm() do navegador some em alguns navegadores e ferramentas) */
+    const est = $("estApagar");
+    est.classList.add("aviso");
+    est.innerHTML = '<b>Apagar todos os seus registros?</b> Os dias, as pistas, os caminhos e o perfil somem para sempre; isso não pode ser desfeito.<span class="acoes" style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.6rem"><button class="btn" data-a="apagarTudoSim" type="button">Sim, apagar tudo</button><button class="btn leve" data-a="apagarTudoNao" type="button">Cancelar</button></span>';
+    est.scrollIntoView({ block: "center", behavior: "smooth" });
+    return;
+  }
+  if (a === "apagarTudoNao") { const est = $("estApagar"); est.classList.remove("aviso"); est.textContent = "Nada foi apagado."; return; }
+  if (a === "apagarTudoSim") {
     $("estApagar").textContent = "Apagando…";
     try { await api({ acao: "apagarTudo" }); localStorage.removeItem("michi:v3"); localStorage.removeItem("michi:guia"); await carregarNuvem(); } catch (e) { $("estApagar").textContent = "Não deu para apagar agora."; }
     return;
@@ -3137,7 +3145,7 @@ const nav = document.querySelector(".nav");
 function telaSimples(html) { nav.hidden = true; const pl = $("pillAperta"); if (pl) pl.hidden = true; demo = false; $("tela").innerHTML = html; }
 function motivoLogin(e) {
   const c = (e && e.code) || "";
-  if (/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c)) return "E-mail ou senha não conferem. Se é a sua primeira vez, toque em \"Primeiro acesso\" para criar a senha.";
+  if (/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c)) return "E-mail ou senha não conferem. Se ainda não tem conta, toque em \"Não tenho conta: criar minha conta\"; se recebeu um convite, em \"Recebi um convite\".";
   if (/too-many-requests/.test(c)) return "Muitas tentativas seguidas. Espere alguns minutos ou toque em \"Esqueci a senha\".";
   if (/network/.test(c)) return "Sem conexão com a internet agora. Tente de novo.";
   if (/invalid-email/.test(c)) return "Este e-mail parece incompleto. Confira.";
@@ -3154,7 +3162,7 @@ function telaEntrar(msg) {
   telaSimples('<nav class="entrar-topo" aria-label="Conta"><a class="link" href="/conheca.html">Conheça o Percebi</a><span><button class="link" type="button" data-modo="criar">Criar conta</button><button class="link borda" type="button" data-modo="entrar">Entrar</button></span></nav><div class="entrar entrar-duas"><div class="entrar-intro">' + '<img class="logo-claro" src="percebi-logo.svg" alt="Percebi" width="768" height="240" style="display:block;width:min(17rem,80%);height:auto;margin:0 auto"><img class="logo-escuro" src="percebi-logo-escuro.svg" alt="" width="768" height="240" style="display:block;width:min(17rem,80%);height:auto;margin:0 auto">' + '<p class="para-que">' + PARA_QUE + '</p>' + comoHTML() + '<p class="nota">' + PARA_QUEM + ' Em teste, de graça.</p></div><div class="entrar-lado"><h1 style="margin-top:1.6rem" id="tEntrar">Entrar</h1><p class="nota" id="nEntrar">Entre ou crie a sua conta.</p>' +
     '<form id="fEntrar" novalidate><label for="email">E-mail</label><input type="text" id="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false"><label for="senha">Senha</label><input type="password" id="senha" autocomplete="current-password" style="width:100%;padding:.75rem .9rem;border:1px solid var(--linha);border-radius:12px;background:var(--campo);font-size:1.0625rem">' +
     '<div id="campoConf" hidden><label for="senha2">Repita a senha<small>Pelo menos 6 caracteres.</small></label><input type="password" id="senha2" autocomplete="new-password" style="width:100%;padding:.75rem .9rem;border:1px solid var(--linha);border-radius:12px;background:var(--campo);font-size:1.0625rem"></div>' +
-    '<button class="btn cheio" type="submit" id="btEntrar">Entrar</button></form><p style="margin:.8rem 0 0"><button class="link" type="button" id="btModo">Não tenho conta: criar minha conta</button></p><p style="margin:.6rem 0 0"><button class="link" type="button" id="btPrimeiro">Primeiro acesso: criar minha senha</button></p><button class="link" type="button" id="btEsqueci">Esqueci a senha</button><p class="nota sem-conta" id="semConta" hidden>Seus registros estão guardados neste aparelho e passam para a conta assim que você entrar. <a class="link" href="#hoje">Agora não: continuar sem conta</a></p><p style="margin:1rem 0 0"><a class="link" href="#exemplo">Ver um exemplo</a> · <a class="link" href="/conheca.html">Conheça o Percebi</a> · <a class="link" href="/termos.html">Termos de uso e privacidade</a> · <a class="link" href="/conheca.html#t-como">Ajuda: como o Percebi funciona</a></p><p class="estado" id="estEntrar" role="status">' + esc(msg || "") + "</p></div></div>");
+    '<button class="btn cheio" type="submit" id="btEntrar">Entrar</button></form><p style="margin:.8rem 0 0"><button class="link" type="button" id="btModo">Não tenho conta: criar minha conta</button></p><p style="margin:.6rem 0 0"><button class="link" type="button" id="btPrimeiro">Recebi um convite: criar minha senha</button></p><button class="link" type="button" id="btEsqueci">Esqueci a senha</button><p class="nota sem-conta" id="semConta" hidden>Seus registros estão guardados neste aparelho e passam para a conta assim que você entrar. <a class="link" href="#hoje">Agora não: continuar sem conta</a></p><p style="margin:1rem 0 0"><a class="link" href="#exemplo">Ver um exemplo</a> · <a class="link" href="/conheca.html">Conheça o Percebi</a> · <a class="link" href="/termos.html">Termos de uso e privacidade</a> · <a class="link" href="/conheca.html#t-como">Ajuda: como o Percebi funciona</a></p><p class="estado" id="estEntrar" role="status">' + esc(msg || "") + "</p></div></div>");
   let criar = false;
   $("btModo").onclick = () => {
     criar = !criar; $("campoConf").hidden = !criar; $("tEntrar").textContent = criar ? "Criar minha conta" : "Entrar";
@@ -3182,7 +3190,7 @@ function telaEntrar(msg) {
   const estado = (t, aviso) => { $("estEntrar").textContent = t; $("estEntrar").classList.toggle("aviso", !!aviso); };
   const semEmail = (t) => { estado(t, true); $("email").setAttribute("aria-invalid", "true"); $("email").focus(); };
   $("email").addEventListener("input", () => { if ($("email").value.trim()) { $("email").removeAttribute("aria-invalid"); $("estEntrar").classList.remove("aviso"); } });
-  $("btPrimeiro").onclick = async () => { const em = $("email").value.trim(); if (!em) { semEmail("Primeiro, escreva no campo E-mail o endereço que foi liberado para você. Depois toque de novo em \"Primeiro acesso\"."); return; } try { await auth.sendPasswordResetEmail(em); } catch (e) {} estado("Se este e-mail foi liberado, chega nele um link para criar a sua senha (olhe também o spam). Depois volte aqui e entre."); };
+  $("btPrimeiro").onclick = async () => { const em = $("email").value.trim(); if (!em) { semEmail("Primeiro, escreva no campo E-mail o endereço do convite. Depois toque de novo em \"Recebi um convite\". Sem convite, use \"Não tenho conta: criar minha conta\"."); return; } try { await auth.sendPasswordResetEmail(em); } catch (e) {} estado("Se este e-mail recebeu um convite, chega nele um link para criar a sua senha (olhe também o spam). Este caminho não cria conta nova: sem convite, toque em \"Não tenho conta: criar minha conta\"."); };
   $("btEsqueci").onclick = async () => { const em = $("email").value.trim(); if (!em) { semEmail("Primeiro, escreva no campo E-mail o endereço da sua conta. Depois toque de novo em \"Esqueci a senha\"."); return; } try { await auth.sendPasswordResetEmail(em); } catch (e) {} estado("Se houver uma conta com este e-mail, chega nele um link para criar uma nova senha."); };
 }
 function telaAceite() {
@@ -3199,7 +3207,7 @@ function telaAceite() {
 // ---------- pessoas no teste (só o dono) ----------
 let testadores = null, convite = null, cfgDono = { aberto: true, gasto: 0, teto: 0 };
 async function carregarTestadores() { try { testadores = (await api({ acao: "testadoresVer" })).lista || []; } catch (e) { testadores = []; } if (rota() === "ajustes") render(true); }
-function textoConvite(nome, email) { return "Oi" + (nome ? ", " + nome.split(" ")[0] : "") + "! Liberei o seu acesso ao Percebi, um diário de 30 dias que estou testando. Abra percebi.netlify.app, escreva o seu e-mail (" + email + "), toque em \"Primeiro acesso: criar minha senha\" e crie a senha pelo link que chega no e-mail (olhe também o spam). Depois é só entrar. Quero muito saber o que você achou."; }
+function textoConvite(nome, email) { return "Oi" + (nome ? ", " + nome.split(" ")[0] : "") + "! Liberei o seu acesso ao Percebi, um diário de 30 dias que estou testando. Abra percebi.netlify.app, escreva o seu e-mail (" + email + "), toque em \"Recebi um convite: criar minha senha\" e crie a senha pelo link que chega no e-mail (olhe também o spam). Depois é só entrar. Quero muito saber o que você achou."; }
 const ROT_METRICAS = [["visita", "Abriram a apresentação"], ["contas", "Criaram a conta e aceitaram"], ["registros1", "Fizeram o 1º registro"], ["registros2", "Chegaram a 2 registros"], ["registros3", "Chegaram a 3 registros"], ["registros7", "Chegaram a 7 registros"], ["registros14", "Chegaram a 14 registros"], ["registros30", "Chegaram a 30 registros"]];
 const ROT_SEM_CONTA = [["semConta1", "Fizeram o 1º registro sem conta"], ["semConta2", "Chegaram a 2 registros sem conta"], ["semConta3", "Chegaram a 3 registros sem conta"], ["semConta7", "Chegaram a 7 registros sem conta"], ["contaDepois", "Criaram a conta depois de usar sem conta"]];
 function metricasHTML() {
@@ -3242,10 +3250,26 @@ function contarSemConta(chave) {
   try { const k = "percebi:contou:" + chave; if (localStorage.getItem(k)) return; localStorage.setItem(k, "1"); fetch("/api/michi", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ acao: "semConta", chave }), keepalive: true }).catch(() => {}); } catch (e) {}
 }
 function contarRegistrosSemConta() { if (!semContaAqui()) return; const n = feitos(S).length; [1, 2, 3, 7].forEach((m) => { if (n >= m) contarSemConta("semConta" + m); }); }
-async function passarDoAparelho() {
+function diasDoAparelho() {
   let A = null; try { A = JSON.parse(localStorage.getItem(APARELHO_K) || "null"); } catch (e) {}
-  if (!A || !A.dias) return;
-  const ks = Object.keys(A.dias).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k) && PC.temRegistro(A.dias[k]) && !PC.temRegistro(S.dias[k]));
+  if (!A || !A.dias) return { A: null, ks: [] };
+  return { A, ks: Object.keys(A.dias).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k) && PC.temRegistro(A.dias[k]) && !PC.temRegistro(S.dias[k])).sort() };
+}
+/* 12ª revisão: antes de levar para a conta os registros feitos sem conta neste aparelho, pergunta (o aparelho pode ser de outra pessoa) */
+function perguntarAparelho(seguir) {
+  const { A, ks } = diasDoAparelho();
+  if (!A) return false;
+  if (!ks.length) { try { localStorage.removeItem(APARELHO_K); } catch (e) {} return false; }
+  try { if (sessionStorage.getItem("percebi:aparelhoAgoraNao")) return false; } catch (e) {}
+  const dm = (k) => k.slice(8, 10) + "/" + k.slice(5, 7), lista = ks.slice(-5).map((k) => { const d = A.dias[k] || {}; return "<li><b>" + dm(k) + "</b> · " + esc(d.texto ? (d.texto.length > 70 ? d.texto.slice(0, 70) + "…" : d.texto) : "sem frase") + (d.energia ? " · energia " + d.energia : "") + "</li>"; }).join("");
+  telaSimples('<div class="entrar">' + MARCA + '<h1 style="margin-top:1.4rem">Registros feitos sem conta</h1><p>Este aparelho tem ' + (ks.length === 1 ? "1 registro feito" : ks.length + " registros feitos") + ' sem conta' + (ks.length > 1 ? " (de " + dm(ks[0]) + " a " + dm(ks[ks.length - 1]) + ")" : " (" + dm(ks[0]) + ")") + '. São seus?</p><ul class="nota" style="padding-left:1.2rem">' + lista + (ks.length > 5 ? "<li>…</li>" : "") + '</ul><div class="acoes" style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1rem"><button class="btn cheio" id="apLevar" type="button">Sim, levar para a minha conta</button><button class="btn leve" id="apNao" type="button">Não são meus: deixar no aparelho</button></div><p class="nota" style="margin-top:.8rem">Deixar no aparelho não apaga nada: eles continuam aqui, fora da sua conta.</p></div>');
+  $("apLevar").onclick = async () => { $("apLevar").disabled = true; await passarDoAparelho(); seguir(); };
+  $("apNao").onclick = () => { try { sessionStorage.setItem("percebi:aparelhoAgoraNao", "1"); } catch (e) {} seguir(); };
+  return true;
+}
+async function passarDoAparelho() {
+  const { A, ks } = diasDoAparelho();
+  if (!A) return;
   try {
     for (const k of ks) { S.dias[k] = A.dias[k]; await gravar(k, A.dias[k]); }
     if (ks.length && !S.perfil.inicio) { S.perfil.inicio = ks.sort()[0]; await gravar("perfil", S.perfil); }
@@ -3265,11 +3289,12 @@ async function carregarNuvem() {
     try { localStorage.setItem("michi:conta", "1"); } catch (e) {}
     sample = j.ia ? criarSample() : null; souDono = !!j.dono; if (souDono) cfgDono = { aberto: j.aberto !== false, gasto: j.gastoGeral || 0, teto: j.tetoGeral || 0, metricas: j.metricas || {} };
     if (!souDono && !j.consentiu) { telaAceite(); return; }
-    await passarDoAparelho();
-    hashDoApp(); nav.hidden = false; render();
-    if (primeiroPendente()) { salvarPrimeiroPendente(); }
-    else if (!feitos(S).length && !guiaJaVisto()) abrirGuia();
-    verAvisos();
+    const seguir = () => { hashDoApp(); nav.hidden = false; render();
+      if (primeiroPendente()) { salvarPrimeiroPendente(); }
+      else if (!feitos(S).length && !guiaJaVisto()) abrirGuia();
+      verAvisos(); };
+    if (perguntarAparelho(seguir)) return;
+    seguir();
   } catch (e) {
     if (e.status === 403) { telaSimples('<div class="entrar">' + MARCA + '<h1 style="margin-top:1.4rem">Teste fechado agora</h1><p>' + esc(e.message) + '</p><button class="btn sec" data-a="sair" type="button">Sair e entrar com outra conta</button></div>'); return; }
     if (e.status === 401) { telaEntrar("Sua sessão expirou. Entre de novo."); return; }

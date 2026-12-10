@@ -89,7 +89,7 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
   await p.click("text=Ajustes do teste"); await p.waitForTimeout(200);
   ok(await p.isVisible("text=Pessoas no teste") && await p.isVisible("text=Ninguém liberado ainda"), "o dono vê Pessoas no teste");
   await p.fill("#tNome", "Ana Souza"); await p.fill("#tEmail", "ana@exemplo.com"); await p.click("[data-a=tAdicionar]"); await p.waitForTimeout(300);
-  ok(lista[0] && lista[0].email === "ana@exemplo.com" && await p.isVisible("text=Copiar a mensagem") && /Oi, Ana!.*Primeiro acesso/.test(await p.textContent("#tConvite")), "liberar mostra a pessoa e a mensagem do convite");
+  ok(lista[0] && lista[0].email === "ana@exemplo.com" && await p.isVisible("text=Copiar a mensagem") && /Oi, Ana!.*Recebi um convite/.test(await p.textContent("#tConvite")), "liberar mostra a pessoa e a mensagem do convite");
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Pessoas no teste sem rolagem lateral");
   await p.click(".nav a[data-tab=perfil]"); await p.waitForTimeout(200);
   ok(await p.isVisible("text=Lembretes no celular") && await p.isVisible("[data-a=ativarAvisos]"), "Perfil oferece ativar os lembretes");
@@ -114,7 +114,7 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
   await p.fill("#email", "outra@pessoa.com"); await p.fill("#senha", "certa"); await p.click("#btEntrar"); await p.waitForTimeout(500);
   ok(await p.isVisible("text=Teste fechado"), "conta não liberada vê o aviso de teste fechado");
   await p.click("[data-a=sair]"); await p.waitForTimeout(400); await p.click("#btPrimeiro");
-  ok(/que foi liberado/.test(await p.textContent("#estEntrar")), "Primeiro acesso pede o e-mail");
+  ok(/do convite/.test(await p.textContent("#estEntrar")), "Recebi um convite pede o e-mail");
   /* criar a própria conta */
   await p.click("#btModo"); ok(await p.isVisible("#senha2") && (await p.textContent("#btEntrar")) === "Criar conta", "criar conta mostra repetir a senha");
   await p.fill("#email", "ja@existe.com"); await p.fill("#senha", "abc"); await p.fill("#senha2", "abc"); await p.click("#btEntrar");
@@ -129,7 +129,7 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
   ok(!erros.length, "sem erros de script" + (erros.length ? ": " + erros.join(" | ") : ""));
   /* primeiro registro começado na apresentação e salvo pelo app depois de criar a conta */
   {
-    const c2 = await b.newContext({ viewport: { width: 390, height: 844 } }), docs2 = {}; let gravacoes = 0;
+    const c2 = await b.newContext({ viewport: { width: 390, height: 844 } }), docs2 = {}; let gravacoes = 0, apagou = 0;
     await c2.route("https://www.gstatic.com/firebasejs/**/firebase-app-compat.js", (r) => r.fulfill({ contentType: "text/javascript", body: FIREBASE_FALSO }));
     await c2.route("https://www.gstatic.com/firebasejs/**/firebase-auth-compat.js", (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
     await c2.route("**/api/michi", async (r) => {
@@ -137,6 +137,7 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
       const c = JSON.parse(q.postData() || "{}");
       if (c.acao === "gravar") { if (/^\d{4}-/.test(c.id)) gravacoes++; docs2[c.id] = c.valor; }
       if (c.acao === "consentir") docs2._c = true;
+      if (c.acao === "apagarTudo") apagou++;
       return r.fulfill({ contentType: "application/json", body: c.acao === "avisosEstado" ? '{"inscrito":false}' : '{"ok":true}' });
     });
     const q = await c2.newPage(); q.on("pageerror", (e) => erros.push(e.message));
@@ -166,11 +167,22 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
     await q.fill("#email", "nova@pessoa.com"); await q.fill("#senha", "segredo1"); await q.fill("#senha2", "segredo1"); await q.click("#btEntrar"); await q.waitForTimeout(700);
     ok(await q.isVisible("text=Antes de começar"), "conta nova passa pelo aceite");
     await q.check("#cbMaior"); await q.click("#btAceito"); await q.waitForTimeout(1200);
+    ok(await q.isVisible("text=Registros feitos sem conta") && gravacoes === 0, "antes de levar os registros do aparelho, pergunta (nada gravado ainda)");
+    await q.click("#apLevar"); await q.waitForTimeout(1200);
     const dia = Object.keys(docs2).find((k) => /^\d{4}-\d{2}-\d{2}$/.test(k));
     ok(dia && docs2[dia].energia === 4 && docs2[dia].texto === "Almocei com calma e voltei leve." && gravacoes === 1, "o registro do aparelho passa para a conta uma vez só, com a energia e a cena");
     ok(await q.isVisible("text=✓ Registro salvo") && !(await q.isVisible("#guia")), "a confirmação aparece depois de salvar");
     await q.reload(); await q.waitForTimeout(800);
     ok(gravacoes === 1, "reabrir não grava de novo");
+    /* apagar tudo: confirmação na própria tela, sem confirm() do navegador */
+    let dialogo = false; q.on("dialog", (d) => { dialogo = true; d.dismiss(); });
+    await q.evaluate(() => { location.hash = "perfil"; }); await q.waitForTimeout(600);
+    await q.click("[data-a=apagarTudo]"); await q.waitForTimeout(300);
+    ok(!dialogo && await q.isVisible("text=Sim, apagar tudo") && apagou === 0, "Apagar todos os meus registros abre a confirmação na tela, sem apagar ainda");
+    await q.click("[data-a=apagarTudoNao]"); await q.waitForTimeout(200);
+    ok(apagou === 0 && await q.isVisible("text=Nada foi apagado."), "Cancelar não apaga");
+    await q.click("[data-a=apagarTudo]"); await q.click("[data-a=apagarTudoSim]"); await q.waitForTimeout(800);
+    ok(apagou === 1, "Sim, apagar tudo chama o servidor uma vez");
     await c2.close();
   }
   for (const [w, h] of [[1280, 800]]) { const c3 = await b.newContext({ viewport: { width: w, height: h } }), d3 = await c3.newPage(); await d3.goto(base + "/conheca.html"); await d3.waitForTimeout(400); ok(await d3.evaluate(() => { const t = document.querySelector("#titulo").getBoundingClientRect(), e = document.querySelector("#registro").getBoundingClientRect(); return e.left > t.right && e.bottom <= innerHeight; }), "desktop: chamada e registro lado a lado"); await c3.close(); }
