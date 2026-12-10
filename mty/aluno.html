@@ -1062,6 +1062,7 @@ function todosHorarios(agenda) {
         '<div style="flex:1;min-width:0"><div style="font-weight:600' + (cancelada ? ';text-decoration:line-through' : '') + '">' + escapar(a.titulo || 'Aula') + '</div>' +
         '<div style="font-size:12.5px;color:#6b6b6b">' + escapar(linha2) + '</div>' +
         (cancelada ? '<div data-aula-cancelada style="font-size:12.5px;color:#B23B2E;font-weight:700">Cancelada' + (a.motivo ? ' · ' + escapar(a.motivo) : '') + '</div>' : '') +
+        (a.remarcada ? '<div data-aula-remarcada style="font-size:12.5px;color:#1F4D0F;font-weight:700">Remarcada' + (a.remarcada.chuva ? ' por causa da chuva' : '') + ' · era ' + escapar(diaEData(a.remarcada.data) + (a.remarcada.hora ? ' ' + a.remarcada.hora : '')) + '</div>' : '') +
         '</div></div>';
     }).join('') + '</div>';
     html += '<p class="aviso-mini" style="font-size:12.5px;margin:10px 0 0">Para faltar ou trocar de horário, fale direto com o seu professor.</p></div>';
@@ -1262,7 +1263,8 @@ function todosHorarios(agenda) {
       const canc = a.status === 'cancelada';
       return '<div style="display:flex;gap:10px;padding:7px 0;border-top:1px solid rgba(0,0,0,.07)' + (canc ? ';opacity:.7' : '') + '"><div style="min-width:86px;font-weight:700;font-size:13px">' + escapar(diaEData(a.data)) +
         '<div style="font-weight:400;color:var(--cinza)">' + escapar(a.horaInicio || '') + '</div></div><div style="flex:1;min-width:0;font-size:13.5px"><span' + (canc ? ' style="text-decoration:line-through"' : '') + '>' + escapar(a.titulo || 'Aula') + '</span>' +
-        (canc ? '<div style="font-size:12px;color:#B23B2E;font-weight:700">Cancelada' + (a.motivo ? ' · ' + escapar(a.motivo) : '') + '</div>' : '') + '</div></div>';
+        (canc ? '<div style="font-size:12px;color:#B23B2E;font-weight:700">Cancelada' + (a.motivo ? ' · ' + escapar(a.motivo) : '') + '</div>' : '') +
+        (a.remarcada ? '<div style="font-size:12px;color:#1F4D0F;font-weight:700">Remarcada' + (a.remarcada.chuva ? ' (chuva)' : '') + '</div>' : '') + '</div></div>';
     }).join('') + '<button type="button" class="link-aba" data-ir-aba="aulas">Ver todas as aulas</button></div>';
   }
   function painelNovidadesAluno(d) {

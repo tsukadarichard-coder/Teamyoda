@@ -531,14 +531,20 @@ function proximasAulasDoAluno({ aluno, turmasDoAluno, ocorrencias, arTurmas, qua
     ocupado.add(chave(org0, o.data, o.horaInicio));
     /* aula fixa remarcada para outra hora: o horário original do dia não volta como projeção */
     const rc = String(o.recorrenciaChave || "").split(":"); if (rc.length >= 4) ocupado.add(chave(org0, o.data, rc.slice(3).join(":")));
+    /* aula movida para outro dia na Agenda (10/12/2026): o dia e a hora de antes também não voltam como projeção */
+    if (o.remarcadaDe && o.remarcadaDe.data) ocupado.add(chave(org0, o.remarcadaDe.data, o.remarcadaDe.horaInicio || ""));
     const prof = o.substitutoNome || o.professorNome || "";
     out.push({ data: o.data, horaInicio: o.horaInicio || "", horaFim: o.horaFim || "",
       tipo: o.tipo === "reposicao" ? "reposicao" : o.tipo === "experimental" ? "experimental" : o.origemTipo === "turma" ? "turma" : "individual",
       titulo: o.origemTipo === "turma" ? nomeTurma(o.origemId) : o.tipo === "reposicao" ? "Reposição" : o.tipo === "experimental" ? "Aula experimental" : "Aula individual",
       professor: prof, substituindo: o.substitutoNome && o.professorNome && o.substitutoNome !== o.professorNome ? o.professorNome : "",
       quadra: nomeQuadra(o.quadraId), status: o.status === "cancelada" ? "cancelada" : o.status === "realizada" ? "realizada" : o.status === "falta" ? "falta" : "agendada",
-      motivo: o.status === "cancelada" ? String(o.motivoCancelamento || "").slice(0, 80) : "" });
+      motivo: o.status === "cancelada" ? String(o.motivoCancelamento || "").slice(0, 80) : "",
+      remarcada: o.remarcadaDe && o.remarcadaDe.data && o.status !== "cancelada" ? { data: o.remarcadaDe.data, hora: o.remarcadaDe.horaInicio || "", chuva: o.motivoRemarcacao === "chuva" } : null });
   });
+  /* aula apagada ou movida na Agenda (agendaExcluidas da ficha/turma): o horário fixo daquele dia não volta como projeção */
+  (aluno.agendaExcluidas || []).forEach((k) => { const [d, h] = String(k).split("|"); if (d && h) ocupado.add(chave("a", d, h)); });
+  (turmasDoAluno || []).forEach((t) => (t.agendaExcluidas || []).forEach((k) => { const [d, h] = String(k).split("|"); if (d && h) ocupado.add(chave("t:" + t.id, d, h)); }));
   /* horários fixos ainda não gerados na Agenda (aluno, turmas, alto rendimento) */
   const fixos = [];
   (aluno.horarios || []).forEach((h) => fixos.push({ origem: "a", h, titulo: "Aula individual", tipo: "individual", prof: aluno.professorNome || "", dur: minutosDe(aluno.duracaoPadrao) }));
