@@ -253,6 +253,80 @@
   .ritmo-card .link-seta { font-size: 15px; color: var(--dourado-texto); margin-top: 4px; }
   .ritmo-card .corpo { grid-column: 2; }
 
+  /* ── aulas: turmas com vaga e pedido (12/12/2026, mesma estrutura do site do Team Yoda) ── */
+  .aulas .bloco-t { margin-top: 34px; }
+  .aulas h3.sub { font-size: 23px; line-height: 1.25; }
+  .turmas-topo { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .filtros-t { display: flex; flex-wrap: wrap; gap: 8px; }
+  .filtros-t button {
+    min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1.5px solid #CFC5AE; background: var(--cal);
+    font: 600 15px var(--sans); color: var(--tinta); cursor: pointer;
+  }
+  .filtros-t button[aria-pressed="true"] { background: var(--preto); border-color: var(--preto); color: #F3ECDA; }
+  .turmas-site { display: grid; gap: 14px; }
+  @media (min-width: 900px) { .turmas-site { grid-template-columns: repeat(2, 1fr); gap: 20px; } }
+  .turma-s { background: var(--cal); border: 1px solid var(--linha); border-radius: var(--raio); padding: 18px; min-width: 0; }
+  .turma-s .linha1 { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .turma-s h4 { font-family: var(--serif); font-size: 20px; line-height: 1.25; margin: 0; }
+  .turma-s .vg { flex-shrink: 0; font-size: 13px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: #F1E6C8; color: var(--dourado-texto); }
+  .turma-s.lotada .vg { background: #EDE7DB; color: var(--grafite); }
+  .turma-s .det { color: var(--grafite); font-size: 15px; margin: 6px 0 0; }
+  .turma-s .hor { font-weight: 600; font-size: 15.5px; margin: 10px 0 0; }
+  .turma-s .acoes, .aulas .acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin-top: 14px; }
+  .turma-s .acoes .btn { min-height: 46px; padding: 10px 20px; font-size: 15px; }
+  .btn-escuro { background: var(--preto); color: #F3ECDA; }
+  .btn-escuro:hover { background: #2A2621; }
+  .btn-linha { background: transparent; color: var(--tinta); box-shadow: inset 0 0 0 1.5px #CFC5AE; }
+  .link-b {
+    background: none; border: none; padding: 0; min-height: 44px; cursor: pointer; font: 600 15.5px var(--sans);
+    color: var(--dourado-texto); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px;
+  }
+  .vazio-t { background: var(--cal); border: 1px dashed #CFC5AE; border-radius: var(--raio); padding: 18px; color: var(--grafite); margin: 0; }
+  .formatos { display: grid; gap: 14px; margin-top: 16px; }
+  @media (min-width: 768px) { .formatos { grid-template-columns: repeat(2, 1fr); gap: 20px; } }
+  .formato { background: var(--cal); border: 1px solid var(--linha); border-radius: var(--raio); padding: 18px; }
+  .formato .tag-f { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--dourado-texto); }
+  .formato h4 { font-family: var(--serif); font-size: 21px; margin: 6px 0 6px; }
+  .formato p { color: var(--grafite); font-size: 15.5px; margin: 0; line-height: 1.5; }
+  .formato ul { margin: 10px 0 4px; padding-left: 18px; color: var(--tinta); font-size: 15px; }
+  .passos-exp { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 12px; }
+  @media (min-width: 900px) { .passos-exp { grid-template-columns: repeat(3, 1fr); gap: 20px; } }
+  .passos-exp li { display: flex; gap: 14px; align-items: flex-start; }
+  .passos-exp .n {
+    flex-shrink: 0; width: 36px; height: 36px; border-radius: 999px; background: var(--preto); color: var(--dourado);
+    display: flex; align-items: center; justify-content: center; font-weight: 700;
+  }
+  .passos-exp h4 { font-family: var(--serif); font-size: 18px; margin: 4px 0 2px; }
+  .passos-exp p { color: var(--grafite); font-size: 15px; margin: 0; }
+  .form-pedido { margin-top: 16px; background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio); padding: 16px; }
+  .form-pedido [hidden] { display: none !important; }
+  .form-pedido h4 { font-family: var(--serif); font-size: 19px; margin: 0 0 10px; }
+  .form-pedido fieldset { border: none; margin: 0 0 14px; padding: 0; min-width: 0; }
+  .form-pedido legend { font-size: 15px; font-weight: 600; margin-bottom: 6px; padding: 0; }
+  .form-pedido .campo { display: block; font-size: 15px; font-weight: 600; margin-bottom: 14px; }
+  .form-pedido .campo input, .form-pedido .campo select, .form-pedido .campo textarea {
+    display: block; width: 100%; margin-top: 6px; border: 1.5px solid #CFC5AE; background: var(--cal); border-radius: 10px;
+    padding: 11px 13px; font: 400 16px var(--sans); color: var(--tinta); min-height: 48px;
+  }
+  .form-pedido textarea { min-height: 80px; resize: vertical; }
+  .form-pedido [aria-invalid="true"] { border-color: var(--erro) !important; }
+  .form-pedido .duas { display: grid; gap: 0 14px; }
+  @media (min-width: 560px) { .form-pedido .duas { grid-template-columns: 1fr 1fr; } }
+  .chips-p { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips-p label, .opcoes-sn label {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 999px;
+    border: 1.5px solid #CFC5AE; background: var(--cal); font-size: 15px; font-weight: 500; cursor: pointer;
+  }
+  .chips-p input, .opcoes-sn input { accent-color: #7A5A1C; width: 18px; height: 18px; margin: 0; }
+  .opcoes-sn { display: flex; flex-wrap: wrap; gap: 8px; }
+  .form-pedido .autoriza { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; margin: 0 0 14px; cursor: pointer; }
+  .form-pedido .autoriza input { width: 22px; height: 22px; flex-shrink: 0; accent-color: #7A5A1C; margin: 1px 0 0; }
+  .form-pedido .esconde { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .form-pedido .nota { font-size: 13.5px; color: var(--grafite); margin: 10px 0 0; }
+  .msg-p { font-size: 15px; border-radius: 10px; padding: 10px 12px; margin: 0 0 12px; }
+  .msg-erro { background: #FBEDEA; border: 1px solid #E2B5AE; color: #6E2420; }
+  .msg-ok { background: #EEF4E6; border: 1px solid #C5D7AE; color: #2F4A17; }
+
   /* ── experiência ── */
   .experiencia .cabecalho { margin-bottom: 24px; }
   .exp-grade { display: grid; gap: 28px; }
@@ -372,7 +446,7 @@
       <a href="#contato">Contato</a>
     </nav>
     <div class="acoes">
-      <a class="btn btn-dourado" href="#interesse">Receber novidades</a>
+      <a class="btn btn-dourado" href="#aulas">Quero fazer aula</a>
       <button type="button" class="btn-menu" id="btMenu" aria-expanded="false" aria-controls="menuMobile">
         <svg class="ic-abrir" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         <svg class="ic-fechar" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -388,7 +462,7 @@
   <a class="item" href="#experiencia">Experiência</a>
   <a class="item" href="#localizacao" data-requer="localizacao" hidden>Localização</a>
   <a class="item" href="#contato">Contato</a>
-  <a class="btn btn-dourado" href="#interesse">Receber novidades da inauguração</a>
+  <a class="btn btn-dourado" href="#aulas">Quero fazer aula</a>
 </nav>
 
 <main id="conteudo">
@@ -402,14 +476,110 @@
       <div class="hero-texto">
         <p class="olho" data-inauguracao="rotulo" hidden></p>
         <h1 id="hero-titulo">Um novo lugar para viver <span class="destaque">o tênis.</span></h1>
-        <p class="desc">Duas quadras de saibro, aulas de tênis e uma experiência junto à natureza. Conheça o 39 Ranch Tennis Club.</p>
+        <p class="desc">Duas quadras de saibro, aulas de tênis e uma experiência junto à natureza. Veja as turmas com vaga e peça a sua aula experimental.</p>
         <p class="local" data-requer="localizacao" hidden>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="9.5" r="2.5" stroke="currentColor" stroke-width="1.8"/></svg>
           <span data-local="resumo"></span>
         </p>
         <div class="botoes">
-          <a class="btn btn-dourado" href="#interesse">Receber novidades da inauguração</a>
+          <a class="btn btn-dourado" href="#aulas" data-quero-aula>Quero fazer aula</a>
           <a class="link-seta" href="#clube">Explore o clube <span aria-hidden="true">↓</span></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Aulas (12/12/2026, pedido do Richard: o site do 39 com a mesma estrutura do site do Team Yoda): turmas com vaga vindas do
+       app (function site-aulas do Team Yoda, pelo /api/site-aulas do netlify.toml; só o que a coordenação marcou em Site: aulas e
+       pedidos; nunca nome de aluno), formatos, como funciona e o pedido de aula experimental, matrícula ou lista de espera, que chega
+       na gestão do 39 Ranch. Sem preço e sem pagamento: a equipe confirma pelo WhatsApp. -->
+  <section class="aulas" id="aulas" aria-labelledby="aulas-titulo">
+    <div class="wrap">
+      <div class="cabecalho">
+        <p class="olho">Aulas</p>
+        <h2 id="aulas-titulo">Seu tênis. Seu ritmo.</h2>
+        <p class="lead">Veja as turmas com vaga e peça a sua aula experimental. Depois a equipe do 39 Ranch confirma tudo com você pelo WhatsApp.</p>
+      </div>
+
+      <div class="bloco-t" id="turmasSite">
+        <div class="turmas-topo">
+          <h3 class="sub">Turmas com vaga</h3>
+          <div class="filtros-t" role="group" aria-label="Para quem" hidden>
+            <button type="button" data-filtro-t="" aria-pressed="true">Todas</button>
+            <button type="button" data-filtro-t="kids" aria-pressed="false">Kids</button>
+            <button type="button" data-filtro-t="juvenil" aria-pressed="false">Juvenil</button>
+            <button type="button" data-filtro-t="adultos" aria-pressed="false">Adultos</button>
+          </div>
+        </div>
+        <div class="turmas-site" id="listaTurmas" aria-live="polite"><p class="vazio-t">Carregando as turmas…</p></div>
+        <div class="acoes">
+          <button class="link-b" type="button" data-pedir="novaTurma">Não achou um horário? Avise-me quando abrir turma nova</button>
+        </div>
+        <div id="caixaGeral"></div>
+      </div>
+
+      <div class="bloco-t">
+        <h3 class="sub">Formatos de aula</h3>
+        <div class="formatos">
+          <article class="formato" data-formato="individual">
+            <span class="tag-f">Individual</span>
+            <h4>Você e o professor</h4>
+            <p>Para começar do zero ou evoluir no seu ritmo, com horário combinado com a equipe.</p>
+            <button class="link-b" type="button" data-pedir="individual">Pedir aula experimental individual</button>
+          </article>
+          <article class="formato" data-formato="turma">
+            <span class="tag-f">Em turma</span>
+            <h4>Treino em grupo</h4>
+            <p>Turmas por idade e nível, com aula no mesmo dia e horário toda semana.</p>
+            <a class="link-seta" href="#turmasSite" style="color:var(--dourado-texto)">Ver turmas com vaga <span aria-hidden="true">→</span></a>
+          </article>
+        </div>
+      </div>
+
+      <div class="bloco-t">
+        <h3 class="sub">Como funciona</h3>
+        <ol class="passos-exp">
+          <li><span class="n">1</span><div><h4>Escolha o horário</h4><p>Uma data da turma, ou os períodos que você prefere para a aula individual.</p></div></li>
+          <li><span class="n">2</span><div><h4>Deixe o seu contato</h4><p>Nome e WhatsApp. Para criança, o responsável preenche.</p></div></li>
+          <li><span class="n">3</span><div><h4>A equipe confirma</h4><p>O 39 Ranch fala com você pelo WhatsApp para confirmar a aula. Nada é cobrado pelo site.</p></div></li>
+        </ol>
+      </div>
+
+      <div class="bloco-t">
+        <h3 class="sub">Para cada momento do seu jogo</h3>
+        <div style="margin-top:16px">
+        <ul class="ritmo-grade">
+        <li class="ritmo-card">
+          <div class="ritmo-icone" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M6 6c2.2 2 3.2 4 3.2 6s-1 4-3.2 6M18 6c-2.2 2-3.2 4-3.2 6s1 4 3.2 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </div>
+          <div class="corpo">
+            <h3 id="aula-comecar">Comece a jogar</h3>
+            <p>Aprenda os fundamentos e ganhe confiança em quadra.</p>
+            <a class="link-seta" href="#turmasSite" aria-describedby="aula-comecar">Ver turmas com vaga <span aria-hidden="true">→</span></a>
+          </div>
+        </li>
+        <li class="ritmo-card">
+          <div class="ritmo-icone" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M5 19V11M12 19V5M19 19v-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="corpo">
+            <h3 id="aula-evoluir">Evolua no jogo</h3>
+            <p>Desenvolva técnica, consistência e novas possibilidades.</p>
+            <a class="link-seta" href="#turmasSite" aria-describedby="aula-evoluir">Ver turmas com vaga <span aria-hidden="true">→</span></a>
+          </div>
+        </li>
+        <li class="ritmo-card">
+          <div class="ritmo-icone" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="8.5" cy="9" r="2.6" stroke="currentColor" stroke-width="1.8"/><circle cx="17" cy="10.5" r="2.1" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 19c.6-3 2.5-4.7 5-4.7s4.4 1.7 5 4.7M14.3 19c.4-2.2 1.8-3.6 3.9-3.6 1.6 0 2.9.8 3.6 2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </div>
+          <div class="corpo">
+            <h3 id="aula-viver">Viva o tênis</h3>
+            <p>Movimento, encontros e prazer em jogar.</p>
+            <a class="link-seta" href="#turmasSite" aria-describedby="aula-viver">Ver turmas com vaga <span aria-hidden="true">→</span></a>
+          </div>
+        </li>
+      </ul>
         </div>
       </div>
     </div>
@@ -420,7 +590,7 @@
       <div class="intro">
         <p class="olho">Lista de interesse</p>
         <h2 id="form-titulo">Seu próximo jogo começa aqui.</h2>
-        <p class="lead">Cadastre-se para receber novidades sobre a inauguração.</p>
+        <p class="lead">Cadastre-se para receber as novidades do clube.</p>
       </div>
 
       <div class="form-card">
@@ -506,47 +676,6 @@
     </div>
   </section>
 
-  <section class="aulas" id="aulas" aria-labelledby="aulas-titulo">
-    <div class="wrap">
-      <div class="cabecalho">
-        <p class="olho">Aulas</p>
-        <h2 id="aulas-titulo">Seu tênis. Seu ritmo.</h2>
-        <p class="lead">Aulas de tênis no saibro para quem está começando e para quem quer evoluir.</p>
-      </div>
-      <ul class="ritmo-grade">
-        <li class="ritmo-card">
-          <div class="ritmo-icone" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M6 6c2.2 2 3.2 4 3.2 6s-1 4-3.2 6M18 6c-2.2 2-3.2 4-3.2 6s1 4 3.2 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-          </div>
-          <div class="corpo">
-            <h3 id="aula-comecar">Comece a jogar</h3>
-            <p>Aprenda os fundamentos e ganhe confiança em quadra.</p>
-            <a class="link-seta" href="#interesse" data-interesse="comecar" aria-describedby="aula-comecar">Quero saber sobre as aulas <span aria-hidden="true">→</span></a>
-          </div>
-        </li>
-        <li class="ritmo-card">
-          <div class="ritmo-icone" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M5 19V11M12 19V5M19 19v-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </div>
-          <div class="corpo">
-            <h3 id="aula-evoluir">Evolua no jogo</h3>
-            <p>Desenvolva técnica, consistência e novas possibilidades.</p>
-            <a class="link-seta" href="#interesse" data-interesse="evoluir" aria-describedby="aula-evoluir">Quero saber sobre as aulas <span aria-hidden="true">→</span></a>
-          </div>
-        </li>
-        <li class="ritmo-card">
-          <div class="ritmo-icone" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="8.5" cy="9" r="2.6" stroke="currentColor" stroke-width="1.8"/><circle cx="17" cy="10.5" r="2.1" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 19c.6-3 2.5-4.7 5-4.7s4.4 1.7 5 4.7M14.3 19c.4-2.2 1.8-3.6 3.9-3.6 1.6 0 2.9.8 3.6 2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-          </div>
-          <div class="corpo">
-            <h3 id="aula-viver">Viva o tênis</h3>
-            <p>Movimento, encontros e prazer em jogar.</p>
-            <a class="link-seta" href="#interesse" data-interesse="conhecer" aria-describedby="aula-viver">Quero saber sobre as aulas <span aria-hidden="true">→</span></a>
-          </div>
-        </li>
-      </ul>
-    </div>
-  </section>
 
   <section class="experiencia" id="experiencia" aria-labelledby="experiencia-titulo">
     <div class="wrap">
@@ -622,7 +751,8 @@
       <h2 id="contato-titulo" data-inauguracao="chamada">Nos encontramos em quadra.</h2>
       <p class="texto">Conte o que você busca no tênis e a equipe do 39 Ranch fala com você.</p>
       <div class="botoes">
-        <a class="btn btn-dourado" href="#interesse">Receber novidades da inauguração</a>
+        <a class="btn btn-dourado" href="#aulas">Quero fazer aula</a>
+        <a class="btn btn-contorno" href="#interesse">Receber novidades</a>
         <a class="btn btn-contorno" data-requer="whatsapp" data-whatsapp href="#" target="_blank" rel="noopener" hidden>Conversar no WhatsApp<span class="sr"> (abre em nova aba)</span></a>
       </div>
     </div>
@@ -655,7 +785,8 @@
         </ul>
       </nav>
       <div class="rodape-novidades">
-        <a href="#interesse">Quero saber da inauguração <span aria-hidden="true">→</span></a>
+        <a href="#aulas">Quero fazer aula <span aria-hidden="true">→</span></a>
+        <a href="#interesse">Receber novidades <span aria-hidden="true">→</span></a>
         <a data-requer="whatsapp" data-whatsapp href="#" target="_blank" rel="noopener" hidden>WhatsApp<span class="sr"> (abre em nova aba)</span></a>
       </div>
     </div>
@@ -948,6 +1079,144 @@
           : "Não foi possível enviar agora. Seus dados continuam preenchidos: verifique sua conexão e tente novamente.");
         avisoGeral.focus();
       });
+  });
+})();
+</script>
+<script>
+/* ── Aulas no site (12/12/2026, mesma estrutura do site do Team Yoda) ──
+   As turmas com vaga do 39 Ranch vêm da function site-aulas do Team Yoda (app.39tennis.com.br), pelo /api/site-aulas deste site
+   (netlify.toml). Só o que a coordenação marcou no painel de gestão; sem nome de aluno, telefone ou preço. Um formulário só,
+   que abre embaixo do cartão: aula experimental numa data da turma, matrícula, lista de espera, aula experimental individual
+   ou aviso de turma nova. O pedido chega na gestão do 39 Ranch, que confirma pelo WhatsApp. Nada é cobrado. */
+(function () {
+  "use strict";
+  var API = "/api/site-aulas", ORG = "39-ranch";
+  var filtro = "", turmas = [], carregadas = false;
+  var lista = document.getElementById("listaTurmas"), caixaGeral = document.getElementById("caixaGeral");
+  var filtros = document.querySelector(".filtros-t");
+  function esc(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function marcar(v) { Array.prototype.forEach.call(document.querySelectorAll("[data-filtro-t]"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-filtro-t") === v)); }); }
+
+  function cartao(t) {
+    var vg = t.lotada ? "Lotada" : t.livres + (t.livres === 1 ? " vaga" : " vagas") + " de " + t.vagas;
+    var exp = t.experimental && t.datas.length;
+    var botoes = t.lotada
+      ? '<button class="btn btn-linha" type="button" data-pedir="espera" data-turma="' + esc(t.id) + '">Avisar quando abrir vaga</button>'
+      : (exp ? '<button class="btn btn-dourado" type="button" data-pedir="experimental" data-turma="' + esc(t.id) + '">Aula experimental</button>' : "") +
+        '<button class="' + (exp ? "link-b" : "btn btn-dourado") + '" type="button" data-pedir="matricula" data-turma="' + esc(t.id) + '">Quero me matricular</button>';
+    return '<article class="turma-s' + (t.lotada ? " lotada" : "") + '" data-turma-site="' + esc(t.id) + '">' +
+      '<div class="linha1"><h4>' + esc(t.titulo) + '</h4><span class="vg" data-vagas>' + esc(vg) + "</span></div>" +
+      '<p class="det">' + esc([t.publicoTexto, t.nivel !== "todos" ? t.nivelTexto : "", t.professor ? "Professor(a) " + t.professor : "", t.duracaoMin + " min"].filter(Boolean).join(" · ")) + "</p>" +
+      '<p class="hor">' + t.horarios.map(function (h) { return esc(h.texto); }).join("<br>") + "</p>" +
+      (t.obs ? '<p class="det">' + esc(t.obs) + "</p>" : "") +
+      '<div class="acoes">' + botoes + '</div><div data-caixa></div></article>';
+  }
+  function desenhar() {
+    if (!carregadas) return;
+    /* filtros só com os públicos que existem e quando há mais de um */
+    var publicos = {}; turmas.forEach(function (t) { publicos[t.publico] = true; });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-filtro-t]"), function (b) { var v = b.getAttribute("data-filtro-t"); b.hidden = !!v && !publicos[v]; });
+    filtros.hidden = Object.keys(publicos).length < 2;
+    var l = turmas.filter(function (t) { return !filtro || t.publico === filtro; });
+    if (!l.length) {
+      lista.innerHTML = '<p class="vazio-t" data-sem-turmas>As turmas ainda não estão no site. Peça a aula experimental individual ou avise-me quando abrir turma nova.</p>';
+      return;
+    }
+    lista.innerHTML = l.map(cartao).join("");
+  }
+  fetch(API + "?org=" + ORG).then(function (r) { return r.ok ? r.json() : { turmas: [] }; }).catch(function () { return { turmas: [] }; }).then(function (v) {
+    turmas = (v && v.turmas) || []; carregadas = true; desenhar();
+  });
+
+  function form(tipo, t) {
+    var filho = t ? t.publico !== "adultos" : false;
+    var titulo = { experimental: "Aula experimental em " + (t ? t.titulo : ""), matricula: "Matrícula em " + (t ? t.titulo : ""), espera: "Lista de espera de " + (t ? t.titulo : ""),
+      individual: "Aula experimental individual", novaTurma: "Avise-me quando abrir turma nova" }[tipo];
+    var datas = tipo === "experimental" && t ? '<fieldset><legend>Escolha a data</legend><div class="chips-p">' + t.datas.map(function (d, i) {
+      return '<label><input type="radio" name="dataHora" value="' + esc(d.data + "|" + d.hora) + '"' + (i === 0 ? " checked" : "") + "> " + esc(d.rotulo) + "</label>"; }).join("") + "</div></fieldset>" : "";
+    var prefs = tipo === "individual" || tipo === "novaTurma" ? '<fieldset><legend>Que períodos ficam bons?</legend><div class="chips-p">' +
+      [["manha", "Manhã"], ["tarde", "Tarde"], ["noite", "Noite"]].map(function (p) { return '<label><input type="checkbox" name="periodos" value="' + p[0] + '"> ' + p[1] + "</label>"; }).join("") + "</div></fieldset>" +
+      '<fieldset><legend>Dias <span style="font-weight:400;color:var(--grafite)">(opcional)</span></legend><div class="chips-p">' +
+      [[1, "Seg"], [2, "Ter"], [3, "Qua"], [4, "Qui"], [5, "Sex"], [6, "Sáb"]].map(function (d) { return '<label><input type="checkbox" name="dias" value="' + d[0] + '"> ' + d[1] + "</label>"; }).join("") + "</div></fieldset>" : "";
+    var publico = tipo === "novaTurma" ? '<label class="campo">Para quem<select name="publico"><option value="">Qualquer</option><option value="kids">Kids (até 12 anos)</option><option value="juvenil">Juvenil (13 a 17 anos)</option><option value="adultos">Adultos</option></select></label>' : "";
+    return '<form class="form-pedido" novalidate data-form-pedido="' + tipo + '"' + (t ? ' data-turma="' + esc(t.id) + '"' : "") + ">" +
+      "<h4>" + esc(titulo) + "</h4>" + datas + prefs + publico +
+      '<fieldset><legend>Para quem é a aula?</legend><div class="opcoes-sn"><label><input type="radio" name="paraQuem" value="eu"' + (filho ? "" : " checked") + '> Para mim</label><label><input type="radio" name="paraQuem" value="filho"' + (filho ? " checked" : "") + "> Para meu filho ou filha</label></div></fieldset>" +
+      '<div data-so-filho' + (filho ? "" : " hidden") + '><div class="duas"><label class="campo">Nome da criança ou do jovem<input name="alunoNome" maxlength="80"></label>' +
+      '<label class="campo">Data de nascimento<input name="nascimento" type="date"></label></div></div>' +
+      '<div class="duas"><label class="campo"><span data-rot-nome>' + (filho ? "Seu nome (responsável)" : "Seu nome") + '</span><input name="nome" autocomplete="name" maxlength="80" required></label>' +
+      '<label class="campo">WhatsApp<input name="telefone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" placeholder="(11) 99999-9999" required></label></div>' +
+      '<label class="campo">E-mail <span style="font-weight:400;color:var(--grafite)">(opcional)</span><input name="email" type="email" inputmode="email" autocomplete="email" maxlength="120"></label>' +
+      '<fieldset><legend>Já joga tênis?</legend><div class="chips-p"><label><input type="radio" name="nivelJogo" value="nunca"> Nunca joguei</label><label><input type="radio" name="nivelJogo" value="comecando"> Estou começando</label><label><input type="radio" name="nivelJogo" value="joga"> Já jogo</label></div></fieldset>' +
+      '<label class="campo">Algo que precisamos saber? <span style="font-weight:400;color:var(--grafite)">(opcional)</span><textarea name="obs" maxlength="500"></textarea></label>' +
+      '<label class="esconde" aria-hidden="true">Não preencha<input name="site" tabindex="-1" autocomplete="off"></label>' +
+      '<label class="autoriza" data-so-filho' + (filho ? "" : " hidden") + '><input type="checkbox" name="autorizacao"> <span>Sou o responsável e autorizo o 39 Ranch Tennis Club a guardar estes dados para organizar a aula e falar comigo.</span></label>' +
+      '<p class="msg-p" role="status" hidden></p>' +
+      '<div class="acoes"><button class="btn btn-dourado" type="submit">Enviar pedido</button><button class="link-b" type="button" data-fechar-pedido>Cancelar</button></div>' +
+      '<p class="nota">Nada é cobrado pelo site. A equipe do 39 Ranch confirma com você pelo WhatsApp. <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>.</p></form>';
+  }
+  function abrir(tipo, turmaId, botao) {
+    Array.prototype.forEach.call(document.querySelectorAll(".form-pedido"), function (f) { f.remove(); });
+    var t = turmaId ? turmas.filter(function (x) { return x.id === turmaId; })[0] : null;
+    var alvo = t ? document.querySelector('[data-turma-site="' + turmaId + '"] [data-caixa]') : tipo === "individual" ? document.querySelector('[data-formato="individual"]') : caixaGeral;
+    if (!alvo) return;
+    alvo.insertAdjacentHTML("beforeend", form(tipo, t));
+    var f = alvo.querySelector(".form-pedido");
+    ligar(f, tipo, t, botao);
+    (f.querySelector('input[name="nome"]') || f).focus();
+    f.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+  function ligar(f, tipo, t, botao) {
+    var m = f.querySelector(".msg-p");
+    function msg(cl, txt) { m.className = "msg-p msg-" + cl; m.textContent = txt; m.hidden = !txt; }
+    function filhoSel() { var r = f.querySelector('input[name="paraQuem"]:checked'); return r && r.value === "filho"; }
+    f.addEventListener("change", function (e) {
+      if (e.target.name !== "paraQuem") return;
+      var fi = filhoSel();
+      Array.prototype.forEach.call(f.querySelectorAll("[data-so-filho]"), function (el) { el.hidden = !fi; });
+      f.querySelector("[data-rot-nome]").textContent = fi ? "Seu nome (responsável)" : "Seu nome";
+    });
+    f.querySelector("[data-fechar-pedido]").addEventListener("click", function () { f.remove(); if (botao) botao.focus(); });
+    f.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      Array.prototype.forEach.call(f.querySelectorAll("[aria-invalid]"), function (x) { x.removeAttribute("aria-invalid"); });
+      var fi = filhoSel();
+      var d = { org: ORG, tipo: tipo, nome: f.nome.value.trim(), telefone: f.telefone.value.trim(), email: f.email.value.trim(), obs: f.obs.value.trim(), site: f.site.value, paraQuem: fi ? "filho" : "eu" };
+      if (t) d.turmaId = t.id;
+      var nj = f.querySelector('input[name="nivelJogo"]:checked'); if (nj) d.nivelJogo = nj.value;
+      if (fi) { d.alunoNome = f.alunoNome.value.trim(); d.nascimento = f.nascimento.value; d.autorizacao = f.autorizacao.checked; }
+      var dh = f.querySelector('input[name="dataHora"]:checked'); if (dh) { d.data = dh.value.split("|")[0]; d.hora = dh.value.split("|")[1]; }
+      if (f.querySelector('input[name="periodos"]')) {
+        d.periodos = Array.prototype.map.call(f.querySelectorAll('input[name="periodos"]:checked'), function (x) { return x.value; });
+        d.dias = Array.prototype.map.call(f.querySelectorAll('input[name="dias"]:checked'), function (x) { return Number(x.value); });
+      }
+      if (f.publico) d.publico = f.publico.value;
+      function erro(campo, txt) { if (campo && f[campo] && f[campo].setAttribute) { f[campo].setAttribute("aria-invalid", "true"); f[campo].focus(); } msg("erro", txt); }
+      if (fi && d.alunoNome.length < 2) return erro("alunoNome", "Escreva o nome de quem vai fazer a aula.");
+      if (d.nome.length < 2) return erro("nome", "Escreva o seu nome.");
+      if (d.telefone.replace(/\D/g, "").length < 10) return erro("telefone", "Confira o WhatsApp, com o DDD.");
+      if (d.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email)) return erro("email", "Confira o e-mail.");
+      if (tipo === "individual" && !d.periodos.length) return msg("erro", "Escolha pelo menos um período.");
+      if (fi && !d.autorizacao) return msg("erro", "Marque a autorização do responsável para enviar.");
+      var b = f.querySelector('button[type="submit"]'); b.disabled = true; msg("ok", "Enviando…");
+      fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(d) })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.erro || "Não foi possível agora. Tente de novo."); e.campo = j.campo; throw e; } return j; }); })
+        .then(function () {
+          var ok = document.createElement("p"); ok.className = "msg-p msg-ok"; ok.setAttribute("role", "status"); ok.setAttribute("data-pedido-ok", "");
+          ok.textContent = tipo === "espera" ? "Pronto: você está na lista de espera. Se abrir uma vaga, falamos com você pelo WhatsApp." :
+            tipo === "novaTurma" ? "Combinado: quando abrir uma turma nova, falamos com você pelo WhatsApp." :
+            "Pedido recebido! A equipe do 39 Ranch vai falar com você pelo WhatsApp para confirmar.";
+          f.replaceWith(ok);
+        })
+        .catch(function (x) { erro(x.campo, x.message); })
+        .then(function () { b.disabled = false; });
+    });
+  }
+  document.addEventListener("click", function (e) {
+    var p = e.target.closest("[data-pedir]");
+    if (p) { e.preventDefault(); abrir(p.getAttribute("data-pedir"), p.getAttribute("data-turma"), p); return; }
+    var ft = e.target.closest("[data-filtro-t]");
+    if (ft) { filtro = ft.getAttribute("data-filtro-t"); marcar(filtro); desenhar(); }
   });
 })();
 </script>

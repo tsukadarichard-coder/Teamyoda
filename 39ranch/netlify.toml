@@ -9,3 +9,10 @@
   [headers.values]
     Content-Type = "application/manifest+json; charset=utf-8"
     Cache-Control = "public, max-age=300, must-revalidate"
+
+# Aulas no site (12/12/2026): as turmas com vaga e os pedidos vão para a function site-aulas do Team Yoda (mesmo app, org 39-ranch).
+[[redirects]]
+  from = "/api/site-aulas"
+  to = "https://app.39tennis.com.br/.netlify/functions/site-aulas"
+  status = 200
+  force = true
