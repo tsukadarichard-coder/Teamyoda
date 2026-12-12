@@ -193,7 +193,9 @@ const OC = [
   let e = await estado(p), m = achar(e, "o1");
   assert(m.data === D1 && m.horaInicio === "14:00" && m.horaFim === "15:00" && m.quadraId === "q1" && m.remarcadaDe.data === D && m.remarcadaDe.horaInicio === "10:00" && m.motivoRemarcacao === "chuva" && m.status === "agendada", "aula movida: " + JSON.stringify(m));
   assert((e.alunos.find((a) => a.id === "a1").agendaExcluidas || []).includes(D + "|10:00"), "o lugar antigo da aula fixa fica marcado na ficha");
-  assert.strictEqual(e.ocorrencias.length, OC.length, "nenhuma aula nova (não vira falta nem reposição)");
+  /* a Agenda pode gerar o horário fixo de outro dia da semana atual (ex.: num sábado, a segunda que passou); fora isso, nenhuma aula nova */
+  const novas = e.ocorrencias.filter((o) => !OC.some((x) => x.id === o.id));
+  assert(novas.every((o) => o.tipo === "regular" && o.recorrenciaChave && o.data !== D && o.data !== D1), "nenhuma aula nova (não vira falta nem reposição): " + JSON.stringify(novas));
   const linha = await p.innerText('[data-bloco-id="oc:o1"]');
   assert(/remarcada \(chuva\)/.test(linha), "o bloco diz que foi remarcada: " + linha);
   await cap(p, "3-aviso-desfazer");

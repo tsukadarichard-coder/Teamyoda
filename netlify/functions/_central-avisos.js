@@ -17,7 +17,7 @@ const TIPOS = {
   rotinaAdm: { rot: "Rotina do administrativo", papeis: ["administrativo"], etapa: 3 },
   /* 25/11/2026: tarefas que o Richard manda ao administrativo (ele recebe a nova; o Richard recebe a concluída) */
   /* 25/11/2026: inscrição nova em evento do site do Team Yoda (o Richard e o administrativo têm acesso total ao painel) */
-  inscricoes: { rot: "Inscrições novas nos eventos do site", papeis: ["richard", "administrativo"], etapa: 3 },
+  inscricoes: { rot: "Inscrições e pedidos do site (eventos e aulas)", papeis: ["richard", "administrativo"], etapa: 3 },
   tarefasAdm: { rot: "Tarefas do administrativo (nova para ele, concluída para o Richard)", papeis: ["richard", "administrativo"], etapa: 3 },
   lembretesPagamento: { rot: "Lembretes de pagamento do dia", papeis: ["administrativo"], etapa: 4 },
   /* 5/12/2026: chamados da Ajuda do app do Team Yoda (problema relatado por um professor ou erro do app), só para o Richard */

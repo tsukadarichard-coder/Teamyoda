@@ -68,6 +68,7 @@ if (window.NA_CENTRAL && window.fetch) {
 <script src="aulas-mes.js"></script>
 <script src="planos-aluno.js"></script>
 <script src="agenda-mover.js"></script>
+<script src="site-aulas.js"></script>
 <script src="situacoes-jogo.js"></script>
 <script src="tecnica-especifica.js"></script>
 <script src="alto-rendimento.js"></script>
@@ -368,7 +369,7 @@ function semAulaRepetida(lista) {
   });
   return out;
 }
-const SINC = { listas: new Set(["mty:alunos:v2", "mty:turmas:v1", "mty:eventos:v1", "mty:ocorrencias:v1"]), base: {}, aoMudar: {}, local: {}, pronto: {},
+const SINC = { listas: new Set(["mty:alunos:v2", "mty:turmas:v1", "mty:eventos:v1", "mty:ocorrencias:v1", "mty:pedidosSite:v1"]), base: {}, aoMudar: {}, local: {}, pronto: {},
   depois: { "mty:ocorrencias:v1": semAulaRepetida } };
 const depoisDaJuncao = (key, l) => (SINC.depois[key] ? SINC.depois[key](l) : l);
 if (db && window.MTYSync) {
@@ -26950,16 +26951,17 @@ function TelaEquipes({ alunos, setAlunos, uidAtual, papelAtual, identidade, aoAb
   );
 }
 /* Novidades do Team Yoda (abre ao entrar; nova versão da lista volta a aparecer) */
-const NOVIDADES_TY_VERSAO = "ty-2026-12-mover-aula";
+const NOVIDADES_TY_VERSAO = "ty-2026-12-site-aulas";
 /* Itens com `so: "financeiro"` só aparecem para o dono e para a parte administrativa. Enquanto o item novo do topo for um
    desses, quem não o vê continua na versão da equipe abaixo (a janela não reabre vazia para os professores). */
-const NOVIDADES_TY_VERSAO_EQUIPE = "ty-2026-12-head";
+const NOVIDADES_TY_VERSAO_EQUIPE = "ty-2026-12-mover-aula";
 function novidadesTYPara(veFinanceiro) {
   const itens = NOVIDADES_TY.filter((x) => !x.so || (x.so === "financeiro" && veFinanceiro));
   return { itens, versao: itens.some((x) => x.novo) ? NOVIDADES_TY_VERSAO : NOVIDADES_TY_VERSAO_EQUIPE };
 }
 const NOVIDADES_TY = [
-  { novo: true, t: "Agenda: arraste a aula para mudar o horário", d: "Na Agenda, arraste a aula para outro horário ou outro dia (no celular, segure a aula meio segundo e arraste). A aula fica verde onde cabe e vermelha onde bate com outra aula, dizendo com qual. Ao soltar, escolha o motivo se quiser (Chuva, Professor, Aluno pediu, Outro) e confirme; se mudou de ideia, toque em Desfazer. Também dá para abrir a aula e tocar em Mover esta aula (ou em Para amanhã, mesmo horário). Só aquela aula muda: o horário fixo continua o mesmo, não conta falta nem gera reposição, e o aluno vê a aula no horário novo, marcada como remarcada. Depois de mover, Avisar no WhatsApp traz a mensagem pronta para cada aluno. Em dia de chuva, o botão Choveu hoje passa as aulas das quadras descobertas para outro dia, no mesmo horário (as que batem com outra aula ficam listadas para escolher o horário), ou cancela por chuva. O professor move as aulas dele; a coordenação, todas.", onde: "Agenda", aba: "agenda" },
+  { novo: true, so: "financeiro", t: "Site: turmas com vaga e pedido de aula experimental", d: "O site do Team Yoda ganhou a seção Aulas, com as duas unidades (Cooper Tênis e 39 Ranch): as turmas que vocês marcarem aparecem com o dia, o horário, o primeiro nome do professor e as vagas, e quem visita pede a aula experimental numa data da turma, a matrícula, um lugar na lista de espera (turma lotada), a aula experimental individual ou o aviso de turma nova. Em Gestão › Site: aulas e pedidos, a aba Turmas no site escolhe qual turma aparece, com o título público, para quem é, o nível e o total de vagas (o nome da turma e os alunos nunca saem); a aba Pedidos mostra o que chegou, com o WhatsApp de mensagem pronta, Aula marcada, Cadastrar como aluno e Arquivar. Sem preço e sem pagamento no site: vocês confirmam pelo WhatsApp. Cada pedido novo avisa no celular pela Central.", onde: "Gestão › Site: aulas e pedidos", aba: "pedidos-site" },
+  { t: "Agenda: arraste a aula para mudar o horário", d: "Na Agenda, arraste a aula para outro horário ou outro dia (no celular, segure a aula meio segundo e arraste). A aula fica verde onde cabe e vermelha onde bate com outra aula, dizendo com qual. Ao soltar, escolha o motivo se quiser (Chuva, Professor, Aluno pediu, Outro) e confirme; se mudou de ideia, toque em Desfazer. Também dá para abrir a aula e tocar em Mover esta aula (ou em Para amanhã, mesmo horário). Só aquela aula muda: o horário fixo continua o mesmo, não conta falta nem gera reposição, e o aluno vê a aula no horário novo, marcada como remarcada. Depois de mover, Avisar no WhatsApp traz a mensagem pronta para cada aluno. Em dia de chuva, o botão Choveu hoje passa as aulas das quadras descobertas para outro dia, no mesmo horário (as que batem com outra aula ficam listadas para escolher o horário), ou cancela por chuva. O professor move as aulas dele; a coordenação, todas.", onde: "Agenda", aba: "agenda" },
   { t: "Alto rendimento: rotina de treino antes do plano", d: "Antes de gerar o plano de um atleta do alto rendimento, o app pergunta a rotina de treino: um turno ou dois (manhã e tarde), os dias de treino, em quais dias tem manhã e tarde e quantos minutos tem cada treino. Os minutos da semana saem dessa resposta, a IA recebe a rotina e, com dois turnos, o plano já vem com mais vezes de técnica, movimentação e situações de jogo. Se o atleta está numa turma com horários, aparece “Pela turma” com a rotina pronta para usar. A resposta fica guardada para o próximo ciclo.", onde: "Alto rendimento › atleta › Plano", aba: "equipes" },
   { t: "Alto rendimento: sessão em grupo, dois turnos e movimentação em V e X", d: "A sessão do alto rendimento agora é um exercício por vez para o grupo todo: a técnica específica é um exercício só, em fila, e cada atleta recebe a bola no golpe dele; o que o plano de cada um pede aparece como “Foco” abaixo do nome, e o golpe do dia volta na movimentação, no jogo e no saque e devolução. Saíram os exercícios físicos sem bola (força, corrida, escada): o físico agora é a movimentação em V e em X, com bola, que entra em toda sessão, também nas aulas individuais e nas turmas. Turma com dois treinos no mesmo dia tem uma sessão por turno: manhã técnica e tarde de jogo, sem repetir o que foi de manhã, e os minutos da semana do plano contam os dois turnos.", onde: "Alto rendimento › Turmas › Sessão da manhã / da tarde", aba: "equipes" },
   { so: "financeiro", t: "Novo aluno pela Cobrança e Turmas e duplas na gestão", d: "Para adiantar a implantação: na Cobrança, “+ Novo aluno” cadastra o aluno (só o nome é obrigatório; professor, responsável, WhatsApp e e-mail de acesso são opcionais) e já abre o Plano do aluno para pôr o valor. Em Turmas e duplas, monte a turma ou a dupla com o professor e os alunos, sem horário, e ponha o preço. Depois o professor só coloca o horário no app. O filtro “Sem aula marcada” da Cobrança mostra quem tem plano e ainda não tem aula na Agenda.", onde: "Central › Gestão do Team Yoda › Cobrança", aba: "cobranca" },
@@ -27122,7 +27124,7 @@ const PAINEL_GESTAO = typeof location !== "undefined" && /^\/(ty\/)?gestao\/?$/.
 /* links públicos (inscrição, reservas, link do aluno…): no painel dentro da Central, o endereço é o do Team Yoda, não o da Central */
 const ORIGEM_PUBLICA = typeof window !== "undefined" && window.NA_CENTRAL ? "https://teamyoda.com.br" : (typeof location !== "undefined" ? location.origin : "");
 /* telas que só abrem no painel (o relatório de aulas fica nos dois: no app, cada professor vê o dele) */
-const ABAS_SO_PAINEL = new Set(["quadras", "grade-aulas", "clientes", "torneios", "eventos", "aulas-equipe", "atendimento", "financeiro", "cobranca", "equipe", "turmas-gestao"]);
+const ABAS_SO_PAINEL = new Set(["quadras", "grade-aulas", "clientes", "torneios", "eventos", "aulas-equipe", "atendimento", "financeiro", "cobranca", "equipe", "turmas-gestao", "pedidos-site"]);
 const NAV_PRINCIPAL_TY = PAINEL_GESTAO ? [
   { v: "gestao-inicio", r: "Painel", icone: "hoje", inclui: ["gestao-inicio"] },
 ] : [
@@ -27268,14 +27270,14 @@ function serieAcumulada(aulas, inicio, ate, filtro) {
 
 /* Início da gestão: o painel do dia da academia (Richard e administrativo na Central; coordenação na 39 Ranch). Tudo calculado
    do que o app já tem (jogadores, turmas, Agenda, registros, eventos) e, para quem vê o Financeiro ou a Cobrança, o recebido do mês. */
-function GestaoInicio({ itens, aoIr, alunos, turmas, ocorrencias, eventos, quadras, orgAtual, papelFin, uidAtual }) {
+function GestaoInicio({ itens, aoIr, alunos, turmas, ocorrencias, eventos, pedidosSite, quadras, orgAtual, papelFin, uidAtual }) {
   const [fin, setFin] = useState(null);
   const [nome, setNome] = useState("");
   const notas = {
     financeiro: "Mensalidades, recebimentos e o fechamento do mês", cobranca: "Cobranças e lembretes de pagamento", quadras: "Quadras, link de reservas e bloqueios",
     "grade-aulas": "Os horários fixos das aulas e turmas", clientes: "Reservas e inscrições de quem não treina aqui", torneios: "Torneios e inscrições", eventos: "Eventos e convidados",
     "aulas-equipe": "As aulas de cada professor", relatorio: "Aulas dadas, faltas e reposições do mês", atendimento: "O painel do Head Trainer",
-    equipe: "Professores, contas e pedidos de cadastro",
+    equipe: "Professores, contas e pedidos de cadastro", "pedidos-site": "Turmas no site e os pedidos de aula experimental",
   };
   const pode = (v) => itens.some((t) => t.v === v);
   useEffect(() => {
@@ -27340,6 +27342,8 @@ function GestaoInicio({ itens, aoIr, alunos, turmas, ocorrencias, eventos, quadr
   if (d.semRegistro) atencao.push({ k: "sem-registro", cor: "verm", forte: d.semRegistro + (d.semRegistro === 1 ? " aula" : " aulas"), texto: "do mês sem registro.", acao: "Ver no relatório", f: () => aoIr("relatorio") });
   if (fin && fin.atrasados) atencao.push({ k: "atrasadas", cor: "amar", forte: fin.atrasados + (fin.atrasados === 1 ? " mensalidade" : " mensalidades"), texto: "atrasada" + (fin.atrasados === 1 ? "." : "s."), acao: pode("cobranca") ? "Abrir Cobrança" : "Abrir Financeiro", f: () => aoIr(pode("cobranca") ? "cobranca" : "financeiro") });
   if (d.f.totais.aRemarcar) atencao.push({ k: "repor", cor: "azul", forte: d.f.totais.aRemarcar + (d.f.totais.aRemarcar === 1 ? " aula" : " aulas"), texto: "para remarcar (reposição).", acao: "Ver reposições", f: () => aoIr("relatorio") });
+  const novosSite = (pedidosSite || []).filter((p) => p && p.status === "novo").length;
+  if (novosSite && pode("pedidos-site")) atencao.push({ k: "site", cor: "verde", forte: novosSite + (novosSite === 1 ? " pedido novo" : " pedidos novos"), texto: "do site (aula experimental, matrícula ou lista de espera).", acao: "Abrir pedidos", f: () => aoIr("pedidos-site") });
   d.evAbertos.slice(0, 2).forEach((x) => atencao.push({ k: "ev" + x.e.id, cor: "verde", forte: (x.e.nome || "Evento") + ":", texto: x.r.inscritos + " inscritos, " + x.r.emAberto + " sem pagamento.", acao: "Abrir Eventos", f: () => aoIr("eventos") }));
   const ROT = { realizada: ["Registrada", VERDE_TEXTO, VERDE_CLARO], falta: ["Aluno faltou", "#9A3412", "#FBE9DF"], cancelada: ["Cancelada", "#9A3412", "#FBE9DF"], hoje: ["Agendada", C.grafite, "#EEF2F0"], pendente: ["Sem registro", "#9A3412", "#FBE9DF"], agendada: ["Agendada", C.grafite, "#EEF2F0"] };
   const quadraNome = (id) => { const q = (quadras || []).find((x) => x.id === id); return q ? q.nome : ""; };
@@ -28609,7 +28613,7 @@ let MARCO_ZERO_APP = "";
 let MARCO_ORG_APP = ""; /* o marco zero da academia, mesmo antes do dia (mês padrão da mensalidade de N aulas) */
 function depoisDoMarco(d) { return !MARCO_ZERO_APP || String(d || "") >= MARCO_ZERO_APP; }
 /* aviso de gravação que não chegou à nuvem (26/11/2026) e de lista de jogadores perto do limite do documento (1 MiB) */
-const NOMES_LISTA = { "mty:alunos:v2": "jogadores", "mty:turmas:v1": "turmas", "mty:eventos:v1": "eventos", "mty:ocorrencias:v1": "Agenda" };
+const NOMES_LISTA = { "mty:alunos:v2": "jogadores", "mty:turmas:v1": "turmas", "mty:eventos:v1": "eventos", "mty:ocorrencias:v1": "Agenda", "mty:pedidosSite:v1": "pedidos do site" };
 function AvisoNuvem({ erro, bytesAlunos, veTamanho, tentar }) {
   const kb = (b) => Math.round(b / 1024).toLocaleString("pt-BR") + " KB";
   /* jogadores ficam em partes (limite de uma gravação, 9 MiB); as outras listas são um documento só (1 MiB) */
@@ -29500,6 +29504,144 @@ function TelaTurmasGestao({ alunos, turmas, setTurmas, irCobranca }) {
         })}
         {!lista.length && <p style={{ ...prosa, fontSize: 13.5, color: C.grafite }}>{busca ? "Nada com essa busca." : "Nenhuma turma ainda."}</p>}
       </div>
+    </div>
+  );
+}
+/* ── Site: aulas e pedidos (12/12/2026, pedido do Richard: "Veja o site Dtenis.com.br. Quero algo assim para o Team Yoda";
+   sem preço, sem pagamento no site, Team Yoda e 39 Ranch) ──
+   Duas partes: "Pedidos" (o que chega do site: aula experimental em turma, experimental individual, matrícula, lista de espera
+   e turma nova; WhatsApp com a mensagem pronta, status e "Cadastrar como aluno") e "Turmas no site" (qual turma aparece, com
+   título público, para quem é, nível e o total de vagas; o site mostra vagas = total − alunos da turma). Regras em
+   mty/site-aulas.js (= netlify/functions/_site-aulas.js); pedidos em mty:pedidosSite:v1 (junção entre aparelhos). */
+function TelaSiteAulas({ pedidos, setPedidos, turmas, setTurmas, alunos, setAlunos, orgAtual, uidAtual, irAgenda }) {
+  const S = window.QLSiteAulas;
+  const [parte, setParte] = useState("pedidos");
+  const [filtro, setFiltro] = useState("abertos");
+  const [aviso, setAviso] = useState("");
+  const [editTurma, setEditTurma] = useState(null);
+  const org = orgAtual || "team-yoda";
+  const linkSite = "https://teamyoda.com.br/portal/" + (org === "39-ranch" ? "?unidade=39ranch" : "") + "#aulas";
+  const c = S.contar(pedidos);
+  const quem = (() => { const u = window.mtyAuth && window.mtyAuth.usuario && window.mtyAuth.usuario(); return (u && (u.displayName || u.email)) || uidAtual || ""; })();
+  const lista = (pedidos || []).filter((p) => p && p.id)
+    .filter((p) => filtro === "abertos" ? ["novo", "contato", "agendado"].includes(p.status) : filtro === "fechados" ? ["aluno", "arquivado"].includes(p.status) : true)
+    .sort((a, b) => (a.status === "novo" ? 0 : 1) - (b.status === "novo" ? 0 : 1) || String(b.criadoEm).localeCompare(String(a.criadoEm)));
+  const turmaDe = (id) => (turmas || []).find((t) => t.id === id);
+  function status(p, st) {
+    setPedidos((l) => l.map((x) => (x.id === p.id ? S.mudarStatus(x, st, { por: quem, emISO: new Date().toISOString() }) : x)));
+    setAviso(p.alunoNome + ": " + ((S.STATUS.find((s) => s.v === st) || {}).r || st).toLowerCase() + ".");
+  }
+  function cadastrar(p) {
+    const t = p.turmaId ? turmaDe(p.turmaId) : null;
+    const novo = { ...novoAlunoSoCadastro({ nome: p.alunoNome, nascimento: p.nascimento || "", emails: p.email ? [p.email] : [], professorUid: t ? t.professorUid : "", professorNome: t ? t.professorNome : "" }),
+      origem: "site", ...(p.paraQuem === "filho" ? { nomeResponsavel: p.nome, telefoneResponsavel: p.telefone } : { telefone: p.telefone }) };
+    setAlunos((l) => [...l, novo]);
+    setPedidos((l) => l.map((x) => (x.id === p.id ? { ...S.mudarStatus(x, "aluno", { por: quem, emISO: new Date().toISOString(), nota: "cadastrado" }), alunoId: novo.id } : x)));
+    setAviso(p.alunoNome + " entrou na lista de jogadores (Cadastro rápido). " + (t ? "Para pôr na turma " + (t.nome || "") + ", use Turmas e duplas ou peça ao professor." : "O professor completa a ficha no app."));
+  }
+  function salvarTurma(id, cfg) {
+    setTurmas((l) => l.map((t) => (t.id === id ? { ...t, site: S.limparConfig(cfg) } : t)));
+    setEditTurma(null);
+    setAviso(cfg.mostrar ? "Turma no site." : "A turma saiu do site.");
+  }
+  const aba = (v, r) => <button key={v} type="button" onClick={() => { setParte(v); setAviso(""); }} data-parte-site={v} aria-pressed={parte === v}
+    style={{ fontFamily: ARCH, fontWeight: 700, fontSize: 14, padding: "8px 14px", borderRadius: 999, border: "1px solid " + (parte === v ? C.quadra : C.linha), background: parte === v ? C.quadra : "#fff", color: parte === v ? "#fff" : C.tinta, cursor: "pointer" }}>{r}</button>;
+  const doSite = (turmas || []).filter((t) => t && t.id && t.site && t.site.mostrar).length;
+  return (
+    <div data-site-aulas>
+      <h1 style={{ fontFamily: ARCH, fontSize: 30, fontWeight: 700, letterSpacing: "-0.02em", marginBottom: 4 }}>Site: aulas e pedidos</h1>
+      <p style={{ ...prosa, fontSize: 13.5, color: C.grafite, marginBottom: 12 }}>
+        Quem visita o site vê as turmas marcadas aqui, com as vagas, e pede a aula experimental, a matrícula ou um lugar na lista de espera. Sem preço e sem pagamento no site: vocês combinam pelo WhatsApp. <a href={linkSite} target="_blank" rel="noopener noreferrer" style={{ color: C.quadra, fontWeight: 700 }}>Ver o site</a>
+      </p>
+      <div className="flex flex-wrap gap-2 mb-3">{aba("pedidos", "Pedidos" + (c.novo ? " (" + c.novo + (c.novo === 1 ? " novo)" : " novos)") : ""))}{aba("turmas", "Turmas no site (" + doSite + ")")}</div>
+      {aviso && <div role="status" data-aviso-site style={{ background: "#EAF4E4", border: "1px solid #CFE3C2", borderRadius: 10, padding: "8px 12px", marginBottom: 12, ...prosa, fontSize: 13.5 }}>{aviso}</div>}
+      {parte === "pedidos" ? (
+        <>
+          <div className="flex flex-wrap gap-2 mb-3 items-center">
+            <Seletor opcoes={[{ v: "abertos", r: "Em aberto (" + c.abertos + ")" }, { v: "fechados", r: "Fechados" }, { v: "todos", r: "Todos" }]} valor={filtro} aoMudar={setFiltro} />
+          </div>
+          <div style={CARTAO_BRANCO}>
+            {lista.map((p) => {
+              const zap = S.linkWhats(p, org);
+              const idade = p.nascimento ? S.idade(p.nascimento, dataISO(new Date())) : null;
+              return (
+                <div key={p.id} data-pedido-site={p.id} style={{ borderBottom: "1px solid " + C.linha, padding: "12px 0" }}>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <b style={{ fontFamily: ARCH, fontSize: 15.5 }}>{p.alunoNome}{idade != null ? ", " + idade + " anos" : ""}</b>
+                    <ChipP tom={p.status === "novo" ? "vermelho" : p.status === "aluno" ? "verde" : p.status === "arquivado" ? "cinza" : "lima"}>{(S.STATUS.find((s) => s.v === p.status) || {}).r}</ChipP>
+                    <span style={{ ...prosa, fontSize: 12.5, color: C.grafite }}>{new Date(p.criadoEm).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</span>
+                  </div>
+                  <p style={{ ...prosa, fontSize: 14, margin: "4px 0 0" }} data-pedido-desc>{S.descricaoPedido(p)}</p>
+                  <p style={{ ...prosa, fontSize: 13, color: C.grafite, margin: "2px 0 0" }}>
+                    {p.paraQuem === "filho" ? "Responsável: " + p.nome + " · " : ""}{p.telefone}{p.email ? " · " + p.email : ""}{p.nivelJogo ? " · " + S.NIVEL_JOGO[p.nivelJogo] : ""}{p.turmaId && !turmaDe(p.turmaId) ? " · a turma saiu da lista" : ""}
+                  </p>
+                  {p.obs && <p style={{ ...prosa, fontSize: 13, margin: "2px 0 0", fontStyle: "italic" }}>“{p.obs}”</p>}
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    {zap && <a href={zap} target="_blank" rel="noopener noreferrer" data-zap-pedido onClick={() => { if (p.status === "novo") status(p, "contato"); }}
+                      style={{ display: "inline-flex", alignItems: "center", fontFamily: ARCH, fontWeight: 700, fontSize: 13, padding: "6px 12px", borderRadius: 8, background: "#1F7A3A", color: "#fff", textDecoration: "none" }}>WhatsApp com a mensagem</a>}
+                    {p.status !== "agendado" && p.status !== "aluno" && <Botao pequeno variante="vazio" data-pedido-agendado onClick={() => status(p, "agendado")}>Aula marcada</Botao>}
+                    {p.status !== "aluno" && !p.alunoId && <Botao pequeno variante="vazio" data-pedido-cadastrar onClick={() => cadastrar(p)}>Cadastrar como aluno</Botao>}
+                    {p.status !== "arquivado" ? <Botao pequeno variante="vazio" data-pedido-arquivar onClick={() => status(p, "arquivado")}>Arquivar</Botao>
+                      : <Botao pequeno variante="vazio" onClick={() => status(p, "contato")}>Reabrir</Botao>}
+                    {irAgenda && (p.tipo === "experimental" || p.tipo === "individual") && p.status !== "arquivado" && <Botao pequeno variante="vazio" onClick={irAgenda}>Abrir a Agenda</Botao>}
+                  </div>
+                </div>
+              );
+            })}
+            {!lista.length && <p style={{ ...prosa, fontSize: 13.5, color: C.grafite }} data-sem-pedidos>{filtro === "abertos" ? "Nenhum pedido em aberto." : "Nenhum pedido aqui."}</p>}
+          </div>
+        </>
+      ) : (
+        <div style={CARTAO_BRANCO}>
+          <p style={{ ...prosa, fontSize: 13, color: C.grafite, marginBottom: 8 }}>Só aparecem no site as turmas marcadas, com horário. O nome da turma e os alunos nunca saem: o site mostra o título público, o dia, o horário, o primeiro nome do professor e as vagas.</p>
+          {(turmas || []).filter((t) => t && t.id).slice().sort((a, b) => (b.site && b.site.mostrar ? 1 : 0) - (a.site && a.site.mostrar ? 1 : 0) || String(a.nome).localeCompare(String(b.nome))).map((t) => {
+            const cfg = S.limparConfig(t.site), pub = S.turmaPublica(t, { hojeISO: dataISO(new Date()) }), hor = textoHorariosTurma(t);
+            return (
+              <div key={t.id} data-turma-site={t.id} style={{ borderBottom: "1px solid " + C.linha, padding: "10px 0" }}>
+                <div className="flex flex-wrap items-center gap-2">
+                  <b style={{ fontFamily: ARCH, fontSize: 15 }}>{t.nome}</b>
+                  {cfg.mostrar ? <ChipP tom="verde">No site · {pub.titulo}</ChipP> : <ChipP>Fora do site</ChipP>}
+                  {cfg.mostrar && <ChipP tom={pub.lotada ? "vermelho" : "lima"}>{pub.lotada ? "Lotada" : pub.livres + (pub.livres === 1 ? " vaga" : " vagas") + " de " + pub.vagas}</ChipP>}
+                  {!hor && <ChipP tom="vermelho">sem horário</ChipP>}
+                  <span style={{ flex: 1 }} />
+                  <Botao pequeno variante="vazio" data-editar-turma-site={t.id} onClick={() => setEditTurma(editTurma === t.id ? null : t.id)}>{editTurma === t.id ? "Fechar" : "No site"}</Botao>
+                </div>
+                <p style={{ ...prosa, fontSize: 13, color: C.grafite, margin: "4px 0 0" }}>{hor || "Sem horário: não aparece no site até o professor pôr o horário."} · {t.professorNome || "sem professor"} · {S.ocupadas(t)} {S.ocupadas(t) === 1 ? "aluno" : "alunos"}</p>
+                {editTurma === t.id && <FormTurmaSite inicial={cfg} temHorario={!!hor} aoSalvar={(v) => salvarTurma(t.id, v)} />}
+              </div>
+            );
+          })}
+          {!(turmas || []).length && <p style={{ ...prosa, fontSize: 13.5, color: C.grafite }}>Nenhuma turma ainda.</p>}
+        </div>
+      )}
+    </div>
+  );
+}
+function FormTurmaSite({ inicial, temHorario, aoSalvar }) {
+  const S = window.QLSiteAulas;
+  const [d, setD] = useState({ ...inicial, mostrar: inicial.mostrar || false });
+  const set = (k, v) => setD((x) => ({ ...x, [k]: v }));
+  const rot = { ...prosa, fontSize: 13, fontWeight: 600, display: "block", marginTop: 10 };
+  return (
+    <div data-form-turma-site style={{ background: C.cal, border: "1px solid " + C.linha, borderRadius: 12, padding: "12px 14px", marginTop: 8 }}>
+      <label style={{ ...prosa, fontSize: 14, display: "flex", gap: 8, alignItems: "center", fontWeight: 600 }}>
+        <input type="checkbox" checked={!!d.mostrar} onChange={(e) => set("mostrar", e.target.checked)} data-site-mostrar /> Mostrar esta turma no site
+      </label>
+      {!temHorario && d.mostrar && <p style={{ ...prosa, fontSize: 12.5, color: "#8A2419", marginTop: 4 }}>A turma ainda não tem horário: ela só aparece no site depois que o professor puser o horário.</p>}
+      <span style={rot}>Título no site <span style={{ fontWeight: 400, color: C.grafite }}>(vazio: “{S.tituloPublico({ ...S.limparConfig(d), titulo: "" })}”)</span></span>
+      <input style={{ ...entrada, fontSize: 15 }} maxLength={60} value={d.titulo || ""} onChange={(e) => set("titulo", e.target.value)} placeholder="Ex.: Adultos iniciantes" data-site-titulo />
+      <span style={rot}>Para quem</span>
+      <Seletor opcoes={S.PUBLICOS} valor={d.publico} aoMudar={(v) => set("publico", v)} />
+      <span style={rot}>Nível</span>
+      <Seletor opcoes={S.NIVEIS} valor={d.nivel} aoMudar={(v) => set("nivel", v)} />
+      <span style={rot}>Vagas no total da turma</span>
+      <input type="number" min={1} max={30} style={{ ...entrada, width: 100, fontSize: 15 }} value={d.vagas} onChange={(e) => set("vagas", e.target.value)} data-site-vagas />
+      <label style={{ ...prosa, fontSize: 13.5, display: "flex", gap: 8, alignItems: "center", marginTop: 10 }}>
+        <input type="checkbox" checked={d.experimental !== false} onChange={(e) => set("experimental", e.target.checked)} /> Aceita aula experimental pelo site
+      </label>
+      <span style={rot}>Observação no site <span style={{ fontWeight: 400, color: C.grafite }}>(opcional)</span></span>
+      <input style={{ ...entrada, fontSize: 15 }} maxLength={160} value={d.obs || ""} onChange={(e) => set("obs", e.target.value)} placeholder="Ex.: raquete emprestada nas primeiras aulas" />
+      <div className="flex gap-2 mt-3"><Botao data-site-salvar onClick={() => aoSalvar(d)}>Salvar</Botao></div>
     </div>
   );
 }
@@ -30768,6 +30910,9 @@ function App() {
   const [carregandoTorneios, setCarregandoTorneios] = useState(true);
   const [eventos, setEventos] = useState([]);
   const [carregandoEventos, setCarregandoEventos] = useState(true);
+  /* pedidos que chegam do site (aula experimental, matrícula, lista de espera; 12/12/2026): só no painel de gestão */
+  const [pedidosSite, setPedidosSite] = useState([]);
+  const [carregandoPedidosSite, setCarregandoPedidosSite] = useState(true);
   const [bloqueiosAula, setBloqueiosAula] = useState([]);
   const [carregandoBloqueiosAula, setCarregandoBloqueiosAula] = useState(true);
   const [ocorrencias, setOcorrencias] = useState([]);
@@ -31139,6 +31284,7 @@ function App() {
     leia("mty:reservas:v1", [], true).then((r) => { setReservas(r); prontoRef.current.reservas = true; setCarregandoReservas(false); });
     leia("mty:torneios:v1", [], true).then((t) => { setTorneios(t); prontoRef.current.torneios = true; setCarregandoTorneios(false); });
     leia("mty:eventos:v1", [], true).then((e) => { setEventos(e); prontoRef.current.eventos = true; setCarregandoEventos(false); });
+    if (PAINEL_GESTAO) { setCarregandoPedidosSite(true); leia("mty:pedidosSite:v1", [], true).then((l) => { setPedidosSite(Array.isArray(l) ? l : []); prontoRef.current.pedidosSite = true; setCarregandoPedidosSite(false); }); }
     leia("mty:bloqueiosAula:v1", [], true).then((b) => { setBloqueiosAula(b); prontoRef.current.bloqueiosAula = true; setCarregandoBloqueiosAula(false); });
     leia("mty:ocorrencias:v1", [], true).then((o) => { setOcorrencias(o); prontoRef.current.ocorrencias = true; setCarregandoOcorrencias(false); });
     leia("mty:regrasReposicao:v1", regrasReposicaoPadrao(), true).then((r) => { setRegrasReposicao(r); prontoRef.current.regrasReposicao = true; setCarregandoRegrasReposicao(false); });
@@ -31178,6 +31324,7 @@ function App() {
   useEffect(() => { if (autenticado && !carregandoReservas && prontoRef.current.reservas) grave("mty:reservas:v1", reservas, true); }, [reservas, carregandoReservas, autenticado]);
   useEffect(() => { if (autenticado && !carregandoTorneios && prontoRef.current.torneios) grave("mty:torneios:v1", torneios, true); }, [torneios, carregandoTorneios, autenticado]);
   useEffect(() => { if (autenticado && !carregandoEventos && prontoRef.current.eventos) gravarLista("mty:eventos:v1", eventos, true); }, [eventos, carregandoEventos, autenticado]);
+  useEffect(() => { if (PAINEL_GESTAO && autenticado && !carregandoPedidosSite && prontoRef.current.pedidosSite) gravarLista("mty:pedidosSite:v1", pedidosSite, true); }, [pedidosSite, carregandoPedidosSite, autenticado]);
   useEffect(() => { if (autenticado && !carregandoBloqueiosAula && prontoRef.current.bloqueiosAula) grave("mty:bloqueiosAula:v1", bloqueiosAula, true); }, [bloqueiosAula, carregandoBloqueiosAula, autenticado]);
   useEffect(() => { if (autenticado && !carregandoOcorrencias && prontoRef.current.ocorrencias) gravarLista("mty:ocorrencias:v1", ocorrencias, true); }, [ocorrencias, carregandoOcorrencias, autenticado]);
   useEffect(() => { if (autenticado && !carregandoRegrasReposicao && prontoRef.current.regrasReposicao) grave("mty:regrasReposicao:v1", regrasReposicao, true); }, [regrasReposicao, carregandoRegrasReposicao, autenticado]);
@@ -31230,11 +31377,14 @@ function App() {
     /* eventos (19/11/2026): as inscrições do site chegam com a tela aberta, e salvar o evento não apaga as que chegaram */
     SINC.aoMudar["mty:eventos:v1"] = (fn) => setEventos((prev) => { const novo = fn(prev); return JSON.stringify(novo) === JSON.stringify(prev) ? prev : novo; });
     SINC.pronto["mty:eventos:v1"] = () => !!prontoRef.current.eventos;
+    /* pedidos do site (12/12/2026): chegam com a tela aberta e mudar o status não apaga os que chegaram */
+    SINC.aoMudar["mty:pedidosSite:v1"] = (fn) => setPedidosSite((prev) => { const novo = fn(prev); return JSON.stringify(novo) === JSON.stringify(prev) ? prev : novo; });
+    SINC.pronto["mty:pedidosSite:v1"] = () => !!prontoRef.current.pedidosSite;
     /* agenda (26/11/2026): o que outro aparelho marca, apaga ou gera chega sem recarregar, e gravar não desfaz o que ele fez */
     SINC.aoMudar["mty:ocorrencias:v1"] = (fn) => setOcorrencias((prev) => { const novo = fn(prev); return JSON.stringify(novo) === JSON.stringify(prev) ? prev : novo; });
     SINC.local["mty:ocorrencias:v1"] = () => ocorrenciasRef.current;
     SINC.pronto["mty:ocorrencias:v1"] = () => !!prontoRef.current.ocorrencias;
-    ["mty:alunos:v2", "mty:turmas:v1", "mty:eventos:v1", "mty:ocorrencias:v1"].forEach((k) => window.storage.observar(k).then((f) => { if (encerrado) f(); else desfazer.push(f); }));
+    ["mty:alunos:v2", "mty:turmas:v1", "mty:eventos:v1", "mty:ocorrencias:v1", ...(PAINEL_GESTAO ? ["mty:pedidosSite:v1"] : [])].forEach((k) => window.storage.observar(k).then((f) => { if (encerrado) f(); else desfazer.push(f); }));
     return () => { encerrado = true; desfazer.forEach((f) => f()); };
   }, [autenticado, orgAtual]);
   useEffect(() => {
@@ -31461,6 +31611,8 @@ function App() {
      sem o ADMIN_SECRET). Um único campo/flag liga as duas abas juntas —
      nasceram como um pedido só ("torneios e eventos"), então não faz
      sentido ligar uma sem a outra por enquanto. */
+  const mostraSiteAulas = PAINEL_GESTAO && coordOuGestao && (orgAtual === "team-yoda" || orgAtual === "39-ranch");
+  const pedidosSiteNovos = (pedidosSite || []).filter((p) => p && p.status === "novo").length;
   const mostraTorneiosEventos = coordOuGestao && (orgAtual === "team-yoda" || orgAtual === "39-ranch" || (!!identidade && identidade.mostrarTorneiosEventos === true));
   /* Menu lateral, por segmento (pedido: agrupar o que já existia, sem
      remover nenhum destino): "Dia a dia" é a rotina diária de qualquer
@@ -31492,6 +31644,8 @@ function App() {
     ...(mostraQuadras ? [{ v: "quadras", r: "Quadras" }, { v: "grade-aulas", r: "Horários recorrentes" }] : []),
     ...(mostraQuadras || mostraTorneiosEventos ? [{ v: "clientes", r: "Clientes" }] : []),
     ...(mostraTorneiosEventos ? [{ v: "torneios", r: "Torneios" }, { v: "eventos", r: "Eventos" }] : []),
+    /* aulas no site, com os pedidos (12/12/2026): as duas unidades */
+    ...(mostraSiteAulas ? [{ v: "pedidos-site", r: "Site: aulas e pedidos" + (pedidosSiteNovos ? " (" + pedidosSiteNovos + ")" : "") }] : []),
     ...(ehCoordenador || gestaoPainel ? [{ v: "aulas-equipe", r: "Aulas da equipe" }] : []),
     { v: "relatorio", r: "Relatório de aulas" },
     ...(ehDonoFinanceiro() || gestaoPainel ? [{ v: "atendimento", r: "Padrão de atendimento" }] : []),
@@ -32003,7 +32157,7 @@ function App() {
              <div className="mt-4"><Botao onClick={() => { window.location.href = ORIGEM_PUBLICA + "/treinador"; }}>Abrir o app dos professores</Botao></div>
            </div>)
          ) :
-         aba === "gestao-inicio" ? (PAINEL_GESTAO ? <GestaoInicio itens={itensGestao} aoIr={irNav} alunos={alunos} turmas={turmas} ocorrencias={ocorrencias} eventos={eventos} quadras={quadras} orgAtual={orgAtual} papelFin={papelFin} uidAtual={uidAtual} /> : null) :
+         aba === "gestao-inicio" ? (PAINEL_GESTAO ? <GestaoInicio itens={itensGestao} aoIr={irNav} alunos={alunos} turmas={turmas} ocorrencias={ocorrencias} eventos={eventos} pedidosSite={pedidosSite} quadras={quadras} orgAtual={orgAtual} papelFin={papelFin} uidAtual={uidAtual} /> : null) :
          aba === "planejamentos" ? <TelaPlanejamentos alunos={alunos} turmas={turmas} aoAbrirJogador={(id) => { setAba("alunos"); setAbertoId(id); setSubaba("plano"); }}
            aoAbrirTurma={(id) => { setTurmaAbertaAlvo(id); setAba("turmas"); }} aoAdicionarJogador={() => { criar(); setAba("alunos"); }} /> :
          aba === "ajuda" ? <TelaAjuda mostraManual={mostraManual} aoIr={irNav} aoGuia={irGuia} podeEnviar={podeChamado}
@@ -32049,6 +32203,7 @@ function App() {
          aba === "grade-aulas" && mostraQuadras ? <TelaGradeAulas alunos={alunos} setAlunos={setAlunos} turmas={turmas} setTurmas={setTurmas} quadras={quadras} bloqueiosAula={bloqueiosAula} setBloqueiosAula={setBloqueiosAula} ocorrencias={ocorrencias} setOcorrencias={setOcorrencias} orgAtual={orgAtual}
            irParaFicha={(id) => { setAba("alunos"); setAbertoId(id); setEtapaFichaAlvo(2); }} /> :
          aba === "torneios" && mostraTorneiosEventos ? <TelaTorneios torneios={torneios} setTorneios={setTorneios} orgAtual={orgAtual} /> :
+         aba === "pedidos-site" && mostraSiteAulas ? <TelaSiteAulas pedidos={pedidosSite} setPedidos={setPedidosSite} turmas={turmas} setTurmas={setTurmas} alunos={alunos} setAlunos={setAlunos} orgAtual={orgAtual} uidAtual={uidAtual} irAgenda={itensGestao.some((t) => t.v === "agenda") ? () => setAba("agenda") : null} /> :
          aba === "eventos" && mostraTorneiosEventos ? <TelaEventos eventos={eventos} setEventos={setEventos} orgAtual={orgAtual} /> :
          aba === "clientes" && (mostraQuadras || mostraTorneiosEventos) ? <TelaClientes quadras={quadras} reservas={reservas} torneios={torneios} eventos={eventos} /> :
          aba === "agenda" ? <>{topoAgenda}<TelaAgenda alunos={alunos} setAlunos={setAlunos} turmas={turmas} setTurmas={setTurmas} ocorrencias={ocorrencias} setOcorrencias={setOcorrencias}
