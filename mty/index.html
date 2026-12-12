@@ -26951,7 +26951,7 @@ function TelaEquipes({ alunos, setAlunos, uidAtual, papelAtual, identidade, aoAb
   );
 }
 /* Novidades do Team Yoda (abre ao entrar; nova versão da lista volta a aparecer) */
-const NOVIDADES_TY_VERSAO = "ty-2026-12-site-aulas";
+const NOVIDADES_TY_VERSAO = "ty-2026-12-trocar-academia";
 /* Itens com `so: "financeiro"` só aparecem para o dono e para a parte administrativa. Enquanto o item novo do topo for um
    desses, quem não o vê continua na versão da equipe abaixo (a janela não reabre vazia para os professores). */
 const NOVIDADES_TY_VERSAO_EQUIPE = "ty-2026-12-mover-aula";
@@ -26960,7 +26960,8 @@ function novidadesTYPara(veFinanceiro) {
   return { itens, versao: itens.some((x) => x.novo) ? NOVIDADES_TY_VERSAO : NOVIDADES_TY_VERSAO_EQUIPE };
 }
 const NOVIDADES_TY = [
-  { novo: true, so: "financeiro", t: "Site: turmas com vaga e pedido de aula experimental", d: "O site do Team Yoda ganhou a seção Aulas, com as duas unidades (Cooper Tênis e 39 Ranch): as turmas que vocês marcarem aparecem com o dia, o horário, o primeiro nome do professor e as vagas, e quem visita pede a aula experimental numa data da turma, a matrícula, um lugar na lista de espera (turma lotada), a aula experimental individual ou o aviso de turma nova. Em Gestão › Site: aulas e pedidos, a aba Turmas no site escolhe qual turma aparece, com o título público, para quem é, o nível e o total de vagas (o nome da turma e os alunos nunca saem); a aba Pedidos mostra o que chegou, com o WhatsApp de mensagem pronta, Aula marcada, Cadastrar como aluno e Arquivar. Sem preço e sem pagamento no site: vocês confirmam pelo WhatsApp. Cada pedido novo avisa no celular pela Central.", onde: "Gestão › Site: aulas e pedidos", aba: "pedidos-site" },
+  { novo: true, so: "financeiro", t: "Trocar de academia: Team Yoda e 39 Ranch na mesma conta", d: "No início do painel de gestão, “Academia: Team Yoda | 39 Ranch” passa a sua conta para a outra academia e o painel abre nela, com a Agenda, a Cobrança, o Financeiro, as turmas e os pedidos do site daquela unidade. Enquanto estiver na outra, uma faixa amarela no alto avisa “Você está no 39 Ranch” com “Voltar para o Team Yoda”. Na Central, “Gestão do 39 Ranch” já abre direto lá. Só o Richard e o administrativo trocam; o app do celular segue a academia escolhida até você voltar.", onde: "Gestão › início › Academia: Team Yoda | 39 Ranch", aba: "gestao-inicio" },
+  { so: "financeiro", t: "Site: turmas com vaga e pedido de aula experimental", d: "O site do Team Yoda ganhou a seção Aulas, com as duas unidades (Cooper Tênis e 39 Ranch): as turmas que vocês marcarem aparecem com o dia, o horário, o primeiro nome do professor e as vagas, e quem visita pede a aula experimental numa data da turma, a matrícula, um lugar na lista de espera (turma lotada), a aula experimental individual ou o aviso de turma nova. Em Gestão › Site: aulas e pedidos, a aba Turmas no site escolhe qual turma aparece, com o título público, para quem é, o nível e o total de vagas (o nome da turma e os alunos nunca saem); a aba Pedidos mostra o que chegou, com o WhatsApp de mensagem pronta, Aula marcada, Cadastrar como aluno e Arquivar. Sem preço e sem pagamento no site: vocês confirmam pelo WhatsApp. Cada pedido novo avisa no celular pela Central.", onde: "Gestão › Site: aulas e pedidos", aba: "pedidos-site" },
   { t: "Agenda: arraste a aula para mudar o horário", d: "Na Agenda, arraste a aula para outro horário ou outro dia (no celular, segure a aula meio segundo e arraste). A aula fica verde onde cabe e vermelha onde bate com outra aula, dizendo com qual. Ao soltar, escolha o motivo se quiser (Chuva, Professor, Aluno pediu, Outro) e confirme; se mudou de ideia, toque em Desfazer. Também dá para abrir a aula e tocar em Mover esta aula (ou em Para amanhã, mesmo horário). Só aquela aula muda: o horário fixo continua o mesmo, não conta falta nem gera reposição, e o aluno vê a aula no horário novo, marcada como remarcada. Depois de mover, Avisar no WhatsApp traz a mensagem pronta para cada aluno. Em dia de chuva, o botão Choveu hoje passa as aulas das quadras descobertas para outro dia, no mesmo horário (as que batem com outra aula ficam listadas para escolher o horário), ou cancela por chuva. O professor move as aulas dele; a coordenação, todas.", onde: "Agenda", aba: "agenda" },
   { t: "Alto rendimento: rotina de treino antes do plano", d: "Antes de gerar o plano de um atleta do alto rendimento, o app pergunta a rotina de treino: um turno ou dois (manhã e tarde), os dias de treino, em quais dias tem manhã e tarde e quantos minutos tem cada treino. Os minutos da semana saem dessa resposta, a IA recebe a rotina e, com dois turnos, o plano já vem com mais vezes de técnica, movimentação e situações de jogo. Se o atleta está numa turma com horários, aparece “Pela turma” com a rotina pronta para usar. A resposta fica guardada para o próximo ciclo.", onde: "Alto rendimento › atleta › Plano", aba: "equipes" },
   { t: "Alto rendimento: sessão em grupo, dois turnos e movimentação em V e X", d: "A sessão do alto rendimento agora é um exercício por vez para o grupo todo: a técnica específica é um exercício só, em fila, e cada atleta recebe a bola no golpe dele; o que o plano de cada um pede aparece como “Foco” abaixo do nome, e o golpe do dia volta na movimentação, no jogo e no saque e devolução. Saíram os exercícios físicos sem bola (força, corrida, escada): o físico agora é a movimentação em V e em X, com bola, que entra em toda sessão, também nas aulas individuais e nas turmas. Turma com dois treinos no mesmo dia tem uma sessão por turno: manhã técnica e tarde de jogo, sem repetir o que foi de manhã, e os minutos da semana do plano contam os dois turnos.", onde: "Alto rendimento › Turmas › Sessão da manhã / da tarde", aba: "equipes" },
@@ -27122,7 +27123,12 @@ function JanelaNovidades({ nomeApp, versao, itens, irPara }) {
    (Agenda › Relatório de aulas) continuam lá. Os dados são os mesmos: nada mudou de lugar na nuvem. */
 const PAINEL_GESTAO = typeof location !== "undefined" && /^\/(ty\/)?gestao\/?$/.test(location.pathname);
 /* links públicos (inscrição, reservas, link do aluno…): no painel dentro da Central, o endereço é o do Team Yoda, não o da Central */
-const ORIGEM_PUBLICA = typeof window !== "undefined" && window.NA_CENTRAL ? "https://teamyoda.com.br" : (typeof location !== "undefined" ? location.origin : "");
+/* 12/12/2026 (Trocar de academia): na Central, os links públicos do 39 Ranch saem pelo endereço dele, e os do Team Yoda por teamyoda.com.br */
+function origemPublicaDe(org) {
+  if (typeof window !== "undefined" && window.NA_CENTRAL) return org === "39-ranch" ? "https://app.39tennis.com.br" : "https://teamyoda.com.br";
+  return typeof location !== "undefined" ? location.origin : "";
+}
+let ORIGEM_PUBLICA = origemPublicaDe(null);
 /* telas que só abrem no painel (o relatório de aulas fica nos dois: no app, cada professor vê o dele) */
 const ABAS_SO_PAINEL = new Set(["quadras", "grade-aulas", "clientes", "torneios", "eventos", "aulas-equipe", "atendimento", "financeiro", "cobranca", "equipe", "turmas-gestao", "pedidos-site"]);
 const NAV_PRINCIPAL_TY = PAINEL_GESTAO ? [
@@ -27270,6 +27276,58 @@ function serieAcumulada(aulas, inicio, ate, filtro) {
 
 /* Início da gestão: o painel do dia da academia (Richard e administrativo na Central; coordenação na 39 Ranch). Tudo calculado
    do que o app já tem (jogadores, turmas, Agenda, registros, eventos) e, para quem vê o Financeiro ou a Cobrança, o recebido do mês. */
+/* ── Trocar de academia (12/12/2026, "Construa o botão"; pedido: o administrativo com acesso a tudo do Team Yoda e do 39 Ranch) ──
+   Cada login é de uma academia (claim orgId). O Richard e o administrativo trocam a academia do próprio login pela function
+   trocar-academia (só eles; o papel não muda; a academia de origem fica em orgCasa). Depois da troca o token é renovado e a página
+   recarrega, para nada da academia anterior ficar na memória. */
+const ACADEMIAS_TROCA = [{ org: "team-yoda", nome: "Team Yoda" }, { org: "39-ranch", nome: "39 Ranch" }];
+function nomeAcademiaTroca(org) { const a = ACADEMIAS_TROCA.find((x) => x.org === org); return a ? a.nome : (org || ""); }
+async function trocarAcademia(org) {
+  const token = await window.mtyAuth.tokenId();
+  const r = await fetch("/.netlify/functions/trocar-academia", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + token }, body: JSON.stringify({ org }) });
+  const c = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(c.erro || "Não foi possível trocar agora. Tente de novo.");
+  await window.mtyAuth.tokenId(true);
+  const u = new URL(location.href); u.searchParams.delete("academia");
+  location.replace(u.pathname + u.search + u.hash);
+}
+function TrocaAcademia({ orgAtual }) {
+  const [indo, setIndo] = useState(null), [erro, setErro] = useState("");
+  async function ir(org) {
+    if (org === orgAtual || indo) return;
+    setIndo(org); setErro("");
+    try { await trocarAcademia(org); } catch (e) { setIndo(null); setErro(e.message); }
+  }
+  const botao = (on) => ({ fontFamily: ARCH, fontWeight: 700, fontSize: 13.5, padding: "7px 14px", minHeight: 36, borderRadius: 999, cursor: on ? "default" : "pointer",
+    border: "1.5px solid " + (on ? VERDE_ESCURO : C.linha), background: on ? VERDE_ESCURO : C.cal, color: on ? "#fff" : VERDE_ESCURO });
+  return (
+    <div data-troca-academia style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+      <span style={{ ...prosa, fontSize: 13, color: C.grafite }}>Academia:</span>
+      {ACADEMIAS_TROCA.map((a) => (
+        <button key={a.org} type="button" data-academia={a.org} aria-pressed={a.org === orgAtual} disabled={!!indo} onClick={() => ir(a.org)} style={botao(a.org === orgAtual)}>{a.nome}</button>
+      ))}
+      {indo && <span role="status" style={{ ...prosa, fontSize: 13, color: C.grafite }}>Abrindo o {nomeAcademiaTroca(indo)}…</span>}
+      {erro && <span role="alert" style={{ ...prosa, fontSize: 13, color: "#9A3412" }}>{erro}</span>}
+    </div>
+  );
+}
+/* faixa no alto quando a conta está fora da academia de origem (app e painel), com o caminho de volta */
+function FaixaOutraAcademia({ orgAtual, orgCasa }) {
+  const [indo, setIndo] = useState(false), [erro, setErro] = useState("");
+  if (!orgAtual || !orgCasa || orgAtual === orgCasa) return null;
+  return (
+    <div data-faixa-academia role="status" style={{ background: "#FFF6E0", border: "1px solid #E8D29A", borderRadius: 12, padding: "10px 14px", marginBottom: 14,
+      display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px 14px", ...prosa, fontSize: 14, color: "#5C4708" }}>
+      <span>Você está no <b>{nomeAcademiaTroca(orgAtual)}</b>. Tudo o que fizer aqui vale para essa academia.</span>
+      <button type="button" data-voltar-academia disabled={indo} onClick={async () => { setIndo(true); setErro(""); try { await trocarAcademia(orgCasa); } catch (e) { setIndo(false); setErro(e.message); } }}
+        style={{ fontWeight: 700, color: VERDE_ESCURO, textDecoration: "underline", background: "none", border: "none", cursor: "pointer", padding: 0 }}>
+        {indo ? "Voltando…" : "Voltar para o " + nomeAcademiaTroca(orgCasa)}
+      </button>
+      {erro && <span role="alert" style={{ color: "#9A3412" }}>{erro}</span>}
+    </div>
+  );
+}
+
 function GestaoInicio({ itens, aoIr, alunos, turmas, ocorrencias, eventos, pedidosSite, quadras, orgAtual, papelFin, uidAtual }) {
   const [fin, setFin] = useState(null);
   const [nome, setNome] = useState("");
@@ -27352,7 +27410,10 @@ function GestaoInicio({ itens, aoIr, alunos, turmas, ocorrencias, eventos, pedid
   const secao = { background: C.cal, border: "1px solid " + C.linha, borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", gap: 10, minWidth: 0 };
   return (
     <div data-gestao-inicio style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      {window.NA_CENTRAL && <a href="/" data-voltar-central style={{ ...prosa, fontSize: 13, color: C.grafite, textDecoration: "underline" }}>← Voltar para a Central</a>}
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+        {window.NA_CENTRAL ? <a href="/" data-voltar-central style={{ ...prosa, fontSize: 13, color: C.grafite, textDecoration: "underline" }}>← Voltar para a Central</a> : <span />}
+        {(ehDonoFinanceiro() || papelFin === "admin") && <TrocaAcademia orgAtual={orgAtual} />}
+      </div>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
         <div>
           <span style={{ fontFamily: ARCH, fontSize: 11.5, fontWeight: 700, letterSpacing: 1.5, color: VERDE_LINHA }}>● GESTÃO DA ACADEMIA · {dataLonga.toUpperCase()}</span>
@@ -31102,6 +31163,7 @@ function App() {
   const [autenticado, setAutenticado] = useState(!exigeLogin);
   const [checando, setChecando] = useState(exigeLogin);
   const [orgAtual, setOrgAtual] = useState(null);
+  const [orgCasa, setOrgCasa] = useState(null); /* academia de origem da conta (claim orgCasa; Trocar de academia, 12/12/2026) */
   const [papelAtual, setPapelAtual] = useState(null);
   const [planoAtual, setPlanoAtual] = useState(null);
   const [planoAtivoAte, setPlanoAtivoAte] = useState(null);
@@ -31209,6 +31271,7 @@ function App() {
     setVerificandoOrg(true);
     (async () => {
       const org = await organizacao();
+      ORIGEM_PUBLICA = origemPublicaDe(org);
       setOrgAtual(org);
       aplicarTema(org);
       aplicarIconesPWA(org);
@@ -31221,6 +31284,7 @@ function App() {
            token antigo até ele expirar por conta própria (até 1h). */
         const tok = await window.mtyAuth.usuario().getIdTokenResult(true);
         setPapelAtual((tok.claims && tok.claims.role) || null);
+        setOrgCasa((tok.claims && tok.claims.orgCasa) || org);
       } catch (e) { setPapelAtual(null); }
       try {
         const info = await db.collection("orgs").doc(org).collection("meta").doc("info").get();
@@ -31447,6 +31511,16 @@ function App() {
   const coordOuGestao = PAINEL_GESTAO ? (gestaoPainel || (!gestaoSoCentral && papelAtual === "coordenador")) : papelAtual === "coordenador";
   /* painel do Team Yoda aberto fora da Central (por app.39tennis.com.br/gestao): vai para a Central */
   useEffect(() => { if (PAINEL_GESTAO && !window.NA_CENTRAL && gestaoSoCentral) location.replace(window.GESTAO_NA_CENTRAL + location.search); }, [gestaoSoCentral]);
+  /* 12/12/2026: /ty/gestao?academia=39-ranch (atalhos da Central) abre o painel já na academia pedida; só o Richard e o administrativo
+     trocam (os outros ficam na deles e o parâmetro some do endereço) */
+  useEffect(() => {
+    if (!PAINEL_GESTAO || !orgAtual || !papelFinPronto) return;
+    const alvo = new URLSearchParams(location.search).get("academia");
+    if (!alvo) return;
+    const limpar = () => { const u = new URL(location.href); u.searchParams.delete("academia"); history.replaceState(null, "", u.pathname + u.search + u.hash); };
+    if (alvo === orgAtual || !(ehDonoFinanceiro() || papelFin === "admin") || !ACADEMIAS_TROCA.some((x) => x.org === alvo)) { limpar(); return; }
+    trocarAcademia(alvo).catch((e) => { limpar(); window.alert(e.message); });
+  }, [orgAtual, papelFinPronto, papelFin]);
   /* pedidos de cadastro parados: só interessa ao coordenador, então nem
      tenta buscar pros outros papéis. Sondagem simples — não precisa de
      tempo real pra um número que só o sininho mostra. */
@@ -31668,7 +31742,9 @@ function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aba, podeGestao, papelFin, abertoId, orgAtual, headPainel]);
   const gruposNav = PAINEL_GESTAO ? [
-    { id: "gestao", label: "Gestão da academia", itens: [...itensGestao, ...(window.NA_CENTRAL ? [{ v: "voltar-central", r: "← Voltar para a Central" }] : [])] },
+    { id: "gestao", label: "Gestão da academia", itens: [...itensGestao,
+      ...((ehDonoFinanceiro() || papelFin === "admin") && orgAtual ? ACADEMIAS_TROCA.filter((a) => a.org !== orgAtual).map((a) => ({ v: "trocar-academia:" + a.org, r: "↔ Ir para o " + a.nome })) : []),
+      ...(window.NA_CENTRAL ? [{ v: "voltar-central", r: "← Voltar para a Central" }] : [])] },
     { id: "config", label: "Ajuda", itens: [{ v: "ajuda", r: "Ajuda" }] },
   ] : [
     { id: "treino", label: "Treino e análise", itens: [
@@ -31699,7 +31775,8 @@ function App() {
     const n = { ...gruposNavAbertos, [id]: !gruposNavAbertos[id] };
     setGruposNavSalvos(n); gravarPrefMenu(chaveMenu + ":grupos2", n);
   }
-  function irNav(v) { if (v === "voltar-central") { window.location.href = "/"; return; } setAba(v); setAbertoId(null); setManualAberto(false); if (painelNav) fecharPainelNav(false); }
+  function irNav(v) { if (v === "voltar-central") { window.location.href = "/"; return; }
+    if (String(v).indexOf("trocar-academia:") === 0) { trocarAcademia(String(v).slice(16)).catch((e) => window.alert(e.message)); return; } setAba(v); setAbertoId(null); setManualAberto(false); if (painelNav) fecharPainelNav(false); }
   const principalAtual = abertoId && aba === "alunos" ? NAV_PRINCIPAL_TY[1] : principalDaAba(aba);
   const maisAtivo = !principalAtual;
   const lateralVisivel = modoTela === "desktop";
@@ -32141,6 +32218,7 @@ function App() {
       <main className="mty-main px-5 py-6 mty-nav-anim" style={{ maxWidth: aba === "gestao-inicio" && PAINEL_GESTAO ? 1180 : lateralVisivel && menuRecolhido ? 940 : 760, marginLeft: larguraLateral,
         paddingBottom: modoTela === "celular" ? "calc(84px + env(safe-area-inset-bottom))" : undefined }}>
         <AvisoEnderecoNovo orgAtual={orgAtual} />
+        <FaixaOutraAcademia orgAtual={orgAtual} orgCasa={orgCasa} />
         <AvisoNuvem erro={erroNuvem} bytesAlunos={bytesAlunos} veTamanho={ehDonoFinanceiro() || papelFin === "admin" || papelAtual === "coordenador"}
           tentar={() => { const k = erroNuvem && erroNuvem.chave;
             if (k === "mty:turmas:v1") gravarLista(k, turmas, true); else if (k === "mty:ocorrencias:v1") gravarLista(k, ocorrencias, true);

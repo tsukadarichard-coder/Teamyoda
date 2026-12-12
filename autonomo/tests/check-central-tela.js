@@ -120,7 +120,8 @@ window.__auth = { currentUser: null, cbs: [], onAuthStateChanged(cb) { this.cbs.
       for (const ab of ["academias", "implantacao", "rotina", "agentes", "chamados"]) assert(await p.$('[data-aba-adm="' + ab + '"]'), "aba do administrativo: " + ab);
       assert(!(await p.$('[data-aba-adm="equipe"]')) && !(await p.$('[data-aba-adm="negocios"]')), "Equipe e Negócios continuam do Richard");
       await p.click('[data-aba-adm="academias"]'); await p.waitForSelector("[data-painel-academias]", { timeout: 10000 });
-      assert(/\/ty\/gestao\?aba=agenda$/.test(await p.getAttribute("[data-ir-agenda-ty]", "href")), "atalho para a Agenda do Team Yoda no painel");
+      assert(/\/ty\/gestao\?academia=team-yoda&aba=agenda$/.test(await p.getAttribute("[data-ir-agenda-ty]", "href")), "atalho para a Agenda do Team Yoda no painel");
+      assert(/\/ty\/gestao\?academia=39-ranch&aba=agenda$/.test(await p.getAttribute("[data-ir-agenda-39]", "href")), "atalho para a Agenda do 39 Ranch no painel");
       if (capturas) await p.screenshot({ path: path.join(capturas, "central-adm-academias.png"), fullPage: true });
       await p.click('[data-aba-adm="agentes"]'); await p.waitForTimeout(300);
       ta = await p.evaluate(() => document.body.innerText);
