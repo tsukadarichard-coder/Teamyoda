@@ -23,6 +23,8 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
   const docs = {}, chamadas = { gravar: 0, ia: 0 }, log = [], erros = [], lista = [], estado = { dono: true, consentiu: false };
   const ok = (c, m) => log.push((c ? "OK   " : "FALHA ") + m);
   const b = await chromium.launch(), ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+  { const nc = b.newContext.bind(b); b.newContext = async (o) => { const c = await nc(o); await c.addInitScript(() => { try { localStorage.setItem("percebi:jogo", "1"); } catch (e) {} }); return c; }; } /* estes testes cobrem a camada de jogo, escondida no Percebi enxuto */
+  await ctx.addInitScript(() => { try { localStorage.setItem("percebi:jogo", "1"); } catch (e) {} });
   await ctx.route("https://www.gstatic.com/firebasejs/**/firebase-app-compat.js", (r) => r.fulfill({ contentType: "text/javascript", body: FIREBASE_FALSO }));
   await ctx.route("https://www.gstatic.com/firebasejs/**/firebase-auth-compat.js", (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
   await ctx.route("**/api/michi", async (r) => {
@@ -40,7 +42,9 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
   });
   const p = await ctx.newPage(); p.on("pageerror", (e) => erros.push(e.message));
   await p.goto(base + "/"); await p.waitForTimeout(600);
-  ok(/conheca/.test(p.url()) && await p.isVisible("text=Qual momento de hoje você gostaria de repetir amanhã?"), "quem chega sem conta vê a apresentação");
+  ok(!/conheca/.test(p.url()) && await p.isVisible("text=Fazer meu primeiro registro") && await p.isVisible("a.bv-conta >> text=Já tenho conta") && await p.evaluate(() => document.querySelector(".nav").hidden), "quem chega sem conta vê a entrada curta (uma tela, sem menu)");
+  await p.goto(base + "/conheca.html"); await p.waitForTimeout(500);
+  ok(await p.isVisible("text=Qual momento de hoje você gostaria de repetir amanhã?"), "a apresentação longa continua no ar");
   ok(await p.isVisible("text=Exemplo de registro") && await p.isVisible("text=Como o Percebi funciona") && await p.isVisible("text=Já tem conta?"), "apresentação com exemplo, passos e entrar");
   await p.goto(base + "/#entrar"); await p.waitForTimeout(500);
   ok(await p.isVisible("text=Entrar") && await p.isVisible("#email"), "sem login abre a tela de entrar");
@@ -324,7 +328,7 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
     ok(await q8.isVisible("text=“Caminhar 10 minutos”") && await q8.isVisible("text=Deu para fazer?"), "Hoje lembra o passo de ontem");
     await q8.click('[data-a=passoFeito][data-v="parte"]'); await q8.waitForTimeout(300);
     ok(d8[k(1)].passoFeito === "parte" && !(await q8.isVisible("text=Deu para fazer?")), "o passo de ontem fica marcado como feito em parte");
-    ok(await q8.isVisible("text=Como você chega agora?") && !(await q8.isVisible("text=Organizar pelo Zanshin")), "o check-in começa por Como você chega agora?");
+    ok(await q8.isVisible(".ontem-cartao >> text=Ontem você percebeu") && await q8.isVisible("text=Reunião longa.") && await q8.isVisible("text=E hoje, foi parecido ou diferente?") && await q8.isVisible("text=Como você chega agora?"), "o Hoje lembra o registro de ontem e pergunta se hoje foi parecido ou diferente");
     await q8.click('[data-a=chegada][data-v="tenso"]'); await q8.waitForTimeout(200);
     ok(await q8.isVisible("text=O que você percebeu?") && await q8.isVisible("text=Organizar pelo Zanshin"), "depois: O que você percebeu? e o caminho do Zanshin");
     await q8.click("#extrasHoje summary"); await q8.click(".circulos button:nth-child(4)"); await q8.fill("#textoHoje", "Discuti o prazo com meu sócio."); await q8.click("[data-a=zSeguir]"); await q8.waitForTimeout(200);

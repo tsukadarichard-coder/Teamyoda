@@ -559,7 +559,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .nav a[aria-current=page]{background:light-dark(rgba(255,255,255,.62),rgba(255,255,255,.12));background-image:linear-gradient(180deg,var(--lg-reflexo),transparent 60%);box-shadow:inset 0 1px 0 var(--lg-aro1),inset 0 -1px 0 var(--lg-aro2),0 3px 10px var(--lg-sombra)}
 @media(prefers-reduced-motion:reduce){body::before{animation:none}.btn{transition:none}.btn:active,.chip:active,.circulos button:active,.opcoes button:active{transform:none}}
 /* celular: sem vidro (cartões sólidos, sem aro com máscara), para nada virar bloco escuro em aparelho ou captura que não desenha o desfoque */
-@media(prefers-reduced-transparency:reduce),(max-width:899px){body::before{display:none}.cartao::after,.peca-semana::after,.desafio-card::after,.faixa-jornada::after,.linha-estado::after,.lista-prat::after,.dia-organizado::after,.passo-ontem::after,.passo-dia::after,.aperta-card::after,.nav::after,.pill-aperta::after,.toast-selo::after{display:none}.cartao,.peca-semana,.desafio-card,.faixa-jornada,.linha-estado,.lista-prat,.dia-organizado,.passo-ontem,.passo-dia,.aperta-card,.nav,.pill-aperta,.toast-selo,.chip,.opcoes button,.circulos button,.btn.sec,.btn.leve{background-color:var(--papel);background-image:none;-webkit-backdrop-filter:none;backdrop-filter:none}.aperta-card{background:var(--barro2)}.passo-dia:not(.claro){background:var(--verde)}.campo,textarea,input[type=text]{background-color:var(--papel);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media(prefers-reduced-transparency:reduce),(max-width:899px){body::before{display:none}.cartao::after,.peca-semana::after,.desafio-card::after,.faixa-jornada::after,.linha-estado::after,.lista-prat::after,.dia-organizado::after,.passo-ontem::after,.passo-dia::after,.aperta-card::after,.nav::after,.pill-aperta::after,.toast-selo::after{display:none}.cartao,.peca-semana,.desafio-card,.faixa-jornada,.linha-estado,.lista-prat,.dia-organizado,.passo-ontem,.passo-dia,.aperta-card,.nav,.pill-aperta,.toast-selo,.chip,.opcoes button,.circulos button,.btn.sec,.btn.leve{background-color:var(--papel);background-image:none;-webkit-backdrop-filter:none;backdrop-filter:none}.aperta-card{background:var(--barro2)}.passo-dia:not(.claro){background:#3A1336}.campo,textarea,input[type=text]{background-color:var(--papel);-webkit-backdrop-filter:none;backdrop-filter:none}}
 
 /* Percebi (8/12/2026): Hoje eu percebi…, compartilhar, Juntos, Pausa juntos, mês percebido (percebi.js e percebi-telas.js) */
 .mao{font:italic 400 1.4rem/1.3 Spectral,Georgia,serif;color:var(--tinta)}
@@ -650,6 +650,13 @@ body.sem-rolar{overflow:hidden}
 .cp-acoes .btn{flex:1 1 auto}
 /* redesenho (8/12/2026): Hoje com chegada → percepção → registro salvo; Quando aperta 30 s; editor de compartilhar; ameixa, lavanda, marfim e damasco */
 .h-chega{font:500 clamp(1.9rem,7vw,2.4rem)/1.15 Spectral,Georgia,serif;margin:1.1rem 0 .9rem}
+.ontem-cartao{margin:1.2rem 0 0;padding:.2rem 0 .2rem 1rem;border-left:3px solid var(--ouro)}
+.ontem-cartao .frase-ontem{font:500 1.35rem/1.3 Spectral,Georgia,serif;margin:.2rem 0 .2rem;overflow-wrap:anywhere}.ontem-cartao .nota{margin:0}
+.h-ontem{margin-bottom:.4rem}.h-ontem+.rotulo{margin:0 0 .5rem}
+.boas-vindas{min-height:calc(100svh - 4rem);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;max-width:26rem;margin:0 auto;padding:1.5rem 0}
+.boas-vindas .logo-claro,.boas-vindas .logo-escuro{width:min(15rem,70%);height:auto}
+.boas-vindas .bv-lead{font:500 1.3rem/1.4 Spectral,Georgia,serif;margin:1.4rem 0 1.6rem}
+.boas-vindas .bv-btn{width:100%;max-width:21rem}.boas-vindas .nota{margin:.8rem 0 0}.boas-vindas .bv-conta{margin-top:1.4rem}.boas-vindas .bv-pe{margin-top:2.2rem;font-size:.85rem}
 .chegadas{display:flex;flex-wrap:wrap;gap:.5rem}
 .chip-chega{min-height:2.9rem;padding:.45rem 1rem;border-radius:999px;border:1.5px solid var(--linha);background:var(--papel);color:var(--tinta);font:600 1rem/1.2 "Source Sans 3",system-ui,sans-serif;cursor:pointer}
 .chip-chega[aria-checked=true]{background:var(--verde);border-color:var(--verde);color:var(--sobreverde)}
@@ -1126,7 +1133,7 @@ function abrirCorrente() {
 
 /* ═════ Hoje ═════ */
 function pausaHojeHTML() {
-  if (demo || !usuario || !PC.pausaAberta(HOJE, horaAgora())) return "";
+  if (ENXUTO || demo || !usuario || !PC.pausaAberta(HOJE, horaAgora())) return "";
   return '<a class="pausa-agora" href="#pausa"><span class="sol-mini" aria-hidden="true"></span><span><span class="rotulo">Pausa juntos · agora</span><b>Pare 1 minuto: o que você está percebendo agora?</b><span class="nota">Todo mundo do Percebi para no mesmo horário surpresa.</span></span><span class="seta" aria-hidden="true">›</span></a>';
 }
 function mesHojeHTML(d) {
@@ -1140,6 +1147,7 @@ function compartHojeHTML(d) {
 }
 /* tema do desafio "percebendo" ativo (aparece no Hoje antes de escrever) */
 function desafioPercebendoHoje(d) {
+  if (ENXUTO) return null;
   for (const id of ["percebendo7", "percebendo30"]) { const e = estadoDesafio(d, id); if (e.ativo && !e.feitoHoje && !e.completo) return { id, n: e.n, total: DESAFIOS[id].dias.length, tema: DESAFIOS[id].dias[e.n - 1][0], pergunta: DESAFIOS[id].dias[e.n - 1][1] }; }
   return null;
 }
@@ -1441,6 +1449,7 @@ async function conferirSelos() {
   if (novos.length) mostrarSelo(novos[0], novos.length);
 }
 function mostrarSelo(s, n) {
+  if (ENXUTO) return;
   const t = $("toastSelo"); if (!t) return;
   t.innerHTML = hanko(s, true) + '<span><b>Novo selo: ' + esc(s.nome) + "</b><br><span class=\"nota\">" + esc(s.peca) + (n > 1 ? " · e mais " + ext(n - 1) : "") + '</span></span><a class="link" href="#espiral">Ver</a>';
   t.hidden = false; clearTimeout(mostrarSelo.t); mostrarSelo.t = setTimeout(() => { t.hidden = true; }, 6000);
@@ -1553,6 +1562,29 @@ function abrirLista(titulo, sub, ks) { nFiltro++; filtros[nFiltro] = { titulo, s
 const perguntaPadrao = (d) => { const f = faseDe(diaJornada(d)); return FASES[f].perguntas[Object.keys(d.dias).length % 3]; };
 /* 8/12/2026: o Hoje pergunta "Hoje eu percebi…"; a pergunta da fase vira apoio em "Precisa de uma ideia?"; com desafio "percebendo", o tema do dia */
 const PERGUNTA_PERCEBI = "Hoje eu percebi…";
+/* Percebi enxuto (12/12/2026): a navegação esconde a camada de jogo (jornada de 30 dias, selos, trilhas, desafios, Juntos e a revisão Mujō).
+   O código e os dados ficam; voltar = ENXUTO false. */
+const ENXUTO = (() => { try { return localStorage.getItem("percebi:jogo") !== "1"; } catch (e) { return true; } })(); /* "percebi:jogo" = "1" no aparelho mostra a camada de jogo (testes antigos e prévia) */
+/* "O que o Percebi notou" sem a IA (sem conta, IA fora ou no teto): uma leitura curta pela energia, um registro parecido e o caminho até o primeiro padrão */
+const PARADAS = new Set("que de da do das dos e a o as os um uma em no na nos nas com para por me mais menos muito pouco foi era ser estar hoje eu meu minha se ao aos mas como quando depois antes ainda ja so tao isso esse essa este esta percebi tinha estava fiquei".split(" "));
+const palavrasDe = (t) => (String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").match(/[a-z]{4,}/g) || []).filter((w) => !PARADAS.has(w));
+function notarLocal(d, k) {
+  const x = d.dias[k]; if (!x || !PC.temRegistro(x)) return "";
+  const t = textoHoje(x), e = x.energia;
+  let s = e >= 4 ? "Um dia de energia boa. Vale guardar o que estava em volta dessa cena: com quem você estava, onde, o que veio antes." : e && e <= 2 ? "Um dia de pouca energia, e você ainda parou para perceber. Isso já é o treino de voltar." : e === 3 ? "Um dia no meio do caminho. Às vezes é aí que aparecem os detalhes que fazem diferença." : t ? "Você parou para perceber. Amanhã, repare se um momento parecido aparece." : "Só registrar como você chegou já é perceber.";
+  if (t) { const p = new Set(palavrasDe(t)), par = feitos(d).filter((j) => j < k).reverse().find((j) => palavrasDe(textoHoje(d.dias[j])).some((w) => p.has(w))); if (par) s += " Essa cena lembra o seu registro de " + fmt(par) + (d.dias[par].energia ? ", quando a energia ficou em " + d.dias[par].energia : "") + "."; }
+  const ce = feitos(d).filter((j) => j.startsWith(k.slice(0, 7)) && d.dias[j].energia).length;
+  if (ce < 3) s += " Com 3 dias com energia marcada no mês, o Percebi começa a mostrar o que se repete, em Percepções. " + (3 - ce === 1 ? "Falta 1." : "Faltam " + (3 - ce) + ".");
+  return s;
+}
+/* o registro anterior, para a pergunta do dia seguinte */
+function ontemHTML(d) {
+  if (demo) return "";
+  const k = feitos(d).filter((j) => j < HOJE && textoHoje(d.dias[j])).pop(); if (!k) return "";
+  const n = entre(k, HOJE), dia = dt(k).getDay(), x = d.dias[k];
+  const q = n === 1 ? "Ontem" : n < 7 ? (dia === 0 || dia === 6 ? "No " : "Na ") + dt(k).toLocaleDateString("pt-BR", { weekday: "long" }).replace("-feira", "") : "Em " + fmt(k);
+  return '<div class="ontem-cartao"><p class="rotulo">' + esc(q) + ' você percebeu</p><p class="frase-ontem">' + esc(textoHoje(x)) + "</p>" + (x.energia ? '<p class="nota">Energia ' + x.energia + " de 5.</p>" : "") + "</div>";
+}
 const perguntaInicial = (d) => { const t = desafioPercebendoHoje(d); return t ? t.pergunta : PERGUNTA_PERCEBI; };
 
 // ---------- telas ----------
@@ -1570,7 +1602,7 @@ function cuidadosHTML(r) {
   return h + "</div>";
 }
 function blocoAmigo(r) { return '<div id="blocoAmigo"' + (r.energia && r.energia <= 2 ? "" : " hidden") + '><label for="amigo">Dia pesado. O que você diria a um amigo que viveu este mesmo dia?<small>Opcional. Lembre: este dia também passa.</small></label><textarea id="amigo" class="curto" data-campo="amigo">' + esc(r.amigo) + "</textarea></div>"; }
-function cabecaHoje(d) { const n = diaJornada(d); return '<div class="cabeca">' + MARCA.replace('class="marca"', 'class="marca grande"') + '<span class="data">' + esc(fmtLongo(HOJE).replace(/^./, (c) => c.toUpperCase())) + '</span></div><img class="tinta montes" src="montanhas.webp" alt=""><span class="traco" aria-hidden="true"></span>' + (d.perfil.foco ? '<p class="nota" style="margin:.1rem 0 0">Foco desta volta: ' + esc(d.perfil.foco) + "</p>" : ""); }
+function cabecaHoje(d) { const n = diaJornada(d); return '<div class="cabeca">' + MARCA.replace('class="marca"', 'class="marca grande"') + '<span class="data">' + esc(fmtLongo(HOJE).replace(/^./, (c) => c.toUpperCase())) + '</span></div>' + (ENXUTO ? "" : '<img class="tinta montes" src="montanhas.webp" alt=""><span class="traco" aria-hidden="true"></span>') + (d.perfil.foco && !ENXUTO ? '<p class="nota" style="margin:.1rem 0 0">Foco desta volta: ' + esc(d.perfil.foco) + "</p>" : ""); }
 function sinalAjuda(d) {
   let pesados = 0, comReg = 0; for (let i = 0; i < 14; i++) { const x = d.dias[diasAtras(i)]; if (x && x.energia) { comReg++; if (x.energia <= 2) pesados++; } }
   const pl = d.rev.lista.filter((r) => r.pulso && r.pulso.sono).slice(-2);
@@ -1674,11 +1706,11 @@ function cartaoPecas(d) {
 function proximoPasso(d) {
   const ks = feitos(d), n = diaJornada(d), a = d.exp.ativo, ult = d.rev.lista[d.rev.lista.length - 1], dow = dt(HOJE).getDay();
   const passo = (rot, tit, txt, botao) => ({ rot, tit, txt, botao });
-  if (n >= 30) return passo("Fim da volta " + numVolta(d), "Feche a volta e escolha o foco da próxima", "Você vê o que estes 30 dias mostraram. Nada se perde.", '<a class="btn" href="#volta">Fechar a volta</a>');
-  if (ks.length >= 3 && (dow === 0 || dow === 1) && (!ult || entre(ult.em, HOJE) >= 6)) return passo("Soltar a semana · Mujō · 3 minutos", "Três coisas boas e o que deixar ir", "Um olhar curto para a semana que passou, e ela fica para trás.", '<a class="btn" href="#revisao">Soltar a semana</a>');
+  if (n >= 30 && !ENXUTO) return passo("Fim da volta " + numVolta(d), "Feche a volta e escolha o foco da próxima", "Você vê o que estes 30 dias mostraram. Nada se perde.", '<a class="btn" href="#volta">Fechar a volta</a>');
+  if (!ENXUTO && ks.length >= 3 && (dow === 0 || dow === 1) && (!ult || entre(ult.em, HOJE) >= 6)) return passo("Soltar a semana · Mujō · 3 minutos", "Três coisas boas e o que deixar ir", "Um olhar curto para a semana que passou, e ela fica para trás.", '<a class="btn" href="#revisao">Soltar a semana</a>');
   { const pd2 = passoDecisoes(d); if (pd2) return passo(pd2[0], pd2[1], pd2[2], pd2[3]); }
-  for (const id of ["presenca7", "trabalho21"]) { const e = estadoDesafio(d, id); if (e.ativo && !e.feitoHoje && !e.completo) { const x = DESAFIOS[id].dias[e.n - 1]; return passo(DESAFIOS[id].nome + " · dia " + e.n + " de " + DESAFIOS[id].dias.length, x[0], x[1], '<a class="btn" href="#desafio-' + id + '">Fazer o dia ' + e.n + "</a>"); } }
-  if (ks.length >= 3) for (const id of ["zanshin", "respirar"]) { const e = estadoDesafio(d, id); if (e.ativo && !e.feitoHoje && !e.completo) return passo(DESAFIOS[id].nome + " · dia " + e.n + " de " + DESAFIOS[id].dias.length, DESAFIOS[id].dias[e.n - 1][0], DESAFIOS[id].dias[e.n - 1][1], '<a class="btn" href="#desafio-' + id + '">Fazer o dia ' + e.n + "</a>"); }
+  if (!ENXUTO) for (const id of ["presenca7", "trabalho21"]) { const e = estadoDesafio(d, id); if (e.ativo && !e.feitoHoje && !e.completo) { const x = DESAFIOS[id].dias[e.n - 1]; return passo(DESAFIOS[id].nome + " · dia " + e.n + " de " + DESAFIOS[id].dias.length, x[0], x[1], '<a class="btn" href="#desafio-' + id + '">Fazer o dia ' + e.n + "</a>"); } }
+  if (!ENXUTO && ks.length >= 3) for (const id of ["zanshin", "respirar"]) { const e = estadoDesafio(d, id); if (e.ativo && !e.feitoHoje && !e.completo) return passo(DESAFIOS[id].nome + " · dia " + e.n + " de " + DESAFIOS[id].dias.length, DESAFIOS[id].dias[e.n - 1][0], DESAFIOS[id].dias[e.n - 1][1], '<a class="btn" href="#desafio-' + id + '">Fazer o dia ' + e.n + "</a>"); }
   const up = ultimaPresenca(d);
   if (!up && ks.length >= 1 && ks.length <= 14) return passo("Descobrir · 5 minutos", "Onde está a sua presença?", "Vinte frases mostram qual padrão aparece mais em você e por qual prática começar.", '<a class="btn" href="#presenca">Fazer o teste</a>');
   if (up && entre(up.em, HOJE) >= 30 && entre(up.em, HOJE) % 30 < 7) return passo("Evoluir · 5 minutos", "Refaça o teste e compare", "Faz " + entre(up.em, HOJE) + " dias do último. O Percebi mostra o que mudou.", '<button class="btn" data-a="pRefazer" type="button">Refazer o teste</button>');
@@ -1688,20 +1720,20 @@ function proximoPasso(d) {
     return passo("Seu teste desta semana", a.texto, a.woop && a.woop.passo ? "Próximo passo: " + a.woop.passo : "Um passo pequeno por vez.", '<a class="btn" href="#caminhos">Anotar um passo</a>');
   }
   const lista = (d.caminhos && d.caminhos.lista) || [];
-  if (lista.length) return passo("Um passo · Kaizen", "Escolha um caminho para dar um passo pequeno", "Um teste pequeno, sem largar nada. Você decide o tamanho.", '<a class="btn" href="#caminhos">Ver os caminhos</a>');
-  if (ks.length >= 5 && sample) return passo("Seus caminhos", "Você já tem registros para ver caminhos possíveis", "O Percebi junta as suas pistas em possibilidades para experimentar.", '<a class="btn" href="#caminhos">Ver os caminhos</a>');
+  if (lista.length && !ENXUTO) return passo("Um passo · Kaizen", "Escolha um caminho para dar um passo pequeno", "Um teste pequeno, sem largar nada. Você decide o tamanho.", '<a class="btn" href="#caminhos">Ver os caminhos</a>');
+  if (ks.length >= 5 && sample && !ENXUTO) return passo("Seus caminhos", "Você já tem registros para ver caminhos possíveis", "O Percebi junta as suas pistas em possibilidades para experimentar.", '<a class="btn" href="#caminhos">Ver os caminhos</a>');
   const pi = contarPistas(d).find((p) => p.dias.length >= 2 && !d.fb.pistas[p.id]);
   if (pi) return passo("Uma pista sobre você", pi.texto, "Apareceu em " + ext(pi.dias.length) + " dos seus registros. Faz sentido para você?", feedback("pistas", pi.id, ""));
-  if (ks.length >= 3 && (!d.perfil.intencao || !d.perfil.intencao.n)) return { html: intencaoHTML(d) };
+  if (!ENXUTO && ks.length >= 3 && (!d.perfil.intencao || !d.perfil.intencao.n)) return { html: intencaoHTML(d) };
   if (new Date().getHours() >= 21 && ks.length >= 2) return passo("Fim do dia", "O pouso da noite", "Quinze minutos deitado para soltar o dia. Ou quatro, só com a expiração longa.", '<a class="btn" href="#pratica-pouso">Ver o pouso da noite</a>');
-  if (ks.length >= 5) {
+  if (ks.length >= 5 && !ENXUTO) {
     const ACAO = { ichigo: ["Estar presente · Ichigo Ichie", "Amanhã, mais um momento só seu", "Um dia de cada vez. O Percebi junta as cenas e mostra o que se repete.", '<button class="btn sec" data-a="respirar" type="button">Três respirações</button>'],
       mujo: ["Soltar · Mujō", "Antes de dormir, solte o dia", "Três respirações e deixe o dia ir. Amanhã começa novo.", '<button class="btn sec" data-a="respirar" type="button">Respirar 30 s</button>'],
       mui: ["Sem forçar · Mui Shizen", "Uma prática curta, do jeito que der", "Respirar, meditar ou mexer o corpo. Sem forçar.", '<a class="btn sec" href="#praticas">Ver as práticas</a>'],
       kaizen: ["Um passo · Kaizen", "Qual o menor passo para amanhã?", "Um gesto de 2 minutos já conta.", '<a class="btn sec" href="#caminhos">Ver o seu passo</a>'] }[faseAtual(d).peca];
     return passo(ACAO[0], ACAO[1], ACAO[2], ACAO[3]);
   }
-  return passo("Amanhã", ks.length < 5 ? "Mais uma cena amanhã" : "Por hoje é só", ks.length < 5 ? "Com " + ext(5) + " registros, aparecem os primeiros caminhos possíveis. Faltam " + ext(5 - ks.length) + "." : "Se quiser, uma pausa curta antes de seguir o dia.", '<button class="btn sec" data-a="respirar" type="button">Respirar 30 s</button>');
+  return passo("Amanhã", ks.length < 5 ? "Mais uma cena amanhã" : "Por hoje é só", ks.length < 5 && !ENXUTO ? "Com " + ext(5) + " registros, aparecem os primeiros caminhos possíveis. Faltam " + ext(5 - ks.length) + "." : ENXUTO && ks.length < 5 ? "Amanhã o Percebi lembra o que você escreveu hoje e pergunta como foi." : "Se quiser, uma pausa curta antes de seguir o dia.", '<button class="btn sec" data-a="respirar" type="button">Respirar 30 s</button>');
 }
 function cartaoPasso(d) {
   if (demo) return "";
@@ -1723,13 +1755,13 @@ const formDe = (el) => (el && el.closest && el.closest('[data-form="momento"]') 
 const salvarForm = (o) => { if (o && o === momento) guardarMomento(); else guardarRascunho(); };
 const rotuloGuardar = (o) => (String((o && o.texto) || "").trim() ? "Salvar percepção" : "Guardar só como estou");
 const horaDe = (iso) => { try { return new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); } catch (e) { return ""; } };
-function formPercebiHTML(r, outro) {
+function formPercebiHTML(r, outro, ontem) {
   const tema = outro ? null : desafioPercebendoHoje(D()), apoio = !outro && r.pergunta && r.pergunta !== PERGUNTA_PERCEBI ? r.pergunta : "";
-  const aberto = !!(r.chegada || String(r.texto || "").trim() || r.energia);
+  const aberto = !!(ontem || r.chegada || String(r.texto || "").trim() || r.energia);
   return '<div class="form-percebi"' + (outro ? ' data-form="momento"' : "") + ">" +
     (outro ? '<p class="rotulo">Outro momento de hoje</p>' : "") +
     (tema ? '<p class="tema-desafio"><a href="#desafio-' + tema.id + '">' + esc(DESAFIOS[tema.id].nome) + " · dia " + tema.n + " de " + tema.total + "</a> · " + esc(tema.tema) + "</p>" : "") +
-    '<h1 class="h-chega" id="tChega">' + (outro ? "Como você está agora?" : "Como você chega agora?") + "</h1>" + chegadaHTML(r.chegada) +
+    (ontem ? ontem + '<h1 class="h-chega h-ontem">E hoje, foi parecido ou diferente?</h1><p class="rotulo" id="tChega">Como você chega agora?</p>' : '<h1 class="h-chega" id="tChega">' + (outro ? "Como você está agora?" : "Como você chega agora?") + "</h1>") + chegadaHTML(r.chegada) +
     '<div id="blocoPercebi"' + (aberto ? "" : " hidden") + ">" +
     '<h2 class="h-percebi" id="rotHoje">O que você percebeu?</h2>' +
     '<textarea id="textoHoje" class="campo campo-percebi" rows="2" data-campo="texto" maxlength="4000" aria-labelledby="rotHoje" placeholder="Hoje eu percebi que…">' + esc(r.texto || "") + "</textarea>" +
@@ -1759,7 +1791,7 @@ function momentosHTML(x, k, soLista) {
   if (!soLista && !demo) h += '<button class="btn leve" data-a="outroMomento" type="button">Registrar outro momento</button>';
   return h + "</div>";
 }
-function jornadaLinha(d) { const n = diaJornada(d); return '<a class="jornada-linha" href="#caminhos"><span class="rotulo">Minha jornada</span><b>Dia ' + n + ' de 30</b><span class="barra" aria-hidden="true"><i style="width:' + Math.round((n / 30) * 100) + '%"></i></span><span class="seta" aria-hidden="true">›</span></a>'; }
+function jornadaLinha(d) { if (ENXUTO) return ""; const n = diaJornada(d); return '<a class="jornada-linha" href="#caminhos"><span class="rotulo">Minha jornada</span><b>Dia ' + n + ' de 30</b><span class="barra" aria-hidden="true"><i style="width:' + Math.round((n / 30) * 100) + '%"></i></span><span class="seta" aria-hidden="true">›</span></a>'; }
 function telaHoje() {
   const d = D(), ks = feitos(d), hoje = d.dias[HOJE], fr = fraseDoDia(), temHoje = PC.temRegistro(hoje);
   const r0 = demo ? null : rascunho || lerRascunho();
@@ -1773,15 +1805,15 @@ function telaHoje() {
       if (hoje && hoje.intencaoManha) h += '<p class="intencao-manha"><span class="rotulo">De manhã você quis</span>“' + esc(hoje.intencaoManha) + '” <span class="nota">Como foi? Pode contar no que você percebeu.</span></p>';
       const antes = ks.filter((k) => k < HOJE), gap = antes.length ? entre(antes[antes.length - 1], HOJE) : 0;
       if (gap >= 4) h += '<div class="fukkatsu"><p class="rotulo">Fukkatsu · voltar</p><h3>Bem-vindo de volta.</h3><p style="margin:.3rem 0 0">Faz ' + gap + ' dias desde o último registro. Não há nada para recuperar: este dia é só este dia. Voltar já é a prática.</p></div>';
-      if (ks.length) h += '<p class="rotulo semana-peca">Semana de ' + esc(faseAtual(d).nome) + " · " + esc(faseAtual(d).jp) + "</p>";
+      if (ks.length && !ENXUTO) h += '<p class="rotulo semana-peca">Semana de ' + esc(faseAtual(d).nome) + " · " + esc(faseAtual(d).jp) + "</p>";
     }
-    h += formPercebiHTML(r, outro);
+    h += formPercebiHTML(r, outro, outro ? "" : ontemHTML(d));
     if (!ks.length && !outro) h += '<p class="nota" style="margin-top:1.2rem">' + PARA_QUE + ' <button class="link" data-a="exemplo" type="button">Ver um exemplo</button></p>';
   } else {
     h += heroDiaHTML(d, hoje);
     if (temOrganizado(hoje)) h += '<div class="dia-organizado"><p class="rotulo">Seu dia, organizado</p>' + organizadoHTML(hoje) + "</div>";
     if (lendo) h += '<p class="estado" role="status">O Percebi está lendo o seu dia...</p>';
-    else if (hoje.reflexao) h += '<div class="leitura-dia"><p class="rotulo">O que o Percebi notou</p><p class="leitura">' + esc(hoje.reflexao) + "</p></div>";
+    else if (hoje.reflexao || notarLocal(d, HOJE)) h += '<div class="leitura-dia"><p class="rotulo">O que o Percebi notou</p><p class="leitura">' + esc(hoje.reflexao || notarLocal(d, HOJE)) + "</p></div>";
     h += sugestaoHoje(d, hoje) + jornadaLinha(d) + momentosHTML(hoje, HOJE) + mesHojeHTML(d);
     if (!demo && usuario && avisoVisto && !avisoAtivo && suportaPush()) h += '<p class="nota" style="margin-top:1rem">Quer um lembrete por dia no celular? <button class="link" data-a="irAvisos" type="button">Ativar</button></p>';
   }
@@ -1887,11 +1919,12 @@ function telaDiario() {
     e14.map((x) => '<span class="' + (x.k === HOJE ? "h" : "") + '">' + "DSTQQSS"[dt(x.k).getDay()] + "</span>").join("") + '</div><div class="legenda"><span><i style="background:var(--verde)"></i>energia do dia, de 1 a 5</span><span><i style="height:2px;background:var(--suave);vertical-align:3px"></i>sem registro</span></div></div>';
   h += '<img class="tinta pinheiro" src="pinheiro.webp" alt="">';
   h += '<div class="secao" ><div class="numeros">' +
-    '<div><div class="v">Dia ' + n + '</div><div class="r">de 30 · ' + FASES[faseDe(n)].nome + "</div></div>" +
+    (ENXUTO ? '<div><div class="v">' + ks.length + '</div><div class="r">' + plural(ks.length, "registro", "registros") + "</div></div>" : '<div><div class="v">Dia ' + n + '</div><div class="r">de 30 · ' + FASES[faseDe(n)].nome + "</div></div>") +
     '<div><div class="v">' + (vals.length ? (vals.reduce((a, b) => a + b, 0) / vals.length).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) : "–") + '</div><div class="r">energia média, 14 dias</div></div>' +
     '<div><div class="v">' + ps.length + '</div><div class="r">' + plural(ps.length, "pista sobre você", "pistas sobre você") + "</div></div>" +
     '<div><div class="v">' + d.exp.passos.length + '</div><div class="r">' + plural(d.exp.passos.length, "passo dado", "passos dados") + "</div></div></div></div>";
   const ultR = d.rev.lista[d.rev.lista.length - 1];
+  if (ENXUTO) return h;
   h += '<div class="secao"><div class="cab"><h2>Soltar a semana · Mujō</h2><span class="nota">' + (ultR ? "última em " + esc(fmt(ultR.em)) : "uma vez por semana") + '</span></div><p>Três coisas boas, o que deixar ir e como foi a casa. Leva 3 minutos.</p><a class="btn sec" href="#revisao">Soltar a semana</a>'
   return h + "</div>";
 }
@@ -2098,11 +2131,11 @@ function telaPraticas() {
   h += "</div>";
   const tr = ["presenca7", "trabalho21"].sort((a, b) => (estadoDesafio(d, b).ativo ? 1 : 0) - (estadoDesafio(d, a).ativo ? 1 : 0));
   h += '<div class="secao"><h2>Programa</h2>' + cartaoDec(d) + "</div>";
-  h += '<div class="secao"><h2>Trilhas</h2><p class="nota" style="margin:.2rem 0 0">Um dia por data. Pulou um dia? Siga de onde parou: nada zera.</p>' + tr.map((id) => cartaoDesafio(d, id)).join("") + "</div>";
+  if (!ENXUTO) h += '<div class="secao"><h2>Trilhas</h2><p class="nota" style="margin:.2rem 0 0">Um dia por data. Pulou um dia? Siga de onde parou: nada zera.</p>' + tr.map((id) => cartaoDesafio(d, id)).join("") + "</div>";
   h += '<div class="secao"><h2>Rotinas prontas</h2><p class="nota" style="margin:.2rem 0 0">Uma sessão inteira, guiada do começo ao fim.</p><div class="lista-prat">' + MP.ROTINAS.map((id) => linhaPratica(MP.pratica(id))).join("") + "</div></div>";
   h += '<div class="secao"><h2>Fim do dia</h2><div class="lista-prat">' + MP.FIM_DE_DIA.map((id) => linhaPratica(MP.pratica(id))).join("") + "</div></div>";
-  h += '<div class="secao"><h2>Desafios percebendo</h2><p class="nota" style="margin:.2rem 0 0">Um tema por dia. Escrever o dia no Hoje já marca.</p>' + cartaoDesafio(d, "percebendo7") + cartaoDesafio(d, "percebendo30") + "</div>";
-  h += '<div class="secao"><h2>Desafios de 7 dias</h2>' + cartaoDesafio(d, "respirar") + cartaoDesafio(d, "zanshin") + "</div>";
+  if (!ENXUTO) h += '<div class="secao"><h2>Desafios percebendo</h2><p class="nota" style="margin:.2rem 0 0">Um tema por dia. Escrever o dia no Hoje já marca.</p>' + cartaoDesafio(d, "percebendo7") + cartaoDesafio(d, "percebendo30") + "</div>";
+  if (!ENXUTO) h += '<div class="secao"><h2>Desafios de 7 dias</h2>' + cartaoDesafio(d, "respirar") + cartaoDesafio(d, "zanshin") + "</div>";
   h += '<div class="secao"><h2>Saber mais</h2><div class="praticas">' +
     '<a class="pratica" href="#respirar"><span class="kj" lang="ja" aria-hidden="true">息</span><span><b>Respirar</b><br><span class="nota">Cinco técnicas de respiração, de 30 segundos a 5 minutos.</span></span></a>' +
     '<a class="pratica" href="#zanshin"><span class="kj" lang="ja" aria-hidden="true">残心</span><span><b>Protocolo Zanshin</b><br><span class="nota">A mente que permanece e as quatro peças, explicadas.</span></span></a>' +
@@ -2504,9 +2537,9 @@ function jornadaEuHTML() {
 function telaPerfil() {
   const p = prefs();
   const op = (campo, v, rot) => '<button type="button" role="radio" aria-checked="' + (p[campo] === v) + '" data-a="pref" data-c="' + campo + '" data-v="' + v + '">' + rot + "</button>";
-  return bandaExemplo() + "<h1>Eu</h1>" + jornadaEuHTML() +
+  return bandaExemplo() + "<h1>Eu</h1>" + (ENXUTO ? "" : jornadaEuHTML()) +
     '<div class="secao" style="margin-top:1.2rem"><h2>Sobre mim</h2><label for="sobre">Momento de vida, o que você busca e o que precisa respeitar<small>Tempo, saúde, família. O Percebi usa isso para entender você.</small></label><textarea id="sobre"' + (demo ? " disabled" : "") + ">" + esc(S.perfil.sobre || "") + '</textarea><button class="btn leve" style="margin-top:.7rem" data-a="sobre" type="button"' + (demo ? " disabled" : "") + '>Guardar</button><p class="estado" id="estSobre" role="status"></p></div>' +
-    '<a class="descobrir" href="#juntos"><span><span class="rotulo">Juntos</span><b>Acompanhar, reconhecer, pausar e a corrente</b><span class="nota">Perceber com alguém, sem expor ninguém.</span></span><span class="seta" aria-hidden="true">›</span></a>' +
+    (ENXUTO ? "" : '<a class="descobrir" href="#juntos"><span><span class="rotulo">Juntos</span><b>Acompanhar, reconhecer, pausar e a corrente</b><span class="nota">Perceber com alguém, sem expor ninguém.</span></span><span class="seta" aria-hidden="true">›</span></a>') +
     avisosHTML() +
     '<div class="secao"><h2>Cuidar da cabeça</h2><p>Se a semana pesar, uma conversa com um médico ou psicólogo é o próximo passo. O Percebi mostra onde procurar e o que dizer.</p><a class="btn sec" href="#ajuda">Conversar com um profissional</a></div>' +
     '<div class="secao"><h2>Preferências</h2><p class="rotulo" style="margin-top:1rem" id="pPerg">Pergunta do dia</p><div class="opcoes" role="radiogroup" aria-labelledby="pPerg">' + op("perguntas", "ia", "Escolhida pelo Percebi") + op("perguntas", "fixas", "Perguntas fixas") + "</div>" +
@@ -2574,6 +2607,19 @@ function porta(msg) {
     try { history.replaceState(null, "", "#entrar"); } catch (e) {}
   }
   telaEntrar(msg || "");
+}
+/* entrada curta (12/12/2026): quem chega sem conta vê uma tela só, com a promessa e o primeiro registro sem conta;
+   quem já tem registros neste aparelho vai direto ao Hoje. A apresentação longa (conheca.html) continua no ar. */
+function telaBoasVindas() {
+  telaSimples('<div class="boas-vindas"><img class="logo-claro" src="percebi-logo.svg" alt="Percebi" width="768" height="240"><img class="logo-escuro" src="percebi-logo-escuro.svg" alt="" width="768" height="240">' +
+    '<p class="bv-lead">Em dois minutos por dia, registre uma cena e como você se sentiu. Com o tempo, você percebe o que te dá energia.</p>' +
+    '<a class="btn cheio bv-btn" href="#hoje" id="bvComecar">Fazer meu primeiro registro</a><p class="nota">Sem conta. O que você escreve fica só neste aparelho.</p>' +
+    '<a class="link bv-conta" href="#entrar">Já tenho conta</a><p class="nota bv-pe"><a class="link" href="/termos.html">Termos de uso e privacidade</a> · Para maiores de 18 anos</p></div>');
+  try { if (!localStorage.getItem("michi:visitou")) { localStorage.setItem("michi:visitou", "1"); fetch("/api/michi", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ acao: "visita" }), keepalive: true }).catch(() => {}); } } catch (e) {}
+}
+function entradaSemConta() {
+  if (temNoAparelho()) { try { history.replaceState(null, "", "#hoje"); } catch (e) {} abrirSemConta(); return; }
+  telaBoasVindas();
 }
 function temNoAparelho() { try { const A = JSON.parse(localStorage.getItem(APARELHO_K) || "null"); return !!(A && A.dias && Object.keys(A.dias).some((k) => PC.temRegistro(A.dias[k]))); } catch (e) { return false; } }
 function abrirSemConta() {
@@ -2722,9 +2768,10 @@ document.addEventListener("focusout", () => setTimeout(() => { if (!document.act
 const PASSOS_GUIA = [
   { img: "montanhas.webp", tit: "Para que serve o Percebi", txt: "<p>" + PARA_QUE + "</p>" + comoHTML() + "<p class=\"nota\">O que você escreve fica guardado só para você.</p>" },
   { img: "", tit: "Todo dia: uma frase", txt: '<div class="guia-mini" aria-hidden="true"><i>1</i><i>2</i><i>3</i><i class="on">4</i><i>5</i></div><ol><li>Complete a frase <b>Hoje eu percebi…</b> com uma cena do dia.</li><li>Toque no número da sua <b>energia</b>, de 1 a 5.</li><li>Toque em <b>Salvar minha percepção</b>.</li></ol>' },
+  ENXUTO ? { img: "caminho.webp", cobrir: true, tit: "Depois, o que o Percebi notou", txt: "<p>Depois de salvar, o Percebi conta o que notou no seu registro.</p><p>No dia seguinte, ele lembra o que você escreveu e pergunta: <b>foi parecido ou diferente?</b> É assim que os padrões aparecem.</p>" } :
   { img: "caminho.webp", cobrir: true, tit: "Depois, um próximo passo", txt: "<p>Depois de salvar, o Percebi conta o que percebeu e mostra <b>um próximo passo</b>: uma pista para confirmar, um caminho para testar, a revisão de domingo. Um de cada vez.</p><p>Não precisa procurar nada nas outras abas.</p>" },
   { img: "pinheiro.webp", tit: "Uma espiral sem fim", txt: "<p>Cada volta de 30 dias passa pelas quatro peças do <b>Protocolo Zanshin</b>, uma por semana: <b>estar presente</b>, <b>soltar</b>, <b>sem forçar</b> e <b>um passo</b>. No fim, você volta e vê o que permaneceu.</p><p>Aqui nada se perde: dia sem registro não apaga nada, e <b>voltar</b> também conta.</p>" }
-];
+].slice(0, ENXUTO ? 3 : 4);
 let guiaI = 0;
 function mostrarPassoGuia() {
   const p = PASSOS_GUIA[guiaI], ult = guiaI === PASSOS_GUIA.length - 1;
@@ -3208,7 +3255,7 @@ function telaAceite() {
 let testadores = null, convite = null, cfgDono = { aberto: true, gasto: 0, teto: 0 };
 async function carregarTestadores() { try { testadores = (await api({ acao: "testadoresVer" })).lista || []; } catch (e) { testadores = []; } if (rota() === "ajustes") render(true); }
 function textoConvite(nome, email) { return "Oi" + (nome ? ", " + nome.split(" ")[0] : "") + "! Liberei o seu acesso ao Percebi, um diário de 30 dias que estou testando. Abra percebi.netlify.app, escreva o seu e-mail (" + email + "), toque em \"Recebi um convite: criar minha senha\" e crie a senha pelo link que chega no e-mail (olhe também o spam). Depois é só entrar. Quero muito saber o que você achou."; }
-const ROT_METRICAS = [["visita", "Abriram a apresentação"], ["contas", "Criaram a conta e aceitaram"], ["registros1", "Fizeram o 1º registro"], ["registros2", "Chegaram a 2 registros"], ["registros3", "Chegaram a 3 registros"], ["registros7", "Chegaram a 7 registros"], ["registros14", "Chegaram a 14 registros"], ["registros30", "Chegaram a 30 registros"]];
+const ROT_METRICAS = [["visita", "Abriram a entrada"], ["contas", "Criaram a conta e aceitaram"], ["registros1", "Fizeram o 1º registro"], ["registros2", "Chegaram a 2 registros"], ["registros3", "Chegaram a 3 registros"], ["registros7", "Chegaram a 7 registros"], ["registros14", "Chegaram a 14 registros"], ["registros30", "Chegaram a 30 registros"]];
 const ROT_SEM_CONTA = [["semConta1", "Fizeram o 1º registro sem conta"], ["semConta2", "Chegaram a 2 registros sem conta"], ["semConta3", "Chegaram a 3 registros sem conta"], ["semConta7", "Chegaram a 7 registros sem conta"], ["contaDepois", "Criaram a conta depois de usar sem conta"]];
 function metricasHTML() {
   const m = cfgDono.metricas || {};
@@ -3312,8 +3359,8 @@ if (auth) {
   /* quem chega sem conta neste aparelho e sem link de tela (#criar, #entrar…) vê primeiro a apresentação (conheca.html) */
     /* 9/12/2026: no iPhone o Firebase às vezes demora a dizer se há conta; sem conta neste aparelho, abre os registros do aparelho em 3 s e segue se a resposta chegar depois */
     let respondeu = false, adiantou = false;
-    setTimeout(() => { if (respondeu || contaNoAparelho()) return; adiantou = true; if (!location.hash) { location.replace("/conheca.html"); return; } porta(""); }, 3000);
-    auth.onAuthStateChanged((u) => { respondeu = true; usuario = u; if (u) carregarNuvem(); else { col = null; sample = null; if (adiantou) return; if (!location.hash && !contaNoAparelho()) { location.replace("/conheca.html"); return; } porta(""); } });
+    setTimeout(() => { if (respondeu || contaNoAparelho()) return; adiantou = true; if (!location.hash) { entradaSemConta(); return; } porta(""); }, 3000);
+    auth.onAuthStateChanged((u) => { respondeu = true; usuario = u; if (u) carregarNuvem(); else { col = null; sample = null; if (adiantou) return; if (!location.hash && !contaNoAparelho()) { entradaSemConta(); return; } porta(""); } });
 } else {
   /* sem o Firebase (sem internet ao abrir, ou arquivo aberto fora do site): usa a cópia do aparelho */
   const l0 = local.ler(); if (l0 && l0.dias) S = normalizar(Object.assign(vazioS(), l0));
