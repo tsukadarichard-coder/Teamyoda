@@ -255,7 +255,7 @@ const base = "http://localhost:" + srv.address().port;
   await p.close();
   const toml = fs.readFileSync(path.join(raiz, "..", "central", "netlify.toml"), "utf8");
   assert(/from = "\/ty\/gestao"\s+to = "https:\/\/app\.39tennis\.com\.br\/gestao"\s+status = 200/.test(toml) && /from = "\/ty\/\*"\s+to = "https:\/\/app\.39tennis\.com\.br\/:splat"\s+status = 200/.test(toml), "Central repassa /ty/* ao Team Yoda");
-  assert(/const GESTAO_TY = "\/ty\/gestao"/.test(fs.readFileSync(path.join(raiz, "..", "central", "index.html"), "utf8")), "o atalho da Central abre a gestão dentro dela");
+  assert(/const GESTAO_TY = "\/ty\/gestao(\?academia=team-yoda)?"/.test(fs.readFileSync(path.join(raiz, "..", "central", "index.html"), "utf8")), "o atalho da Central abre a gestão dentro dela");
 
   /* no app, o administrativo continua sem a gestão */
   p = await abrir("treinador", "adm@teste.com", "/treinador", "admin");
