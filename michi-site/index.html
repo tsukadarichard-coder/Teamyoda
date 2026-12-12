@@ -502,6 +502,11 @@ body.rolou .pill-aperta span{display:none}
 .dia-organizado{margin-top:1.2rem;padding:.4rem 1.1rem .2rem;border-radius:20px;border:1px solid var(--linha);background:var(--papel)}
 .dia-organizado>.rotulo{margin:.7rem 0 0}
 .passo-ontem{margin-top:1rem;padding:1rem 1.1rem;border-radius:18px;border:1.5px solid var(--ouro);background:var(--papel)}
+.lembrete{margin-top:1.2rem;padding:1.1rem 1.15rem;border-radius:18px;border:1px solid var(--linha);background:var(--papel)}.lembrete h3{margin:.1rem 0 .3rem;font-size:1.35rem}.lembrete p{margin:.3rem 0}
+.lembrete .opcoes{margin-top:.8rem}.lembrete .outra{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin-top:.6rem}.lembrete input[type=time]{font:600 1rem "Source Sans 3",sans-serif;border:1px solid var(--linha);border-radius:12px;padding:.5rem .7rem;background:var(--campo);color:var(--tinta);min-height:44px}
+.notif-previa{display:flex;gap:.7rem;align-items:flex-start;margin:.8rem 0;padding:.8rem .9rem;border-radius:16px;border:1px solid var(--linha);background:var(--fundo);font-size:.98rem;line-height:1.35}.notif-previa img{width:28px;height:28px;border-radius:7px;flex:none}.notif-previa b{display:block;font-size:.82rem;color:var(--suave);font-weight:600}
+.lembrete .acoes-lemb{display:flex;gap:1.2rem;flex-wrap:wrap;margin-top:.6rem}
+.chave-numeros{width:100%;font:500 .95rem ui-monospace,Menlo,monospace;padding:.6rem .7rem;border:1px solid var(--linha);border-radius:12px;background:var(--campo);color:var(--tinta);overflow-wrap:anywhere}
 .passo-ontem h3{margin:.1rem 0 0;font-size:1.4rem}.passo-ontem .opcoes{margin-top:.7rem}
 .z-edit{margin-top:1rem}
 .pensamentos{list-style:none;padding:0;margin:.6rem 0 0}
@@ -559,7 +564,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .nav a[aria-current=page]{background:light-dark(rgba(255,255,255,.62),rgba(255,255,255,.12));background-image:linear-gradient(180deg,var(--lg-reflexo),transparent 60%);box-shadow:inset 0 1px 0 var(--lg-aro1),inset 0 -1px 0 var(--lg-aro2),0 3px 10px var(--lg-sombra)}
 @media(prefers-reduced-motion:reduce){body::before{animation:none}.btn{transition:none}.btn:active,.chip:active,.circulos button:active,.opcoes button:active{transform:none}}
 /* celular: sem vidro (cartões sólidos, sem aro com máscara), para nada virar bloco escuro em aparelho ou captura que não desenha o desfoque */
-@media(prefers-reduced-transparency:reduce),(max-width:899px){body::before{display:none}.cartao::after,.peca-semana::after,.desafio-card::after,.faixa-jornada::after,.linha-estado::after,.lista-prat::after,.dia-organizado::after,.passo-ontem::after,.passo-dia::after,.aperta-card::after,.nav::after,.pill-aperta::after,.toast-selo::after{display:none}.cartao,.peca-semana,.desafio-card,.faixa-jornada,.linha-estado,.lista-prat,.dia-organizado,.passo-ontem,.passo-dia,.aperta-card,.nav,.pill-aperta,.toast-selo,.chip,.opcoes button,.circulos button,.btn.sec,.btn.leve{background-color:var(--papel);background-image:none;-webkit-backdrop-filter:none;backdrop-filter:none}.aperta-card{background:var(--barro2)}.passo-dia:not(.claro){background:var(--verde)}.campo,textarea,input[type=text]{background-color:var(--papel);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media(prefers-reduced-transparency:reduce),(max-width:899px){body::before{display:none}.cartao::after,.peca-semana::after,.desafio-card::after,.faixa-jornada::after,.linha-estado::after,.lista-prat::after,.dia-organizado::after,.passo-ontem::after,.passo-dia::after,.aperta-card::after,.nav::after,.pill-aperta::after,.toast-selo::after{display:none}.cartao,.peca-semana,.desafio-card,.faixa-jornada,.linha-estado,.lista-prat,.dia-organizado,.passo-ontem,.passo-dia,.aperta-card,.nav,.pill-aperta,.toast-selo,.chip,.opcoes button,.circulos button,.btn.sec,.btn.leve{background-color:var(--papel);background-image:none;-webkit-backdrop-filter:none;backdrop-filter:none}.aperta-card{background:var(--barro2)}.passo-dia:not(.claro){background:#3A1336}.campo,textarea,input[type=text]{background-color:var(--papel);-webkit-backdrop-filter:none;backdrop-filter:none}}
 
 /* Percebi (8/12/2026): Hoje eu percebi…, compartilhar, Juntos, Pausa juntos, mês percebido (percebi.js e percebi-telas.js) */
 .mao{font:italic 400 1.4rem/1.3 Spectral,Georgia,serif;color:var(--tinta)}
@@ -650,6 +655,13 @@ body.sem-rolar{overflow:hidden}
 .cp-acoes .btn{flex:1 1 auto}
 /* redesenho (8/12/2026): Hoje com chegada → percepção → registro salvo; Quando aperta 30 s; editor de compartilhar; ameixa, lavanda, marfim e damasco */
 .h-chega{font:500 clamp(1.9rem,7vw,2.4rem)/1.15 Spectral,Georgia,serif;margin:1.1rem 0 .9rem}
+.ontem-cartao{margin:1.2rem 0 0;padding:.2rem 0 .2rem 1rem;border-left:3px solid var(--ouro)}
+.ontem-cartao .frase-ontem{font:500 1.35rem/1.3 Spectral,Georgia,serif;margin:.2rem 0 .2rem;overflow-wrap:anywhere}.ontem-cartao .nota{margin:0}
+.h-ontem{margin-bottom:.4rem}.h-ontem+.rotulo{margin:0 0 .5rem}
+.boas-vindas{min-height:calc(100svh - 4rem);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;max-width:26rem;margin:0 auto;padding:1.5rem 0}
+.boas-vindas .logo-claro,.boas-vindas .logo-escuro{width:min(15rem,70%);height:auto}
+.boas-vindas .bv-lead{font:500 1.3rem/1.4 Spectral,Georgia,serif;margin:1.4rem 0 1.6rem}
+.boas-vindas .bv-btn{width:100%;max-width:21rem}.boas-vindas .nota{margin:.8rem 0 0}.boas-vindas .bv-conta{margin-top:1.4rem}.boas-vindas .bv-pe{margin-top:2.2rem;font-size:.85rem}
 .chegadas{display:flex;flex-wrap:wrap;gap:.5rem}
 .chip-chega{min-height:2.9rem;padding:.45rem 1rem;border-radius:999px;border:1.5px solid var(--linha);background:var(--papel);color:var(--tinta);font:600 1rem/1.2 "Source Sans 3",system-ui,sans-serif;cursor:pointer}
 .chip-chega[aria-checked=true]{background:var(--verde);border-color:var(--verde);color:var(--sobreverde)}
@@ -1126,7 +1138,7 @@ function abrirCorrente() {
 
 /* ═════ Hoje ═════ */
 function pausaHojeHTML() {
-  if (demo || !usuario || !PC.pausaAberta(HOJE, horaAgora())) return "";
+  if (ENXUTO || demo || !usuario || !PC.pausaAberta(HOJE, horaAgora())) return "";
   return '<a class="pausa-agora" href="#pausa"><span class="sol-mini" aria-hidden="true"></span><span><span class="rotulo">Pausa juntos · agora</span><b>Pare 1 minuto: o que você está percebendo agora?</b><span class="nota">Todo mundo do Percebi para no mesmo horário surpresa.</span></span><span class="seta" aria-hidden="true">›</span></a>';
 }
 function mesHojeHTML(d) {
@@ -1140,6 +1152,7 @@ function compartHojeHTML(d) {
 }
 /* tema do desafio "percebendo" ativo (aparece no Hoje antes de escrever) */
 function desafioPercebendoHoje(d) {
+  if (ENXUTO) return null;
   for (const id of ["percebendo7", "percebendo30"]) { const e = estadoDesafio(d, id); if (e.ativo && !e.feitoHoje && !e.completo) return { id, n: e.n, total: DESAFIOS[id].dias.length, tema: DESAFIOS[id].dias[e.n - 1][0], pergunta: DESAFIOS[id].dias[e.n - 1][1] }; }
   return null;
 }
@@ -1441,6 +1454,7 @@ async function conferirSelos() {
   if (novos.length) mostrarSelo(novos[0], novos.length);
 }
 function mostrarSelo(s, n) {
+  if (ENXUTO) return;
   const t = $("toastSelo"); if (!t) return;
   t.innerHTML = hanko(s, true) + '<span><b>Novo selo: ' + esc(s.nome) + "</b><br><span class=\"nota\">" + esc(s.peca) + (n > 1 ? " · e mais " + ext(n - 1) : "") + '</span></span><a class="link" href="#espiral">Ver</a>';
   t.hidden = false; clearTimeout(mostrarSelo.t); mostrarSelo.t = setTimeout(() => { t.hidden = true; }, 6000);
@@ -1553,6 +1567,29 @@ function abrirLista(titulo, sub, ks) { nFiltro++; filtros[nFiltro] = { titulo, s
 const perguntaPadrao = (d) => { const f = faseDe(diaJornada(d)); return FASES[f].perguntas[Object.keys(d.dias).length % 3]; };
 /* 8/12/2026: o Hoje pergunta "Hoje eu percebi…"; a pergunta da fase vira apoio em "Precisa de uma ideia?"; com desafio "percebendo", o tema do dia */
 const PERGUNTA_PERCEBI = "Hoje eu percebi…";
+/* Percebi enxuto (12/12/2026): a navegação esconde a camada de jogo (jornada de 30 dias, selos, trilhas, desafios, Juntos e a revisão Mujō).
+   O código e os dados ficam; voltar = ENXUTO false. */
+const ENXUTO = (() => { try { return localStorage.getItem("percebi:jogo") !== "1"; } catch (e) { return true; } })(); /* "percebi:jogo" = "1" no aparelho mostra a camada de jogo (testes antigos e prévia) */
+/* "O que o Percebi notou" sem a IA (sem conta, IA fora ou no teto): uma leitura curta pela energia, um registro parecido e o caminho até o primeiro padrão */
+const PARADAS = new Set("que de da do das dos e a o as os um uma em no na nos nas com para por me mais menos muito pouco foi era ser estar hoje eu meu minha se ao aos mas como quando depois antes ainda ja so tao isso esse essa este esta percebi tinha estava fiquei".split(" "));
+const palavrasDe = (t) => (String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").match(/[a-z]{4,}/g) || []).filter((w) => !PARADAS.has(w));
+function notarLocal(d, k) {
+  const x = d.dias[k]; if (!x || !PC.temRegistro(x)) return "";
+  const t = textoHoje(x), e = x.energia;
+  let s = e >= 4 ? "Um dia de energia boa. Vale guardar o que estava em volta dessa cena: com quem você estava, onde, o que veio antes." : e && e <= 2 ? "Um dia de pouca energia, e você ainda parou para perceber. Isso já é o treino de voltar." : e === 3 ? "Um dia no meio do caminho. Às vezes é aí que aparecem os detalhes que fazem diferença." : t ? "Você parou para perceber. Amanhã, repare se um momento parecido aparece." : "Só registrar como você chegou já é perceber.";
+  if (t) { const p = new Set(palavrasDe(t)), par = feitos(d).filter((j) => j < k).reverse().find((j) => palavrasDe(textoHoje(d.dias[j])).some((w) => p.has(w))); if (par) s += " Essa cena lembra o seu registro de " + fmt(par) + (d.dias[par].energia ? ", quando a energia ficou em " + d.dias[par].energia : "") + "."; }
+  const ce = feitos(d).filter((j) => j.startsWith(k.slice(0, 7)) && d.dias[j].energia).length;
+  if (ce < 3) s += " Com 3 dias com energia marcada no mês, o Percebi começa a mostrar o que se repete, em Percepções. " + (3 - ce === 1 ? "Falta 1." : "Faltam " + (3 - ce) + ".");
+  return s;
+}
+/* o registro anterior, para a pergunta do dia seguinte */
+function ontemHTML(d) {
+  if (demo) return "";
+  const k = feitos(d).filter((j) => j < HOJE && textoHoje(d.dias[j])).pop(); if (!k) return "";
+  const n = entre(k, HOJE), dia = dt(k).getDay(), x = d.dias[k];
+  const q = n === 1 ? "Ontem" : n < 7 ? (dia === 0 || dia === 6 ? "No " : "Na ") + dt(k).toLocaleDateString("pt-BR", { weekday: "long" }).replace("-feira", "") : "Em " + fmt(k);
+  return '<div class="ontem-cartao"><p class="rotulo">' + esc(q) + ' você percebeu</p><p class="frase-ontem">' + esc(textoHoje(x)) + "</p>" + (x.energia ? '<p class="nota">Energia ' + x.energia + " de 5.</p>" : "") + "</div>";
+}
 const perguntaInicial = (d) => { const t = desafioPercebendoHoje(d); return t ? t.pergunta : PERGUNTA_PERCEBI; };
 
 // ---------- telas ----------
@@ -1570,7 +1607,7 @@ function cuidadosHTML(r) {
   return h + "</div>";
 }
 function blocoAmigo(r) { return '<div id="blocoAmigo"' + (r.energia && r.energia <= 2 ? "" : " hidden") + '><label for="amigo">Dia pesado. O que você diria a um amigo que viveu este mesmo dia?<small>Opcional. Lembre: este dia também passa.</small></label><textarea id="amigo" class="curto" data-campo="amigo">' + esc(r.amigo) + "</textarea></div>"; }
-function cabecaHoje(d) { const n = diaJornada(d); return '<div class="cabeca">' + MARCA.replace('class="marca"', 'class="marca grande"') + '<span class="data">' + esc(fmtLongo(HOJE).replace(/^./, (c) => c.toUpperCase())) + '</span></div><img class="tinta montes" src="montanhas.webp" alt=""><span class="traco" aria-hidden="true"></span>' + (d.perfil.foco ? '<p class="nota" style="margin:.1rem 0 0">Foco desta volta: ' + esc(d.perfil.foco) + "</p>" : ""); }
+function cabecaHoje(d) { const n = diaJornada(d); return '<div class="cabeca">' + MARCA.replace('class="marca"', 'class="marca grande"') + '<span class="data">' + esc(fmtLongo(HOJE).replace(/^./, (c) => c.toUpperCase())) + '</span></div>' + (ENXUTO ? "" : '<img class="tinta montes" src="montanhas.webp" alt=""><span class="traco" aria-hidden="true"></span>') + (d.perfil.foco && !ENXUTO ? '<p class="nota" style="margin:.1rem 0 0">Foco desta volta: ' + esc(d.perfil.foco) + "</p>" : ""); }
 function sinalAjuda(d) {
   let pesados = 0, comReg = 0; for (let i = 0; i < 14; i++) { const x = d.dias[diasAtras(i)]; if (x && x.energia) { comReg++; if (x.energia <= 2) pesados++; } }
   const pl = d.rev.lista.filter((r) => r.pulso && r.pulso.sono).slice(-2);
@@ -1674,11 +1711,11 @@ function cartaoPecas(d) {
 function proximoPasso(d) {
   const ks = feitos(d), n = diaJornada(d), a = d.exp.ativo, ult = d.rev.lista[d.rev.lista.length - 1], dow = dt(HOJE).getDay();
   const passo = (rot, tit, txt, botao) => ({ rot, tit, txt, botao });
-  if (n >= 30) return passo("Fim da volta " + numVolta(d), "Feche a volta e escolha o foco da próxima", "Você vê o que estes 30 dias mostraram. Nada se perde.", '<a class="btn" href="#volta">Fechar a volta</a>');
-  if (ks.length >= 3 && (dow === 0 || dow === 1) && (!ult || entre(ult.em, HOJE) >= 6)) return passo("Soltar a semana · Mujō · 3 minutos", "Três coisas boas e o que deixar ir", "Um olhar curto para a semana que passou, e ela fica para trás.", '<a class="btn" href="#revisao">Soltar a semana</a>');
+  if (n >= 30 && !ENXUTO) return passo("Fim da volta " + numVolta(d), "Feche a volta e escolha o foco da próxima", "Você vê o que estes 30 dias mostraram. Nada se perde.", '<a class="btn" href="#volta">Fechar a volta</a>');
+  if (!ENXUTO && ks.length >= 3 && (dow === 0 || dow === 1) && (!ult || entre(ult.em, HOJE) >= 6)) return passo("Soltar a semana · Mujō · 3 minutos", "Três coisas boas e o que deixar ir", "Um olhar curto para a semana que passou, e ela fica para trás.", '<a class="btn" href="#revisao">Soltar a semana</a>');
   { const pd2 = passoDecisoes(d); if (pd2) return passo(pd2[0], pd2[1], pd2[2], pd2[3]); }
-  for (const id of ["presenca7", "trabalho21"]) { const e = estadoDesafio(d, id); if (e.ativo && !e.feitoHoje && !e.completo) { const x = DESAFIOS[id].dias[e.n - 1]; return passo(DESAFIOS[id].nome + " · dia " + e.n + " de " + DESAFIOS[id].dias.length, x[0], x[1], '<a class="btn" href="#desafio-' + id + '">Fazer o dia ' + e.n + "</a>"); } }
-  if (ks.length >= 3) for (const id of ["zanshin", "respirar"]) { const e = estadoDesafio(d, id); if (e.ativo && !e.feitoHoje && !e.completo) return passo(DESAFIOS[id].nome + " · dia " + e.n + " de " + DESAFIOS[id].dias.length, DESAFIOS[id].dias[e.n - 1][0], DESAFIOS[id].dias[e.n - 1][1], '<a class="btn" href="#desafio-' + id + '">Fazer o dia ' + e.n + "</a>"); }
+  if (!ENXUTO) for (const id of ["presenca7", "trabalho21"]) { const e = estadoDesafio(d, id); if (e.ativo && !e.feitoHoje && !e.completo) { const x = DESAFIOS[id].dias[e.n - 1]; return passo(DESAFIOS[id].nome + " · dia " + e.n + " de " + DESAFIOS[id].dias.length, x[0], x[1], '<a class="btn" href="#desafio-' + id + '">Fazer o dia ' + e.n + "</a>"); } }
+  if (!ENXUTO && ks.length >= 3) for (const id of ["zanshin", "respirar"]) { const e = estadoDesafio(d, id); if (e.ativo && !e.feitoHoje && !e.completo) return passo(DESAFIOS[id].nome + " · dia " + e.n + " de " + DESAFIOS[id].dias.length, DESAFIOS[id].dias[e.n - 1][0], DESAFIOS[id].dias[e.n - 1][1], '<a class="btn" href="#desafio-' + id + '">Fazer o dia ' + e.n + "</a>"); }
   const up = ultimaPresenca(d);
   if (!up && ks.length >= 1 && ks.length <= 14) return passo("Descobrir · 5 minutos", "Onde está a sua presença?", "Vinte frases mostram qual padrão aparece mais em você e por qual prática começar.", '<a class="btn" href="#presenca">Fazer o teste</a>');
   if (up && entre(up.em, HOJE) >= 30 && entre(up.em, HOJE) % 30 < 7) return passo("Evoluir · 5 minutos", "Refaça o teste e compare", "Faz " + entre(up.em, HOJE) + " dias do último. O Percebi mostra o que mudou.", '<button class="btn" data-a="pRefazer" type="button">Refazer o teste</button>');
@@ -1688,20 +1725,20 @@ function proximoPasso(d) {
     return passo("Seu teste desta semana", a.texto, a.woop && a.woop.passo ? "Próximo passo: " + a.woop.passo : "Um passo pequeno por vez.", '<a class="btn" href="#caminhos">Anotar um passo</a>');
   }
   const lista = (d.caminhos && d.caminhos.lista) || [];
-  if (lista.length) return passo("Um passo · Kaizen", "Escolha um caminho para dar um passo pequeno", "Um teste pequeno, sem largar nada. Você decide o tamanho.", '<a class="btn" href="#caminhos">Ver os caminhos</a>');
-  if (ks.length >= 5 && sample) return passo("Seus caminhos", "Você já tem registros para ver caminhos possíveis", "O Percebi junta as suas pistas em possibilidades para experimentar.", '<a class="btn" href="#caminhos">Ver os caminhos</a>');
+  if (lista.length && !ENXUTO) return passo("Um passo · Kaizen", "Escolha um caminho para dar um passo pequeno", "Um teste pequeno, sem largar nada. Você decide o tamanho.", '<a class="btn" href="#caminhos">Ver os caminhos</a>');
+  if (ks.length >= 5 && sample && !ENXUTO) return passo("Seus caminhos", "Você já tem registros para ver caminhos possíveis", "O Percebi junta as suas pistas em possibilidades para experimentar.", '<a class="btn" href="#caminhos">Ver os caminhos</a>');
   const pi = contarPistas(d).find((p) => p.dias.length >= 2 && !d.fb.pistas[p.id]);
   if (pi) return passo("Uma pista sobre você", pi.texto, "Apareceu em " + ext(pi.dias.length) + " dos seus registros. Faz sentido para você?", feedback("pistas", pi.id, ""));
-  if (ks.length >= 3 && (!d.perfil.intencao || !d.perfil.intencao.n)) return { html: intencaoHTML(d) };
+  if (!ENXUTO && ks.length >= 3 && (!d.perfil.intencao || !d.perfil.intencao.n)) return { html: intencaoHTML(d) };
   if (new Date().getHours() >= 21 && ks.length >= 2) return passo("Fim do dia", "O pouso da noite", "Quinze minutos deitado para soltar o dia. Ou quatro, só com a expiração longa.", '<a class="btn" href="#pratica-pouso">Ver o pouso da noite</a>');
-  if (ks.length >= 5) {
+  if (ks.length >= 5 && !ENXUTO) {
     const ACAO = { ichigo: ["Estar presente · Ichigo Ichie", "Amanhã, mais um momento só seu", "Um dia de cada vez. O Percebi junta as cenas e mostra o que se repete.", '<button class="btn sec" data-a="respirar" type="button">Três respirações</button>'],
       mujo: ["Soltar · Mujō", "Antes de dormir, solte o dia", "Três respirações e deixe o dia ir. Amanhã começa novo.", '<button class="btn sec" data-a="respirar" type="button">Respirar 30 s</button>'],
       mui: ["Sem forçar · Mui Shizen", "Uma prática curta, do jeito que der", "Respirar, meditar ou mexer o corpo. Sem forçar.", '<a class="btn sec" href="#praticas">Ver as práticas</a>'],
       kaizen: ["Um passo · Kaizen", "Qual o menor passo para amanhã?", "Um gesto de 2 minutos já conta.", '<a class="btn sec" href="#caminhos">Ver o seu passo</a>'] }[faseAtual(d).peca];
     return passo(ACAO[0], ACAO[1], ACAO[2], ACAO[3]);
   }
-  return passo("Amanhã", ks.length < 5 ? "Mais uma cena amanhã" : "Por hoje é só", ks.length < 5 ? "Com " + ext(5) + " registros, aparecem os primeiros caminhos possíveis. Faltam " + ext(5 - ks.length) + "." : "Se quiser, uma pausa curta antes de seguir o dia.", '<button class="btn sec" data-a="respirar" type="button">Respirar 30 s</button>');
+  return passo("Amanhã", ks.length < 5 ? "Mais uma cena amanhã" : "Por hoje é só", ks.length < 5 && !ENXUTO ? "Com " + ext(5) + " registros, aparecem os primeiros caminhos possíveis. Faltam " + ext(5 - ks.length) + "." : ENXUTO && ks.length < 5 ? "Amanhã o Percebi lembra o que você escreveu hoje e pergunta como foi." : "Se quiser, uma pausa curta antes de seguir o dia.", '<button class="btn sec" data-a="respirar" type="button">Respirar 30 s</button>');
 }
 function cartaoPasso(d) {
   if (demo) return "";
@@ -1723,13 +1760,13 @@ const formDe = (el) => (el && el.closest && el.closest('[data-form="momento"]') 
 const salvarForm = (o) => { if (o && o === momento) guardarMomento(); else guardarRascunho(); };
 const rotuloGuardar = (o) => (String((o && o.texto) || "").trim() ? "Salvar percepção" : "Guardar só como estou");
 const horaDe = (iso) => { try { return new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); } catch (e) { return ""; } };
-function formPercebiHTML(r, outro) {
+function formPercebiHTML(r, outro, ontem) {
   const tema = outro ? null : desafioPercebendoHoje(D()), apoio = !outro && r.pergunta && r.pergunta !== PERGUNTA_PERCEBI ? r.pergunta : "";
-  const aberto = !!(r.chegada || String(r.texto || "").trim() || r.energia);
+  const aberto = !!(ontem || r.chegada || String(r.texto || "").trim() || r.energia);
   return '<div class="form-percebi"' + (outro ? ' data-form="momento"' : "") + ">" +
     (outro ? '<p class="rotulo">Outro momento de hoje</p>' : "") +
     (tema ? '<p class="tema-desafio"><a href="#desafio-' + tema.id + '">' + esc(DESAFIOS[tema.id].nome) + " · dia " + tema.n + " de " + tema.total + "</a> · " + esc(tema.tema) + "</p>" : "") +
-    '<h1 class="h-chega" id="tChega">' + (outro ? "Como você está agora?" : "Como você chega agora?") + "</h1>" + chegadaHTML(r.chegada) +
+    (ontem ? ontem + '<h1 class="h-chega h-ontem">E hoje, foi parecido ou diferente?</h1><p class="rotulo" id="tChega">Como você chega agora?</p>' : '<h1 class="h-chega" id="tChega">' + (outro ? "Como você está agora?" : "Como você chega agora?") + "</h1>") + chegadaHTML(r.chegada) +
     '<div id="blocoPercebi"' + (aberto ? "" : " hidden") + ">" +
     '<h2 class="h-percebi" id="rotHoje">O que você percebeu?</h2>' +
     '<textarea id="textoHoje" class="campo campo-percebi" rows="2" data-campo="texto" maxlength="4000" aria-labelledby="rotHoje" placeholder="Hoje eu percebi que…">' + esc(r.texto || "") + "</textarea>" +
@@ -1759,7 +1796,7 @@ function momentosHTML(x, k, soLista) {
   if (!soLista && !demo) h += '<button class="btn leve" data-a="outroMomento" type="button">Registrar outro momento</button>';
   return h + "</div>";
 }
-function jornadaLinha(d) { const n = diaJornada(d); return '<a class="jornada-linha" href="#caminhos"><span class="rotulo">Minha jornada</span><b>Dia ' + n + ' de 30</b><span class="barra" aria-hidden="true"><i style="width:' + Math.round((n / 30) * 100) + '%"></i></span><span class="seta" aria-hidden="true">›</span></a>'; }
+function jornadaLinha(d) { if (ENXUTO) return ""; const n = diaJornada(d); return '<a class="jornada-linha" href="#caminhos"><span class="rotulo">Minha jornada</span><b>Dia ' + n + ' de 30</b><span class="barra" aria-hidden="true"><i style="width:' + Math.round((n / 30) * 100) + '%"></i></span><span class="seta" aria-hidden="true">›</span></a>'; }
 function telaHoje() {
   const d = D(), ks = feitos(d), hoje = d.dias[HOJE], fr = fraseDoDia(), temHoje = PC.temRegistro(hoje);
   const r0 = demo ? null : rascunho || lerRascunho();
@@ -1773,17 +1810,17 @@ function telaHoje() {
       if (hoje && hoje.intencaoManha) h += '<p class="intencao-manha"><span class="rotulo">De manhã você quis</span>“' + esc(hoje.intencaoManha) + '” <span class="nota">Como foi? Pode contar no que você percebeu.</span></p>';
       const antes = ks.filter((k) => k < HOJE), gap = antes.length ? entre(antes[antes.length - 1], HOJE) : 0;
       if (gap >= 4) h += '<div class="fukkatsu"><p class="rotulo">Fukkatsu · voltar</p><h3>Bem-vindo de volta.</h3><p style="margin:.3rem 0 0">Faz ' + gap + ' dias desde o último registro. Não há nada para recuperar: este dia é só este dia. Voltar já é a prática.</p></div>';
-      if (ks.length) h += '<p class="rotulo semana-peca">Semana de ' + esc(faseAtual(d).nome) + " · " + esc(faseAtual(d).jp) + "</p>";
+      if (ks.length && !ENXUTO) h += '<p class="rotulo semana-peca">Semana de ' + esc(faseAtual(d).nome) + " · " + esc(faseAtual(d).jp) + "</p>";
     }
-    h += formPercebiHTML(r, outro);
+    h += formPercebiHTML(r, outro, outro ? "" : ontemHTML(d));
     if (!ks.length && !outro) h += '<p class="nota" style="margin-top:1.2rem">' + PARA_QUE + ' <button class="link" data-a="exemplo" type="button">Ver um exemplo</button></p>';
   } else {
     h += heroDiaHTML(d, hoje);
     if (temOrganizado(hoje)) h += '<div class="dia-organizado"><p class="rotulo">Seu dia, organizado</p>' + organizadoHTML(hoje) + "</div>";
     if (lendo) h += '<p class="estado" role="status">O Percebi está lendo o seu dia...</p>';
-    else if (hoje.reflexao) h += '<div class="leitura-dia"><p class="rotulo">O que o Percebi notou</p><p class="leitura">' + esc(hoje.reflexao) + "</p></div>";
-    h += sugestaoHoje(d, hoje) + jornadaLinha(d) + momentosHTML(hoje, HOJE) + mesHojeHTML(d);
-    if (!demo && usuario && avisoVisto && !avisoAtivo && suportaPush()) h += '<p class="nota" style="margin-top:1rem">Quer um lembrete por dia no celular? <button class="link" data-a="irAvisos" type="button">Ativar</button></p>';
+    else if (hoje.reflexao || notarLocal(d, HOJE)) h += '<div class="leitura-dia"><p class="rotulo">O que o Percebi notou</p><p class="leitura">' + esc(hoje.reflexao || notarLocal(d, HOJE)) + "</p></div>";
+    h += lembreteHojeHTML() + sugestaoHoje(d, hoje) + jornadaLinha(d) + momentosHTML(hoje, HOJE) + mesHojeHTML(d);
+    if (!demo && usuario && avisoVisto && !avisoAtivo && suportaPush() && !lembLocal() && lembNaoHoje()) h += '<p class="nota" style="margin-top:1rem">Quer um lembrete por dia no celular? <button class="link" data-a="irAvisos" type="button">Ativar</button></p>';
   }
   h += '<p class="frase-pe">“' + esc(fr[1]) + '”<span>' + esc(fr[0]) + ' · <a class="link" href="#zanshin">Protocolo Zanshin</a> · <a class="link" href="#respirar">Respirar</a></span></p>';
   return h;
@@ -1887,11 +1924,12 @@ function telaDiario() {
     e14.map((x) => '<span class="' + (x.k === HOJE ? "h" : "") + '">' + "DSTQQSS"[dt(x.k).getDay()] + "</span>").join("") + '</div><div class="legenda"><span><i style="background:var(--verde)"></i>energia do dia, de 1 a 5</span><span><i style="height:2px;background:var(--suave);vertical-align:3px"></i>sem registro</span></div></div>';
   h += '<img class="tinta pinheiro" src="pinheiro.webp" alt="">';
   h += '<div class="secao" ><div class="numeros">' +
-    '<div><div class="v">Dia ' + n + '</div><div class="r">de 30 · ' + FASES[faseDe(n)].nome + "</div></div>" +
+    (ENXUTO ? '<div><div class="v">' + ks.length + '</div><div class="r">' + plural(ks.length, "registro", "registros") + "</div></div>" : '<div><div class="v">Dia ' + n + '</div><div class="r">de 30 · ' + FASES[faseDe(n)].nome + "</div></div>") +
     '<div><div class="v">' + (vals.length ? (vals.reduce((a, b) => a + b, 0) / vals.length).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) : "–") + '</div><div class="r">energia média, 14 dias</div></div>' +
     '<div><div class="v">' + ps.length + '</div><div class="r">' + plural(ps.length, "pista sobre você", "pistas sobre você") + "</div></div>" +
     '<div><div class="v">' + d.exp.passos.length + '</div><div class="r">' + plural(d.exp.passos.length, "passo dado", "passos dados") + "</div></div></div></div>";
   const ultR = d.rev.lista[d.rev.lista.length - 1];
+  if (ENXUTO) return h;
   h += '<div class="secao"><div class="cab"><h2>Soltar a semana · Mujō</h2><span class="nota">' + (ultR ? "última em " + esc(fmt(ultR.em)) : "uma vez por semana") + '</span></div><p>Três coisas boas, o que deixar ir e como foi a casa. Leva 3 minutos.</p><a class="btn sec" href="#revisao">Soltar a semana</a>'
   return h + "</div>";
 }
@@ -1977,6 +2015,75 @@ function telaLista(nf) {
   return '<button class="voltar" data-a="voltar" data-p="diario" type="button">← Voltar</button>' + bandaExemplo() + '<h1 style="font-size:2rem;margin-top:.6rem">' + esc(f.titulo) + '</h1><p class="nota">' + esc(f.sub) + '</p><ul class="lista" style="margin-top:1rem">' + ks.map((k) => itemRegistro(d, k)).join("") + "</ul>";
 }
 
+// ---------- lembrete para voltar amanhã (12/12/2026): com conta e sem conta ----------
+/* a última frase fica no IndexedDB do aparelho para o sw.js montar o aviso sem conta ("Ontem você percebeu: …"); nada disso vai ao servidor */
+function idbGuardar(chave, valor) { try { const r = indexedDB.open("percebi", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => { try { r.result.transaction("kv", "readwrite").objectStore("kv").put(valor, chave); } catch (e) {} }; } catch (e) {} }
+function guardarUltimaFrase() { if (demo) return; const k = feitos(S).filter((j) => textoHoje(S.dias[j])).pop(); if (k) idbGuardar("ultima", { data: k, texto: textoHoje(S.dias[k]).slice(0, 400) }); }
+const LEMB_K = "percebi:lembrete", HORAS_LEMB = ["08:00", "12:30", "21:00"], HORA_OK = /^([01]\d|2[0-3]):[0-5]\d$/;
+function lembLocal() { try { const v = JSON.parse(localStorage.getItem(LEMB_K) || "null"); return v && HORA_OK.test(v.hora || "") ? v : null; } catch (e) { return null; } }
+function lembGuardar(v) { try { if (v) localStorage.setItem(LEMB_K, JSON.stringify(v)); else localStorage.removeItem(LEMB_K); } catch (e) {} }
+const lembNaoHoje = () => { try { return localStorage.getItem("percebi:semLembrete") === HOJE; } catch (e) { return false; } };
+const horaBonita = (h) => h.replace(/^0/, "").replace(":00", "h").replace(/:(\d\d)$/, "h$1");
+let lembMsg = "", lembCal = false, lembMudando = false;
+async function apiPublica(corpo) { const r = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corpo) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.erro || "Erro " + r.status); return j; }
+function textoDoLembrete() { const k = feitos(S).filter((j) => textoHoje(S.dias[j])).pop(); return k ? (k === HOJE ? "Ontem" : "Da última vez") + " você percebeu: “" + PC_curta(textoHoje(S.dias[k]), 70) + "”. E hoje?" : "Dois minutos para perceber o seu dia?"; }
+function PC_curta(t, n) { t = String(t || "").replace(/\s+/g, " ").trim().replace(/[.!]+$/, ""); return t.length > n ? t.slice(0, n).replace(/\s+\S*$/, "") + "…" : t; }
+function escolhaHorasHTML(sel) {
+  return '<div class="opcoes" role="group" aria-label="Horário do lembrete">' + HORAS_LEMB.map((h) => '<button type="button" aria-pressed="' + (sel === h) + '" data-a="lembHora" data-v="' + h + '">' + horaBonita(h) + "</button>").join("") + "</div>" +
+    '<div class="outra"><label for="lembOutra" class="nota" style="margin:0">Outro horário</label><input type="time" id="lembOutra" value="' + (sel && !HORAS_LEMB.includes(sel) ? sel : "") + '"><button class="btn leve" data-a="lembOutra" type="button">Usar este</button></div>';
+}
+function lembreteAtivoConta() { return !!usuario && avisoAtivo && prefsAv().checkin; }
+function lembreteHojeHTML() {
+  if (demo) return "";
+  const L = lembLocal();
+  if (L && L.desde === HOJE) return '<div class="lembrete" id="lembrete"><p class="rotulo">Combinado</p><p>Amanhã às ' + horaBonita(L.hora) + ' chega um aviso assim:</p><div class="notif-previa"><img src="icone-192.png" alt=""><span><b>Percebi</b>' + esc(textoDoLembrete()) + '</span></div><p class="nota">Um por dia, e não chega no dia em que você já registrou.' + (usuario ? "" : " Sem conta: a sua frase não sai deste aparelho, o aviso é montado nele.") + '</p><div class="acoes-lemb"><button class="link" data-a="lembMudar" type="button">Mudar horário</button><button class="link" data-a="lembDesligar" type="button">Desligar</button></div><p class="estado" id="estLemb" role="status">' + esc(lembMsg) + "</p></div>";
+  if (L || lembNaoHoje() || (lembreteAtivoConta() && !lembMudando)) return "";
+  return '<div class="lembrete" id="lembrete"><p class="rotulo">Para voltar amanhã</p><h3>Quer que eu te lembre amanhã?</h3><p class="nota">Um aviso curto, uma vez por dia, no horário que você escolher.</p>' + escolhaHorasHTML("") +
+    (lembCal ? '<p style="margin-top:.8rem"><button class="btn sec" data-a="lembCal" type="button">Lembrete no calendário</button></p>' : "") +
+    '<p class="estado" id="estLemb" role="status">' + esc(lembMsg) + '</p><button class="link" data-a="lembNao" type="button">Agora não</button></div>';
+}
+async function escolherLembrete(hora) {
+  if (!HORA_OK.test(hora || "")) { lembMsg = "Escolha um horário."; render(true); return; }
+  lembMsg = ""; lembCal = false;
+  if (!suportaPush()) {
+    lembCal = true;
+    lembMsg = ehIOS() && !instalado() ? "No iPhone, o aviso só chega com o Percebi na Tela de Início: toque em Compartilhar › Adicionar à Tela de Início, abra pelo ícone e escolha o horário de novo. Ou use um lembrete no calendário." : "Este navegador não recebe avisos. Use um lembrete no calendário ou abra o Percebi no Chrome.";
+    lembHoraCal = hora; render(true); return;
+  }
+  let perm = "default"; try { perm = await Notification.requestPermission(); } catch (e) {}
+  if (perm !== "granted") { lembCal = true; lembHoraCal = hora; lembMsg = "O celular não liberou as notificações. Libere as notificações do Percebi nas configurações do aparelho, ou use um lembrete no calendário."; render(true); return; }
+  lembMsg = "Ligando…"; render(true);
+  try {
+    const reg = await navigator.serviceWorker.register("/sw.js"); await navigator.serviceWorker.ready;
+    const { chave } = usuario ? await api({ acao: "avisosChave" }) : await apiPublica({ acao: "lembreteChave" });
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ParaBytes(chave) });
+    if (usuario) { await api({ acao: "avisosInscrever", inscricao: sub.toJSON() }); avisoAtivo = true; S.perfil.avisos = Object.assign(prefsAv(), { checkin: true, hora }); await gravar("perfil", S.perfil); }
+    else await apiPublica({ acao: "lembreteInscrever", inscricao: sub.toJSON(), hora, feito: PC.temRegistro(S.dias[HOJE]) ? HOJE : "" });
+    guardarUltimaFrase(); lembGuardar({ hora, desde: HOJE, conta: !!usuario }); lembMsg = "";
+  } catch (e) { lembCal = true; lembHoraCal = hora; lembMsg = "Não deu para ligar agora (" + (e.message || "erro") + "). Tente de novo ou use um lembrete no calendário."; }
+  render(true);
+}
+async function desligarLembrete() {
+  if (usuario) { S.perfil.avisos = Object.assign(prefsAv(), { checkin: false }); try { await gravar("perfil", S.perfil); } catch (e) {} }
+  else { try { const reg = await navigator.serviceWorker.getRegistration("/"), sub = reg && (await reg.pushManager.getSubscription()); if (sub) { await apiPublica({ acao: "lembreteCancelar", endpoint: sub.endpoint }).catch(() => {}); await sub.unsubscribe(); } } catch (e) {} }
+  lembGuardar(null); try { localStorage.setItem("percebi:semLembrete", HOJE); } catch (e) {} lembMsg = ""; render(true);
+}
+/* sem conta: avisa o servidor que o dia foi registrado, para o lembrete não sair hoje (só a data) */
+async function lembreteFeitoHoje() {
+  if (usuario || demo || !lembLocal() || !suportaPush()) return;
+  try { const reg = await navigator.serviceWorker.getRegistration("/"), sub = reg && (await reg.pushManager.getSubscription()); if (sub) await apiPublica({ acao: "lembreteFeito", endpoint: sub.endpoint, data: HOJE }); } catch (e) {}
+}
+let lembHoraCal = "21:00";
+function baixarCalendario(hora) {
+  const h = HORA_OK.test(hora || "") ? hora : "21:00", d = dt(HOJE); d.setDate(d.getDate() + 1);
+  const ymd = d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0"), hm = h.replace(":", "") + "00";
+  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Percebi//Lembrete//PT", "BEGIN:VEVENT", "UID:percebi-" + Date.now() + "@percebi.netlify.app", "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z",
+    "DTSTART;TZID=America/Sao_Paulo:" + ymd + "T" + hm, "DURATION:PT5M", "RRULE:FREQ=DAILY", "SUMMARY:Percebi: o que você percebeu hoje?", "DESCRIPTION:Dois minutos para perceber o seu dia. https://percebi.netlify.app/#hoje", "URL:https://percebi.netlify.app/#hoje",
+    "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Percebi: o que você percebeu hoje?", "TRIGGER:PT0M", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" })); a.download = "percebi-lembrete.ics"; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  lembMsg = "Abra o arquivo baixado para pôr o lembrete no calendário. Ele não traz a sua frase."; render(true);
+}
 // ---------- lembretes no celular ----------
 const suportaPush = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 const ehIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -2015,7 +2122,8 @@ async function desativarAvisos() {
 function prefsAv() { const a = S.perfil.avisos || {}, H = /^([01]\d|2[0-3]):[0-5]\d$/; return { checkin: a.checkin !== false, hora: H.test(a.hora || "") ? a.hora : "20:30", revisao: a.revisao !== false, teste: a.teste !== false, manha: a.manha === true, horaManha: H.test(a.horaManha || "") ? a.horaManha : "07:00", pausaJuntos: a.pausaJuntos === true }; }
 function avisosHTML() {
   let h = '<div class="secao" id="avisos"><h2>Lembretes no celular</h2>';
-  if (demo || !usuario) return h + '<p class="nota" style="margin-top:.4rem">Entre com a sua conta para ligar os lembretes.</p></div>';
+  if (demo) return h + '<p class="nota" style="margin-top:.4rem">Entre com a sua conta para ligar os lembretes.</p></div>';
+  if (!usuario) { const L = lembLocal(); return h + '<div class="lembrete" style="margin-top:.6rem"><p>' + (L ? "Todo dia às " + horaBonita(L.hora) + ", neste aparelho. Escolha outro horário ou desligue." : "Desligado. Escolha um horário para um aviso por dia, sem conta.") + "</p>" + escolhaHorasHTML(L ? L.hora : "") + (lembCal ? '<p style="margin-top:.8rem"><button class="btn sec" data-a="lembCal" type="button">Lembrete no calendário</button></p>' : "") + (L ? '<div class="acoes-lemb"><button class="link" data-a="lembDesligar" type="button">Desligar</button></div>' : "") + '<p class="estado" id="estLemb" role="status">' + esc(lembMsg) + "</p></div></div>"; }
   if (!suportaPush()) return h + '<p class="nota" style="margin-top:.4rem">' + (ehIOS() ? "No iPhone, os lembretes só funcionam com o Percebi na Tela de Início: toque em Compartilhar › Adicionar à Tela de Início e abra o Percebi pelo ícone." : "Este navegador não recebe lembretes. Abra o Percebi no Chrome ou instale na tela inicial.") + "</p></div>";
   if (!avisoAtivo) return h + '<p style="margin:.4rem 0 .8rem">Um lembrete por dia para o check-in, no horário que você escolher, e avisos da revisão da semana e do seu teste. Só chega se você ainda não registrou o dia.</p><button class="btn" data-a="ativarAvisos" type="button">Ativar lembretes neste aparelho</button><p class="estado" id="estAvisos" role="status">' + (avisoVisto ? "" : "Conferindo…") + "</p></div>";
   const p = prefsAv(), op = (c, v, rot) => '<button type="button" role="radio" aria-checked="' + (p[c] === v) + '" data-a="avisoPref" data-c="' + c + '" data-v="' + v + '">' + rot + "</button>";
@@ -2098,11 +2206,11 @@ function telaPraticas() {
   h += "</div>";
   const tr = ["presenca7", "trabalho21"].sort((a, b) => (estadoDesafio(d, b).ativo ? 1 : 0) - (estadoDesafio(d, a).ativo ? 1 : 0));
   h += '<div class="secao"><h2>Programa</h2>' + cartaoDec(d) + "</div>";
-  h += '<div class="secao"><h2>Trilhas</h2><p class="nota" style="margin:.2rem 0 0">Um dia por data. Pulou um dia? Siga de onde parou: nada zera.</p>' + tr.map((id) => cartaoDesafio(d, id)).join("") + "</div>";
+  if (!ENXUTO) h += '<div class="secao"><h2>Trilhas</h2><p class="nota" style="margin:.2rem 0 0">Um dia por data. Pulou um dia? Siga de onde parou: nada zera.</p>' + tr.map((id) => cartaoDesafio(d, id)).join("") + "</div>";
   h += '<div class="secao"><h2>Rotinas prontas</h2><p class="nota" style="margin:.2rem 0 0">Uma sessão inteira, guiada do começo ao fim.</p><div class="lista-prat">' + MP.ROTINAS.map((id) => linhaPratica(MP.pratica(id))).join("") + "</div></div>";
   h += '<div class="secao"><h2>Fim do dia</h2><div class="lista-prat">' + MP.FIM_DE_DIA.map((id) => linhaPratica(MP.pratica(id))).join("") + "</div></div>";
-  h += '<div class="secao"><h2>Desafios percebendo</h2><p class="nota" style="margin:.2rem 0 0">Um tema por dia. Escrever o dia no Hoje já marca.</p>' + cartaoDesafio(d, "percebendo7") + cartaoDesafio(d, "percebendo30") + "</div>";
-  h += '<div class="secao"><h2>Desafios de 7 dias</h2>' + cartaoDesafio(d, "respirar") + cartaoDesafio(d, "zanshin") + "</div>";
+  if (!ENXUTO) h += '<div class="secao"><h2>Desafios percebendo</h2><p class="nota" style="margin:.2rem 0 0">Um tema por dia. Escrever o dia no Hoje já marca.</p>' + cartaoDesafio(d, "percebendo7") + cartaoDesafio(d, "percebendo30") + "</div>";
+  if (!ENXUTO) h += '<div class="secao"><h2>Desafios de 7 dias</h2>' + cartaoDesafio(d, "respirar") + cartaoDesafio(d, "zanshin") + "</div>";
   h += '<div class="secao"><h2>Saber mais</h2><div class="praticas">' +
     '<a class="pratica" href="#respirar"><span class="kj" lang="ja" aria-hidden="true">息</span><span><b>Respirar</b><br><span class="nota">Cinco técnicas de respiração, de 30 segundos a 5 minutos.</span></span></a>' +
     '<a class="pratica" href="#zanshin"><span class="kj" lang="ja" aria-hidden="true">残心</span><span><b>Protocolo Zanshin</b><br><span class="nota">A mente que permanece e as quatro peças, explicadas.</span></span></a>' +
@@ -2504,9 +2612,9 @@ function jornadaEuHTML() {
 function telaPerfil() {
   const p = prefs();
   const op = (campo, v, rot) => '<button type="button" role="radio" aria-checked="' + (p[campo] === v) + '" data-a="pref" data-c="' + campo + '" data-v="' + v + '">' + rot + "</button>";
-  return bandaExemplo() + "<h1>Eu</h1>" + jornadaEuHTML() +
+  return bandaExemplo() + "<h1>Eu</h1>" + (ENXUTO ? "" : jornadaEuHTML()) +
     '<div class="secao" style="margin-top:1.2rem"><h2>Sobre mim</h2><label for="sobre">Momento de vida, o que você busca e o que precisa respeitar<small>Tempo, saúde, família. O Percebi usa isso para entender você.</small></label><textarea id="sobre"' + (demo ? " disabled" : "") + ">" + esc(S.perfil.sobre || "") + '</textarea><button class="btn leve" style="margin-top:.7rem" data-a="sobre" type="button"' + (demo ? " disabled" : "") + '>Guardar</button><p class="estado" id="estSobre" role="status"></p></div>' +
-    '<a class="descobrir" href="#juntos"><span><span class="rotulo">Juntos</span><b>Acompanhar, reconhecer, pausar e a corrente</b><span class="nota">Perceber com alguém, sem expor ninguém.</span></span><span class="seta" aria-hidden="true">›</span></a>' +
+    (ENXUTO ? "" : '<a class="descobrir" href="#juntos"><span><span class="rotulo">Juntos</span><b>Acompanhar, reconhecer, pausar e a corrente</b><span class="nota">Perceber com alguém, sem expor ninguém.</span></span><span class="seta" aria-hidden="true">›</span></a>') +
     avisosHTML() +
     '<div class="secao"><h2>Cuidar da cabeça</h2><p>Se a semana pesar, uma conversa com um médico ou psicólogo é o próximo passo. O Percebi mostra onde procurar e o que dizer.</p><a class="btn sec" href="#ajuda">Conversar com um profissional</a></div>' +
     '<div class="secao"><h2>Preferências</h2><p class="rotulo" style="margin-top:1rem" id="pPerg">Pergunta do dia</p><div class="opcoes" role="radiogroup" aria-labelledby="pPerg">' + op("perguntas", "ia", "Escolhida pelo Percebi") + op("perguntas", "fixas", "Perguntas fixas") + "</div>" +
@@ -2520,7 +2628,7 @@ function telaPerfil() {
     '<p class="rodape">O Percebi é uma ferramenta de reflexão e planejamento. Não faz diagnóstico e não substitui tratamento. Se a semana pesar demais, fale com quem cuida da sua saúde. Em crise, ligue 188 (CVV, 24 horas, gratuito). O que você escreve fica guardado só para você.</p>';
 }
 
-function telaAjustes() { return '<button class="voltar" data-a="voltar" data-p="perfil" type="button">← Eu</button><h1 style="margin-top:.6rem">Ajustes do teste</h1>' + (souDono ? metricasHTML() + testadoresHTML() : '<p class="nota">Só o dono do Percebi vê esta parte.</p>'); }
+function telaAjustes() { return '<button class="voltar" data-a="voltar" data-p="perfil" type="button">← Eu</button><h1 style="margin-top:.6rem">Ajustes do teste</h1>' + (souDono ? metricasHTML() + numerosHTML() + testadoresHTML() : '<p class="nota">Só o dono do Percebi vê esta parte.</p>'); }
 function telaComo() { const vd = ["hoje", "diario", "praticas", "perfil"].includes(telaAnterior) ? telaAnterior : "perfil"; return '<button class="voltar" data-a="voltar" data-p="' + vd + '" type="button">← ' + ({ hoje: "Hoje", diario: "Percepções", praticas: "Práticas", perfil: "Eu" })[vd] + '</button>' + '<h1 style="margin-top:.6rem">Para que serve</h1><p class="para-que">' + PARA_QUE + "</p>" + comoHTML() + '<p class="nota">' + PARA_QUEM + "</p>" +
     '<h2 style="margin-top:2.2rem">Como o Percebi funciona</h2><div><p class="nota" style="margin:.3rem 0 1rem">Sem promessa de resultado: ferramentas estudadas pela psicologia, com os limites de cada uma, e você no comando.</p>' +
     '<details class="saiba"><summary>As quatro semanas de cada volta</summary><div class="corpo">' + FASES.map((f) => "<p><b>" + f.nome + " · " + f.jp + " (dias " + f.dias + "):</b> " + f.faz + "</p>").join("") + "</div></details>" +
@@ -2575,6 +2683,19 @@ function porta(msg) {
   }
   telaEntrar(msg || "");
 }
+/* entrada curta (12/12/2026): quem chega sem conta vê uma tela só, com a promessa e o primeiro registro sem conta;
+   quem já tem registros neste aparelho vai direto ao Hoje. A apresentação longa (conheca.html) continua no ar. */
+function telaBoasVindas() {
+  telaSimples('<div class="boas-vindas"><img class="logo-claro" src="percebi-logo.svg" alt="Percebi" width="768" height="240"><img class="logo-escuro" src="percebi-logo-escuro.svg" alt="" width="768" height="240">' +
+    '<p class="bv-lead">Em dois minutos por dia, registre uma cena e como você se sentiu. Com o tempo, você percebe o que te dá energia.</p>' +
+    '<a class="btn cheio bv-btn" href="#hoje" id="bvComecar">Fazer meu primeiro registro</a><p class="nota">Sem conta. O que você escreve fica só neste aparelho.</p>' +
+    '<a class="link bv-conta" href="#entrar">Já tenho conta</a><p class="nota bv-pe"><a class="link" href="/termos.html">Termos de uso e privacidade</a> · Para maiores de 18 anos</p></div>');
+  try { if (!localStorage.getItem("michi:visitou")) { localStorage.setItem("michi:visitou", "1"); fetch("/api/michi", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ acao: "visita" }), keepalive: true }).catch(() => {}); } } catch (e) {}
+}
+function entradaSemConta() {
+  if (temNoAparelho()) { try { history.replaceState(null, "", "#hoje"); } catch (e) {} abrirSemConta(); return; }
+  telaBoasVindas();
+}
 function temNoAparelho() { try { const A = JSON.parse(localStorage.getItem(APARELHO_K) || "null"); return !!(A && A.dias && Object.keys(A.dias).some((k) => PC.temRegistro(A.dias[k]))); } catch (e) { return false; } }
 function abrirSemConta() {
   demo = false; const l0 = local.ler(); S = normalizar(Object.assign(vazioS(), l0 && l0.dias ? l0 : {}));
@@ -2604,6 +2725,14 @@ document.addEventListener("click", async (ev) => {
   if (a === "relato") { ir("relato-" + b.dataset.k); return; }
   if (a === "guia") { abrirGuia(); return; }
   if (a === "ativarAvisos") { ativarAvisos(); return; }
+  if (a === "lembHora") { escolherLembrete(b.dataset.v); return; }
+  if (a === "lembOutra") { const i = $("lembOutra"); escolherLembrete(i ? i.value : ""); return; }
+  if (a === "lembNao") { try { localStorage.setItem("percebi:semLembrete", HOJE); } catch (e) {} lembMsg = ""; lembCal = false; render(true); return; }
+  if (a === "lembMudar") { const L = lembLocal(); lembGuardar(null); lembMudando = true; lembMsg = ""; render(true); if (L) lembHoraCal = L.hora; return; }
+  if (a === "lembDesligar") { desligarLembrete(); return; }
+  if (a === "lembCal") { baixarCalendario(lembHoraCal); return; }
+  if (a === "numChave" || a === "numTrocar") { numerosChave(a === "numTrocar"); return; }
+  if (a === "numCopiar") { try { await navigator.clipboard.writeText(numChave); const e = $("estNum"); if (e) e.textContent = "Chave copiada."; } catch (e) {} return; }
   if (a === "salvarManha") { salvarManha(); return; }
   if (a.startsWith("d") && /^d(Comecar|SalvarFrase|Editar|CancelarFrase|Marcar|Desfazer|Opcao|Guardar|RetGuardar|Concluir|RetConcluir|Recomecar)$/.test(a)) { acaoDec(a, b); return; }
   if (a === "iniciarDesafio") { const ir2 = b.dataset.ir; await iniciarDesafio(b.dataset.id); if (ir2) ir(ir2); return; }
@@ -2639,7 +2768,7 @@ document.addEventListener("click", async (ev) => {
       const j = await api({ acao: "testadorAdicionar", email, nome }); testadores = j.lista;
       let mandou = true; try { await auth.sendPasswordResetEmail(email); } catch (e) { mandou = false; }
       convite = textoConvite(nome, email); render(true);
-      $("estPessoas").textContent = (j.criada ? "Conta criada e acesso liberado. " : "Acesso liberado (a pessoa já tinha conta). ") + (mandou ? "Chegou no e-mail dela um link para criar a senha." : "Não consegui mandar o e-mail da senha: ela toca em \"Primeiro acesso\" na entrada.");
+      $("estPessoas").textContent = (j.criada ? "Conta criada e acesso liberado. " : "Acesso liberado (a pessoa já tinha conta). ") + (mandou ? "Chegou no e-mail dela um link para criar a senha." : "Não consegui mandar o e-mail da senha: ela toca em \"Recebi um convite\" na entrada.");
     } catch (e) { b.disabled = false; st.textContent = e.message || "Não deu para liberar agora."; }
     return;
   }
@@ -2648,7 +2777,15 @@ document.addEventListener("click", async (ev) => {
   if (a === "tCopiar") { try { await navigator.clipboard.writeText(convite); $("estPessoas").textContent = "Mensagem copiada."; } catch (e) { $("estPessoas").textContent = "Selecione o texto e copie."; } return; }
   if (a === "tRemover") { if (!confirm("Tirar " + b.dataset.e + " do teste? A pessoa não entra mais; os registros dela ficam guardados.")) return; try { testadores = (await api({ acao: "testadorRemover", email: b.dataset.e })).lista; convite = null; render(true); } catch (e) { $("estPessoas").textContent = "Não deu para tirar agora."; } return; }
   if (a === "apagarTudo") {
-    if (!confirm("Apagar todos os seus registros do Percebi? Isso não pode ser desfeito.") || !confirm("Tem certeza? Os dias, as pistas, os caminhos e o perfil somem para sempre.")) return;
+    /* 12ª revisão: confirmação na própria tela (o confirm() do navegador some em alguns navegadores e ferramentas) */
+    const est = $("estApagar");
+    est.classList.add("aviso");
+    est.innerHTML = '<b>Apagar todos os seus registros?</b> Os dias, as pistas, os caminhos e o perfil somem para sempre; isso não pode ser desfeito.<span class="acoes" style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.6rem"><button class="btn" data-a="apagarTudoSim" type="button">Sim, apagar tudo</button><button class="btn leve" data-a="apagarTudoNao" type="button">Cancelar</button></span>';
+    est.scrollIntoView({ block: "center", behavior: "smooth" });
+    return;
+  }
+  if (a === "apagarTudoNao") { const est = $("estApagar"); est.classList.remove("aviso"); est.textContent = "Nada foi apagado."; return; }
+  if (a === "apagarTudoSim") {
     $("estApagar").textContent = "Apagando…";
     try { await api({ acao: "apagarTudo" }); localStorage.removeItem("michi:v3"); localStorage.removeItem("michi:guia"); await carregarNuvem(); } catch (e) { $("estApagar").textContent = "Não deu para apagar agora."; }
     return;
@@ -2714,9 +2851,10 @@ document.addEventListener("focusout", () => setTimeout(() => { if (!document.act
 const PASSOS_GUIA = [
   { img: "montanhas.webp", tit: "Para que serve o Percebi", txt: "<p>" + PARA_QUE + "</p>" + comoHTML() + "<p class=\"nota\">O que você escreve fica guardado só para você.</p>" },
   { img: "", tit: "Todo dia: uma frase", txt: '<div class="guia-mini" aria-hidden="true"><i>1</i><i>2</i><i>3</i><i class="on">4</i><i>5</i></div><ol><li>Complete a frase <b>Hoje eu percebi…</b> com uma cena do dia.</li><li>Toque no número da sua <b>energia</b>, de 1 a 5.</li><li>Toque em <b>Salvar minha percepção</b>.</li></ol>' },
+  ENXUTO ? { img: "caminho.webp", cobrir: true, tit: "Depois, o que o Percebi notou", txt: "<p>Depois de salvar, o Percebi conta o que notou no seu registro.</p><p>No dia seguinte, ele lembra o que você escreveu e pergunta: <b>foi parecido ou diferente?</b> É assim que os padrões aparecem.</p>" } :
   { img: "caminho.webp", cobrir: true, tit: "Depois, um próximo passo", txt: "<p>Depois de salvar, o Percebi conta o que percebeu e mostra <b>um próximo passo</b>: uma pista para confirmar, um caminho para testar, a revisão de domingo. Um de cada vez.</p><p>Não precisa procurar nada nas outras abas.</p>" },
   { img: "pinheiro.webp", tit: "Uma espiral sem fim", txt: "<p>Cada volta de 30 dias passa pelas quatro peças do <b>Protocolo Zanshin</b>, uma por semana: <b>estar presente</b>, <b>soltar</b>, <b>sem forçar</b> e <b>um passo</b>. No fim, você volta e vê o que permaneceu.</p><p>Aqui nada se perde: dia sem registro não apaga nada, e <b>voltar</b> também conta.</p>" }
-];
+].slice(0, ENXUTO ? 3 : 4);
 let guiaI = 0;
 function mostrarPassoGuia() {
   const p = PASSOS_GUIA[guiaI], ult = guiaI === PASSOS_GUIA.length - 1;
@@ -3036,7 +3174,7 @@ async function guardarDia(modo) {
   $("btnGuardar").disabled = true; st.textContent = "Guardando...";
   try {
     if (!S.perfil.inicio) { S.perfil.inicio = HOJE; await gravar("perfil", S.perfil); }
-    S.dias[HOJE] = d; await gravar(HOJE, d); apagarRascunho(); await marcarPercebendo(d.texto); contarRegistrosSemConta();
+    S.dias[HOJE] = d; await gravar(HOJE, d); apagarRascunho(); await marcarPercebendo(d.texto); contarRegistrosSemConta(); guardarUltimaFrase(); lembreteFeitoHoje();
     lendo = !!sample && !!d.texto; location.hash = "hoje"; render(); window.scrollTo(0, 0);
     if (sample && d.texto) {
       try {
@@ -3137,7 +3275,7 @@ const nav = document.querySelector(".nav");
 function telaSimples(html) { nav.hidden = true; const pl = $("pillAperta"); if (pl) pl.hidden = true; demo = false; $("tela").innerHTML = html; }
 function motivoLogin(e) {
   const c = (e && e.code) || "";
-  if (/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c)) return "E-mail ou senha não conferem. Se é a sua primeira vez, toque em \"Primeiro acesso\" para criar a senha.";
+  if (/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c)) return "E-mail ou senha não conferem. Se ainda não tem conta, toque em \"Não tenho conta: criar minha conta\"; se recebeu um convite, em \"Recebi um convite\".";
   if (/too-many-requests/.test(c)) return "Muitas tentativas seguidas. Espere alguns minutos ou toque em \"Esqueci a senha\".";
   if (/network/.test(c)) return "Sem conexão com a internet agora. Tente de novo.";
   if (/invalid-email/.test(c)) return "Este e-mail parece incompleto. Confira.";
@@ -3154,7 +3292,7 @@ function telaEntrar(msg) {
   telaSimples('<nav class="entrar-topo" aria-label="Conta"><a class="link" href="/conheca.html">Conheça o Percebi</a><span><button class="link" type="button" data-modo="criar">Criar conta</button><button class="link borda" type="button" data-modo="entrar">Entrar</button></span></nav><div class="entrar entrar-duas"><div class="entrar-intro">' + '<img class="logo-claro" src="percebi-logo.svg" alt="Percebi" width="768" height="240" style="display:block;width:min(17rem,80%);height:auto;margin:0 auto"><img class="logo-escuro" src="percebi-logo-escuro.svg" alt="" width="768" height="240" style="display:block;width:min(17rem,80%);height:auto;margin:0 auto">' + '<p class="para-que">' + PARA_QUE + '</p>' + comoHTML() + '<p class="nota">' + PARA_QUEM + ' Em teste, de graça.</p></div><div class="entrar-lado"><h1 style="margin-top:1.6rem" id="tEntrar">Entrar</h1><p class="nota" id="nEntrar">Entre ou crie a sua conta.</p>' +
     '<form id="fEntrar" novalidate><label for="email">E-mail</label><input type="text" id="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false"><label for="senha">Senha</label><input type="password" id="senha" autocomplete="current-password" style="width:100%;padding:.75rem .9rem;border:1px solid var(--linha);border-radius:12px;background:var(--campo);font-size:1.0625rem">' +
     '<div id="campoConf" hidden><label for="senha2">Repita a senha<small>Pelo menos 6 caracteres.</small></label><input type="password" id="senha2" autocomplete="new-password" style="width:100%;padding:.75rem .9rem;border:1px solid var(--linha);border-radius:12px;background:var(--campo);font-size:1.0625rem"></div>' +
-    '<button class="btn cheio" type="submit" id="btEntrar">Entrar</button></form><p style="margin:.8rem 0 0"><button class="link" type="button" id="btModo">Não tenho conta: criar minha conta</button></p><p style="margin:.6rem 0 0"><button class="link" type="button" id="btPrimeiro">Primeiro acesso: criar minha senha</button></p><button class="link" type="button" id="btEsqueci">Esqueci a senha</button><p class="nota sem-conta" id="semConta" hidden>Seus registros estão guardados neste aparelho e passam para a conta assim que você entrar. <a class="link" href="#hoje">Agora não: continuar sem conta</a></p><p style="margin:1rem 0 0"><a class="link" href="#exemplo">Ver um exemplo</a> · <a class="link" href="/conheca.html">Conheça o Percebi</a> · <a class="link" href="/termos.html">Termos de uso e privacidade</a> · <a class="link" href="/conheca.html#t-como">Ajuda: como o Percebi funciona</a></p><p class="estado" id="estEntrar" role="status">' + esc(msg || "") + "</p></div></div>");
+    '<button class="btn cheio" type="submit" id="btEntrar">Entrar</button></form><p style="margin:.8rem 0 0"><button class="link" type="button" id="btModo">Não tenho conta: criar minha conta</button></p><p style="margin:.6rem 0 0"><button class="link" type="button" id="btPrimeiro">Recebi um convite: criar minha senha</button></p><button class="link" type="button" id="btEsqueci">Esqueci a senha</button><p class="nota sem-conta" id="semConta" hidden>Seus registros estão guardados neste aparelho e passam para a conta assim que você entrar. <a class="link" href="#hoje">Agora não: continuar sem conta</a></p><p style="margin:1rem 0 0"><a class="link" href="#exemplo">Ver um exemplo</a> · <a class="link" href="/conheca.html">Conheça o Percebi</a> · <a class="link" href="/termos.html">Termos de uso e privacidade</a> · <a class="link" href="/conheca.html#t-como">Ajuda: como o Percebi funciona</a></p><p class="estado" id="estEntrar" role="status">' + esc(msg || "") + "</p></div></div>");
   let criar = false;
   $("btModo").onclick = () => {
     criar = !criar; $("campoConf").hidden = !criar; $("tEntrar").textContent = criar ? "Criar minha conta" : "Entrar";
@@ -3182,7 +3320,7 @@ function telaEntrar(msg) {
   const estado = (t, aviso) => { $("estEntrar").textContent = t; $("estEntrar").classList.toggle("aviso", !!aviso); };
   const semEmail = (t) => { estado(t, true); $("email").setAttribute("aria-invalid", "true"); $("email").focus(); };
   $("email").addEventListener("input", () => { if ($("email").value.trim()) { $("email").removeAttribute("aria-invalid"); $("estEntrar").classList.remove("aviso"); } });
-  $("btPrimeiro").onclick = async () => { const em = $("email").value.trim(); if (!em) { semEmail("Primeiro, escreva no campo E-mail o endereço que foi liberado para você. Depois toque de novo em \"Primeiro acesso\"."); return; } try { await auth.sendPasswordResetEmail(em); } catch (e) {} estado("Se este e-mail foi liberado, chega nele um link para criar a sua senha (olhe também o spam). Depois volte aqui e entre."); };
+  $("btPrimeiro").onclick = async () => { const em = $("email").value.trim(); if (!em) { semEmail("Primeiro, escreva no campo E-mail o endereço do convite. Depois toque de novo em \"Recebi um convite\". Sem convite, use \"Não tenho conta: criar minha conta\"."); return; } try { await auth.sendPasswordResetEmail(em); } catch (e) {} estado("Se este e-mail recebeu um convite, chega nele um link para criar a sua senha (olhe também o spam). Este caminho não cria conta nova: sem convite, toque em \"Não tenho conta: criar minha conta\"."); };
   $("btEsqueci").onclick = async () => { const em = $("email").value.trim(); if (!em) { semEmail("Primeiro, escreva no campo E-mail o endereço da sua conta. Depois toque de novo em \"Esqueci a senha\"."); return; } try { await auth.sendPasswordResetEmail(em); } catch (e) {} estado("Se houver uma conta com este e-mail, chega nele um link para criar uma nova senha."); };
 }
 function telaAceite() {
@@ -3199,13 +3337,25 @@ function telaAceite() {
 // ---------- pessoas no teste (só o dono) ----------
 let testadores = null, convite = null, cfgDono = { aberto: true, gasto: 0, teto: 0 };
 async function carregarTestadores() { try { testadores = (await api({ acao: "testadoresVer" })).lista || []; } catch (e) { testadores = []; } if (rota() === "ajustes") render(true); }
-function textoConvite(nome, email) { return "Oi" + (nome ? ", " + nome.split(" ")[0] : "") + "! Liberei o seu acesso ao Percebi, um diário de 30 dias que estou testando. Abra percebi.netlify.app, escreva o seu e-mail (" + email + "), toque em \"Primeiro acesso: criar minha senha\" e crie a senha pelo link que chega no e-mail (olhe também o spam). Depois é só entrar. Quero muito saber o que você achou."; }
-const ROT_METRICAS = [["visita", "Abriram a apresentação"], ["contas", "Criaram a conta e aceitaram"], ["registros1", "Fizeram o 1º registro"], ["registros2", "Chegaram a 2 registros"], ["registros3", "Chegaram a 3 registros"], ["registros7", "Chegaram a 7 registros"], ["registros14", "Chegaram a 14 registros"], ["registros30", "Chegaram a 30 registros"]];
-const ROT_SEM_CONTA = [["semConta1", "Fizeram o 1º registro sem conta"], ["semConta2", "Chegaram a 2 registros sem conta"], ["semConta3", "Chegaram a 3 registros sem conta"], ["semConta7", "Chegaram a 7 registros sem conta"], ["contaDepois", "Criaram a conta depois de usar sem conta"]];
+function textoConvite(nome, email) { return "Oi" + (nome ? ", " + nome.split(" ")[0] : "") + "! Liberei o seu acesso ao Percebi, um diário de 30 dias que estou testando. Abra percebi.netlify.app, escreva o seu e-mail (" + email + "), toque em \"Recebi um convite: criar minha senha\" e crie a senha pelo link que chega no e-mail (olhe também o spam). Depois é só entrar. Quero muito saber o que você achou."; }
+const ROT_METRICAS = [["visita", "Abriram a entrada"], ["contas", "Criaram a conta e aceitaram"], ["registros1", "Fizeram o 1º registro"], ["registros2", "Chegaram a 2 registros"], ["registros3", "Chegaram a 3 registros"], ["registros7", "Chegaram a 7 registros"], ["registros14", "Chegaram a 14 registros"], ["registros30", "Chegaram a 30 registros"], ["voltou1", "Voltaram no dia seguinte ao 1º registro"], ["voltouDia", "Voltas no dia seguinte (cada dia conta)"]];
+const ROT_SEM_CONTA = [["semConta1", "Fizeram o 1º registro sem conta"], ["semConta2", "Chegaram a 2 registros sem conta"], ["semConta3", "Chegaram a 3 registros sem conta"], ["semConta7", "Chegaram a 7 registros sem conta"], ["contaDepois", "Criaram a conta depois de usar sem conta"], ["semContaVoltou1", "Voltaram no dia seguinte ao 1º registro, sem conta"], ["semContaVoltouDia", "Voltas no dia seguinte sem conta (cada dia conta)"]];
 function metricasHTML() {
   const m = cfgDono.metricas || {};
   return '<div class="secao"><h2>Caminho de quem chega</h2><p class="nota" style="margin:.2rem 0 .8rem">Só números, sem nomes e sem nada do que as pessoas escrevem. Você não entra na conta. Desde 3/12/2026.</p><ul class="funil">' +
-    linhasFunil(ROT_METRICAS, m) + '</ul><h3 style="margin-top:1.4rem">Sem conta, só no aparelho</h3><p class="nota" style="margin:.2rem 0 .8rem">Quem usa sem criar conta. Conta uma vez por aparelho; desde 9/12/2026.</p><ul class="funil">' + linhasFunil(ROT_SEM_CONTA, m) + "</ul></div>";
+    linhasFunil(ROT_METRICAS, m) + '</ul><h3 style="margin-top:1.4rem">Sem conta, só no aparelho</h3><p class="nota" style="margin:.2rem 0 .8rem">Quem usa sem criar conta. Conta uma vez por aparelho; desde 9/12/2026.</p><ul class="funil">' + linhasFunil(ROT_SEM_CONTA, m) + '</ul><p class="nota" style="margin-top:.8rem">As voltas no dia seguinte contam desde 12/12/2026.</p></div>';
+}
+/* endereço só de leitura dos números (12/12/2026): o Claude do Duet lê os totais com a chave; a chave fica no servidor e só o dono vê */
+let numChave = "", numTrocando = false;
+function numerosHTML() {
+  return '<div class="secao" id="numeros"><h2>Endereço dos números</h2><p class="nota" style="margin:.2rem 0 .8rem">Só os números acima, em JSON, para ler fora do app (por exemplo, o Claude do Duet toda segunda). Nada do que as pessoas escrevem, sem e-mail. Para ler: <code>GET ' + esc(location.origin) + '/api/michi?numeros=1</code> com o cabeçalho <code>Authorization: Bearer &lt;chave&gt;</code>. Não mande a chave por chat: cole no campo de segredo da outra sessão.</p>' +
+    (numChave ? '<label for="chaveNum" class="sr">Chave</label><input id="chaveNum" class="chave-numeros" readonly value="' + esc(numChave) + '"><div class="acoes" style="margin-top:.7rem"><button class="btn leve" data-a="numCopiar" type="button">Copiar</button><button class="link" data-a="numTrocar" type="button">' + (numTrocando ? "Sim, trocar (a antiga para de valer)" : "Trocar a chave") + "</button></div>" : '<button class="btn leve" data-a="numChave" type="button">Mostrar a chave</button>') +
+    '<p class="estado" id="estNum" role="status"></p></div>';
+}
+async function numerosChave(trocar) {
+  if (trocar && !numTrocando) { numTrocando = true; render(true); const e = $("estNum"); if (e) e.textContent = "Trocar corta o acesso com a chave antiga na hora. Toque de novo para confirmar."; return; }
+  try { const j = await api({ acao: trocar ? "numerosTrocar" : "numerosChave" }); numChave = j.chave || ""; numTrocando = false; render(true); const e = $("estNum"); if (e) e.textContent = trocar ? "Chave nova. Atualize a chave onde ela é usada." : ""; }
+  catch (e) { const x = $("estNum"); if (x) x.textContent = "Não consegui agora (" + (e.message || "erro") + ")."; }
 }
 function linhasFunil(rot, m) {
   const max = Math.max(1, ...rot.map(([k]) => m[k] || 0));
@@ -3238,14 +3388,35 @@ function salvarPrimeiroPendente() {
   if ($("btnGuardar")) guardarDia();
 }
 /* 9/12/2026: contadores anônimos de quem usa sem conta (uma vez por aparelho cada; só o número vai ao servidor) */
-function contarSemConta(chave) {
-  try { const k = "percebi:contou:" + chave; if (localStorage.getItem(k)) return; localStorage.setItem(k, "1"); fetch("/api/michi", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ acao: "semConta", chave }), keepalive: true }).catch(() => {}); } catch (e) {}
+function contarSemConta(chave, marca) {
+  try { const k = "percebi:contou:" + chave + (marca ? ":" + marca : ""); if (localStorage.getItem(k)) return; localStorage.setItem(k, "1"); fetch("/api/michi", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ acao: "semConta", chave }), keepalive: true }).catch(() => {}); } catch (e) {}
 }
-function contarRegistrosSemConta() { if (!semContaAqui()) return; const n = feitos(S).length; [1, 2, 3, 7].forEach((m) => { if (n >= m) contarSemConta("semConta" + m); }); }
-async function passarDoAparelho() {
+function contarRegistrosSemConta() {
+  if (!semContaAqui()) return; const ks = feitos(S), n = ks.length; [1, 2, 3, 7].forEach((m) => { if (n >= m) contarSemConta("semConta" + m); });
+  /* voltou no dia seguinte (12/12/2026), a mesma regra do servidor (voltasDoDia) */
+  if (n >= 2 && entre(ks[0], ks[1]) === 1) contarSemConta("semContaVoltou1");
+  if (ks.includes(HOJE) && ks.some((k) => entre(k, HOJE) === 1)) contarSemConta("semContaVoltouDia", HOJE);
+}
+function diasDoAparelho() {
   let A = null; try { A = JSON.parse(localStorage.getItem(APARELHO_K) || "null"); } catch (e) {}
-  if (!A || !A.dias) return;
-  const ks = Object.keys(A.dias).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k) && PC.temRegistro(A.dias[k]) && !PC.temRegistro(S.dias[k]));
+  if (!A || !A.dias) return { A: null, ks: [] };
+  return { A, ks: Object.keys(A.dias).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k) && PC.temRegistro(A.dias[k]) && !PC.temRegistro(S.dias[k])).sort() };
+}
+/* 12ª revisão: antes de levar para a conta os registros feitos sem conta neste aparelho, pergunta (o aparelho pode ser de outra pessoa) */
+function perguntarAparelho(seguir) {
+  const { A, ks } = diasDoAparelho();
+  if (!A) return false;
+  if (!ks.length) { try { localStorage.removeItem(APARELHO_K); } catch (e) {} return false; }
+  try { if (sessionStorage.getItem("percebi:aparelhoAgoraNao")) return false; } catch (e) {}
+  const dm = (k) => k.slice(8, 10) + "/" + k.slice(5, 7), lista = ks.slice(-5).map((k) => { const d = A.dias[k] || {}; return "<li><b>" + dm(k) + "</b> · " + esc(d.texto ? (d.texto.length > 70 ? d.texto.slice(0, 70) + "…" : d.texto) : "sem frase") + (d.energia ? " · energia " + d.energia : "") + "</li>"; }).join("");
+  telaSimples('<div class="entrar">' + MARCA + '<h1 style="margin-top:1.4rem">Registros feitos sem conta</h1><p>Este aparelho tem ' + (ks.length === 1 ? "1 registro feito" : ks.length + " registros feitos") + ' sem conta' + (ks.length > 1 ? " (de " + dm(ks[0]) + " a " + dm(ks[ks.length - 1]) + ")" : " (" + dm(ks[0]) + ")") + '. São seus?</p><ul class="nota" style="padding-left:1.2rem">' + lista + (ks.length > 5 ? "<li>…</li>" : "") + '</ul><div class="acoes" style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1rem"><button class="btn cheio" id="apLevar" type="button">Sim, levar para a minha conta</button><button class="btn leve" id="apNao" type="button">Não são meus: deixar no aparelho</button></div><p class="nota" style="margin-top:.8rem">Deixar no aparelho não apaga nada: eles continuam aqui, fora da sua conta.</p></div>');
+  $("apLevar").onclick = async () => { $("apLevar").disabled = true; await passarDoAparelho(); seguir(); };
+  $("apNao").onclick = () => { try { sessionStorage.setItem("percebi:aparelhoAgoraNao", "1"); } catch (e) {} seguir(); };
+  return true;
+}
+async function passarDoAparelho() {
+  const { A, ks } = diasDoAparelho();
+  if (!A) return;
   try {
     for (const k of ks) { S.dias[k] = A.dias[k]; await gravar(k, A.dias[k]); }
     if (ks.length && !S.perfil.inicio) { S.perfil.inicio = ks.sort()[0]; await gravar("perfil", S.perfil); }
@@ -3265,11 +3436,12 @@ async function carregarNuvem() {
     try { localStorage.setItem("michi:conta", "1"); } catch (e) {}
     sample = j.ia ? criarSample() : null; souDono = !!j.dono; if (souDono) cfgDono = { aberto: j.aberto !== false, gasto: j.gastoGeral || 0, teto: j.tetoGeral || 0, metricas: j.metricas || {} };
     if (!souDono && !j.consentiu) { telaAceite(); return; }
-    await passarDoAparelho();
-    hashDoApp(); nav.hidden = false; render();
-    if (primeiroPendente()) { salvarPrimeiroPendente(); }
-    else if (!feitos(S).length && !guiaJaVisto()) abrirGuia();
-    verAvisos();
+    const seguir = () => { hashDoApp(); nav.hidden = false; render();
+      if (primeiroPendente()) { salvarPrimeiroPendente(); }
+      else if (!feitos(S).length && !guiaJaVisto()) abrirGuia();
+      verAvisos(); };
+    if (perguntarAparelho(seguir)) return;
+    seguir();
   } catch (e) {
     if (e.status === 403) { telaSimples('<div class="entrar">' + MARCA + '<h1 style="margin-top:1.4rem">Teste fechado agora</h1><p>' + esc(e.message) + '</p><button class="btn sec" data-a="sair" type="button">Sair e entrar com outra conta</button></div>'); return; }
     if (e.status === 401) { telaEntrar("Sua sessão expirou. Entre de novo."); return; }
@@ -3287,8 +3459,8 @@ if (auth) {
   /* quem chega sem conta neste aparelho e sem link de tela (#criar, #entrar…) vê primeiro a apresentação (conheca.html) */
     /* 9/12/2026: no iPhone o Firebase às vezes demora a dizer se há conta; sem conta neste aparelho, abre os registros do aparelho em 3 s e segue se a resposta chegar depois */
     let respondeu = false, adiantou = false;
-    setTimeout(() => { if (respondeu || contaNoAparelho()) return; adiantou = true; if (!location.hash) { location.replace("/conheca.html"); return; } porta(""); }, 3000);
-    auth.onAuthStateChanged((u) => { respondeu = true; usuario = u; if (u) carregarNuvem(); else { col = null; sample = null; if (adiantou) return; if (!location.hash && !contaNoAparelho()) { location.replace("/conheca.html"); return; } porta(""); } });
+    setTimeout(() => { if (respondeu || contaNoAparelho()) return; adiantou = true; if (!location.hash) { entradaSemConta(); return; } porta(""); }, 3000);
+    auth.onAuthStateChanged((u) => { respondeu = true; usuario = u; if (u) carregarNuvem(); else { col = null; sample = null; if (adiantou) return; if (!location.hash && !contaNoAparelho()) { entradaSemConta(); return; } porta(""); } });
 } else {
   /* sem o Firebase (sem internet ao abrir, ou arquivo aberto fora do site): usa a cópia do aparelho */
   const l0 = local.ler(); if (l0 && l0.dias) S = normalizar(Object.assign(vazioS(), l0));

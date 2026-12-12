@@ -23,6 +23,8 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
   const docs = {}, chamadas = { gravar: 0, ia: 0 }, log = [], erros = [], lista = [], estado = { dono: true, consentiu: false };
   const ok = (c, m) => log.push((c ? "OK   " : "FALHA ") + m);
   const b = await chromium.launch(), ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+  { const nc = b.newContext.bind(b); b.newContext = async (o) => { const c = await nc(o); await c.addInitScript(() => { try { localStorage.setItem("percebi:jogo", "1"); } catch (e) {} }); return c; }; } /* estes testes cobrem a camada de jogo, escondida no Percebi enxuto */
+  await ctx.addInitScript(() => { try { localStorage.setItem("percebi:jogo", "1"); } catch (e) {} });
   await ctx.route("https://www.gstatic.com/firebasejs/**/firebase-app-compat.js", (r) => r.fulfill({ contentType: "text/javascript", body: FIREBASE_FALSO }));
   await ctx.route("https://www.gstatic.com/firebasejs/**/firebase-auth-compat.js", (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
   await ctx.route("**/api/michi", async (r) => {
@@ -40,7 +42,9 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
   });
   const p = await ctx.newPage(); p.on("pageerror", (e) => erros.push(e.message));
   await p.goto(base + "/"); await p.waitForTimeout(600);
-  ok(/conheca/.test(p.url()) && await p.isVisible("text=Qual momento de hoje você gostaria de repetir amanhã?"), "quem chega sem conta vê a apresentação");
+  ok(!/conheca/.test(p.url()) && await p.isVisible("text=Fazer meu primeiro registro") && await p.isVisible("a.bv-conta >> text=Já tenho conta") && await p.evaluate(() => document.querySelector(".nav").hidden), "quem chega sem conta vê a entrada curta (uma tela, sem menu)");
+  await p.goto(base + "/conheca.html"); await p.waitForTimeout(500);
+  ok(await p.isVisible("text=Qual momento de hoje você gostaria de repetir amanhã?"), "a apresentação longa continua no ar");
   ok(await p.isVisible("text=Exemplo de registro") && await p.isVisible("text=Como o Percebi funciona") && await p.isVisible("text=Já tem conta?"), "apresentação com exemplo, passos e entrar");
   await p.goto(base + "/#entrar"); await p.waitForTimeout(500);
   ok(await p.isVisible("text=Entrar") && await p.isVisible("#email"), "sem login abre a tela de entrar");
@@ -89,7 +93,7 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
   await p.click("text=Ajustes do teste"); await p.waitForTimeout(200);
   ok(await p.isVisible("text=Pessoas no teste") && await p.isVisible("text=Ninguém liberado ainda"), "o dono vê Pessoas no teste");
   await p.fill("#tNome", "Ana Souza"); await p.fill("#tEmail", "ana@exemplo.com"); await p.click("[data-a=tAdicionar]"); await p.waitForTimeout(300);
-  ok(lista[0] && lista[0].email === "ana@exemplo.com" && await p.isVisible("text=Copiar a mensagem") && /Oi, Ana!.*Primeiro acesso/.test(await p.textContent("#tConvite")), "liberar mostra a pessoa e a mensagem do convite");
+  ok(lista[0] && lista[0].email === "ana@exemplo.com" && await p.isVisible("text=Copiar a mensagem") && /Oi, Ana!.*Recebi um convite/.test(await p.textContent("#tConvite")), "liberar mostra a pessoa e a mensagem do convite");
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Pessoas no teste sem rolagem lateral");
   await p.click(".nav a[data-tab=perfil]"); await p.waitForTimeout(200);
   ok(await p.isVisible("text=Lembretes no celular") && await p.isVisible("[data-a=ativarAvisos]"), "Perfil oferece ativar os lembretes");
@@ -114,7 +118,7 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
   await p.fill("#email", "outra@pessoa.com"); await p.fill("#senha", "certa"); await p.click("#btEntrar"); await p.waitForTimeout(500);
   ok(await p.isVisible("text=Teste fechado"), "conta não liberada vê o aviso de teste fechado");
   await p.click("[data-a=sair]"); await p.waitForTimeout(400); await p.click("#btPrimeiro");
-  ok(/que foi liberado/.test(await p.textContent("#estEntrar")), "Primeiro acesso pede o e-mail");
+  ok(/do convite/.test(await p.textContent("#estEntrar")), "Recebi um convite pede o e-mail");
   /* criar a própria conta */
   await p.click("#btModo"); ok(await p.isVisible("#senha2") && (await p.textContent("#btEntrar")) === "Criar conta", "criar conta mostra repetir a senha");
   await p.fill("#email", "ja@existe.com"); await p.fill("#senha", "abc"); await p.fill("#senha2", "abc"); await p.click("#btEntrar");
@@ -129,7 +133,7 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
   ok(!erros.length, "sem erros de script" + (erros.length ? ": " + erros.join(" | ") : ""));
   /* primeiro registro começado na apresentação e salvo pelo app depois de criar a conta */
   {
-    const c2 = await b.newContext({ viewport: { width: 390, height: 844 } }), docs2 = {}; let gravacoes = 0;
+    const c2 = await b.newContext({ viewport: { width: 390, height: 844 } }), docs2 = {}; let gravacoes = 0, apagou = 0;
     await c2.route("https://www.gstatic.com/firebasejs/**/firebase-app-compat.js", (r) => r.fulfill({ contentType: "text/javascript", body: FIREBASE_FALSO }));
     await c2.route("https://www.gstatic.com/firebasejs/**/firebase-auth-compat.js", (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
     await c2.route("**/api/michi", async (r) => {
@@ -137,6 +141,7 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
       const c = JSON.parse(q.postData() || "{}");
       if (c.acao === "gravar") { if (/^\d{4}-/.test(c.id)) gravacoes++; docs2[c.id] = c.valor; }
       if (c.acao === "consentir") docs2._c = true;
+      if (c.acao === "apagarTudo") apagou++;
       return r.fulfill({ contentType: "application/json", body: c.acao === "avisosEstado" ? '{"inscrito":false}' : '{"ok":true}' });
     });
     const q = await c2.newPage(); q.on("pageerror", (e) => erros.push(e.message));
@@ -166,11 +171,22 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
     await q.fill("#email", "nova@pessoa.com"); await q.fill("#senha", "segredo1"); await q.fill("#senha2", "segredo1"); await q.click("#btEntrar"); await q.waitForTimeout(700);
     ok(await q.isVisible("text=Antes de começar"), "conta nova passa pelo aceite");
     await q.check("#cbMaior"); await q.click("#btAceito"); await q.waitForTimeout(1200);
+    ok(await q.isVisible("text=Registros feitos sem conta") && gravacoes === 0, "antes de levar os registros do aparelho, pergunta (nada gravado ainda)");
+    await q.click("#apLevar"); await q.waitForTimeout(1200);
     const dia = Object.keys(docs2).find((k) => /^\d{4}-\d{2}-\d{2}$/.test(k));
     ok(dia && docs2[dia].energia === 4 && docs2[dia].texto === "Almocei com calma e voltei leve." && gravacoes === 1, "o registro do aparelho passa para a conta uma vez só, com a energia e a cena");
     ok(await q.isVisible("text=✓ Registro salvo") && !(await q.isVisible("#guia")), "a confirmação aparece depois de salvar");
     await q.reload(); await q.waitForTimeout(800);
     ok(gravacoes === 1, "reabrir não grava de novo");
+    /* apagar tudo: confirmação na própria tela, sem confirm() do navegador */
+    let dialogo = false; q.on("dialog", (d) => { dialogo = true; d.dismiss(); });
+    await q.evaluate(() => { location.hash = "perfil"; }); await q.waitForTimeout(600);
+    await q.click("[data-a=apagarTudo]"); await q.waitForTimeout(300);
+    ok(!dialogo && await q.isVisible("text=Sim, apagar tudo") && apagou === 0, "Apagar todos os meus registros abre a confirmação na tela, sem apagar ainda");
+    await q.click("[data-a=apagarTudoNao]"); await q.waitForTimeout(200);
+    ok(apagou === 0 && await q.isVisible("text=Nada foi apagado."), "Cancelar não apaga");
+    await q.click("[data-a=apagarTudo]"); await q.click("[data-a=apagarTudoSim]"); await q.waitForTimeout(800);
+    ok(apagou === 1, "Sim, apagar tudo chama o servidor uma vez");
     await c2.close();
   }
   for (const [w, h] of [[1280, 800]]) { const c3 = await b.newContext({ viewport: { width: w, height: h } }), d3 = await c3.newPage(); await d3.goto(base + "/conheca.html"); await d3.waitForTimeout(400); ok(await d3.evaluate(() => { const t = document.querySelector("#titulo").getBoundingClientRect(), e = document.querySelector("#registro").getBoundingClientRect(); return e.left > t.right && e.bottom <= innerHeight; }), "desktop: chamada e registro lado a lado"); await c3.close(); }
@@ -186,6 +202,7 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
       const q = r.request(); if (q.method() === "GET") return r.fulfill({ contentType: "application/json", body: JSON.stringify({ docs: d4, ia: true, dono: true }) });
       const c = JSON.parse(q.postData() || "{}"); if (c.acao === "gravar") d4[c.id] = c.valor;
       if (c.acao === "ia") { prompts.push(c.prompt); return r.fulfill({ contentType: "application/json", body: JSON.stringify({ texto: '{"reflexao":"ok","pistas":[],"pergunta":"Qual cena?"}' }) }); }
+      if (c.acao === "numerosChave" || c.acao === "numerosTrocar") return r.fulfill({ contentType: "application/json", body: JSON.stringify({ chave: (c.acao === "numerosTrocar" ? "N" : "K").repeat(43) }) });
       return r.fulfill({ contentType: "application/json", body: c.acao === "avisosEstado" ? '{"inscrito":false}' : '{"ok":true}' });
     });
     const q = await c4.newPage(); q.on("pageerror", (e) => erros.push(e.message));
@@ -194,6 +211,14 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
     const pr = prompts.find((x) => /reflexao/.test(x)) || "";
     ok(/Data de hoje: \d{4}-\d{2}-\d{2}/.test(pr) && /Último registro antes de hoje: \d{4}-\d{2}-\d{2} \([^)]*, há 2 dias\)/.test(pr) && /ficaram 1 dia sem registro/.test(pr), "a IA sabe que o último registro foi há 2 dias");
     ok(!new RegExp(k(2) + " \\([^)]*ontem").test(pr) && new RegExp(k(5) + " \\([^)]*há 5 dias\\)").test(pr), "cada dia do histórico vai com a distância certa");
+    await q.goto(base + "/#ajustes"); await q.waitForTimeout(500);
+    ok(await q.isVisible("text=Endereço dos números") && await q.isVisible("text=Voltaram no dia seguinte ao 1º registro") && !(await q.isVisible("#chaveNum")), "Ajustes: endereço dos números e as voltas no dia seguinte");
+    await q.click("[data-a=numChave]"); await q.waitForTimeout(300);
+    ok((await q.inputValue("#chaveNum")) === "K".repeat(43), "o dono vê a chave");
+    await q.click("[data-a=numTrocar]"); await q.waitForTimeout(200);
+    ok((await q.inputValue("#chaveNum")) === "K".repeat(43) && await q.isVisible("text=Toque de novo para confirmar"), "trocar a chave pede um segundo toque");
+    await q.click("[data-a=numTrocar]"); await q.waitForTimeout(300);
+    ok((await q.inputValue("#chaveNum")) === "N".repeat(43), "chave trocada");
     await c4.close();
   }
   /* práticas: respirar, desafios de 7 dias e o Protocolo Zanshin */
@@ -312,7 +337,7 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
     ok(await q8.isVisible("text=“Caminhar 10 minutos”") && await q8.isVisible("text=Deu para fazer?"), "Hoje lembra o passo de ontem");
     await q8.click('[data-a=passoFeito][data-v="parte"]'); await q8.waitForTimeout(300);
     ok(d8[k(1)].passoFeito === "parte" && !(await q8.isVisible("text=Deu para fazer?")), "o passo de ontem fica marcado como feito em parte");
-    ok(await q8.isVisible("text=Como você chega agora?") && !(await q8.isVisible("text=Organizar pelo Zanshin")), "o check-in começa por Como você chega agora?");
+    ok(await q8.isVisible(".ontem-cartao >> text=Ontem você percebeu") && await q8.isVisible("text=Reunião longa.") && await q8.isVisible("text=E hoje, foi parecido ou diferente?") && await q8.isVisible("text=Como você chega agora?"), "o Hoje lembra o registro de ontem e pergunta se hoje foi parecido ou diferente");
     await q8.click('[data-a=chegada][data-v="tenso"]'); await q8.waitForTimeout(200);
     ok(await q8.isVisible("text=O que você percebeu?") && await q8.isVisible("text=Organizar pelo Zanshin"), "depois: O que você percebeu? e o caminho do Zanshin");
     await q8.click("#extrasHoje summary"); await q8.click(".circulos button:nth-child(4)"); await q8.fill("#textoHoje", "Discuti o prazo com meu sócio."); await q8.click("[data-a=zSeguir]"); await q8.waitForTimeout(200);
