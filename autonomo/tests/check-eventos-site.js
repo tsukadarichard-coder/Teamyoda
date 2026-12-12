@@ -75,7 +75,7 @@ const uteis = (a, b) => { const o = []; for (let d = new Date(a + "T12:00:00Z");
   /* 26/11/2026: no Team Yoda a gestão fica só na Central; a coordenação não recebe mais o aviso */
   assert.strictEqual(avisos.length, 2); assert(!avisos.some((a) => a.filtro.app === "treinador"), "coordenação do Team Yoda sem o aviso");
   assert.deepStrictEqual(avisos.map((a) => a.filtro.app + ":" + a.filtro.uid).sort(), ["central:u-adm", "central:u-ric"], "Central: Richard e administrativo (quem desligou não recebe)");
-  assert(avisos[0].aviso.url === "/ty/gestao?aba=eventos" && /Camp de fim de ano/.test(avisos[0].aviso.titulo) && /Lia Souza/.test(avisos[0].aviso.corpo), "o aviso da Central abre Gestão › Eventos");
+  assert(avisos[0].aviso.url === "/ty/gestao?academia=team-yoda&aba=eventos" && /Camp de fim de ano/.test(avisos[0].aviso.titulo) && /Lia Souza/.test(avisos[0].aviso.corpo), "o aviso da Central abre Gestão › Eventos");
   /* lotou: a próxima vai para a lista de espera */
   assert.strictEqual((await chamar("POST", { ...base, opcaoId: "s4", criancaNome: "Lia Souza", criancaNascimento: nasc(10), autorizacao: true })).status, 400, "opção fora do site não vale no site");
   /* diária avulsa: dias do evento, valor × dias (ocupa a última vaga) */

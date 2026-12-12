@@ -87,7 +87,7 @@ async function avisar(org, p) {
       for (const uid of Object.keys(uids)) {
         const pd = await admin.firestore().collection("centralAvisos").doc(uid).get(), prefs = AV.prefsDe(pd.exists ? pd.data() : null, uids[uid]);
         if (!prefs.tipos.inscricoes || AV.emSilencio(prefs, Date.now())) continue;
-        await P.avisar(admin, { app: "central", uid }, { ...aviso, url: "/ty/gestao?aba=pedidos-site" });
+        await P.avisar(admin, { app: "central", uid }, { ...aviso, url: "/ty/gestao?academia=team-yoda&aba=pedidos-site" });
       }
     } else {
       await P.avisar(admin, { app: "treinador", orgId: org, papel: "coordenador" }, { ...aviso, url: "/gestao?aba=pedidos-site" });

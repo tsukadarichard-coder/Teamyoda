@@ -341,7 +341,10 @@ function PainelAvisos({ papel, avisosIni, tipos, chavePush }) {
 /* painel de gestão do Team Yoda: quadras, horários, clientes, torneios, eventos, relatório de aulas, financeiro/cobrança e equipe */
 /* 25/11/2026 ("Precisa facilitar o acesso p mim e para o Adm"): a gestão do Team Yoda abre dentro da Central, no mesmo endereço
    e com o mesmo login (o Netlify da Central repassa /ty/* para o site do Team Yoda). A coordenação segue em teamyoda.com.br/gestao. */
-const GESTAO_TY = "/ty/gestao";
+/* 12/12/2026 (Trocar de academia): o mesmo painel serve o Team Yoda e o 39 Ranch; ?academia= leva o login do Richard ou do
+   administrativo para a academia do atalho antes de abrir (os outros ficam na deles). */
+const GESTAO_TY = "/ty/gestao?academia=team-yoda";
+const GESTAO_39 = "/ty/gestao?academia=39-ranch";
 /* ── Gravações (24/11/2026): roteiro de gravação dos cursos da Academia Digital, lido do app pela function (só leitura).
    "No app" vem sozinho quando a aula tem link do YouTube; "Gravada" e "No YouTube" são marcados aqui (central/gravacoes). ── */
 const STATUS_GRAV = { agravar: ["A gravar", "#EEF1EF", "#5B6B63"], gravada: ["Gravada", "#FBF1D9", "#8A5A00"], youtube: ["No YouTube", "#E7F1FB", "#1F5C99"], app: ["No app", "#E5F4E4", "#2E6B2B"] };
@@ -781,7 +784,7 @@ function TelaHeadTrainer({ resp }) {
       <FaixaPausa equipe={resp.equipe} />
       <div style={{ display: "flex", gap: 8, overflowX: "auto", margin: "0 -16px 12px", padding: "2px 16px 4px" }}>
         {ABAS_HT.map(([v, r]) => <button key={v} data-aba-head={v} style={chip(aba === v)} onClick={() => { setAba(v); try { history.replaceState(null, "", "#" + v); } catch (e) { /* sem histórico */ } }}>{r}{v === "agentes" && novos ? " (" + novos + ")" : ""}{v === "chamados" && abertos ? " (" + abertos + ")" : ""}</button>)}
-        <a href={GESTAO_TY + "?aba=atendimento"} data-atendimento-ty style={{ ...chip(false), textDecoration: "none", display: "inline-flex", alignItems: "center" }}>Padrão de atendimento</a>
+        <a href={GESTAO_TY + "&aba=atendimento"} data-atendimento-ty style={{ ...chip(false), textDecoration: "none", display: "inline-flex", alignItems: "center" }}>Padrão de atendimento</a>
       </div>
       {aba === "rotina" && resp.rotina && <AbaRotina inicial={{ rotina: resp.rotina, ritmos: resp.ritmos, professores: resp.professores }} />}
       {aba === "agentes" && resp.agentesConfig && <AbaAgentes inicial={resp} defs={resp.agentesDef || []} papel="head" />}
@@ -835,9 +838,11 @@ function PainelAcademias({ auto, hoje, irPara }) {
               <EtiquetaNegocio id={a.id} /><span style={{ fontFamily: ARCH, fontSize: 13.5, flex: 1, minWidth: 150, color: "#FFFFFF" }}>{a.texto}</span>
             </div>))}</div>
           <div className="flex flex-wrap gap-2">
-            <a href={GESTAO_TY + "?aba=agenda"} style={{ ...chipO(false), textDecoration: "none" }} data-ir-agenda-ty>Abrir a Agenda do Team Yoda</a>
-            <a href={GESTAO_TY + "?aba=cobranca"} style={{ ...chipO(false), textDecoration: "none" }}>Cobrança</a>
-            <a href={GESTAO_TY + "?aba=financeiro"} style={{ ...chipO(false), textDecoration: "none" }}>Financeiro</a>
+            <a href={GESTAO_TY + "&aba=agenda"} style={{ ...chipO(false), textDecoration: "none" }} data-ir-agenda-ty>Abrir a Agenda do Team Yoda</a>
+            <a href={GESTAO_TY + "&aba=cobranca"} style={{ ...chipO(false), textDecoration: "none" }}>Cobrança</a>
+            <a href={GESTAO_TY + "&aba=financeiro"} style={{ ...chipO(false), textDecoration: "none" }}>Financeiro</a>
+            <a href={GESTAO_39 + "&aba=agenda"} style={{ ...chipO(false), textDecoration: "none" }} data-ir-agenda-39>Abrir a Agenda do 39 Ranch</a>
+            <a href={GESTAO_39} style={{ ...chipO(false), textDecoration: "none" }}>Gestão do 39 Ranch</a>
           </div>
         </CartaoP>
         <CartaoP titulo="Aulas dia a dia" largura="2" direita={<div style={{ display: "flex", gap: 6 }}>{[["todas", "Todas"], ["team-yoda", "Team Yoda"], ["39-ranch", "39 Ranch"]].map(([v, r]) => <button key={v} style={chipO(org === v)} onClick={() => setOrg(v)}>{r}</button>)}</div>}>
@@ -880,8 +885,9 @@ function TelaAdministrativo({ resp }) {
       <FaixaPausa equipe={resp.equipe} />
       <div style={{ display: "flex", gap: 8, overflowX: "auto", margin: "0 -16px 12px", padding: "2px 16px 4px" }}>
         {ABAS_ADM.map(([v, r]) => <button key={v} data-aba-adm={v} style={chip(aba === v)} onClick={() => setAba(v)}>{r}{v === "agentes" && novos ? " (" + novos + ")" : ""}{v === "tarefas" && novasTf ? " (" + novasTf + ")" : ""}{v === "chamados" && chamadosAb ? " (" + chamadosAb + ")" : ""}</button>)}
-        <a href={GESTAO_TY + "?aba=cobranca"} data-cobranca-ty style={{ ...chip(false), textDecoration: "none", display: "inline-flex", alignItems: "center", whiteSpace: "nowrap" }}>Cobrança e planos dos alunos</a>
+        <a href={GESTAO_TY + "&aba=cobranca"} data-cobranca-ty style={{ ...chip(false), textDecoration: "none", display: "inline-flex", alignItems: "center", whiteSpace: "nowrap" }}>Cobrança e planos dos alunos</a>
         <a href={GESTAO_TY} data-gestao-ty style={{ ...chip(false), textDecoration: "none", display: "inline-flex", alignItems: "center" }}>Gestão do Team Yoda</a>
+        <a href={GESTAO_39} data-gestao-39 style={{ ...chip(false), textDecoration: "none", display: "inline-flex", alignItems: "center", whiteSpace: "nowrap" }}>Gestão do 39 Ranch</a>
       </div>
       {aba === "rotina-adm" && resp.rotinaAdm && <AbaRotinaAdm inicial={{ rotinaAdm: resp.rotinaAdm, viagens: resp.viagens, torneios: resp.torneios }} podeEditar />}
       {aba === "viagens" && <AbaViagens inicial={{ rotinaAdm: resp.rotinaAdm, viagens: resp.viagens || [], torneios: resp.torneios || [] }} podeEditar />}
@@ -1667,8 +1673,9 @@ function TelaCentral() {
         {[["hoje", "Hoje"], ["rotina", "Rotina"], ["agenda", "Agenda"], ["tarefas", "Tarefas"], ["implantacao", "Implantação"], ["agentes", "Agentes"], ["administrativo", "Administrativo"], ["tarefasAdm", "Tarefas do adm." + (resp && resp.tarefasAdm && resp.tarefasAdm.contagem.atrasadas ? " (" + resp.tarefasAdm.contagem.atrasadas + " atrasadas)" : "")], ["chamados", "Chamados" + (chamadosAbertos ? " (" + chamadosAbertos + ")" : "")], ["equipe", "Equipe" + (resp && resp.equipe && resp.equipe.pausa ? " · em pausa" : "")], ["gravacoes", "Gravações"], ["negocios", "Negócios"], ["revisao", "Revisão semanal"], ["notas", "Notas e decisões"], ["avisos", "Avisos"]].map(([v, r]) => <button key={v} data-aba-central={v} style={{ ...chipA(aba === v), whiteSpace: "nowrap", flex: "none" }} onClick={() => setAba(v)}>{r}</button>)}
         {/* painel de gestão do Team Yoda (18/11/2026): saiu do app dos professores e abre daqui, em outra aba */}
         {/* 2/12/2026 ("o cadastro de valor por aula de cada aluno... pela central não consigo fazer?"): direto na Cobrança › Plano do aluno */}
-        <a href={GESTAO_TY + "?aba=cobranca"} data-cobranca-ty style={{ ...chipA(false), whiteSpace: "nowrap", flex: "none", textDecoration: "none", display: "inline-flex", alignItems: "center" }}>Cobrança e planos dos alunos</a>
+        <a href={GESTAO_TY + "&aba=cobranca"} data-cobranca-ty style={{ ...chipA(false), whiteSpace: "nowrap", flex: "none", textDecoration: "none", display: "inline-flex", alignItems: "center" }}>Cobrança e planos dos alunos</a>
         <a href={GESTAO_TY} data-gestao-ty style={{ ...chipA(false), whiteSpace: "nowrap", flex: "none", textDecoration: "none", display: "inline-flex", alignItems: "center" }}>Gestão do Team Yoda</a>
+        <a href={GESTAO_39} data-gestao-39 style={{ ...chipA(false), whiteSpace: "nowrap", flex: "none", textDecoration: "none", display: "inline-flex", alignItems: "center" }}>Gestão do 39 Ranch</a>
       </div>
 
       {aba === "hoje" && (() => {
