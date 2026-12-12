@@ -202,6 +202,7 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
       const q = r.request(); if (q.method() === "GET") return r.fulfill({ contentType: "application/json", body: JSON.stringify({ docs: d4, ia: true, dono: true }) });
       const c = JSON.parse(q.postData() || "{}"); if (c.acao === "gravar") d4[c.id] = c.valor;
       if (c.acao === "ia") { prompts.push(c.prompt); return r.fulfill({ contentType: "application/json", body: JSON.stringify({ texto: '{"reflexao":"ok","pistas":[],"pergunta":"Qual cena?"}' }) }); }
+      if (c.acao === "numerosChave" || c.acao === "numerosTrocar") return r.fulfill({ contentType: "application/json", body: JSON.stringify({ chave: (c.acao === "numerosTrocar" ? "N" : "K").repeat(43) }) });
       return r.fulfill({ contentType: "application/json", body: c.acao === "avisosEstado" ? '{"inscrito":false}' : '{"ok":true}' });
     });
     const q = await c4.newPage(); q.on("pageerror", (e) => erros.push(e.message));
@@ -210,6 +211,14 @@ window.__auth = { _u: localStorage.getItem("fakeuser") ? { email: localStorage.g
     const pr = prompts.find((x) => /reflexao/.test(x)) || "";
     ok(/Data de hoje: \d{4}-\d{2}-\d{2}/.test(pr) && /Último registro antes de hoje: \d{4}-\d{2}-\d{2} \([^)]*, há 2 dias\)/.test(pr) && /ficaram 1 dia sem registro/.test(pr), "a IA sabe que o último registro foi há 2 dias");
     ok(!new RegExp(k(2) + " \\([^)]*ontem").test(pr) && new RegExp(k(5) + " \\([^)]*há 5 dias\\)").test(pr), "cada dia do histórico vai com a distância certa");
+    await q.goto(base + "/#ajustes"); await q.waitForTimeout(500);
+    ok(await q.isVisible("text=Endereço dos números") && await q.isVisible("text=Voltaram no dia seguinte ao 1º registro") && !(await q.isVisible("#chaveNum")), "Ajustes: endereço dos números e as voltas no dia seguinte");
+    await q.click("[data-a=numChave]"); await q.waitForTimeout(300);
+    ok((await q.inputValue("#chaveNum")) === "K".repeat(43), "o dono vê a chave");
+    await q.click("[data-a=numTrocar]"); await q.waitForTimeout(200);
+    ok((await q.inputValue("#chaveNum")) === "K".repeat(43) && await q.isVisible("text=Toque de novo para confirmar"), "trocar a chave pede um segundo toque");
+    await q.click("[data-a=numTrocar]"); await q.waitForTimeout(300);
+    ok((await q.inputValue("#chaveNum")) === "N".repeat(43), "chave trocada");
     await c4.close();
   }
   /* práticas: respirar, desafios de 7 dias e o Protocolo Zanshin */

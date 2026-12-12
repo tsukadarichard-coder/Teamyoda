@@ -116,7 +116,8 @@ function avisosDevidos(ctx) {
   if (pr.manha && naJanela(agora.hora, pr.horaManha))
     add("manha:" + agora.data, { titulo: "Bom dia", corpo: mensagemManha(perfil, exp, agora.data) + " Toque para um minuto de começo de dia.", url: "/#manha", tag: "michi-manha" });
   if (pr.checkin && naJanela(agora.hora, pr.hora) && !feitos.includes(agora.data))
-    add("checkin:" + agora.data, { corpo: feitos.length ? "Uma pausa: como você chega agora e o que percebeu hoje?" : "Que tal começar hoje? Uma pausa: como você chega agora e o que percebeu.", url: "/", tag: "michi-checkin" });
+    { const ult = feitos.filter((k) => k < agora.data).sort().pop(), tx = ult && String((dias[ult] || {}).texto || "").trim(), quando = ult && diasEntre(ult, agora.data) === 1 ? "Ontem" : "Da última vez";
+      add("checkin:" + agora.data, { corpo: tx ? quando + " você percebeu: “" + curta(tx, 70) + "”. E hoje?" : feitos.length ? "Uma pausa: como você chega agora e o que percebeu hoje?" : "Que tal começar hoje? Uma pausa: como você chega agora e o que percebeu.", url: "/", tag: "michi-checkin" }); }
   if (pr.pausaJuntos && naJanela(agora.hora, pausaHorario(agora.data), 15))
     add("pausa:" + agora.data, { titulo: "Pausa juntos", corpo: "Pare 1 minuto: o que você está percebendo agora?", url: "/#pausa", tag: "michi-pausa" });
   const revs = (rev && Array.isArray(rev.lista) ? rev.lista : []), ult = revs.length ? revs[revs.length - 1].em : "";
@@ -155,7 +156,36 @@ const ID_CORRENTE = /^[a-z0-9]{8,16}$/;
 const temRegistro = (x) => !!(x && (x.energia || x.chegada || String(x.texto || "").trim()));
 
 /* caminho de quem chega (contadores anônimos em michiConfig/metricas): visita à apresentação, conta aceita e registros 1, 2, 3, 7, 14 e 30 */
-const METRICAS = ["visita", "contas", "registros1", "registros2", "registros3", "registros7", "registros14", "registros30", "semConta1", "semConta2", "semConta3", "semConta7", "contaDepois"];
+const METRICAS = ["visita", "contas", "registros1", "registros2", "registros3", "registros7", "registros14", "registros30", "semConta1", "semConta2", "semConta3", "semConta7", "contaDepois",
+  "voltou1", "voltouDia", "semContaVoltou1", "semContaVoltouDia"];
 /* 9/12/2026: uso sem conta (só no aparelho) também conta, sem login e uma vez por aparelho, controlado na página; só números */
-const METRICAS_SEM_CONTA = ["semConta1", "semConta2", "semConta3", "semConta7", "contaDepois"];
-module.exports = { temRegistro, pausaHorario, LETRAS_CODIGO, CODIGO, gerarCodigo, nomeDupla, semanaDe, outroDaDupla, ehDaDupla, ID_CORRENTE, METRICAS, METRICAS_SEM_CONTA, itensManha, mensagemManha, tetoGeral, abertoDe, ehDono, MAX_TESTADORES, normalizarEmail, adicionarTestador, removerTestador, HORA, endpointValido, inscricaoValida, prefsAvisos, agoraSP, naJanela, avisosDevidos, marcarEnviados, Erro, IDS_FIXOS, ID_DIA, MAX_PROMPT, MODELO: AG.MODELO, donos, podeEntrar, idValido, validarDoc, mesDe, teto, dentroDoTeto, somarGasto, custoUSD, esforco, validarPrompt };
+const METRICAS_SEM_CONTA = ["semConta1", "semConta2", "semConta3", "semConta7", "contaDepois", "semContaVoltou1", "semContaVoltouDia"];
+/* 12/12/2026: voltou no dia seguinte. Ao gravar um dia NOVO k (com registro): "voltouDia" quando a véspera de k também tem registro
+   (conta cada volta, por dia); "voltou1" quando o único registro antes de k é a véspera (voltou no dia seguinte ao 1º registro; uma vez por pessoa).
+   Recebe os dias com registro antes de k. Igual no app (sem conta, com o prefixo semConta). */
+const vespera = (k) => { const d = new Date(Date.parse(k + "T12:00:00Z") - 864e5); return d.toISOString().slice(0, 10); };
+function voltasDoDia(antes, k) {
+  const l = (antes || []).filter((x) => x < k), v = vespera(k), out = [];
+  if (l.includes(v)) out.push("voltouDia");
+  if (l.length === 1 && l[0] === v) out.push("voltou1");
+  return out;
+}
+/* endereço só de leitura dos números (12/12/2026): só os totais e os últimos 60 dias, protegido por uma chave em michiConfig/numerosChave */
+const CHAVE_NUMEROS = /^[A-Za-z0-9_-]{40,64}$/;
+function numerosPublicos(doc, hoje, agoraIso) {
+  const v = doc || {}, total = {}, dias = {}, ini = new Date(Date.parse(hoje + "T12:00:00Z") - 59 * 864e5).toISOString().slice(0, 10);
+  METRICAS.forEach((c) => { total[c] = Number((v.total || {})[c]) || 0; });
+  Object.keys(v.dias || {}).filter((d) => ID_DIA.test(d) && d >= ini && d <= hoje).sort().forEach((d) => { const x = {}; METRICAS.forEach((c) => { const n = Number(v.dias[d][c]) || 0; if (n) x[c] = n; }); dias[d] = x; });
+  return { app: "Percebi", desde: "2026-12-03", total, dias, geradoEm: agoraIso };
+}
+/* lembrete sem conta (12/12/2026): inscrição anônima em pushInscricoes (app "michi-anon": endpoint, chaves, hora; nada da pessoa).
+   O aviso sai uma vez por dia no horário escolhido e não sai no dia que o aparelho já avisou que registrou (feito).
+   O texto com a frase é montado no próprio celular (sw.js, tag "michi-lembrete"): a frase não passa pelo servidor. */
+function lembreteDevido(insc, agora) {
+  const x = insc || {};
+  if (!HORA.test(String(x.hora || "")) || !naJanela(agora.hora, x.hora)) return null;
+  if (x.ultimoEnvio === agora.data || x.feito === agora.data) return null;
+  return { titulo: "Percebi", corpo: "Dois minutos para perceber o seu dia?", url: "/#hoje", tag: "michi-lembrete" };
+}
+const curta = (t, n) => { t = String(t || "").replace(/\s+/g, " ").trim().replace(/[.!]+$/, ""); return t.length > n ? t.slice(0, n).replace(/\s+\S*$/, "") + "…" : t; };
+module.exports = { voltasDoDia, CHAVE_NUMEROS, numerosPublicos, lembreteDevido, curta, temRegistro, pausaHorario, LETRAS_CODIGO, CODIGO, gerarCodigo, nomeDupla, semanaDe, outroDaDupla, ehDaDupla, ID_CORRENTE, METRICAS, METRICAS_SEM_CONTA, itensManha, mensagemManha, tetoGeral, abertoDe, ehDono, MAX_TESTADORES, normalizarEmail, adicionarTestador, removerTestador, HORA, endpointValido, inscricaoValida, prefsAvisos, agoraSP, naJanela, avisosDevidos, marcarEnviados, Erro, IDS_FIXOS, ID_DIA, MAX_PROMPT, MODELO: AG.MODELO, donos, podeEntrar, idValido, validarDoc, mesDe, teto, dentroDoTeto, somarGasto, custoUSD, esforco, validarPrompt };

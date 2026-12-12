@@ -14,7 +14,16 @@ const k = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.ge
   const foto = async (p, n) => { if (FOTOS) await p.screenshot({ path: path.join(FOTOS, n + ".png"), fullPage: true }); };
   const ctx = await b.newContext({ ...devices["iPhone 13"], deviceScaleFactor: FOTOS ? 2 : 1, colorScheme: "dark" });
   await ctx.route("https://www.gstatic.com/firebasejs/**/firebase-app-compat.js", (r) => r.fulfill({ contentType: "text/javascript", body: FB }));
-  await ctx.route("**/api/michi", (r) => r.fulfill({ contentType: "application/json", body: "{}" }));
+  const posts = [];
+  await ctx.route("**/api/michi", (r) => { const c = JSON.parse(r.request().postData() || "{}"); posts.push(c); r.fulfill({ contentType: "application/json", body: c.acao === "lembreteChave" ? JSON.stringify({ chave: "BAAA" }) : '{"ok":true}' }); });
+  /* push falso: permissão concedida e uma inscrição de mentira (o Chromium de teste não tem serviço de push) */
+  await ctx.addInitScript(() => {
+    const sub = { endpoint: "https://fcm.googleapis.com/fcm/send/teste", toJSON() { return { endpoint: this.endpoint, keys: { p256dh: "B".repeat(87), auth: "a".repeat(22) } }; }, async unsubscribe() { window.__desinscreveu = true; return true; } };
+    let tem = null; const reg = { pushManager: { async getSubscription() { return tem; }, async subscribe() { tem = sub; return sub; } } };
+    if (!("PushManager" in window)) window.PushManager = function () {};
+    window.Notification = window.Notification || function () {}; window.Notification.requestPermission = async () => "granted";
+    Object.defineProperty(navigator, "serviceWorker", { value: { register: async () => reg, ready: Promise.resolve(reg), getRegistration: async () => reg, addEventListener() {} }, configurable: true });
+  });
   const p = await ctx.newPage(); p.on("pageerror", (e) => erros.push(e.message));
 
   /* 1. entrada curta */
@@ -33,7 +42,29 @@ const k = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.ge
   ok(await p.isVisible(".frase-hero >> text=o café com a minha irmã") && await p.isVisible(".leitura-dia >> text=O que o Percebi notou") && await p.isVisible("text=Um dia de energia boa"), "depois do primeiro registro: a frase e O que o Percebi notou");
   ok(await p.isVisible("text=Faltam 2."), "notou: quanto falta para o primeiro padrão (número real)");
   ok(!(await p.isVisible(".jornada-linha")) && !(await p.isVisible("text=Dia 1 de 30")), "sem a linha da jornada de 30 dias");
+  ok(await p.isVisible("#lembrete >> text=Quer que eu te lembre amanhã?") && await p.isVisible('[data-a=lembHora][data-v="08:00"]') && await p.isVisible('[data-a=lembHora][data-v="12:30"]') && await p.isVisible('[data-a=lembHora][data-v="21:00"]') && await p.isVisible("#lembOutra"), "depois do registro: Quer que eu te lembre amanhã? com 8h, 12h30, 21h e outro horário");
   await foto(p, "3-notou");
+  await p.click('[data-a=lembHora][data-v="21:00"]'); await p.waitForTimeout(700);
+  const insc = posts.find((c) => c.acao === "lembreteInscrever");
+  ok(insc && insc.hora === "21:00" && insc.feito && !JSON.stringify(insc).includes("café"), "sem conta: inscrição anônima com a hora, sem a frase");
+  ok(await p.isVisible("#lembrete >> text=Amanhã às 21h chega um aviso assim:") && await p.isVisible(".notif-previa >> text=Ontem você percebeu: “o café com a minha irmã me deixou leve”. E hoje?"), "mostra como o aviso chega, citando a frase");
+  await foto(p, "3b-lembrete");
+  const ult = await p.evaluate(() => new Promise((ok) => { const r = indexedDB.open("percebi", 1); r.onsuccess = () => { const g = r.result.transaction("kv").objectStore("kv").get("ultima"); g.onsuccess = () => ok(g.result); }; }));
+  ok(ult && /café/.test(ult.texto), "a frase fica no aparelho para o aviso");
+  /* o service worker monta o aviso com a frase guardada no aparelho */
+  const corpoSW = await p.evaluate(async () => {
+    const cod = await (await fetch("/sw.js")).text(), ouvintes = {}, mostrados = [];
+    const self = { addEventListener: (t, f) => { ouvintes[t] = f; }, registration: { showNotification: async (t, o) => mostrados.push(o.body) }, location: { origin: location.origin }, clients: {} };
+    new Function("self", cod)(self);
+    const amanha = new Date(Date.now() + 864e5), d = (x) => x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0");
+    let espera; ouvintes.push({ data: { json: () => ({ titulo: "Percebi", corpo: "Dois minutos para perceber o seu dia?", tag: "michi-lembrete" }) }, waitUntil: (pr) => { espera = pr; } }); await espera;
+    return mostrados[0];
+  });
+  ok(corpoSW === "Você já percebeu hoje. Quer registrar outro momento?", "aviso montado no celular (dia já registrado: convida a outro momento)");
+  await p.click("[data-a=lembMudar]"); await p.waitForTimeout(300);
+  ok(await p.isVisible("#lembrete >> text=Quer que eu te lembre amanhã?"), "Mudar horário volta à escolha");
+  await p.fill("#lembOutra", "07:15"); await p.click("[data-a=lembOutra]"); await p.waitForTimeout(600);
+  ok(await p.isVisible("text=Amanhã às 7h15 chega um aviso assim:") && posts.filter((c) => c.acao === "lembreteInscrever").pop().hora === "07:15", "outro horário");
   const salvo = await p.evaluate(() => JSON.parse(localStorage.getItem("percebi:aparelho")));
   ok(salvo && Object.values(salvo.dias).some((x) => x.texto === "o café com a minha irmã me deixou leve"), "guardado só neste aparelho");
   await p.goto(base + "/"); await p.waitForTimeout(800);
@@ -54,6 +85,19 @@ const k = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.ge
   await foto(q, "4-ontem");
   await q.fill("#textoHoje", "Diferente: a reunião foi curta e saí com energia"); await q.click("#btnGuardar"); await q.waitForTimeout(800);
   ok(await q.isVisible(".leitura-dia >> text=Essa cena lembra o seu registro de"), "notou: um registro parecido de antes");
+  ok(await q.isVisible("#lembrete"), "o convite do lembrete aparece para quem ainda não escolheu");
+  await q.click("[data-a=lembNao]"); await q.waitForTimeout(300);
+  ok(!(await q.isVisible("#lembrete")), "Agora não esconde o convite por hoje");
+  /* o service worker no dia seguinte: cita a frase de ontem */
+  const corpoOntem = await q.evaluate(async () => {
+    await new Promise((ok) => { const r = indexedDB.open("percebi", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => { const ontem = new Date(Date.now() - 864e5), d = ontem.getFullYear() + "-" + String(ontem.getMonth() + 1).padStart(2, "0") + "-" + String(ontem.getDate()).padStart(2, "0"); const t = r.result.transaction("kv", "readwrite"); t.objectStore("kv").put({ data: d, texto: "Caminhei cedo e o dia rendeu muito mais do que eu esperava, foi ótimo mesmo." }, "ultima"); t.oncomplete = ok; }; });
+    const cod = await (await fetch("/sw.js")).text(), ouvintes = {}, mostrados = [];
+    new Function("self", cod)({ addEventListener: (t, f) => { ouvintes[t] = f; }, registration: { showNotification: async (t, o) => mostrados.push(o.body) }, location: { origin: location.origin }, clients: {} });
+    let espera; ouvintes.push({ data: { json: () => ({ corpo: "Dois minutos para perceber o seu dia?", tag: "michi-lembrete" }) }, waitUntil: (pr) => { espera = pr; } }); await espera; return mostrados[0];
+  });
+  ok(/^Ontem você percebeu: “Caminhei cedo e o dia rendeu muito mais do que eu esperava, foi”. E hoje\?$/.test(corpoOntem) || /^Ontem você percebeu: “Caminhei cedo.*…”. E hoje\?$/.test(corpoOntem), "aviso do dia seguinte: Ontem você percebeu, com a frase curta");
+  await q.goto(base + "/#eu"); await q.waitForTimeout(500);
+  ok(await q.isVisible("#avisos >> text=Desligado. Escolha um horário") && await q.isVisible('#avisos [data-a=lembHora][data-v="08:00"]'), "Eu: lembrete diário também sem conta");
 
   /* 4. a camada de jogo fora da navegação */
   await q.goto(base + "/#praticas"); await q.waitForTimeout(500);
