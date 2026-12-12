@@ -905,7 +905,7 @@
       '<fieldset><legend>Já joga tênis?</legend><div class="chips-p"><label><input type="radio" name="nivelJogo" value="nunca"> Nunca joguei</label><label><input type="radio" name="nivelJogo" value="comecando"> Estou começando</label><label><input type="radio" name="nivelJogo" value="joga"> Já jogo</label></div></fieldset>' +
       '<label class="campo">Algo que precisamos saber? <span style="font-weight:400;color:var(--grafite)">(opcional)</span><textarea name="obs" maxlength="500"></textarea></label>' +
       '<label class="esconde" aria-hidden="true">Não preencha<input name="site" tabindex="-1" autocomplete="off"></label>' +
-      '<label class="autoriza" data-so-filho' + (filho ? "" : " hidden") + '><input type="checkbox" name="autorizacao"> <span>Sou o responsável e autorizo o Team Yoda a guardar estes dados para organizar a aula e falar comigo.</span></label>' +
+      '<label class="autoriza" data-so-filho' + (filho ? "" : " hidden") + '><input type="checkbox" name="autorizacao"> <span>Sou o responsável e autorizo ' + (org === "39-ranch" ? "o 39 Ranch Tennis Club" : "o Team Yoda") + ' a guardar estes dados para organizar a aula e falar comigo.</span></label>' +
       '<p class="msg" role="status" hidden></p>' +
       '<div class="acoes"><button class="btn btn-verm" type="submit">Enviar pedido</button><button class="link" type="button" data-fechar-pedido>Cancelar</button></div>' +
       '<p style="font-size:13.5px;color:var(--grafite);margin-top:10px">Nada é cobrado pelo site. A academia confirma com você pelo WhatsApp.</p></form>';
