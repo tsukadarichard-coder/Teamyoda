@@ -492,6 +492,11 @@ body.rolou .pill-aperta span{display:none}
 .z-intro{margin:.5rem 0 0;font-size:.9375rem;color:var(--suave)}
 .z-tit{font-size:clamp(1.7rem,6.6vw,2.3rem);line-height:1.2;margin-top:.2rem;outline:none}
 .z-antes{margin:.9rem 0 0;padding:.55rem .9rem;border-left:3px solid var(--ouro);color:var(--suave);font-size:.95rem}
+.trilha-z.quatro{grid-template-columns:repeat(4,minmax(0,1fr))}
+.z-atrapalha{margin-top:1rem}
+.wp-previa{margin:.9rem 0 0;padding:.8rem 1rem;border-radius:14px;background:var(--verde2);font-weight:600}
+.wp-previa:empty{display:none}
+.wp-usos{margin:.4rem 0 0}
 .z-ajuda{margin:.7rem 0 0;font-size:.9375rem;color:var(--suave)}.z-ajuda .link{padding:0;min-height:0}
 .z-acoes{margin-top:1.4rem}.z-acoes .btn{flex:1 1 8rem}
 .z-pular{display:block;margin:.4rem auto 0;text-align:center}
@@ -1179,7 +1184,7 @@ function muralHTML(d, ks) { return '<ul class="mural">' + ks.map((k) => cartaoPe
 function paginaDiarioHTML(x, k) {
   const t = textoHoje(x), comeca = /^(que|como|quando|onde|o |a |os |as |um |uma |minha |meu )/i.test(t);
   return '<div class="pagina-diario"><p class="rotulo">' + esc(fmtLongo(k)) + '</p><p class="mao grande">' + (t ? (comeca ? "Hoje eu percebi " + esc(t) : esc(t)) : "Sem texto.") + "</p>" +
-    (x.solto ? '<p class="mao">Soltei: ' + esc(x.solto) + "</p>" : "") + (x.flui ? '<p class="mao">Fluiu: ' + esc(x.flui) + "</p>" : "") + (x.passo ? '<p class="mao">Amanhã: ' + esc(x.passo) + "</p>" : "") + (x.percebiAgora ? '<p class="mao">Na pausa: ' + esc(x.percebiAgora) + "</p>" : "") +
+    (x.solto ? '<p class="mao">Soltei: ' + esc(x.solto) + "</p>" : "") + (x.flui ? '<p class="mao">Fluiu: ' + esc(x.flui) + "</p>" : "") + (x.passo ? '<p class="mao">Amanhã: ' + esc(passoComPlano(x)) + "</p>" : "") + (x.percebiAgora ? '<p class="mao">Na pausa: ' + esc(x.percebiAgora) + "</p>" : "") +
     '<p class="marca-pagina"><img src="percebi-icone.svg" alt="" width="20" height="20">Percebi</p></div>';
 }
 
@@ -1593,7 +1598,7 @@ function ontemHTML(d) {
 const perguntaInicial = (d) => { const t = desafioPercebendoHoje(d); return t ? t.pergunta : PERGUNTA_PERCEBI; };
 
 // ---------- telas ----------
-function garantirRascunho() { const d = D(), salvo = d.dias[HOJE] || {}; const rv = demo ? null : lerRascunho(); if (!rascunho) rascunho = (rv && (rv.chegada || (rv.texto || "").trim() || rv.energia) ? rv : null) || { data: HOJE, chegada: salvo.chegada || "", energia: salvo.energia || 0, texto: salvo.texto || "", amigo: salvo.amigo || "", movimento: salvo.movimento || null, pausa: salvo.pausa || null, pergunta: salvo.pergunta || perguntaHoje || perguntaInicial(d), solto: salvo.solto || "", flui: salvo.flui || "", passo: salvo.passo || "", frase: salvo.frase || "", etapa: 0 }; return rascunho; }
+function garantirRascunho() { const d = D(), salvo = d.dias[HOJE] || {}; const rv = demo ? null : lerRascunho(); if (!rascunho) rascunho = (rv && (rv.chegada || (rv.texto || "").trim() || rv.energia) ? rv : null) || { data: HOJE, chegada: salvo.chegada || "", energia: salvo.energia || 0, texto: salvo.texto || "", amigo: salvo.amigo || "", movimento: salvo.movimento || null, pausa: salvo.pausa || null, pergunta: salvo.pergunta || perguntaHoje || perguntaInicial(d), solto: salvo.solto || "", flui: salvo.flui || "", passo: salvo.passo || "", atrapalha: salvo.atrapalha || "", frase: salvo.frase || "", etapa: 0 }; return rascunho; }
 const ROT_E = ["", "1, muito baixa", "2, baixa", "3, ok", "4, boa", "5, muito alta"];
 function energiaHTML(sel) { return '<div class="circulos" role="radiogroup" aria-label="Sua energia, de 1 (muito baixa) a 5 (muito alta)">' + [1, 2, 3, 4, 5].map((n) => '<button type="button" role="radio" aria-checked="' + (sel === n) + '" aria-label="' + ROT_E[n] + '" data-a="energia" data-n="' + n + '">' + n + "</button>").join("") + '</div><div class="extremos" aria-hidden="true"><span>Muito baixa</span><span>Muito alta</span></div>'; }
 let cuidAberto = {};
@@ -1632,7 +1637,15 @@ const ROTEIRO_Z = [
   { c: "passo", nome: "Um passo", curto: "Um passo", peca: "Kaizen", kj: "改善", tit: "Qual o menor passo para amanhã?", titP: "Qual o menor passo possível?", dica: "Pequeno o bastante para fazer mesmo num dia ruim.", ajuda: "tresrespiros" },
   { c: "frase", nome: "Voltar", curto: "Voltar", peca: "Zanshin", kj: "残心", tit: "Que frase você leva daqui?", titP: "Que frase você leva daqui?", dica: "Uma frase curta. O que permanece." }
 ];
-const CAMPOS_Z = ["solto", "flui", "passo", "frase"];
+const CAMPOS_Z = ["solto", "flui", "passo", "atrapalha", "frase"];
+/* WOOP no passo do Zanshin (13/12/2026): o que em você pode atrapalhar vira um plano se–então */
+const semPonto = (t) => String(t || "").trim().replace(/[\s.!;,…]+$/, "");
+const minusc = (t) => t.charAt(0).toLowerCase() + t.slice(1);
+function seEntao(se, entao) {
+  const a = semPonto(se).replace(/^se\s+/i, ""), b = semPonto(entao).replace(/^ent[aã]o[,:]?\s+/i, "");
+  return a && b ? "Se " + minusc(a) + ", então " + minusc(b) + "." : "";
+}
+const passoComPlano = (x) => (x && x.passo && x.atrapalha ? seEntao(x.atrapalha, x.passo) : (x && x.passo) || "");
 const temOrganizado = (x) => !!x && CAMPOS_Z.some((c) => x[c]);
 function trilhaZ(i) { return '<ol class="trilha-z" aria-label="Organizar pelo Zanshin: etapa ' + (i + 1) + ' de 5">' + ROTEIRO_Z.map((E, j) => '<li class="' + (j < i ? "feita" : j === i ? "atual" : "") + '"' + (j === i ? ' aria-current="step"' : "") + ">" + E.curto + "</li>").join("") + "</ol>"; }
 function etapaHTML(o, modo) {
@@ -1641,6 +1654,7 @@ function etapaHTML(o, modo) {
   let h = bandaExemplo() + trilhaZ(i).replace('class="trilha-z"', 'class="trilha-z' + (pz ? "" : " topo") + '"') + '<p class="rotulo" style="margin-top:1.3rem">' + esc(E.nome) + " · " + esc(E.peca) + '</p><h1 class="z-tit" id="zTit" tabindex="-1">' + esc(tit) + "</h1>";
   if (i >= 1 && o.texto) h += '<p class="z-antes">' + esc(o.texto.length > 160 ? o.texto.slice(0, 157) + "…" : o.texto) + "</p>";
   h += '<label class="sr" for="' + id + '">' + esc(tit) + '</label><textarea id="' + id + '" class="campo" rows="2" ' + (pz ? "data-pz" : "data-campo") + '="' + E.c + '" placeholder="' + esc(pz && E.dicaP ? E.dicaP : E.dica) + '">' + esc(o[E.c] || "") + "</textarea>";
+  if (E.c === "passo") h += '<label class="z-atrapalha" for="z-atrapalha">E o que em você pode atrapalhar? <span class="nota">(opcional)</span><small>Um cansaço, um pensamento, um hábito. Vira um plano: se isso aparecer, você faz o passo assim mesmo.</small></label><textarea id="z-atrapalha" class="campo" rows="1" ' + (pz ? "data-pz" : "data-campo") + '="atrapalha" placeholder="Ex.: chegar cansado e pensar que amanhã eu faço">' + esc(o.atrapalha || "") + '</textarea><p class="wp-previa" id="zSeEntao" aria-live="polite">' + esc(seEntao(o.atrapalha, o.passo)) + "</p>";
   if (E.ajuda) { const pr = MP.pratica(E.ajuda); h += '<p class="z-ajuda">Travou? <a class="link" href="#pratica-' + pr.id + '">' + esc(pr.nome) + " · " + MP.minutos(pr) + " min</a></p>"; }
   h += '<div class="acoes z-acoes"><button class="btn leve" data-a="zVoltar" data-m="' + modo + '" type="button">' + (i ? "Voltar" : "Cancelar") + "</button>" +
     (ult ? '<button class="btn" data-a="' + salvar + '" id="' + btnId + '" type="button">' + (pz ? "Guardar o pensamento" : "Salvar meu dia") + "</button>" : '<button class="btn" data-a="zSeguir" data-m="' + modo + '" type="button" aria-label="Seguir para ' + esc(prox.nome) + '">Seguir</button>') + "</div>";
@@ -1648,14 +1662,14 @@ function etapaHTML(o, modo) {
   return h + '<p class="estado" id="' + (pz ? "estPz" : "estCheck") + '" role="status"></p>';
 }
 function organizadoHTML(x) {
-  return '<ol class="organizado">' + ROTEIRO_Z.map((E) => (x[E.c] ? '<li><span class="kj" lang="ja" aria-hidden="true">' + E.kj + '</span><div><p class="rotulo">' + esc(E.nome) + " · " + esc(E.peca) + "</p><p>" + esc(x[E.c]) + "</p></div></li>" : "")).join("") + "</ol>";
+  return '<ol class="organizado">' + ROTEIRO_Z.map((E) => (x[E.c] ? '<li><span class="kj" lang="ja" aria-hidden="true">' + E.kj + '</span><div><p class="rotulo">' + esc(E.nome) + " · " + esc(E.peca) + "</p><p>" + esc(E.c === "passo" ? passoComPlano(x) : x[E.c]) + "</p></div></li>" : "")).join("") + "</ol>";
 }
 /* o passo de ontem: deu ou não deu, sem cobrança */
 function passoOntemHTML(d) {
   if (demo) return "";
   const k = feitos(d).filter((x) => x < HOJE).pop(), x = k && d.dias[k];
   if (!x || !x.passo || x.passoFeito || entre(k, HOJE) > 3) return "";
-  return '<div class="passo-ontem"><p class="rotulo">Um passo · Kaizen · ' + esc(quando(k)) + '</p><h3>“' + esc(x.passo) + '”</h3><p class="nota" style="margin:.3rem 0 0" id="rPassoOntem">Deu para fazer?</p><div class="opcoes" role="group" aria-labelledby="rPassoOntem">' +
+  return '<div class="passo-ontem"><p class="rotulo">Um passo · Kaizen · ' + esc(quando(k)) + '</p><h3>“' + esc(x.passo) + '”</h3>' + (x.atrapalha ? '<p class="nota" style="margin:.3rem 0 0">Seu plano: ' + esc(seEntao(x.atrapalha, x.passo)) + "</p>" : "") + '<p class="nota" style="margin:.3rem 0 0" id="rPassoOntem">Deu para fazer?</p><div class="opcoes" role="group" aria-labelledby="rPassoOntem">' +
     [["sim", "Sim"], ["parte", "Em parte"], ["nao", "Ainda não"]].map(([v, t]) => '<button type="button" data-a="passoFeito" data-k="' + k + '" data-v="' + v + '">' + t + "</button>").join("") + "</div></div>";
 }
 /* uma coisa na cabeça: o mesmo caminho para um assunto, a qualquer hora (guardado no perfil, até 60) */
@@ -1680,14 +1694,14 @@ async function guardarPensamento() {
   const st = $("estPz");
   if (demo) { st.textContent = "No exemplo nada é guardado."; return; }
   if (!(pz.texto || "").trim()) { pz.etapa = 0; guardarPz(); render(true); const s2 = $("estPz"); if (s2) s2.textContent = "Escreva primeiro o que está na sua cabeça."; return; }
-  const reg = { id: Date.now().toString(36), em: HOJE }; ROTEIRO_Z.forEach((E) => { const v = (pz[E.c] || "").trim().slice(0, 800); if (v) reg[E.c] = v; });
+  const reg = { id: Date.now().toString(36), em: HOJE }; ROTEIRO_Z.map((E) => E.c).concat(["atrapalha"]).forEach((c) => { const v = (pz[c] || "").trim().slice(0, 800); if (v) reg[c] = v; });
   S.perfil.pensamentos = (S.perfil.pensamentos || []).concat([reg]).slice(-60);
   const b = $("btnPz"); if (b) b.disabled = true; if (st) st.textContent = "Guardando…";
   try { await gravar("perfil", S.perfil); } catch (e) { S.perfil.pensamentos = S.perfil.pensamentos.filter((x) => x !== reg); if (b) b.disabled = false; if (st) st.textContent = "Não consegui guardar. O texto continua aqui."; return; }
   pz = null; guardarPz(); pzLendo = sample ? reg.id : ""; ir("pensamento-" + reg.id);
   if (sample) {
     try {
-      const r = await sample.json(BASE + "\n\n" + sobreTxt() + "\n\nA pessoa organizou um pensamento pelas peças do Protocolo Zanshin:\nO que está na cabeça: " + reg.texto + "\nO que não depende dela (soltar): " + (reg.solto || "(vazio)") + "\nO que flui ou está a favor: " + (reg.flui || "(vazio)") + "\nO menor passo: " + (reg.passo || "(vazio)") + "\nA frase que leva: " + (reg.frase || "(vazio)") +
+      const r = await sample.json(BASE + "\n\n" + sobreTxt() + "\n\nA pessoa organizou um pensamento pelas peças do Protocolo Zanshin:\nO que está na cabeça: " + reg.texto + "\nO que não depende dela (soltar): " + (reg.solto || "(vazio)") + "\nO que flui ou está a favor: " + (reg.flui || "(vazio)") + "\nO menor passo: " + (reg.passo || "(vazio)") + (reg.atrapalha ? "\nO que nela pode atrapalhar o passo (plano se-então): " + reg.atrapalha : "") + "\nA frase que leva: " + (reg.frase || "(vazio)") +
         "\n\nDevolva o pensamento organizado, como uma câmera, sem julgar e sem rotular. Só JSON: {\"leitura\":\"até 70 palavras, texto corrido: o fato em uma frase, o que pode ser solto, o que já está a favor e o passo, nessa ordem; se um campo ficou vazio, sugira com cuidado uma possibilidade pequena para ele\"}");
       if (r && r.leitura) { reg.leitura = String(r.leitura).slice(0, 900); await gravar("perfil", S.perfil); }
     } catch (e) { if (e && e.code === "not_granted") sample = null; }
@@ -1696,7 +1710,7 @@ async function guardarPensamento() {
 }
 function pensamentosHTML(d) {
   const l = pensamentos(d).slice(-10).reverse();
-  return '<div class="secao"><div class="cab"><h2>Pensamentos organizados</h2><a class="link" href="#pensar">Organizar um</a></div>' + (l.length ? '<ul class="pensamentos">' + l.map((x) => '<li><a href="#pensamento-' + esc(x.id) + '"><span class="nota">' + esc(fmt(x.em)) + "</span><b>" + esc(x.texto.length > 80 ? x.texto.slice(0, 77) + "…" : x.texto) + "</b>" + (x.passo ? '<span class="nota">Passo: ' + esc(x.passo) + "</span>" : "") + "</a></li>").join("") + "</ul>" : '<p class="nota" style="margin:.2rem 0 0">Um assunto, uma decisão ou uma preocupação, organizado do fato a um passo.</p>') + "</div>";
+  return '<div class="secao"><div class="cab"><h2>Pensamentos organizados</h2><a class="link" href="#pensar">Organizar um</a></div>' + (l.length ? '<ul class="pensamentos">' + l.map((x) => '<li><a href="#pensamento-' + esc(x.id) + '"><span class="nota">' + esc(fmt(x.em)) + "</span><b>" + esc(x.texto.length > 80 ? x.texto.slice(0, 77) + "…" : x.texto) + "</b>" + (x.passo ? '<span class="nota">Passo: ' + esc(passoComPlano(x)) + "</span>" : "") + "</a></li>").join("") + "</ul>" : '<p class="nota" style="margin:.2rem 0 0">Um assunto, uma decisão ou uma preocupação, organizado do fato a um passo.</p>') + "</div>";
 }
 /* Espiral: o que se repete em cada peça nos últimos 30 registros */
 function cartaoPecas(d) {
@@ -1833,7 +1847,7 @@ function telaCheckin() {
     '<div class="passo"><p class="rotulo" id="tChega">Como você chegou?</p>' + chegadaHTML(r.chegada) + '<p class="rotulo" style="margin-top:1.1rem">Sua energia <span class="nota">(opcional)</span></p>' + energiaHTML(r.energia) + "</div>" +
     '<div class="passo"><p class="rotulo">Pergunta do dia</p><h2 id="pergCheck" style="font-size:1.75rem">' + esc(r.pergunta) + '</h2><button class="link" data-a="outra" type="button" id="btnOutra">Outra pergunta</button>' +
     '<label for="texto">Sua resposta<small>Conte uma cena: onde você estava, com quem e o que aconteceu.</small></label><textarea id="texto" data-campo="texto">' + esc(r.texto) + "</textarea>" +
-    '<div class="z-edit">' + ROTEIRO_Z.slice(1).map((E) => '<label for="ze-' + E.c + '">' + esc(E.nome) + " · " + esc(E.peca) + "<small>" + esc(E.tit) + '</small></label><textarea id="ze-' + E.c + '" class="curto" data-campo="' + E.c + '">' + esc(r[E.c] || "") + "</textarea>").join("") + "</div>" +
+    '<div class="z-edit">' + ROTEIRO_Z.slice(1).map((E) => '<label for="ze-' + E.c + '">' + esc(E.nome) + " · " + esc(E.peca) + "<small>" + esc(E.tit) + '</small></label><textarea id="ze-' + E.c + '" class="curto" data-campo="' + E.c + '">' + esc(r[E.c] || "") + "</textarea>" + (E.c === "passo" ? '<label for="ze-atrapalha">O que em você pode atrapalhar o passo?<small>Opcional. Vira um plano se–então.</small></label><textarea id="ze-atrapalha" class="curto" data-campo="atrapalha">' + esc(r.atrapalha || "") + "</textarea>" : "")).join("") + "</div>" +
     '<button class="respirar-btn" data-a="respirar" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5h10.5a2.8 2.8 0 1 0-2.8-2.8M3 14.5h14a2.8 2.8 0 1 1-2.8 2.8M3 12h6.5"/></svg><span>Fazer uma pausa para respirar<small class="ajuda">Opcional · cerca de 30 segundos</small></span></button><button class="link" data-a="respirar" data-modo="medita" type="button">Ou meditar 5 minutos</button>' + blocoAmigo(r) + cuidadosHTML(r) + "</div>" +
     '<div class="passo"><button class="btn cheio" data-a="guardar" type="button" id="btnGuardar">Salvar meu registro</button><p class="estado" id="estCheck" role="status">' + (demo ? "No exemplo nada é guardado. Toque em Começar minha jornada para usar o seu diário." : "O rascunho fica guardado enquanto você troca de tela.") + "</p></div>";
 }
@@ -2198,6 +2212,107 @@ function fecharPausa30(mais) {
 }
 const cartaoAperta = () => '<div class="aperta-card"><p class="rotulo">Na hora que aperta · 3 minutos</p><h3>Soltar o ar, voltar para o corpo, olhar ao redor</h3><div class="acoes"><button class="btn" data-a="guiar" data-id="aperta" type="button">Começar agora</button><a class="link" href="#aperta">Como funciona</a></div></div>';
 const linhaPratica = (p) => '<a class="linha-prat" href="#pratica-' + p.id + '"><span class="tx"><b>' + esc(p.nome) + '</b><span class="nota">' + esc(p.para) + '</span></span><span class="min">' + MP.minutos(p) + " min</span></a>";
+/* ═════ WOOP (13/12/2026, "Implemente no Percebi"): Desejo, Resultado, Obstáculo, Plano ═════
+   Contraste mental (Oettingen) + intenção de implementação "se… então…" (Gollwitzer).
+   Guardado em perfil.woops (até 40); rascunho no aparelho em "percebi:woop". Nada zera, nada cobra. */
+const ETAPAS_W = [
+  { c: "desejo", nome: "Desejo", en: "Wish", tit: "O que você quer?", dica: "Algo importante para você, difícil mas possível nas próximas semanas. Poucas palavras.", ph: "Ex.: treinar três vezes nesta semana", faltou: "Escreva o seu desejo em poucas palavras." },
+  { c: "resultado", nome: "Resultado", en: "Outcome", tit: "Qual é a melhor coisa que acontece se der certo?", dica: "Imagine com detalhes: onde você está, o que sente. Fique um pouco nessa cena.", ph: "Ex.: chegar no sábado confiante, sem medo de errar", imaginar: "Feche os olhos e imagine essa cena.", faltou: "Escreva o melhor resultado, do jeito que você imaginou." },
+  { c: "obstaculo", nome: "Obstáculo", en: "Obstacle", tit: "O que em você pode atrapalhar?", dica: "Não o trânsito nem a chuva: um hábito, uma emoção, um pensamento seu. Imagine o momento em que ele aparece.", ph: "Ex.: chegar cansado e pensar que amanhã eu faço", imaginar: "Feche os olhos e veja o momento em que o obstáculo aparece.", faltou: "Escreva o que em você pode atrapalhar. É a parte que mais ajuda." },
+  { c: "plano", nome: "Plano", en: "Plan", tit: "Se o obstáculo aparecer, o que você faz?", dica: "Uma ação simples, que dá para fazer na hora.", faltou: "Complete o plano: se… e então…" }
+];
+let wp = null;
+try { wp = JSON.parse(localStorage.getItem("percebi:woop") || "null"); } catch (e) { wp = null; }
+const guardarWp = () => { try { if (wp) localStorage.setItem("percebi:woop", JSON.stringify(wp)); else localStorage.removeItem("percebi:woop"); } catch (e) {} };
+const woops = (d) => (demo ? [] : (d.perfil.woops || []).filter((x) => x && x.id && x.desejo));
+const woopsAtivos = (d) => woops(d).filter((x) => !x.fim);
+const vezesF = (n) => (n === 1 ? "uma vez" : (n === 2 ? "duas" : ext(n)) + " vezes");
+const usosTxt = (x) => { const u = x.usos || [], s = u.filter((y) => y.v === "usei").length; return u.length ? "O obstáculo apareceu " + vezesF(u.length) + " e você usou o plano em " + (s === 0 ? "nenhuma" : s === 1 ? "uma" : s === 2 ? "duas" : ext(s)) : ""; };
+function woopTxt() {
+  const l = woopsAtivos(S).slice(-3);
+  return l.length ? "\nWOOP em andamento (desejo | plano se-então): " + l.map((x) => x.desejo + " | " + seEntao(x.se, x.entao)).join("; ") : "";
+}
+function woopSecaoHTML(d) {
+  const at = woopsAtivos(d).slice().reverse(), fe = woops(d).filter((x) => x.fim).length;
+  return '<div class="secao" id="woopSecao"><h2>Desejo com obstáculo · WOOP</h2><p class="nota" style="margin:.2rem 0 0">Cinco minutos: o que você quer, o melhor resultado, o que em você atrapalha e um plano “se… então…”.</p>' +
+    (at.length ? '<div class="lista-prat">' + at.map((x) => '<a class="linha-prat" href="#woop-' + esc(x.id) + '"><span class="tx"><b>' + esc(x.desejo) + '</b><span class="nota">' + esc(seEntao(x.se, x.entao)) + '</span></span><span class="seta" aria-hidden="true">›</span></a>').join("") + "</div>" : "") +
+    '<div class="acoes" style="margin-top:.9rem"><a class="btn' + (at.length ? " leve" : "") + '" href="#woop">' + (wp && wp.comecou ? "Continuar o meu WOOP" : "Fazer um WOOP · 5 min") + "</a></div>" +
+    (fe ? '<p class="nota" style="margin:.6rem 0 0">' + (fe === 1 ? "Um desejo" : ext(fe).replace(/^./, (c) => c.toUpperCase()) + " desejos") + " já " + (fe === 1 ? "encerrado" : "encerrados") + ' (alcançados ou soltos). <a class="link" href="#woop">Ver todos</a></p>' : "") + "</div>";
+}
+function trilhaW(i) { return '<ol class="trilha-z quatro" aria-label="WOOP: etapa ' + (i + 1) + ' de 4">' + ETAPAS_W.map((E, j) => '<li class="' + (j < i ? "feita" : j === i ? "atual" : "") + '"' + (j === i ? ' aria-current="step"' : "") + ">" + E.nome + "</li>").join("") + "</ol>"; }
+function telaWoop() {
+  const d = D(), volta = '<button class="voltar" data-a="voltar" data-p="praticas" type="button">← Práticas</button>' + bandaExemplo();
+  if (!wp || !wp.comecou) {
+    const todos = woops(d).slice().reverse();
+    return volta + '<p class="rotulo" style="margin-top:.8rem">Prática · 5 minutos</p><h1>Desejo com obstáculo</h1><p class="sub">WOOP: Desejo, Resultado, Obstáculo e Plano.</p>' +
+      '<p style="margin:1rem 0 0">Imaginar só o resultado bom dá uma sensação de já ter chegado, e a energia para agir cai. O WOOP junta o que você quer com o que em você atrapalha, e termina num plano pronto para a hora difícil: <b>se isso aparecer, então eu faço aquilo.</b></p>' +
+      '<ol class="partes">' + ETAPAS_W.map((E) => "<li><b>" + E.nome + '</b><span class="nota">' + esc(E.tit) + "</span></li>").join("") + "</ol>" +
+      '<div class="acoes comecar"><button class="btn" data-a="wComecar" type="button">Começar</button></div>' +
+      '<p class="nota">Às vezes o WOOP mostra que o desejo não é para agora. Soltar também é um resultado.</p>' +
+      (todos.length ? '<div class="secao"><h2>Seus WOOPs</h2><div class="lista-prat">' + todos.map((x) => '<a class="linha-prat" href="#woop-' + esc(x.id) + '"><span class="tx"><b>' + esc(x.desejo) + '</b><span class="nota">' + esc(x.fim ? (x.fim.como === "chegou" ? "Alcançado em " : "Solto em ") + fmt(x.fim.em) : "Desde " + fmt(x.em)) + '</span></span><span class="seta" aria-hidden="true">›</span></a>').join("") + "</div></div>" : "") +
+      '<p class="nota" style="margin-top:1.4rem">Base: contraste mental, de Gabriele Oettingen, e o plano “se… então…”, de Peter Gollwitzer. Uma revisão de 21 estudos (Wang, Wang e Gai, 2021) achou efeito pequeno a moderado.</p>';
+  }
+  const i = Math.max(0, Math.min(wp.etapa || 0, 3)), E = ETAPAS_W[i], ult = i === 3;
+  let h = volta + trilhaW(i) + '<p class="rotulo" style="margin-top:1.3rem">' + esc(E.nome) + " · " + E.en + '</p><h1 class="z-tit" id="wTit" tabindex="-1">' + esc(E.tit) + '</h1><p class="nota" style="margin:.3rem 0 0">' + esc(E.dica) + "</p>";
+  if (i >= 1 && wp.desejo) h += '<p class="z-antes">' + esc(wp.desejo) + "</p>";
+  if (!ult) h += '<label class="sr" for="w-' + E.c + '">' + esc(E.tit) + '</label><textarea id="w-' + E.c + '" class="campo" rows="2" data-wp="' + E.c + '" placeholder="' + esc(E.ph) + '">' + esc(wp[E.c] || "") + "</textarea>";
+  else h += '<label for="w-se">Se…<small>O obstáculo, do jeito que ele aparece.</small></label><textarea id="w-se" class="campo" rows="1" data-wp="se">' + esc(wp.se || "") + '</textarea><label for="w-entao">então eu…<small>A ação, pequena e na hora.</small></label><textarea id="w-entao" class="campo" rows="1" data-wp="entao" placeholder="Ex.: pego só a cesta de bolas e faço 15 minutos">' + esc(wp.entao || "") + '</textarea><p class="wp-previa" id="wpPrevia" aria-live="polite">' + esc(seEntao(wp.se, wp.entao)) + "</p>";
+  if (E.imaginar) h += '<p class="z-ajuda">' + esc(E.imaginar) + ' <button class="link" data-a="wImaginar" type="button" id="btnImaginar">Contar 30 segundos</button></p>';
+  h += '<div class="acoes z-acoes"><button class="btn leve" data-a="wVoltar" type="button">' + (i ? "Voltar" : "Cancelar") + "</button>" + (ult ? '<button class="btn" data-a="wGuardar" id="btnWoop" type="button">' + (wp.deId ? "Guardar o WOOP refeito" : "Guardar meu WOOP") + "</button>" : '<button class="btn" data-a="wSeguir" type="button" aria-label="Seguir para ' + esc(ETAPAS_W[i + 1].nome) + '">Seguir</button>') + "</div>";
+  return h + '<p class="estado" id="estWoop" role="status"></p>';
+}
+function telaWoopVer(id) {
+  const x = woops(D()).find((w) => w.id === id), volta = '<button class="voltar" data-a="voltar" data-p="praticas" type="button">← Práticas</button>';
+  if (!x) return volta + '<p class="nota" style="margin-top:1rem">Esse WOOP não foi encontrado.</p>';
+  const u = (x.usos || []).slice(-5).reverse();
+  let h = volta + '<p class="rotulo" style="margin-top:.8rem">WOOP · desde ' + esc(fmt(x.em)) + (x.refeito && x.refeito.length ? " · refeito " + vezesF(x.refeito.length) : "") + "</p><h1>" + esc(x.desejo) + "</h1>" +
+    '<div class="cartao plano"><dl><div><dt>Resultado</dt><dd>' + esc(x.resultado || "") + "</dd></div><div><dt>Obstáculo em mim</dt><dd>" + esc(x.obstaculo || "") + "</dd></div></dl></div>" +
+    '<div class="passo-dia"><p class="rotulo">Seu plano</p><h3>' + esc(seEntao(x.se, x.entao)) + "</h3>";
+  if (x.fim) h += '<p style="margin:.4rem 0 .8rem">' + (x.fim.como === "chegou" ? "Você chegou lá em " : "Você soltou este desejo em ") + esc(fmt(x.fim.em)) + '.</p><button class="btn leve" data-a="wReabrir" data-id="' + esc(x.id) + '" type="button">Reabrir</button></div>';
+  else h += '<p class="nota" style="margin:.4rem 0 0" id="rUso">Quando o obstáculo apareceu, você usou o plano?</p><div class="opcoes" role="group" aria-labelledby="rUso"><button type="button" data-a="wUso" data-id="' + esc(x.id) + '" data-v="usei">Usei o plano</button><button type="button" data-a="wUso" data-id="' + esc(x.id) + '" data-v="nao">Não usei desta vez</button></div>' + (usosTxt(x) ? '<p class="nota wp-usos">' + esc(usosTxt(x)) + ".</p>" : "") + "</div>";
+  if (u.length) h += '<p class="rotulo" style="margin-top:1.2rem">Últimas vezes</p><ul class="lista">' + u.map((y) => '<li style="padding:.45rem 0;display:flex;justify-content:space-between;gap:1rem"><span>' + (y.v === "usei" ? "Usei o plano" : "Não usei") + '</span><span class="nota">' + esc(fmt(y.em)) + "</span></li>").join("") + "</ul>";
+  if (!x.fim) h += '<div class="acoes" style="margin-top:1.4rem"><button class="btn leve" data-a="wRefazer" data-id="' + esc(x.id) + '" type="button">Refazer os 5 minutos</button><button class="btn leve" data-a="wFim" data-id="' + esc(x.id) + '" data-v="chegou" type="button">Cheguei lá</button><button class="btn leve" data-a="wFim" data-id="' + esc(x.id) + '" data-v="solto" type="button">Soltar este desejo</button></div><p class="nota">Refazer ajuda a fixar o plano. Soltar também vale: às vezes o WOOP mostra que o desejo não é para agora.</p>';
+  return h + '<p style="margin-top:1.2rem"><button class="link" data-a="wApagar" data-id="' + esc(x.id) + '" type="button">Apagar este WOOP</button></p><p class="estado" id="estWoop" role="status"></p>';
+}
+let wTimer = null;
+function avisoW(t) { const st = $("toastSelo"); if (!st) return; st.innerHTML = '<span class="hanko" aria-hidden="true">改</span><span><b>' + esc(t) + '</b><br><span class="nota">WOOP</span></span>'; st.hidden = false; setTimeout(() => { st.hidden = true; }, 3500); }
+async function acaoWoop(a, b) {
+  const st = $("estWoop"), focar = () => { window.scrollTo(0, 0); const f = $("wTit"); if (f) f.focus({ preventScroll: true }); };
+  if (a === "wComecar") { wp = Object.assign({ etapa: 0 }, wp || {}, { comecou: true }); guardarWp(); render(true); focar(); return; }
+  if (a === "wImaginar") { clearInterval(wTimer); let n = 30; b.disabled = true; b.textContent = n + " s"; wTimer = setInterval(() => { n--; const bt = $("btnImaginar"); if (!bt) { clearInterval(wTimer); return; } if (n <= 0) { clearInterval(wTimer); bt.disabled = false; bt.textContent = "Pronto. Contar de novo"; } else bt.textContent = n + " s"; }, 1000); return; }
+  if (a === "wSeguir" || a === "wVoltar") {
+    const i = wp.etapa || 0, E = ETAPAS_W[i];
+    if (a === "wVoltar" && i === 0) { wp = null; guardarWp(); render(true); return; }
+    if (a === "wSeguir" && !(wp[E.c] || "").trim()) { st.textContent = E.faltou; const t = $("w-" + E.c); if (t) t.focus(); return; }
+    wp.etapa = Math.max(0, Math.min(3, i + (a === "wSeguir" ? 1 : -1)));
+    if (wp.etapa === 3 && !(wp.se || "").trim()) wp.se = semPonto(wp.obstaculo);
+    guardarWp(); render(true); focar(); return;
+  }
+  if (a === "wGuardar") {
+    if (demo) { st.textContent = "No exemplo nada é guardado."; return; }
+    if (!(wp.se || "").trim() || !(wp.entao || "").trim()) { st.textContent = ETAPAS_W[3].faltou; const t = $((wp.se || "").trim() ? "w-entao" : "w-se"); if (t) t.focus(); return; }
+    const campos = {}; ["desejo", "resultado", "obstaculo", "se", "entao"].forEach((c) => { campos[c] = String(wp[c] || "").trim().slice(0, 400); });
+    const lista = (S.perfil.woops || []).slice(), velho = wp.deId && lista.find((x) => x.id === wp.deId);
+    let reg;
+    if (velho) { reg = Object.assign({}, velho, campos, { refeito: (velho.refeito || []).concat([HOJE]).slice(-30) }); lista[lista.indexOf(velho)] = reg; }
+    else { reg = Object.assign({ id: PC.novoId(), em: HOJE, usos: [] }, campos); lista.push(reg); }
+    const antes = S.perfil.woops; S.perfil.woops = lista.slice(-40);
+    const bt = $("btnWoop"); if (bt) bt.disabled = true; st.textContent = "Guardando…";
+    try { if (!S.perfil.inicio) S.perfil.inicio = HOJE; await gravar("perfil", S.perfil); }
+    catch (e) { S.perfil.woops = antes; if (bt) bt.disabled = false; st.textContent = "Não consegui guardar. O texto continua aqui."; return; }
+    wp = null; guardarWp(); ir("woop-" + reg.id); avisoW(velho ? "Plano refeito. Ele fica mais firme a cada vez." : "Guardado. Agora o plano está pronto para a hora difícil."); return;
+  }
+  const x = (S.perfil.woops || []).find((w) => w.id === b.dataset.id); if (!x || demo) return;
+  if (a === "wRefazer") { wp = { etapa: 0, comecou: true, deId: x.id, desejo: x.desejo, resultado: x.resultado, obstaculo: x.obstaculo, se: x.se, entao: x.entao }; guardarWp(); ir("woop"); return; }
+  if (a === "wApagar") { if (b.dataset.certeza !== "1") { b.dataset.certeza = "1"; b.textContent = "Toque de novo para apagar (não dá para desfazer)"; return; } S.perfil.woops = S.perfil.woops.filter((w) => w !== x); try { await gravar("perfil", S.perfil); } catch (e) {} location.hash = "woop"; return; }
+  if (a === "wUso") x.usos = (x.usos || []).concat([{ em: HOJE, v: b.dataset.v }]).slice(-100);
+  if (a === "wFim") x.fim = { em: HOJE, como: b.dataset.v };
+  if (a === "wReabrir") delete x.fim;
+  render(true);
+  try { await gravar("perfil", S.perfil); } catch (e) { if (st) st.textContent = "Não consegui guardar agora. Tente de novo."; return; }
+  if (a === "wUso") avisoW(b.dataset.v === "usei" ? "Guardado. Um passo de cada vez." : "Tudo bem. Da próxima vez o plano está aqui.");
+  if (a === "wFim") avisoW(b.dataset.v === "chegou" ? "Você chegou lá." : "Soltar também é um resultado.");
+}
 function telaPraticas() {
   const d = D(), pd = padrao(d), u = ultimaPresenca(d);
   let h = bandaExemplo() + '<h1>Práticas</h1><p class="sub">Escolha pelo jeito que você chega. Uma só já basta.</p>' + cartaoAperta();
@@ -2206,6 +2321,7 @@ function telaPraticas() {
   h += "</div>";
   const tr = ["presenca7", "trabalho21"].sort((a, b) => (estadoDesafio(d, b).ativo ? 1 : 0) - (estadoDesafio(d, a).ativo ? 1 : 0));
   h += '<div class="secao"><h2>Programa</h2>' + cartaoDec(d) + "</div>";
+  h += woopSecaoHTML(d);
   if (!ENXUTO) h += '<div class="secao"><h2>Trilhas</h2><p class="nota" style="margin:.2rem 0 0">Um dia por data. Pulou um dia? Siga de onde parou: nada zera.</p>' + tr.map((id) => cartaoDesafio(d, id)).join("") + "</div>";
   h += '<div class="secao"><h2>Rotinas prontas</h2><p class="nota" style="margin:.2rem 0 0">Uma sessão inteira, guiada do começo ao fim.</p><div class="lista-prat">' + MP.ROTINAS.map((id) => linhaPratica(MP.pratica(id))).join("") + "</div></div>";
   h += '<div class="secao"><h2>Fim do dia</h2><div class="lista-prat">' + MP.FIM_DE_DIA.map((id) => linhaPratica(MP.pratica(id))).join("") + "</div></div>";
@@ -2637,7 +2753,7 @@ function telaComo() { const vd = ["hoje", "diario", "praticas", "perfil"].includ
 // ---------- roteador ----------
 const ABAS = ["hoje", "caminhos", "praticas", "diario", "perfil"];
 function ir(r) { origemInterna = true; location.hash = r; }
-function rota() { let h = location.hash.replace(/^#/, ""); if (h === "eu" || h === "primeiro") { h = h === "eu" ? "perfil" : "checkin"; try { history.replaceState(null, "", "#" + h); } catch (e) {} } return /^(hoje|caminhos|diario|perfil|checkin|teste|ajuda|espiral|volta|revisao|ajustes|como|manha|praticas|respirar|zanshin|aperta|pensar|pensamento-[a-z0-9]+|presenca|presenca-resultado|estado-[a-e]|pratica-[a-z0-9]+|desafio-(?:respirar|zanshin|presenca7|trabalho21|percebendo7|percebendo30)|juntos(?:-(?:acompanhar|reconhecer|pausa|teste|corrente))?|pausa|mes-\d{4}-\d{2}|dupla-[A-HJ-NP-Z2-9]{6}|decisoes|decisoes-s[1-6]|decisoes-retorno|relato-\d{4}-\d{2}-\d{2}|lista-\d+)$/.test(h) ? h : "hoje"; }
+function rota() { let h = location.hash.replace(/^#/, ""); if (h === "eu" || h === "primeiro") { h = h === "eu" ? "perfil" : "checkin"; try { history.replaceState(null, "", "#" + h); } catch (e) {} } return /^(hoje|caminhos|diario|perfil|checkin|teste|ajuda|espiral|volta|revisao|ajustes|como|manha|praticas|respirar|zanshin|aperta|pensar|pensamento-[a-z0-9]+|presenca|presenca-resultado|estado-[a-e]|pratica-[a-z0-9]+|desafio-(?:respirar|zanshin|presenca7|trabalho21|percebendo7|percebendo30)|juntos(?:-(?:acompanhar|reconhecer|pausa|teste|corrente))?|pausa|mes-\d{4}-\d{2}|dupla-[A-HJ-NP-Z2-9]{6}|decisoes|decisoes-s[1-6]|decisoes-retorno|woop|woop-[a-z0-9]+|relato-\d{4}-\d{2}-\d{2}|lista-\d+)$/.test(h) ? h : "hoje"; }
 /* rodapé de todas as telas: termos, ajuda e, no Eu, a saída de cada modo (com conta: Sair da conta; no exemplo: Sair do exemplo; sem conta: criar ou entrar) */
 function peLinks(r) {
   const saida = r !== "perfil" ? "" : usuario ? ' · <button class="link" data-a="sair" type="button">Sair da conta</button>' : demo ? ' · <button class="link" data-a="comecar" type="button">Sair do exemplo</button>' : ' · <a class="link" href="#criar">Criar conta</a> · <a class="link" href="#entrar">Entrar</a>';
@@ -2647,9 +2763,9 @@ function render(manterScroll) {
   const r = rota();
   if (ABAS.includes(telaAtual) && telaAtual !== r) posicao[telaAtual] = window.scrollY;
   if (ABAS.includes(telaAtual) && !ABAS.includes(r)) telaAnterior = telaAtual;
-  const aba0 = ABAS.includes(r) ? r : r === "checkin" ? "hoje" : r === "teste" ? "caminhos" : r === "ajuda" ? "perfil" : r === "espiral" || r === "volta" || r === "manha" ? "hoje" : r === "pensar" ? "hoje" : r.startsWith("pensamento-") ? "diario" : r === "respirar" || r === "zanshin" || r === "aperta" || r.startsWith("presenca") || r.startsWith("estado-") || r.startsWith("pratica-") || r.startsWith("desafio-") || r.startsWith("decisoes") ? "praticas" : r === "revisao" ? "diario" : r === "ajustes" || r === "como" || r === "juntos" || r.startsWith("juntos-") ? "perfil" : r === "pausa" || r.startsWith("dupla-") ? "hoje" : r.startsWith("mes-") ? "diario" : telaAnterior || "diario";
+  const aba0 = ABAS.includes(r) ? r : r === "checkin" ? "hoje" : r === "teste" ? "caminhos" : r === "ajuda" ? "perfil" : r === "espiral" || r === "volta" || r === "manha" ? "hoje" : r === "pensar" ? "hoje" : r.startsWith("pensamento-") ? "diario" : r === "respirar" || r === "zanshin" || r === "aperta" || r.startsWith("presenca") || r.startsWith("estado-") || r.startsWith("pratica-") || r.startsWith("desafio-") || r.startsWith("decisoes") || r === "woop" || r.startsWith("woop-") ? "praticas" : r === "revisao" ? "diario" : r === "ajustes" || r === "como" || r === "juntos" || r.startsWith("juntos-") ? "perfil" : r === "pausa" || r.startsWith("dupla-") ? "hoje" : r.startsWith("mes-") ? "diario" : telaAnterior || "diario";
   const aba = aba0 === "caminhos" ? "perfil" : aba0;
-  const html = r === "hoje" ? telaHoje() : r === "caminhos" ? telaCaminhos() : r === "diario" ? telaDiario() : r === "perfil" ? telaPerfil() : r === "checkin" ? telaCheckin() : r === "teste" ? telaTeste() : r === "ajuda" ? telaAjuda() : r === "espiral" ? telaEspiral() : r === "volta" ? telaVolta() : r === "revisao" ? telaRevisao() : r === "ajustes" ? telaAjustes() : r === "como" ? telaComo() : r === "manha" ? telaManha() : r === "praticas" ? telaPraticas() : r === "respirar" ? telaRespirar() : r === "zanshin" ? telaZanshin() : r === "aperta" ? telaAperta() : r === "pensar" ? telaPensar() : r.startsWith("pensamento-") ? telaPensamento(r.slice(11)) : r === "presenca" ? telaPresenca() : r === "presenca-resultado" ? telaPresencaResultado() : r.startsWith("estado-") ? telaEstado(r.slice(7)) : r.startsWith("pratica-") ? telaPratica(r.slice(8)) : r.startsWith("desafio-") ? telaDesafio(r.slice(8)) : r === "juntos" || r.startsWith("juntos-") ? telaJuntos(r.slice(7)) : r === "pausa" ? telaPausa() : r.startsWith("mes-") ? telaMes(r.slice(4)) : r.startsWith("dupla-") ? telaDuplaConvite(r.slice(6)) : r === "decisoes" ? telaDecisoes() : r === "decisoes-retorno" ? telaRetornoDec() : r.startsWith("decisoes-s") ? telaSemanaDec(Number(r.slice(10))) : r.startsWith("relato-") ? telaRelato(r.slice(7)) : telaLista(r.slice(6));
+  const html = r === "hoje" ? telaHoje() : r === "caminhos" ? telaCaminhos() : r === "diario" ? telaDiario() : r === "perfil" ? telaPerfil() : r === "checkin" ? telaCheckin() : r === "teste" ? telaTeste() : r === "ajuda" ? telaAjuda() : r === "espiral" ? telaEspiral() : r === "volta" ? telaVolta() : r === "revisao" ? telaRevisao() : r === "ajustes" ? telaAjustes() : r === "como" ? telaComo() : r === "manha" ? telaManha() : r === "praticas" ? telaPraticas() : r === "respirar" ? telaRespirar() : r === "zanshin" ? telaZanshin() : r === "aperta" ? telaAperta() : r === "pensar" ? telaPensar() : r.startsWith("pensamento-") ? telaPensamento(r.slice(11)) : r === "presenca" ? telaPresenca() : r === "presenca-resultado" ? telaPresencaResultado() : r.startsWith("estado-") ? telaEstado(r.slice(7)) : r.startsWith("pratica-") ? telaPratica(r.slice(8)) : r.startsWith("desafio-") ? telaDesafio(r.slice(8)) : r === "juntos" || r.startsWith("juntos-") ? telaJuntos(r.slice(7)) : r === "pausa" ? telaPausa() : r.startsWith("mes-") ? telaMes(r.slice(4)) : r.startsWith("dupla-") ? telaDuplaConvite(r.slice(6)) : r === "woop" ? telaWoop() : r.startsWith("woop-") ? telaWoopVer(r.slice(5)) : r === "decisoes" ? telaDecisoes() : r === "decisoes-retorno" ? telaRetornoDec() : r.startsWith("decisoes-s") ? telaSemanaDec(Number(r.slice(10))) : r.startsWith("relato-") ? telaRelato(r.slice(7)) : telaLista(r.slice(6));
   const mudou = telaAtual !== r; telaAtual = r;
   $("tela").innerHTML = html + peLinks(r);
   if (!document.activeElement || !document.activeElement.matches("textarea,input[type=text]")) document.body.classList.remove("digitando");
@@ -2751,6 +2867,7 @@ document.addEventListener("click", async (ev) => {
     render(true); window.scrollTo(0, 0); const f = $("zTit"); if (f) f.focus({ preventScroll: true }); return;
   }
   if (a === "pzGuardar") { guardarPensamento(); return; }
+  if (a.startsWith("w") && /^w(Comecar|Seguir|Voltar|Guardar|Imaginar|Uso|Refazer|Fim|Reabrir|Apagar|Cancelar)$/.test(a)) { acaoWoop(a, b); return; }
   if (a === "pzApagar") { if (!confirm("Apagar este pensamento? Não dá para desfazer.")) return; S.perfil.pensamentos = (S.perfil.pensamentos || []).filter((x) => x.id !== b.dataset.id); try { await gravar("perfil", S.perfil); } catch (e) {} location.hash = "diario"; return; }
   if (a === "passoFeito") { const x = S.dias[b.dataset.k]; if (!x || demo) return; x.passoFeito = b.dataset.v; render(true); try { await gravar(b.dataset.k, x); } catch (e) {} const st = $("toastSelo"); st.innerHTML = '<span class="hanko" aria-hidden="true">改</span><span><b>' + (b.dataset.v === "nao" ? "Tudo bem. Amanhã é outro passo." : "Guardado. Um passo de cada vez.") + '</b><br><span class="nota">Kaizen</span></span>'; st.hidden = false; setTimeout(() => { st.hidden = true; }, 3500); return; }
   if (a === "fizDesafio") { const id = b.dataset.id, nota = (($("notaDesafio") || {}).value || "").trim().slice(0, 300); b.disabled = true; if (await marcarDesafio(id, nota ? { nota } : {})) { render(true); conferirSelos(); } else { b.disabled = false; $("estDesafio").textContent = "Não consegui guardar agora. Tente de novo."; } return; }
@@ -2838,11 +2955,12 @@ document.addEventListener("click", async (ev) => {
   if (a === "sobre") { S.perfil.sobre = $("sobre").value.trim(); try { await gravar("perfil", S.perfil); $("estSobre").textContent = "Guardado."; } catch (e) { $("estSobre").textContent = "Não consegui guardar agora."; } return; }
   if (a === "pref") { if (demo) return; S.perfil.prefs = Object.assign(prefs(), { [b.dataset.c]: b.dataset.v }); await gravar("perfil", S.perfil); render(true); return; }
 });
-document.addEventListener("input", (ev) => { const c = ev.target.dataset && ev.target.dataset.campo; if (c === "texto") { semFraseOk = false; ev.target.removeAttribute("aria-invalid"); } if (c) { const o = formDe(ev.target); if (o) { o[c] = ev.target.value; salvarForm(o); if (ev.target.id === "textoHoje") { const bt = $("btnGuardar"); if (bt && !bt.disabled) bt.textContent = rotuloGuardar(o); } } } const z = ev.target.dataset && ev.target.dataset.pz; if (z && pz) { pz[z] = ev.target.value; guardarPz(); } });
+document.addEventListener("input", (ev) => { const c = ev.target.dataset && ev.target.dataset.campo; if (c === "texto") { semFraseOk = false; ev.target.removeAttribute("aria-invalid"); } if (c) { const o = formDe(ev.target); if (o) { o[c] = ev.target.value; salvarForm(o); if (ev.target.id === "textoHoje") { const bt = $("btnGuardar"); if (bt && !bt.disabled) bt.textContent = rotuloGuardar(o); } } } const z = ev.target.dataset && ev.target.dataset.pz; if (z && pz) { pz[z] = ev.target.value; guardarPz(); } const camp = c || z; if (camp === "passo" || camp === "atrapalha") { const pv = $("zSeEntao"), o2 = z ? pz : formDe(ev.target); if (pv && o2) pv.textContent = seEntao(o2.atrapalha, o2.passo); } });
 document.addEventListener("toggle", (ev) => { if (ev.target && ev.target.id === "extrasHoje") { const o = formDe(ev.target); if (o) { o.extras = ev.target.open; salvarForm(o); } } }, true);
 document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && p30) fecharPausa30(false); });
 const crescer = (t) => { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; };
 document.addEventListener("input", (ev) => { if (ev.target.classList && ev.target.classList.contains("campo")) crescer(ev.target); });
+document.addEventListener("input", (ev) => { const c = ev.target.dataset && ev.target.dataset.wp; if (!c || !wp) return; wp[c] = ev.target.value; guardarWp(); if (c === "se" || c === "entao") { const pv = $("wpPrevia"); if (pv) pv.textContent = seEntao(wp.se, wp.entao); } });
 document.addEventListener("change", (ev) => { if (ev.target.id === "mes") { mesSel = ev.target.value; render(true); } if (ev.target.id === "avisoHora") salvarPrefsAv({ hora: ev.target.value }); if (ev.target.id === "avisoManha") salvarPrefsAv({ horaManha: ev.target.value }); });
 document.addEventListener("focusin", (ev) => { if (ev.target.matches("textarea,input[type=text]")) { document.body.classList.add("digitando"); setTimeout(() => { try { ev.target.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {} }, 300); } });
 document.addEventListener("focusout", () => setTimeout(() => { if (!document.activeElement || !document.activeElement.matches("textarea,input[type=text]")) document.body.classList.remove("digitando"); }, 150));
@@ -3140,8 +3258,8 @@ function contextoDatas() {
   return t + " Ao falar de outro dia, use a distância certa (ontem só se foi ontem; senão 'há N dias' ou o dia da semana).";
 }
 const historico = (n) => feitos(S).filter((k) => k !== HOJE).slice(-n).map((k) => { const x = S.dias[k]; return rotuloDia(k) + (x.energia ? " | energia " + x.energia + "/5" : "") + (x.chegada ? " | chegou " + nomeChegada(x.chegada).toLowerCase() : "") + (x.movimento && x.movimento.min ? " | mexeu o corpo " + x.movimento.min + " min" + (x.movimento.tipo ? " (" + x.movimento.tipo + ")" : "") : "") + (x.pausa && x.pausa.min ? " | pausa " + x.pausa.min + " min" : "") + "\n  pergunta: " + (x.pergunta || "") + "\n  escreveu: " + (x.texto || "") + zTxt(x).replace(/\n/g, "\n  ") + (x.passoFeito ? "\n  o passo: " + { sim: "fez", parte: "fez em parte", nao: "não fez" }[x.passoFeito] : ""); }).join("\n");
-const zTxt = (x) => (x.solto ? "\no que solta (Mujō): " + x.solto : "") + (x.flui ? "\no que flui (Mui Shizen): " + x.flui : "") + (x.passo ? "\no menor passo (Kaizen): " + x.passo : "") + (x.frase ? "\na frase que leva (Zanshin): " + x.frase : "");
-const sobreTxt = () => "Sobre a pessoa: " + (S.perfil.sobre || "(não informado)") + "\nVolta " + numVolta(S) + ", dia " + diaJornada(S) + " de 30, semana de " + faseAtual(S).nome + " (" + faseAtual(S).jp + "): " + faseAtual(S).faz + (S.perfil.foco ? ", foco desta volta: " + S.perfil.foco : "") + presencaTxt();
+const zTxt = (x) => (x.solto ? "\no que solta (Mujō): " + x.solto : "") + (x.flui ? "\no que flui (Mui Shizen): " + x.flui : "") + (x.passo ? "\no menor passo (Kaizen): " + x.passo : "") + (x.atrapalha ? "\no que pode atrapalhar o passo (plano se-então): " + x.atrapalha : "") + (x.frase ? "\na frase que leva (Zanshin): " + x.frase : "");
+const sobreTxt = () => "Sobre a pessoa: " + (S.perfil.sobre || "(não informado)") + "\nVolta " + numVolta(S) + ", dia " + diaJornada(S) + " de 30, semana de " + faseAtual(S).nome + " (" + faseAtual(S).jp + "): " + faseAtual(S).faz + (S.perfil.foco ? ", foco desta volta: " + S.perfil.foco : "") + presencaTxt() + woopTxt();
 async function novaPergunta() {
   const f = faseDe(diaJornada(S)), lista = FASES[f].perguntas, btn = $("btnOutra");
   const proxima = () => { const i = lista.indexOf(rascunho.pergunta); rascunho.pergunta = lista[(i + 1) % lista.length]; };
