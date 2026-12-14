@@ -45,6 +45,8 @@ const M = globalThis.MichiDecisoes;
   docs.revisoes = { lista: [{ em: k(0), boas: ["a"] }] }; /* revisão da semana feita: senão domingo e segunda ela vem antes no Hoje */
   docs[k(1)] = { energia: 3, texto: "Dia corrido." }; docs[k(2)] = { energia: 4, texto: "Treino cedo." }; docs[k(3)] = { energia: 3, texto: "Chuva." };
   const b = await chromium.launch(), ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+  { const nc = b.newContext.bind(b); b.newContext = async (o) => { const c = await nc(o); await c.addInitScript(() => { try { localStorage.setItem("percebi:jogo", "1"); } catch (e) {} }); return c; }; } /* estes testes cobrem a camada de jogo, escondida no Percebi enxuto */
+  await ctx.addInitScript(() => { try { localStorage.setItem("percebi:jogo", "1"); } catch (e) {} });
   await ctx.route("https://www.gstatic.com/firebasejs/**/firebase-app-compat.js", (r) => r.fulfill({ contentType: "text/javascript", body: FB }));
   await ctx.route("https://www.gstatic.com/firebasejs/**/firebase-auth-compat.js", (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
   await ctx.route("**/api/michi", async (r) => {

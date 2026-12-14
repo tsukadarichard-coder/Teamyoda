@@ -61,6 +61,19 @@ async function iaClaude(prompt, nivel) {
 
 /* contadores anônimos do caminho (3/12/2026): só números, nunca texto nem quem é a pessoa; o dono não conta */
 const refMetricas = () => admin.firestore().collection("michiConfig").doc("metricas");
+const refNumerosChave = () => admin.firestore().collection("michiConfig").doc("numerosChave");
+const crypto = require("crypto");
+const novaChaveNumeros = () => crypto.randomBytes(32).toString("base64url");
+function chaveConfere(dada, certa) {
+  if (!M.CHAVE_NUMEROS.test(String(dada || "")) || !M.CHAVE_NUMEROS.test(String(certa || ""))) return false;
+  const a = crypto.createHash("sha256").update(String(dada)).digest(), b = crypto.createHash("sha256").update(String(certa)).digest();
+  return crypto.timingSafeEqual(a, b);
+}
+async function chaveNumeros(trocar, agoraISO) {
+  const ref = refNumerosChave(), d = await ref.get();
+  if (!trocar && d.exists && M.CHAVE_NUMEROS.test(String(d.data().chave || ""))) return d.data();
+  const v = { chave: novaChaveNumeros(), criadaEm: agoraISO() }; await ref.set(v); return v;
+}
 async function contar(chave, agoraISO) {
   if (!M.METRICAS.includes(chave)) return;
   const ref = refMetricas(), dia = String(agoraISO()).slice(0, 10), FV = admin.firestore.FieldValue;
@@ -85,6 +98,36 @@ async function tratar(event, deps) {
     if (c.somar === true) { if (FV && FV.increment) await ref.set({ n: FV.increment(1), atualizadoEm: agoraISO() }, { merge: true }); else { const d0 = await ref.get(); await ref.set({ n: ((d0.exists && d0.data().n) || 0) + 1, atualizadoEm: agoraISO() }, { merge: true }); } }
     const d = await ref.get(); return resposta(200, { n: (d.exists && d.data().n) || 0 });
   }
+  /* números de uso só de leitura (12/12/2026): GET ?numeros=1 com "Authorization: Bearer <chave>"; só os totais e os últimos 60 dias */
+  if (event.httpMethod === "GET" && event.queryStringParameters && event.queryStringParameters.numeros) {
+    const cab = (event.headers && (event.headers.authorization || event.headers.Authorization)) || "", dada = cab.startsWith("Bearer ") ? cab.slice(7).trim() : "";
+    const ck = await refNumerosChave().get();
+    if (!ck.exists || !chaveConfere(dada, ck.data().chave)) return resposta(401, { erro: "Chave inválida." });
+    const mt = await refMetricas().get(), agora = agoraISO();
+    return resposta(200, M.numerosPublicos(mt.exists ? mt.data() : {}, M.agoraSP(Date.parse(agora)).data, agora));
+  }
+  /* lembrete sem conta (12/12/2026): inscrição anônima, sem login; o servidor guarda só o endereço do aparelho, as chaves e a hora */
+  if (event.httpMethod === "POST" && /"acao"\s*:\s*"lembrete[A-Za-z]*"/.test(event.body || "")) {
+    let c; try { c = JSON.parse(event.body || "{}"); } catch (e) { return resposta(400, { erro: "Pedido inválido." }); }
+    const col = admin.firestore().collection(P.COLECAO), agora = agoraISO();
+    if (c.acao === "lembreteChave") return resposta(200, { chave: await P.chavePublica(admin) });
+    if (c.acao === "lembreteInscrever") {
+      if (!M.inscricaoValida(c.inscricao)) return resposta(400, { erro: "Inscrição inválida." });
+      if (!M.HORA.test(String(c.hora || ""))) return resposta(400, { erro: "Horário inválido." });
+      const ref = col.doc(P.idDaInscricao(c.inscricao.endpoint)), antes = await ref.get();
+      if (antes.exists && antes.data().app !== "michi-anon") return resposta(200, { ok: true, conta: true });
+      await ref.set({ app: "michi-anon", url: "/#hoje", hora: c.hora, endpoint: c.inscricao.endpoint, keys: { p256dh: c.inscricao.keys.p256dh, auth: c.inscricao.keys.auth }, feito: M.ID_DIA.test(String(c.feito || "")) ? c.feito : "", criadoEm: antes.exists ? antes.data().criadoEm || agora : agora, atualizadoEm: agora });
+      return resposta(200, { ok: true });
+    }
+    if (!M.endpointValido(c.endpoint)) return resposta(400, { erro: "Endereço inválido." });
+    const ref = col.doc(P.idDaInscricao(c.endpoint)), d = await ref.get(), meu = d.exists && d.data().app === "michi-anon" && d.data().endpoint === c.endpoint;
+    if (c.acao === "lembreteEstado") return resposta(200, { inscrito: meu, hora: meu ? d.data().hora : "" });
+    if (!meu) return resposta(200, { ok: false });
+    if (c.acao === "lembreteCancelar") { await ref.delete(); return resposta(200, { ok: true }); }
+    if (c.acao === "lembreteFeito") { if (!M.ID_DIA.test(String(c.data || ""))) return resposta(400, { erro: "Data inválida." }); await ref.set({ feito: c.data, atualizadoEm: agora }, { merge: true }); return resposta(200, { ok: true }); }
+    if (c.acao === "lembreteHora") { if (!M.HORA.test(String(c.hora || ""))) return resposta(400, { erro: "Horário inválido." }); await ref.set({ hora: c.hora, atualizadoEm: agora }, { merge: true }); return resposta(200, { ok: true }); }
+    return resposta(400, { erro: "Ação desconhecida." });
+  }
   const t = await quem(event), r = raiz(t.uid);
   if (event.httpMethod === "GET") {
     const [snap, meta] = await Promise.all([r.collection("docs").get(), r.get()]);
@@ -103,6 +146,8 @@ async function tratar(event, deps) {
     if (novoDia) {
       const snap = await r.collection("docs").get(); let n = 0; snap.forEach((d) => { if (M.ID_DIA.test(d.id) && M.temRegistro(d.data())) n++; });
       if (M.METRICAS.includes("registros" + n)) await contar("registros" + n, agoraISO);
+      const antes = []; snap.forEach((d) => { if (M.ID_DIA.test(d.id) && d.id !== b.id && M.temRegistro(d.data())) antes.push(d.id); });
+      for (const v of M.voltasDoDia(antes, b.id)) await contar(v, agoraISO);
     }
     return resposta(200, { ok: true });
   }
@@ -118,6 +163,11 @@ async function tratar(event, deps) {
     if (!t.dono) await refGastoGeral().set({ [mes]: admin.firestore.FieldValue ? admin.firestore.FieldValue.increment(custo) : custo }, { merge: true });
     if (out.recusa) return resposta(422, { erro: "A IA não respondeu a este pedido.", codigo: "recusa" });
     return resposta(200, { texto: out.texto || "" });
+  }
+  if (b.acao === "numerosChave" || b.acao === "numerosTrocar") {
+    if (!t.dono) return resposta(403, { erro: "Só o dono do Percebi vê a chave dos números." });
+    const v = await chaveNumeros(b.acao === "numerosTrocar", agoraISO);
+    return resposta(200, { chave: v.chave, criadaEm: v.criadaEm || "" });
   }
   if (b.acao === "abertoSalvar") {
     if (!t.dono) return resposta(403, { erro: "Só o dono do Percebi abre ou fecha o teste." });

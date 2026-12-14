@@ -31,6 +31,8 @@ const hojeSP = (off) => { const d = new Date(Date.now() + (off || 0) * 864e5); r
   const estado = { dupla: { nenhuma: true }, pausa: { horario: "11:00", aberta: true, n: 3, eu: false } };
 
   const b = await chromium.launch(), ctx = await b.newContext({ viewport: { width: 390, height: 844 }, colorScheme: process.env.ESCURO ? "dark" : "light", timezoneId: "America/Sao_Paulo" });
+  { const nc = b.newContext.bind(b); b.newContext = async (o) => { const c = await nc(o); await c.addInitScript(() => { try { localStorage.setItem("percebi:jogo", "1"); } catch (e) {} }); return c; }; } /* estes testes cobrem a camada de jogo, escondida no Percebi enxuto */
+  await ctx.addInitScript(() => { try { localStorage.setItem("percebi:jogo", "1"); } catch (e) {} });
   await ctx.addInitScript(() => { try { localStorage.setItem("michi:conta", "1"); } catch (e) {} });
   await ctx.route("https://www.gstatic.com/firebasejs/**/firebase-app-compat.js", (r) => r.fulfill({ contentType: "text/javascript", body: FIREBASE_FALSO }));
   await ctx.route("https://www.gstatic.com/firebasejs/**/firebase-auth-compat.js", (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
@@ -56,7 +58,7 @@ const hojeSP = (off) => { const d = new Date(Date.now() + (off || 0) * 864e5); r
   const clip = () => p.evaluate(() => navigator.clipboard.readText());
   await p.goto(base + "/#hoje"); await p.waitForTimeout(900);
   await foto(p, "1-hoje");
-  ok(await p.isVisible("h1 >> text=Como você chega agora?") && (await p.$$("[data-a=chegada]")).length === 6 && !(await p.isVisible("#textoHoje")), "Hoje: primeiro, como você chega agora (seis estados)");
+  ok(await p.isVisible("h1 >> text=E hoje, foi parecido ou diferente?") && await p.isVisible(".ontem-cartao >> text=Ontem você percebeu") && await p.isVisible("text=Como você chega agora?") && (await p.$$("[data-a=chegada]")).length === 6, "Hoje: o registro de ontem, a pergunta do dia seguinte e como você chega (seis estados)");
   ok(/Hoje.*Percepções.*Práticas.*Eu/s.test(await p.textContent(".nav")), "menu: Hoje · Percepções · Práticas · Eu");
   /* menu de baixo: as quatro abas ocupam a barra por igual e a barra fica no meio (8/12/2026, "botões todos amontoados") */
   for (const w of [390, 320]) {

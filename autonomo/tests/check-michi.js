@@ -204,6 +204,55 @@ const F = require(FN + "michi.js");
   t(JSON.stringify(banco["michiConfig/metricas"].total) === antes, "o dono não entra nos contadores");
   r = await F.handler(ev("tk-richard", "GET")); t(corpo(r).metricas && corpo(r).metricas.visita === 1, "o dono vê os contadores");
   r = await F.handler(ev("tk-outro", "GET")); t(!("metricas" in corpo(r)), "quem testa não vê os contadores");
+  /* voltou no dia seguinte (12/12/2026) */
+  t(M.voltasDoDia(["2026-12-01"], "2026-12-02").join() === "voltouDia,voltou1", "voltou no dia seguinte ao 1º registro: as duas contagens");
+  t(M.voltasDoDia(["2026-11-28", "2026-12-01"], "2026-12-02").join() === "voltouDia" && !M.voltasDoDia(["2026-11-30"], "2026-12-02").length && M.voltasDoDia(["2026-11-30"], "2026-12-01").join() === "voltouDia,voltou1", "voltouDia só com a véspera; voltou1 só depois do 1º registro (virada de mês)");
+  t(mt.voltou1 === 1 && mt.voltouDia === 1, "a function conta a volta no dia seguinte de quem testa");
+  r = await F._tratar({ httpMethod: "POST", headers: {}, body: JSON.stringify({ acao: "semConta", chave: "semContaVoltouDia" }) }, { ia: null, agoraISO: () => "2026-12-10T10:00:00.000Z" });
+  t(r.statusCode === 200 && banco["michiConfig/metricas"].total.semContaVoltouDia === 1, "voltar no dia seguinte sem conta também conta");
+  /* endereço dos números, só de leitura, com chave (12/12/2026) */
+  const numeros = (chave) => F._tratar({ httpMethod: "GET", queryStringParameters: { numeros: "1" }, headers: chave ? { authorization: "Bearer " + chave } : {}, body: "" }, { ia: null, agoraISO: () => "2026-12-12T13:00:00.000Z" });
+  delete banco["michiConfig/numerosChave"];
+  r = await numeros("x".repeat(43)); t(r.statusCode === 401, "números: sem chave criada, ninguém lê");
+  r = await F.handler(ev("tk-outro", "POST", { acao: "numerosChave" })); t(r.statusCode === 403, "só o dono vê a chave");
+  r = await F.handler(ev("tk-richard", "POST", { acao: "numerosChave" })); const ch1 = corpo(r).chave;
+  t(M.CHAVE_NUMEROS.test(ch1) && (await F.handler(ev("tk-richard", "POST", { acao: "numerosChave" }))).body.includes(ch1), "a chave nasce no servidor e fica a mesma");
+  r = await numeros(ch1); const nb = corpo(r);
+  t(r.statusCode === 200 && nb.total.visita === 1 && nb.total.voltou1 === 1 && nb.dias["2026-12-03"].visita === 1 && r.headers["cache-control"] === "no-store", "números: totais e dias com a chave certa");
+  t(!/outra@|"u2"|texto|energia|email/.test(r.body), "números: nada de pessoa nem de registro");
+  r = await numeros(ch1.slice(0, -1) + (ch1.slice(-1) === "A" ? "B" : "A")); t(r.statusCode === 401, "números: chave errada, 401");
+  r = await F.handler(ev("tk-richard", "POST", { acao: "numerosTrocar" })); const ch2 = corpo(r).chave;
+  t(ch2 !== ch1 && (await numeros(ch1)).statusCode === 401 && (await numeros(ch2)).statusCode === 200, "trocar a chave corta a antiga na hora");
+  banco["michiConfig/metricas"].dias["2026-09-01"] = { visita: 5 };
+  t(!("2026-09-01" in corpo(await numeros(ch2)).dias), "números: só os últimos 60 dias");
+  /* lembrete sem conta (12/12/2026) */
+  const SUB = { endpoint: "https://fcm.googleapis.com/fcm/send/abc123", keys: { p256dh: "B".repeat(87), auth: "a".repeat(22) } };
+  const anonP = (c) => F._tratar({ httpMethod: "POST", headers: {}, body: JSON.stringify(c) }, { ia: null, agoraISO: () => "2026-12-12T13:00:00.000Z" });
+  r = await anonP({ acao: "lembreteInscrever", inscricao: SUB, hora: "25:00" }); t(r.statusCode === 400, "lembrete: horário inválido é recusado");
+  r = await anonP({ acao: "lembreteInscrever", inscricao: SUB, hora: "21:00" });
+  const idA = Object.keys(banco).find((k) => k.startsWith("pushInscricoes/") && banco[k].app === "michi-anon");
+  t(r.statusCode === 200 && idA && banco[idA].hora === "21:00" && !("uid" in banco[idA]), "lembrete sem conta: inscrição anônima, sem login");
+  t(corpo(await anonP({ acao: "lembreteEstado", endpoint: SUB.endpoint })).inscrito === true, "lembrete: estado do aparelho");
+  await anonP({ acao: "lembreteHora", endpoint: SUB.endpoint, hora: "08:00" }); t(banco[idA].hora === "08:00", "lembrete: muda o horário");
+  const agA = (h, d) => ({ data: d || "2026-12-13", hora: h, dow: 0 });
+  t(M.lembreteDevido(banco[idA], agA("08:10")).tag === "michi-lembrete" && !M.lembreteDevido(banco[idA], agA("07:50")) && !M.lembreteDevido(banco[idA], agA("08:40")), "lembrete: só na janela do horário");
+  await anonP({ acao: "lembreteFeito", endpoint: SUB.endpoint, data: "2026-12-13" }); t(!M.lembreteDevido(banco[idA], agA("08:10")), "lembrete: não sai no dia já registrado");
+  t(!/percebeu/.test(JSON.stringify(M.lembreteDevido(banco[idA], agA("08:10", "2026-12-14")))), "a frase não passa pelo servidor");
+  const AV2 = require(FN + "michi-avisos.js"), anonSaidas = [];
+  const rodaA = (iso, st) => AV2._rodar({ db: adminFalso.firestore(), agoraMs: Date.parse(iso), avisar: async () => {}, enviarAnon: async (insc, aviso) => { anonSaidas.push(aviso); return { status: st || 201 }; } });
+  let ra = await rodaA("2026-12-14T11:10:00Z"); /* 08:10 em São Paulo */
+  t(ra.semConta === 1 && anonSaidas[0].url === "/#hoje" && banco[idA].ultimoEnvio === "2026-12-14", "o agendador manda o lembrete sem conta");
+  ra = await rodaA("2026-12-14T11:20:00Z"); t(ra.semConta === 0, "um lembrete por dia");
+  ra = await rodaA("2026-12-15T11:10:00Z", 410); t(!banco[idA], "aparelho que saiu (410) some da lista");
+  await anonP({ acao: "lembreteInscrever", inscricao: SUB, hora: "21:00" }); r = await anonP({ acao: "lembreteCancelar", endpoint: SUB.endpoint });
+  t(r.statusCode === 200 && !Object.keys(banco).some((k) => k.startsWith("pushInscricoes/") && banco[k].app === "michi-anon"), "lembrete: desligar apaga a inscrição");
+  const P2 = require(FN + "_push.js"), EC = "https://fcm.googleapis.com/fcm/send/conta1", idC = "pushInscricoes/" + P2.idDaInscricao(EC);
+  banco[idC] = { app: "michi", uid: "u1", endpoint: EC, keys: SUB.keys };
+  await anonP({ acao: "lembreteInscrever", inscricao: Object.assign({}, SUB, { endpoint: EC }), hora: "08:00" });
+  t(banco[idC].app === "michi" && banco[idC].uid === "u1" && !banco[idC].hora, "o lembrete sem conta não mexe na inscrição de quem tem conta");
+  /* com conta: o aviso do check-in cita a frase de ontem */
+  const avC = M.avisosDevidos({ perfil: { avisos: { checkin: true, hora: "20:30" } }, dias: { "2026-12-12": { energia: 4, texto: "O café com a minha irmã me deixou leve, foi bom demais conversar sem pressa nenhuma hoje." } }, exp: {}, rev: {}, agora: { data: "2026-12-13", hora: "20:35", dow: 0 }, enviados: {} });
+  t(avC.length === 1 && /^Ontem você percebeu: “O café com a minha irmã/.test(avC[0].aviso.corpo) && avC[0].aviso.corpo.length < 110, "com conta: o lembrete cita a frase de ontem");
   /* plataforma de presença (michi-site/presenca.js): teste, práticas guiadas e trilhas */
   require(path.join(__dirname, "../../michi-site/presenca.js")); const MP = globalThis.MichiPresenca;
   t(MP.PERGUNTAS.length === 20 && "ABCDE".split("").every((b) => MP.PERGUNTAS.filter((q) => q.bloco === b).length === 4), "teste: 20 frases, 4 por bloco");
