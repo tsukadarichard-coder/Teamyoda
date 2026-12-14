@@ -332,8 +332,9 @@ async function acaoGravacoes(b, claims) {
 
 /* Tarefas do administrativo (25/11/2026): o Richard cria, edita e apaga; o administrativo muda o status e comenta (o Richard
    também pode). central/tarefasAdm. Aviso no celular: tarefa nova para o administrativo; concluída para o Richard.
+   14/12/2026: o administrativo cria os próprios lembretes (edita e apaga só esses) e anota "o que foi feito" ao concluir.
    POST { acao: "tarefasAdmVer" } | "tarefaAdmCriar" { tarefa } | "tarefaAdmEditar" { id, tarefa } | "tarefaAdmApagar" { id }
-        | "tarefaAdmStatus" { id, status?, comentario? }  → { tarefasAdm: vista } */
+        | "tarefaAdmStatus" { id, status?, comentario?, feito? }  → { tarefasAdm: vista } */
 async function lerTarefasAdm() { const d = await db().collection("central").doc("tarefasAdm").get().catch(() => null); return d && d.exists ? d.data().tarefas || [] : []; }
 async function vistaTarefasAdm() { return { tarefasAdm: TF.vista(await lerTarefasAdm(), hojeBR()) }; }
 async function acaoTarefasAdm(b, claims, papel) {
@@ -342,18 +343,20 @@ async function acaoTarefasAdm(b, claims, papel) {
   let lista = await lerTarefasAdm(), aviso = null;
   try {
     if (b.acao === "tarefaAdmCriar") {
-      if (papel !== "richard") throw new FIN._ErroPublico(403, "Só o Richard cria tarefas para o administrativo.");
+      /* 14/12/2026: o administrativo também cria (lembrete dele, sem aviso a ninguém) */
       const t = TF.nova(b.tarefa, por, agora); lista = [...lista, t];
-      aviso = { papel: "administrativo", a: { titulo: "Tarefa nova do Richard" + (t.prioridade === "alta" ? " (alta prioridade)" : ""), corpo: t.titulo + (t.prazo ? " · até " + t.prazo.split("-").reverse().join("/") : ""), url: "/#tarefas", tag: "central-tarefa-" + t.id } };
+      if (papel === "richard") aviso = { papel: "administrativo", a: { titulo: "Tarefa nova do Richard" + (t.prioridade === "alta" ? " (alta prioridade)" : ""), corpo: t.titulo + (t.prazo ? " · até " + t.prazo.split("-").reverse().join("/") : ""), url: "/#tarefas", tag: "central-tarefa-" + t.id } };
     } else if (b.acao === "tarefaAdmEditar" || b.acao === "tarefaAdmApagar") {
-      if (papel !== "richard") throw new FIN._ErroPublico(403, "Só o Richard edita ou apaga as tarefas.");
+      const alvo = lista.find((x) => x.id === String(b.id || ""));
+      if (alvo && !TF.podeMexer(alvo, papel)) throw new FIN._ErroPublico(403, "Só o Richard edita ou apaga as tarefas que ele mandou.");
       lista = b.acao === "tarefaAdmApagar" ? TF.apagar(lista, String(b.id || "")) : TF.editar(lista, String(b.id || ""), b.tarefa, por, agora);
     } else if (b.acao === "tarefaAdmStatus") {
       const antes = lista.find((x) => x.id === String(b.id || ""));
-      lista = TF.mudarStatus(lista, String(b.id || ""), b.status ? String(b.status) : "", b.comentario, por, agora);
+      lista = TF.mudarStatus(lista, String(b.id || ""), b.status ? String(b.status) : "", b.comentario, por, agora, b.feito == null ? null : String(b.feito));
       const depois = lista.find((x) => x.id === String(b.id || ""));
-      if (papel === "administrativo" && antes && antes.status !== "concluida" && depois.status === "concluida") {
-        const c = (depois.historico[depois.historico.length - 1] || {}).comentario;
+      /* aviso ao Richard só nas tarefas que ele mandou (os lembretes do administrativo não avisam) */
+      if (papel === "administrativo" && antes && antes.status !== "concluida" && depois.status === "concluida" && depois.criadaPor !== "Administrativo") {
+        const c = depois.feito || (depois.historico[depois.historico.length - 1] || {}).comentario;
         aviso = { papel: "richard", a: { titulo: "Tarefa concluída pelo administrativo", corpo: depois.titulo + (c ? " · " + c.slice(0, 120) : ""), url: "/#tarefasAdm", tag: "central-tarefa-" + depois.id } };
       }
     } else throw new FIN._ErroPublico(400, "Ação desconhecida.");
