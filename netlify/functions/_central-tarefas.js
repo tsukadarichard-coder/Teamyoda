@@ -3,16 +3,21 @@
    central/tarefasAdm ({ tarefas }) e só passam pela function central.js.
    · o Richard cria, edita e apaga; o administrativo muda o status (nova → em andamento → concluída, e pode reabrir) e comenta;
    · cada mudança fica no histórico da tarefa (quem, quando, o quê);
-   · a lista guarda até 300 tarefas; concluídas há mais de 120 dias saem primeiro. */
+   · a lista guarda até 300 tarefas; concluídas há mais de 120 dias saem primeiro.
+   14/12/2026 (pedido do Richard: "que ele possa inserir tarefas para ele mesmo executar, como lembretes... ao final de cada
+   tarefa ele possa colocar algumas observações do que foi feito... voltar"): o administrativo também cria (lembrete dele,
+   criadaPor "Administrativo") e edita/apaga as que ele criou (`podeMexer`); ao concluir, "o que foi feito" fica em `feito`
+   (e no histórico); qualquer status volta para qualquer outro (concluída → em andamento ou não iniciada; em andamento →
+   não iniciada) e, ao sair de concluída, o `feito` sai da tarefa (fica no histórico). */
 const STATUS = ["nova", "andamento", "concluida"];
-const ROTULO = { nova: "Nova", andamento: "Em andamento", concluida: "Concluída" };
+const ROTULO = { nova: "Não iniciada", andamento: "Em andamento", concluida: "Concluída" };
 const PRIORIDADES = ["normal", "alta"];
 const DATA = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const MAX = 300;
 
 const txt = (v, n) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, n);
 const txtLongo = (v, n) => String(v == null ? "" : v).replace(/\r\n?/g, "\n").trim().slice(0, n);
-const hist = (t, por, acao, agora, comentario) => [...(t.historico || []).slice(-40), { em: agora, por, acao, ...(comentario ? { comentario } : {}) }];
+const hist = (t, por, acao, agora, comentario, feito) => [...(t.historico || []).slice(-40), { em: agora, por, acao, ...(comentario ? { comentario } : {}), ...(feito ? { feito } : {}) }];
 
 function nova(b, por, agora) {
   const x = b && typeof b === "object" ? b : {};
@@ -22,7 +27,7 @@ function nova(b, por, agora) {
   return {
     id: "tf" + Date.parse(agora).toString(36) + Math.random().toString(36).slice(2, 6),
     titulo, detalhe: txtLongo(x.detalhe, 1000), prazo, prioridade: PRIORIDADES.indexOf(x.prioridade) >= 0 ? x.prioridade : "normal",
-    status: "nova", criadaEm: agora, criadaPor: por, atualizadaEm: agora, concluidaEm: "", historico: [{ em: agora, por, acao: "criou" }],
+    status: "nova", criadaEm: agora, criadaPor: por, atualizadaEm: agora, concluidaEm: "", feito: "", historico: [{ em: agora, por, acao: "criou" }],
   };
 }
 function achar(lista, id) {
@@ -30,17 +35,23 @@ function achar(lista, id) {
   if (!t) throw new Error("Tarefa não encontrada.");
   return t;
 }
-/* status e/ou comentário (o comentário pode vir sem mudar o status) */
-function mudarStatus(lista, id, status, comentario, por, agora) {
-  const t = achar(lista, id), c = txtLongo(comentario, 500);
+/* quem edita e apaga: o Richard, todas; o administrativo, só as que ele mesmo criou (os lembretes dele) */
+function podeMexer(t, papel) { return papel === "richard" || (papel === "administrativo" && !!t && t.criadaPor === "Administrativo"); }
+const ACAO_PARA = { concluida: "concluiu", andamento: "começou", nova: "voltou para não iniciada" };
+/* status, comentário e/ou "o que foi feito" (o comentário pode vir sem mudar o status; o feito vale na tarefa concluída) */
+function mudarStatus(lista, id, status, comentario, por, agora, feito) {
+  const t = achar(lista, id), c = txtLongo(comentario, 500), f = feito == null ? null : txtLongo(feito, 1000);
   if (status && STATUS.indexOf(status) < 0) throw new Error("Status inválido.");
-  if (!status && !c) throw new Error("Nada para mudar.");
+  const novo = status || t.status;
+  if (novo === t.status && !c && !(novo === "concluida" && f != null && f !== (t.feito || ""))) throw new Error("Nada para mudar.");
   return lista.map((x) => {
     if (x !== t) return x;
-    const novo = status || x.status;
-    const acao = novo !== x.status ? (novo === "concluida" ? "concluiu" : novo === "andamento" ? (x.status === "concluida" ? "reabriu" : "começou") : "voltou para nova") : "comentou";
+    let acao = novo === x.status ? (f != null && novo === "concluida" && f !== (x.feito || "") ? "anotou o que foi feito" : "comentou")
+      : x.status === "concluida" ? (novo === "andamento" ? "reabriu" : "reabriu (não iniciada)") : ACAO_PARA[novo];
+    if (x.status === "andamento" && novo === "nova") acao = "voltou para não iniciada";
+    const feitoNovo = novo === "concluida" ? (f != null ? f : x.status === "concluida" ? x.feito || "" : "") : "";
     return { ...x, status: novo, atualizadaEm: agora, concluidaEm: novo === "concluida" ? (x.status === "concluida" ? x.concluidaEm : agora) : "",
-      historico: hist(x, por, acao, agora, c) };
+      feito: feitoNovo, historico: hist(x, por, acao, agora, c, novo === "concluida" && f && f !== (x.feito || "") ? f : "") };
   });
 }
 function editar(lista, id, b, por, agora) {
@@ -79,4 +90,4 @@ function vista(lista, hoje) {
   };
 }
 
-module.exports = { STATUS, ROTULO, nova, mudarStatus, editar, apagar, limpar, vista };
+module.exports = { STATUS, ROTULO, nova, podeMexer, mudarStatus, editar, apagar, limpar, vista };

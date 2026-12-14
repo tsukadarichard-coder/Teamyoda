@@ -104,14 +104,35 @@ window.__auth = { currentUser: null, cbs: [], onAuthStateChanged(cb) { this.cbs.
       await p.waitForFunction(() => /Central · Administrativo/.test(document.body.innerText) && document.querySelector("[data-rotina-adm]"), null, { timeout: 20000 });
       assert(/Tarefas \(1\)/.test(await p.innerText('[data-aba-adm="tarefas"]')), "aba Tarefas com 1 nova");
       await p.click('[data-aba-adm="tarefas"]'); await p.waitForSelector('[data-tarefa-adm="tf1"][data-status="nova"]', { timeout: 10000 });
-      assert(!(await p.$("[data-nova-tarefa]")), "o administrativo não cria tarefa");
+      assert(await p.$("[data-nova-tarefa]"), "o administrativo cria os próprios lembretes (14/12/2026)");
       assert(/Atrasada · era até/.test(await p.innerText('[data-tarefa-adm="tf1"]')) && /1 atrasadas/.test(await p.innerText("[data-contagem-tarefas]")), "tarefa atrasada");
+      await p.click('[data-tarefa-adm="tf1"] button:text-is("Começar")'); await p.waitForSelector('[data-grupo-tarefas="andamento"] [data-tarefa-adm="tf1"]', { timeout: 10000 });
+      /* 14/12/2026: voltar de em andamento para não iniciada pelo botão */
+      await p.click('[data-tarefa-adm="tf1"] button:text-is("↩ Não iniciada")'); await p.waitForSelector('[data-grupo-tarefas="novas"] [data-tarefa-adm="tf1"]', { timeout: 10000 });
       await p.click('[data-tarefa-adm="tf1"] button:text-is("Começar")'); await p.waitForSelector('[data-grupo-tarefas="andamento"] [data-tarefa-adm="tf1"]', { timeout: 10000 });
       await p.click('[data-tarefa-adm="tf1"] button >> nth=0'); await p.waitForSelector("[data-tarefa-detalhe]");
       await p.fill('[data-tarefa-adm="tf1"] input[aria-label="Comentário"]', "Falei com a mãe, vem quinta");
-      await p.click('[data-tarefa-adm="tf1"] button:text-is("Concluir")'); await p.waitForSelector('[data-grupo-tarefas="concluidas"] [data-tarefa-adm="tf1"]', { timeout: 10000 });
+      /* concluir abre "O que foi feito?" */
+      await p.click('[data-tarefa-adm="tf1"] button:text-is("Concluir")'); await p.waitForSelector('[data-tarefa-adm="tf1"] [data-concluir-box]');
+      await p.fill('[data-tarefa-adm="tf1"] textarea[aria-label="O que foi feito"]', "Reposição marcada para quinta às 17h");
+      await p.click('[data-tarefa-adm="tf1"] button:text-is("Concluir a tarefa")'); await p.waitForSelector('[data-grupo-tarefas="concluidas"] [data-tarefa-adm="tf1"] [data-feito]', { timeout: 10000 });
       const tf1 = gravados["central/tarefasAdm"].tarefas[0];
-      assert(tf1.status === "concluida" && tf1.concluidaEm && tf1.historico.map((h) => h.acao).join(",") === "criou,começou,concluiu" && tf1.historico[2].comentario === "Falei com a mãe, vem quinta" && tf1.historico[2].por === "Administrativo", JSON.stringify(tf1.historico));
+      assert(tf1.status === "concluida" && tf1.concluidaEm && tf1.feito === "Reposição marcada para quinta às 17h" && tf1.historico.map((h) => h.acao).join(",") === "criou,começou,voltou para não iniciada,começou,concluiu"
+        && tf1.historico[4].comentario === "Falei com a mãe, vem quinta" && tf1.historico[4].feito === "Reposição marcada para quinta às 17h" && tf1.historico[4].por === "Administrativo", JSON.stringify(tf1));
+      assert(/O que foi feito: Reposição marcada/.test(await p.innerText('[data-tarefa-adm="tf1"] [data-feito]')), "o que foi feito aparece");
+      /* o Richard mandou esta: não dá para apagar */
+      await p.waitForSelector('[data-tarefa-adm="tf1"] [data-tarefa-detalhe]');
+      assert(!(await p.$('[data-tarefa-adm="tf1"] [data-tarefa-detalhe] button:text-is("Apagar")')), "o administrativo não apaga a tarefa do Richard");
+      /* lembrete do próprio administrativo, no mesmo lugar */
+      await p.fill('[data-nova-tarefa] input[aria-label="Tarefa"]', "Conferir as reservas de sábado");
+      await p.click('[data-nova-tarefa] button:text-is("Adicionar")');
+      await p.waitForFunction(() => [...document.querySelectorAll('[data-grupo-tarefas="novas"] [data-tarefa-adm]')].some((x) => /Conferir as reservas de sábado/.test(x.innerText) && x.querySelector("[data-lembrete-adm]")), null, { timeout: 10000 });
+      const lem = gravados["central/tarefasAdm"].tarefas.find((x) => x.titulo === "Conferir as reservas de sábado");
+      assert(lem && lem.criadaPor === "Administrativo" && lem.status === "nova", JSON.stringify(lem));
+      /* arrastar (computador): lembrete para Em andamento */
+      await p.dragAndDrop('[data-tarefa-adm="' + lem.id + '"]', '[data-grupo-tarefas="andamento"]');
+      await p.waitForSelector('[data-grupo-tarefas="andamento"] [data-tarefa-adm="' + lem.id + '"]', { timeout: 10000 });
+      assert.strictEqual(gravados["central/tarefasAdm"].tarefas.find((x) => x.id === lem.id).status, "andamento", "arrastou para em andamento");
       if (capturas) await p.screenshot({ path: path.join(capturas, "central-adm-tarefas.png"), fullPage: true });
       assert(!/\(1\)/.test(await p.innerText('[data-aba-adm="tarefas"]')), "contador some depois de começar"); await p.click('[data-aba-adm="rotina-adm"]'); await p.waitForSelector("[data-rotina-adm]");
       let ta = await p.evaluate(() => document.body.innerText);
@@ -165,6 +186,7 @@ window.__auth = { currentUser: null, cbs: [], onAuthStateChanged(cb) { this.cbs.
       await p.waitForSelector('input[type="password"]', { timeout: 5000 });
       console.log("  login: senha errada recusada; outra conta vê só o aviso; administrativo com a rotina, viagens, agentes e avisos dele");
     }
+    posts = 0; // só as gravações do Richard daqui em diante (as tarefas do administrativo acima também gravam)
     await entrar("tsukada.richard@gmail.com", "certa");
     await p.waitForFunction(() => /Precisa de você/.test(document.body.innerText), null, { timeout: 90000 }).catch(() => { throw new Error("não renderizou: " + erros.join(" | ")); });
     let t = await p.evaluate(() => document.body.innerText);
@@ -311,7 +333,11 @@ window.__auth = { currentUser: null, cbs: [], onAuthStateChanged(cb) { this.cbs.
       const tNova = gravados["central/tarefasAdm"].tarefas.find((t) => t.titulo === "Atualizar a planilha de viagens");
       assert(tNova && tNova.status === "nova" && tNova.prioridade === "alta" && tNova.criadaPor === "Richard" && tNova.detalhe === "Copa Sul e Copa Norte", "tarefa nova gravada");
       assert.strictEqual(await p.inputValue('[data-nova-tarefa] input[aria-label="Tarefa"]'), "", "formulário limpo");
-      assert(/1 novas/.test(await p.innerText("[data-contagem-tarefas]")) && /1 concluídas/.test(await p.innerText("[data-contagem-tarefas]")), "contagem");
+      const ctg = await p.innerText("[data-contagem-tarefas]");
+      assert(/1 não iniciadas/.test(ctg) && /1 em andamento/.test(ctg) && /1 concluídas/.test(ctg), "contagem: " + ctg);
+      /* 14/12/2026: o Richard vê o lembrete do administrativo e o que foi feito */
+      assert(/lembrete do adm\./.test(await p.innerText('[data-grupo-tarefas="andamento"]')), "o Richard vê o lembrete do administrativo");
+      assert(/O que foi feito: Reposição marcada/.test(await p.innerText('[data-tarefa-adm="tf1"]')), "o Richard vê o que foi feito");
       if (capturas) await p.screenshot({ path: path.join(capturas, "central-ric-tarefas-adm.png"), fullPage: true });
       console.log("  Tarefas do administrativo: ele começa e conclui com comentário; o Richard vê e manda nova");
       /* Gravações (24/11/2026): roteiro da Academia Digital (sem conteúdo salvo no app = cursos de base), marcar status */
