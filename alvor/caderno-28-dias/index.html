@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Manifestação, mente e corpo</title>
+<meta name="claude:search" content="Caderno de prática de 28 dias em forma de app: a pessoa escolhe uma situação que se repete e a ação que quer fazer nela, o app sorteia uma de quatro preparações por dia (pausa, respiração, imaginação ou as duas), guia os 4 minutos e guarda o diário. No fim, compara as ações completas por oportunidade em cada preparação. Visual de caderno em papel claro, faixa verde-escura com bambus e letras serifadas.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Lato:wght@400;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#F4EFE6,#121915);--papel:light-dark(#FBF8F2,#1A231E);--ink:light-dark(#1F2B24,#ECE6DA);--suave:light-dark(#5D6A61,#A9B4AC);
+--verde:light-dark(#24402F,#9CC7AA);--faixa:#1F3829;--creme:#F3EEE4;--linha:light-dark(#DCD3C2,#33423A);--ouro:light-dark(#8A6630,#D2AE72);
+--sim:light-dark(#2F6B45,#8FD0A4);--meio:light-dark(#9A6B12,#E3BC6A);--nao:light-dark(#9B3B2B,#E59482)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.6 "Source Serif 4",Georgia,serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;line-height:1.08;margin:0 0 .4em;color:var(--verde)}
+h1{font-size:clamp(34px,7vw,50px)}h2{font-size:clamp(26px,5vw,34px);margin-top:1.4em}h3{font-size:23px;margin-top:1.1em}
+p{margin:.5em 0 .9em}
+.rot,.lab,button,input,textarea,nav,.chip,small,table{font-family:Lato,system-ui,sans-serif}
+.lab{font-size:14px;font-weight:700;color:var(--ouro);display:block;margin:1em 0 .35em}
+small,.dica{font-size:14px;color:var(--suave)}
+a{color:var(--verde)}
+main{max-width:760px;margin:0 auto;padding:0 max(18px,env(safe-area-inset-left,0px))}
+.topo{background:var(--faixa);color:var(--creme);position:relative;overflow:hidden}
+.topo .in{max-width:760px;margin:0 auto;padding:28px max(18px,env(safe-area-inset-left,0px)) 30px;position:relative;z-index:1}
+.topo h1{color:var(--creme);max-width:13ch}
+.topo .marca{font:700 13px Lato,sans-serif;color:#CDB78C;margin-bottom:18px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.topo .marca a{color:#CDB78C}
+.topo svg.bambu{position:absolute;right:-10px;top:0;height:100%;width:min(46%,320px);opacity:.9}
+.topo p{color:#DCE3D9;max-width:34ch}
+.letra{display:flex;align-items:center;gap:16px;margin-top:14px}
+.letra b{font:600 64px/1 "Cormorant Garamond",serif;color:var(--creme);width:76px;height:76px;border:1.5px solid #CDB78C;border-radius:50%;display:grid;place-items:center;flex:none}
+.letra span{font:700 15px Lato,sans-serif;color:#CDB78C}.letra strong{display:block;font:600 28px "Cormorant Garamond",serif;color:var(--creme)}
+.card{background:var(--papel);border:1px solid var(--linha);border-radius:14px;padding:18px 18px 16px;margin:18px 0}
+.intencao{font:italic 600 24px/1.3 "Cormorant Garamond",serif;color:var(--verde)}
+button{font-size:16px;min-height:44px;border-radius:999px;padding:10px 20px;border:1.5px solid var(--verde);background:transparent;color:var(--verde);cursor:pointer;font-weight:700}
+button.pri{background:var(--verde);color:var(--papel)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ouro);outline-offset:2px}
+button.leve{border-color:transparent;text-decoration:underline;padding-inline:6px;font-weight:400}
+.linhab{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.esc{display:flex;flex-wrap:wrap;gap:6px}
+.esc button{min-width:44px;padding:0;border-radius:10px;border-color:var(--linha);color:var(--ink);font-weight:400}
+.esc button[aria-pressed=true],.op button[aria-pressed=true]{background:var(--verde);border-color:var(--verde);color:var(--papel);font-weight:700}
+.op{display:flex;flex-wrap:wrap;gap:8px}.op button{border-color:var(--linha);color:var(--ink);font-weight:400}
+input[type=text],input[type=date],textarea{width:100%;font:16px/1.5 "Source Serif 4",Georgia,serif;color:var(--ink);background:var(--bg);border:1px solid var(--linha);border-radius:10px;padding:10px 12px}
+textarea{min-height:84px;resize:vertical}
+.passo{display:flex;gap:12px;align-items:baseline}.passo i{font:600 26px "Cormorant Garamond",serif;font-style:normal;color:var(--ouro);flex:none;width:22px}
+.duas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:4px 22px}
+.feito{color:var(--sim);font:700 15px Lato,sans-serif}
+.chip{display:inline-block;font-size:13px;padding:2px 9px;border-radius:999px;border:1px solid var(--linha);color:var(--suave);margin:2px 4px 2px 0}
+.chip.s{color:var(--sim);border-color:currentColor}.chip.m{color:var(--meio);border-color:currentColor}.chip.n{color:var(--nao);border-color:currentColor}
+.dia{display:grid;grid-template-columns:62px 40px minmax(0,1fr);gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--linha);text-decoration:none;color:inherit}
+.dia .d{font:600 22px "Cormorant Garamond",serif;color:var(--verde);line-height:1}.dia .d small{display:block;font-size:13px}
+.dia .l{font:600 26px "Cormorant Garamond",serif;width:38px;height:38px;border:1px solid var(--linha);border-radius:50%;display:grid;place-items:center}
+.dia.hoje{background:var(--papel)}.dia.futuro{opacity:.5}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--faixa);color:var(--creme);text-align:left;font-weight:700;padding:8px 10px}
+td{padding:8px 10px;border-bottom:1px solid var(--linha)}
+tr:nth-child(even) td{background:var(--papel)}
+.scroll{overflow-x:auto}
+.barra{height:10px;background:var(--linha);border-radius:6px;overflow:hidden;margin:4px 0 2px}.barra i{display:block;height:100%;background:var(--verde)}
+.comp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.ref{font-size:14px;color:var(--suave);font-family:Lato,sans-serif}
+.cit{font:italic 600 26px/1.3 "Cormorant Garamond",serif;color:var(--verde);border-left:2px solid var(--ouro);padding-left:16px;margin:1.2em 0}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--papel);border-top:1px solid var(--linha);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+nav a{text-align:center;text-decoration:none;color:var(--suave);font-size:14px;padding:12px 2px;min-height:52px}
+nav a[aria-current=page]{color:var(--verde);font-weight:700;box-shadow:inset 0 3px 0 var(--verde)}
+#guia{position:fixed;inset:0;background:var(--faixa);color:var(--creme);z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px max(20px,env(safe-area-inset-left,0px)) calc(24px + env(safe-area-inset-bottom,0px))}
+#guia[hidden]{display:none}
+#guia .fase{font:700 14px Lato,sans-serif;color:#CDB78C}
+#guia .circ{width:min(58vw,240px);aspect-ratio:1;border-radius:50%;border:1.5px solid #CDB78C;display:grid;place-items:center;margin:26px 0;transition:transform 5s ease-in-out;transform:scale(.72);background:radial-gradient(circle,#2C4C38 0%,#1F3829 70%)}
+#guia .circ.cheio{transform:scale(1)}
+#guia .circ span{font:600 30px "Cormorant Garamond",serif}
+#guia .txt{font:500 26px/1.3 "Cormorant Garamond",serif;max-width:24ch;min-height:3.9em}
+#guia .tempo{font:700 15px Lato,sans-serif;color:#CDB78C;margin:12px 0}
+#guia button{border-color:#CDB78C;color:var(--creme)}#guia button.pri{background:var(--creme);color:var(--faixa);border-color:var(--creme)}
+#guia .prog{width:min(80vw,320px);height:4px;background:#ffffff26;border-radius:4px;overflow:hidden}#guia .prog i{display:block;height:100%;background:#CDB78C;width:0}
+.aviso{border-color:var(--ouro)}
+@media(max-width:600px){table{font-size:14px}.cal small{display:none}.stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{display:flow-root;border:0;padding:3px 10px;padding-inline-start:10.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:10em;margin-inline-start:-10em;color:var(--suave)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){#guia .circ{transition:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="topo" id="topo"></header>
+<main id="app"><p>Abrindo o caderno…</p></main>
+<nav id="nav">
+<a href="#hoje">Hoje</a><a href="#diario">Diário</a><a href="#resultados">Resultados</a><a href="#saber">Saber mais</a>
+</nav>
+<section id="guia" hidden aria-live="polite"></section>
+
+<script>
+{
+const K='alvor28:v1';
+const ROT={
+A:{n:'Pausa',d:'Passe quatro minutos sentado, respirando naturalmente e sem ensaiar a situação.'},
+B:{n:'Respiração',d:'Respire mais devagar por dois minutos. Permaneça sentado por outros dois, em seu ritmo natural.'},
+C:{n:'Imaginação',d:'Respire naturalmente por dois minutos. Nos dois seguintes, imagine a situação em primeira pessoa até realizar a sua parte.'},
+D:{n:'Combinação',d:'Faça a respiração de B por dois minutos. Retome o ritmo natural e faça o ensaio de C por outros dois.'}};
+const LET=['A','B','C','D'];
+const SEM=['dom','seg','ter','qua','qui','sex','sáb'];
+const SEMX=['Dom.','Seg.','Ter.','Qua.','Qui.','Sex.','Sáb.'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- datas locais ---------- */
+const hojeISO=()=>{const d=new Date();return iso(d)};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const deISO=s=>{const[a,m,d]=s.split('-').map(Number);return new Date(a,m-1,d)};
+const soma=(s,n)=>{const d=deISO(s);d.setDate(d.getDate()+n);return iso(d)};
+const entre=(a,b)=>Math.round((deISO(b)-deISO(a))/864e5);
+const ddmm=s=>s.slice(8)+'/'+s.slice(5,7);
+
+/* ---------- estado ---------- */
+const novo=()=>({cfg:{},grade:null,dias:{},obs:{},decisao:{},antes:[],salvoEm:0});
+let S;try{S=JSON.parse(localStorage.getItem(K))||novo()}catch(e){S=novo()}
+let ref=null,gravando=false,pendente=false,tGrava=null,nuvem='aparelho';
+function salvar(){S.salvoEm=Date.now();try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}
+  clearTimeout(tGrava);tGrava=setTimeout(empurrar,700)}
+async function empurrar(){if(!ref)return;if(gravando){pendente=true;return}
+  gravando=true;try{await ref.set({json:JSON.stringify(S),salvoEm:S.salvoEm});nuvem='conta'}catch(e){nuvem='falhou'}
+  gravando=false;if(pendente){pendente=false;empurrar()}}
+(async()=>{try{const c=window.claude;if(!c||!c.use)return;
+  const[db,us]=await Promise.all([c.use('db'),c.use('user')]);if(!db||!us)return;
+  const id=await us.id();if(!id)return;const r=db.doc('data/users/'+id+'/estado');
+  const snap=await r.get();
+  if(snap.exists){const v=snap.data();if((v.salvoEm||0)>(S.salvoEm||0)){S=JSON.parse(v.json);try{localStorage.setItem(K,v.json)}catch(e){}}}
+  ref=r;nuvem='conta';
+  if(snap.exists&&(snap.data().salvoEm||0)<(S.salvoEm||0))empurrar();
+  else if(!snap.exists&&S.cfg.inicio)empurrar();
+  render()}catch(e){}})();
+
+/* ---------- ciclo ---------- */
+const embaralha=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const sortear=()=>Array.from({length:7},()=>embaralha(LET));
+const letraDo=n=>S.grade?S.grade[(n-1)%7][Math.floor((n-1)/7)]:'';
+const dataDo=n=>soma(S.cfg.inicio,n-1);
+const diaHoje=()=>S.cfg.inicio?entre(S.cfg.inicio,hojeISO())+1:0;
+const reg=n=>S.dias[n]||{};
+const vazio=r=>!r.pratica&&!r.oport&&!r.acao&&!r.fato&&r.dispA==null&&r.dispD==null&&r.tensA==null&&r.tensD==null&&!r.semReg;
+const frase=()=>`Quando ocorrer ${S.cfg.oport||'___'}, vou ${S.cfg.acao||'___'}.`;
+function mudar(n,k,v){const r=Object.assign({},reg(n));if(v===undefined||v===null||v==='')delete r[k];else r[k]=v;
+  if(k==='oport'&&v!=='sim'){delete r.acao}
+  if(k!=='semReg'&&k!=='em')delete r.semReg;
+  r.em=Date.now();S.dias[n]=r;salvar()}
+
+/* ---------- topo ---------- */
+const BAMBU=`<svg class="bambu" viewBox="0 0 200 300" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+<g stroke-linecap="round">
+${[[60,.35,9],[95,.55,12],[130,.8,14],[168,.5,10]].map(([x,o,w])=>`<g opacity="${o}"><line x1="${x}" y1="-5" x2="${x-6}" y2="310" stroke="#9FB89F" stroke-width="${w}"/>${[40,105,170,235].map(y=>`<line x1="${x-w/2-1-y*.02}" y1="${y}" x2="${x+w/2+1-y*.02}" y2="${y}" stroke="#1F3829" stroke-width="2.4"/>`).join('')}</g>`).join('')}
+${[[128,60,-1],[132,64,1],[94,128,-1],[166,150,1],[128,196,-1],[60,90,1]].map(([x,y,s])=>`<path d="M${x} ${y} q${s*22} -6 ${s*44} 12 q${-s*24} 2 ${-s*44} -12z" fill="#B9CDB4" opacity=".55"/>`).join('')}
+</g></svg>`;
+function topo(html){$('topo').innerHTML=BAMBU+`<div class="in"><div class="marca"><span>Alvor by Tsukada</span>${S.cfg.inicio?'<a href="#ciclo">Meu ciclo</a>':''}</div>${html}</div>`}
+
+/* ---------- telas ---------- */
+const escala=(n,k,rot)=>`<div><span class="lab">${rot}</span><div class="esc" role="group" aria-label="${rot}">${Array.from({length:11},(_,i)=>`<button type="button" data-n="${n}" data-k="${k}" data-v="${i}" aria-pressed="${reg(n)[k]===i}">${i}</button>`).join('')}</div></div>`;
+const opcoes=(n,k,ops)=>`<div class="op" role="group">${ops.map(([v,t])=>`<button type="button" data-n="${n}" data-k="${k}" data-v="${v}" aria-pressed="${reg(n)[k]===v}">${t}</button>`).join('')}</div>`;
+
+function telaConfig(){
+  const c=S.cfg;
+  topo(`<h1>Manifestação, mente e corpo</h1><p>Imaginação, respiração e ação na vida cotidiana. Um ciclo de 28 dias para descobrir qual preparação ajuda você a agir de acordo com a sua intenção.</p>`);
+  return `<div class="card"><p class="cit" style="margin-top:0">O que aconteceu depois de imaginar? E o que teria acontecido sem o ensaio?</p>
+<p>Quando você imagina uma mudança, três coisas podem acontecer: seu estado interno muda, você age de outro jeito ou ocorre um evento que independe da sua ação. Este caderno mede as duas primeiras, separadas.</p></div>
+<h2>Seu ciclo</h2>
+<p><b>Pergunta do ciclo:</b> quando surge uma situação importante, qual preparação me ajuda a agir de acordo com a minha intenção? Escolha uma oportunidade que se repete e conte no máximo uma por dia.</p>
+<p class="dica">Exemplo: na primeira conversa em casa depois do trabalho, quando a outra pessoa estiver disponível, vou guardar o celular, fazer uma pergunta sobre o que ela disse e esperar a resposta antes de oferecer conselho. A ação está completa quando as três partes acontecem.</p>
+<form id="fcfg">
+<label class="lab" for="c-desejo">Meu desejo</label><input type="text" id="c-desejo" value="${esc(c.desejo)}" placeholder="Ex.: estar mais presente em casa">
+<label class="lab" for="c-oport">Oportunidade que vou contar (quando ocorrer…)</label><input type="text" id="c-oport" value="${esc(c.oport)}" placeholder="Ex.: a primeira conversa em casa depois do trabalho">
+<label class="lab" for="c-acao">Ação (vou…)</label><input type="text" id="c-acao" value="${esc(c.acao)}" placeholder="Ex.: guardar o celular, perguntar e esperar a resposta">
+<label class="lab" for="c-crit">Critério de execução completa</label><input type="text" id="c-crit" value="${esc(c.crit)}" placeholder="Ex.: as três partes aconteceram">
+<label class="lab" for="c-ganho">Ganho que faria a prática valer a pena</label><input type="text" id="c-ganho" value="${esc(c.ganho)}" placeholder="Defina antes qual diferença justificaria manter a prática">
+<label class="lab" for="c-inicio">Primeiro dia</label><input type="date" id="c-inicio" value="${esc(c.inicio||hojeISO())}">
+<p class="dica" id="c-erro"></p>
+<div class="linhab"><button class="pri" type="submit">${S.grade?'Guardar o ciclo':'Sortear as rotinas e começar'}</button></div>
+</form>
+${S.grade?calendario():''}
+${S.grade?`<h3>Copiar ou trazer seus registros</h3><p class="dica">Seus registros ficam ${nuvem==='conta'?'na sua conta do Claude e neste navegador':'neste navegador'}. Para guardar uma cópia, copie o texto abaixo.</p>
+<div class="linhab"><button type="button" id="b-copiar">Copiar meus registros</button><button type="button" id="b-trazer">Colar registros de outra cópia</button></div><div id="trazer"></div>`:''}`;
+}
+function calendario(){
+  const ini=deISO(S.cfg.inicio).getDay();
+  return `<h3>Calendário do ciclo</h3><p class="dica">Cada rotina cai uma vez em cada dia da semana e sete vezes no total. Mantenha a letra sorteada mesmo se pular a prática.</p>
+<div class="scroll"><table class="cal"><thead><tr><th>Dia</th><th>Sem. 1</th><th>Sem. 2</th><th>Sem. 3</th><th>Sem. 4</th></tr></thead><tbody>
+${S.grade.map((ls,i)=>`<tr><td>${SEMX[(ini+i)%7]}</td>${ls.map(l=>`<td><b>${l}</b> <small>${ROT[l].n}</small></td>`).join('')}</tr>`).join('')}</tbody></table></div>
+${Object.keys(S.dias).length?'':'<div class="linhab"><button type="button" id="b-resortear">Sortear de novo</button></div>'}`;
+}
+
+function telaDia(n){
+  const hoje=diaHoje();
+  if(!S.grade)return telaConfig();
+  if(n==null){
+    if(hoje<1){topo(`<h1>Seu ciclo começa em ${ddmm(S.cfg.inicio)}</h1><p>Primeira rotina: ${letraDo(1)} · ${ROT[letraDo(1)].n}.</p>`);return `<div class="card"><p class="intencao">${esc(frase())}</p></div>${calendario()}`}
+    if(hoje>28)return telaFim();
+    n=hoje;
+  }
+  const l=letraDo(n),r=reg(n),data=dataDo(n),sem=Math.ceil(n/7),eHoje=n===hoje,futuro=n>hoje;
+  topo(`<div class="rot" style="font:700 14px Lato,sans-serif;color:#CDB78C">${eHoje?'Hoje':SEM[deISO(data).getDay()]+', '+ddmm(data)} · semana ${sem}</div>
+<h1>Dia ${String(n).padStart(2,'0')} de 28</h1>
+<div class="letra"><b>${l}</b><div><span>Rotina do dia</span><strong>${ROT[l].n}</strong></div></div>`);
+  const obs=n%7===0?`<div class="card"><h3 style="margin-top:0">Uma observação da semana</h3><label class="lab" for="obs-${sem}">O que aconteceu no momento em que você precisou agir?</label><textarea id="obs-${sem}" data-obs="${sem}">${esc(S.obs[sem])}</textarea></div>`:'';
+  return `${futuro?'<p class="card aviso">Este dia ainda não chegou. Você pode olhar, mas registre só no dia.</p>':''}
+<div class="card"><p class="dica" style="margin:0">Sua intenção</p><p class="intencao" style="margin:.2em 0 0">${esc(frase())}</p></div>
+<div class="card"><div class="passo"><i>1</i><div><h3 style="margin-top:0">Antes da preparação</h3><p class="dica">De 0 (nenhuma) a 10 (o máximo que você reconhece em si).</p></div></div>
+<div class="duas">${escala(n,'dispA','Disposição')}${escala(n,'tensA','Tensão')}</div></div>
+<div class="card"><div class="passo"><i>2</i><div><h3 style="margin-top:0">${ROT[l].n} · 4 minutos</h3><p>${ROT[l].d}</p></div></div>
+${r.pratica==='sim'?'<p class="feito">✓ Preparação feita</p>':r.pratica==='nao'?'<p class="chip n">Não fiz a preparação</p>':''}
+<div class="linhab"><button class="pri" type="button" data-guia="${n}">${r.pratica==='sim'?'Fazer de novo':'Começar a preparação'}</button>
+${r.pratica!=='nao'?`<button type="button" data-n="${n}" data-k="pratica" data-v="nao" class="leve">Não fiz hoje</button>`:`<button type="button" data-n="${n}" data-k="pratica" data-v="sim" class="leve">Fiz, mas sem o app</button>`}</div></div>
+<div class="card"><div class="passo"><i>3</i><div><h3 style="margin-top:0">Logo depois</h3></div></div>
+<div class="duas">${escala(n,'dispD','Disposição')}${escala(n,'tensD','Tensão')}</div></div>
+<div class="card"><div class="passo"><i>4</i><div><h3 style="margin-top:0">Depois da situação</h3></div></div>
+<span class="lab">Houve oportunidade?</span>${opcoes(n,'oport',[['sim','Sim'],['nao','Não houve']])}
+${r.oport==='sim'?`<span class="lab">A ação foi…</span>${opcoes(n,'acao',[['completa','Completa'],['parcial','Parcial'],['ausente','Ausente']])}
+${S.cfg.crit?`<p class="dica">Completa: ${esc(S.cfg.crit)}</p>`:''}`:''}
+<label class="lab" for="fato-${n}">Fato observado</label><textarea id="fato-${n}" data-fato="${n}" placeholder="O que aconteceu, como um fato. Ex.: esperei a resposta e descobri que a pessoa queria companhia.">${esc(r.fato)}</textarea>
+${!eHoje&&!futuro&&vazio(r)?`<div class="linhab"><button type="button" class="leve" data-n="${n}" data-k="semReg" data-v="1">Não registrei este dia</button></div>`:''}
+${r.semReg?'<p class="chip m">Marcado como sem registro</p>':''}</div>
+${obs}
+<div class="linhab"><a href="#diario">← Ver todos os dias</a></div>`;
+}
+
+function estado(n,hoje){
+  const r=reg(n);if(n>hoje)return '<span class="chip">ainda não</span>';
+  if(r.semReg)return '<span class="chip m">sem registro</span>';
+  if(vazio(r))return n<hoje?'<span class="chip m">sem registro</span>':'<span class="chip">hoje</span>';
+  let h='';
+  h+=r.pratica==='sim'?'<span class="chip s">preparação feita</span>':r.pratica==='nao'?'<span class="chip n">não fiz a preparação</span>':'';
+  h+=r.oport==='nao'?'<span class="chip">sem oportunidade</span>':'';
+  h+=r.acao?`<span class="chip ${r.acao==='completa'?'s':r.acao==='parcial'?'m':'n'}">ação ${r.acao}</span>`:'';
+  return h||'<span class="chip">em andamento</span>';
+}
+function telaDiario(){
+  if(!S.grade)return telaConfig();
+  const hoje=diaHoje();
+  topo(`<h1>Diário de prática</h1><p>${hoje<1?'O ciclo ainda não começou.':hoje>28?'Ciclo completo.':'Dia '+hoje+' de 28.'} Toque num dia para ver ou completar.</p>`);
+  return [1,2,3,4].map(s=>`<h2>Semana ${s}</h2>${Array.from({length:7},(_,i)=>{const n=(s-1)*7+i+1,d=dataDo(n),l=letraDo(n);
+    return `<a class="dia${n===hoje?' hoje':''}${n>hoje?' futuro':''}" href="#dia-${n}"><span class="d">${String(n).padStart(2,'0')}<small>${SEM[deISO(d).getDay()]} ${ddmm(d)}</small></span><span class="l" title="${ROT[l].n}">${l}</span><span>${estado(n,hoje)}</span></a>`}).join('')}
+${S.obs[s]?`<p class="dica"><b>Observação da semana:</b> ${esc(S.obs[s])}</p>`:''}`).join('');
+}
+
+function contas(){
+  const hoje=Math.min(diaHoje(),29);const R={};
+  LET.forEach(l=>R[l]={prat:0,dias:0,op:0,comp:0,parc:0,aus:0,semReg:0,semOp:0,dd:[],dt:[]});
+  for(let n=1;n<=28;n++){const l=letraDo(n),r=reg(n),x=R[l];if(n>hoje)continue;if(n===hoje&&vazio(r))continue;x.dias++;
+    if(r.pratica==='sim')x.prat++;
+    if(r.semReg||vazio(r)){x.semReg++;continue}
+    if(r.oport==='nao')x.semOp++;
+    if(r.oport==='sim'&&r.acao){x.op++;if(r.acao==='completa')x.comp++;if(r.acao==='parcial')x.parc++;if(r.acao==='ausente')x.aus++}
+    if(r.dispA!=null&&r.dispD!=null)x.dd.push(r.dispD-r.dispA);
+    if(r.tensA!=null&&r.tensD!=null)x.dt.push(r.tensD-r.tensA);}
+  return R;
+}
+const media=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:null;
+const sinal=v=>v==null?'—':(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(1).replace('.',',');
+const fracao=x=>x.op?`${x.comp} ${x.comp===1?'completa':'completas'} em ${x.op} ${x.op===1?'oportunidade':'oportunidades'}`:'nenhuma oportunidade registrada';
+function compara(t,a,b,R){
+  const x=R[a],y=R[b];const pa=x.op?x.comp/x.op:null,pb=y.op?y.comp/y.op:null;
+  let leitura='Ainda sem oportunidades suficientes nas duas rotinas.';
+  if(x.op&&y.op){leitura=pa>pb?`${ROT[a].n} ficou à frente nesta comparação.`:pa<pb?`${ROT[b].n} ficou à frente nesta comparação.`:'Empate nesta comparação.';
+    if(Math.min(x.op,y.op)*2<Math.max(x.op,y.op))leitura+=' As oportunidades vieram em quantidade bem diferente, então leia com cuidado.'}
+  return `<div><b>${a} × ${b}</b>${[a,b].map(l=>`<div style="margin-top:6px"><small>${l} · ${ROT[l].n}: ${fracao(R[l])}</small><div class="barra"><i style="width:${R[l].op?Math.round(R[l].comp/R[l].op*100):0}%"></i></div></div>`).join('')}<p class="dica">${leitura}</p></div>`;
+}
+function telaResultados(){
+  if(!S.grade)return telaConfig();
+  const hoje=diaHoje(),R=contas(),fim=hoje>28;
+  topo(`<h1>Leitura dos resultados</h1><p>${fim?'Ciclo completo: as 28 marcações já contam.':hoje<1?'O ciclo ainda não começou.':'Leitura parcial, dia '+Math.max(hoje,1)+' de 28. Ela fica completa no fim do ciclo.'}</p>`);
+  return `<p>Para cada rotina, o app conta as ações completas nas oportunidades com registro válido. Um dia sem oportunidade fica fora dessa fração. Os dias continuam na rotina sorteada, mesmo quando a preparação não foi feita.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Rotina</th><th>Práticas</th><th>Completas / oportunidades</th><th>Sem registro</th></tr></thead><tbody>
+${LET.map(l=>{const x=R[l];return `<tr><td><b>${l}</b> ${ROT[l].n}</td><td>${x.prat} de 7</td><td>${x.op?x.comp+' de '+x.op:'—'}</td><td>${x.semReg}</td></tr>`}).join('')}</tbody></table></div>
+<h2>O que mudou no seu estado</h2>
+<p class="dica">Diferença média entre o antes e o logo depois da preparação. Você pode continuar cansado e ainda assim ouvir com atenção: por isso disposição e tensão ficam separadas.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Rotina</th><th>Disposição</th><th>Tensão</th><th>Dias com notas</th></tr></thead><tbody>
+${LET.map(l=>{const x=R[l];return `<tr><td><b>${l}</b> ${ROT[l].n}</td><td>${sinal(media(x.dd))}</td><td>${sinal(media(x.dt))}</td><td>${Math.max(x.dd.length,x.dt.length)}</td></tr>`}).join('')}</tbody></table></div>
+<h2>O que mudou na sua ação</h2>
+<h3>A imaginação acrescentou algo?</h3><div class="comp">${compara('',`C`,`A`,R)}${compara('',`D`,`B`,R)}</div>
+<h3>A respiração acrescentou algo?</h3><div class="comp">${compara('',`B`,`A`,R)}${compara('',`D`,`C`,R)}</div>
+<p class="dica">Procure tendências que apareçam nas duas comparações, não num único dia. Sete dias por rotina dão estimativas imprecisas, e o aprendizado de um dia pode passar para o outro.</p>
+<h2>A decisão para o próximo ciclo</h2>
+<p>O benefício justificou o esforço? Se a pausa simples teve resultado parecido, ela pode bastar. Se uma prática diminuiu a tensão, mas a ação continuou difícil, reavalie o obstáculo. Se o resultado depender de um único dia, repita a comparação antes de escolher.</p>
+${S.cfg.ganho?`<p class="dica">O ganho que você definiu no começo: ${esc(S.cfg.ganho)}</p>`:''}
+<label class="lab" for="dec-manter">A prática que quero manter ou testar novamente</label><textarea id="dec-manter" data-dec="manter">${esc(S.decisao.manter)}</textarea>
+<label class="lab" for="dec-fato">O fato que sustenta minha escolha</label><textarea id="dec-fato" data-dec="fato">${esc(S.decisao.fato)}</textarea>
+${fim?`<div class="linhab"><button type="button" id="b-novo">${confirmaNovo?'Sim, guardar este e começar outro':'Começar um novo ciclo'}</button>${confirmaNovo?'<button type="button" class="leve" id="b-novo-nao">Cancelar</button>':''}</div>`:''}
+${S.antes.length?`<h3>Ciclos anteriores</h3>${S.antes.map(a=>`<p class="dica">${ddmm(a.cfg.inicio)} · ${esc(a.cfg.acao)} · manter: ${esc(a.decisao.manter||'—')}</p>`).join('')}`:''}`;
+}
+function telaFim(){
+  topo(`<h1>Os 28 dias terminaram</h1><p>Hora de ler o que o seu registro mostra e decidir o próximo ciclo.</p>`);
+  return `<div class="linhab"><a href="#resultados"><button class="pri" type="button">Ver a leitura dos resultados</button></a></div>`;
+}
+
+const REFS=[
+['Goddard, Neville. The Power of Awareness; palestras sobre a "lei da suposição"','Biografia e crenças do autor'],
+['Byrne, Rhonda. O segredo','Formulação popular da lei da atração'],
+['Matute, H. e cols.','Ilusões de causalidade'],
+['Cole, S. N. e cols., 2021','Meta-análise de simulação mental e comportamento: 94 estudos, g = 0,49'],
+['Pham, L. B. e Taylor, S. E., 1999','Simulação do processo × do resultado em universitários'],
+['Oettingen, G. e Mayer, D., 2002','Fantasias positivas e esforço'],
+['Oettingen, G. e cols., 2001','Contraste mental e compromisso'],
+['Wang, G., Wang, Y. e Gai, X., 2021','Contraste mental com plano "se–então": 21 estudos, g = 0,34'],
+['Sheeran, P. e cols.','Revisão de 642 testes de planos "se–então"'],
+['Harkin, B. e cols.','Acompanhar o progresso: 138 estudos randomizados'],
+['Lomas, T. e cols., 2015','Revisão de 56 estudos de EEG em mindfulness'],
+['Raichle, M. E. e Gusnard, D. A.','Custo energético do cérebro'],
+['Ingendoh, R. M. e cols., 2023','Estímulos binaurais e EEG: 14 estudos'],
+['Laborde, S. e cols., 2022','Respiração lenta e variabilidade cardíaca'],
+['Kincaid, McLelland e Zwolak','O experimento de dupla fenda e o detector'],
+['Bösch, H. e cols., 2006','Meta-análise de intenção e geradores aleatórios: 380 estudos'],
+['Maier, M. A. e cols., 2018','Gerador quântico com 12.571 participantes'],
+['Fincham, G. W. e cols., 2023','Ensaio de respiração lenta com 400 participantes'],
+['Dixon, M. L. e cols.','Crença em manifestação: três estudos, 1.023 participantes'],
+['Wood, J. V. e cols., 2009','Afirmações positivas e autoestima']];
+function telaSaber(){
+  topo(`<h1>Saber mais</h1><p>O que sustenta o caderno: o que os estudos mostram e o que eles não mostram.</p>`);
+  return `<h2>A imaginação e o desejo</h2>
+<p>Neville Goddard (1905–1972) propôs a "lei da suposição": viver em primeira pessoa como seria um desejo já realizado. Para ele, a imaginação também produzia circunstâncias externas. A lei da atração, popularizada por <i>O segredo</i>, resume a prática em pedir, acreditar e receber. Essas fontes documentam as crenças dos autores.</p>
+<p>Goddard conta que um homem ensaiou subir uma escada antes de dormir e, quatro dias depois, uma amiga lhe pediu que subisse numa escada para mudar um quadro de lugar. Para avaliar a história faltam as vezes em que alguém imaginou e nada aconteceu, e quanto aquela pessoa costumava usar escadas. Registrar a previsão antes e contar também os desencontros reduz o risco de ler uma coincidência como causa.</p>
+<h2>Do desejo ao comportamento</h2>
+<p>Em 94 estudos com 5.685 participantes, a simulação mental teve efeito médio positivo no comportamento (g = 0,49). O g mede a diferença entre grupos em desvios-padrão; ler como "49% de chance de sucesso" seria errado. Algumas fantasias agradáveis de sucesso vieram acompanhadas de menos esforço: depois de imaginar, a pessoa enfrenta o próximo obstáculo ou já se sente satisfeita?</p>
+<p>Contrastar o futuro desejado com o obstáculo presente fortaleceu o compromisso quando as chances eram boas. Combinado com um plano "se–então", teve efeito médio modesto (g = 0,34, em 21 estudos). Acompanhar o progresso também ajuda. Por isso, todas as rotinas do caderno terminam com a mesma frase de intenção e o mesmo registro: assim dá para perguntar o que a respiração e a imaginação acrescentam.</p>
+<p class="cit">Uma mudança observável na ação diz mais sobre o seu objetivo do que a intensidade da imagem mental.</p>
+<h2>Os ritmos do corpo</h2>
+<p>O EEG registra vários ritmos ao mesmo tempo: delta (0,5–4 Hz), teta (4–8), alfa (8–13), beta (13–30) e gama (acima de 30). Fechar os olhos pode aumentar o alfa. A frequência sozinha não cria uma hierarquia de emoções. Em 56 trabalhos sobre mindfulness, alfa e teta aumentaram em parte dos estudos e não em outros.</p>
+<p>432 Hz ou 528 Hz identificam um tom de som. Em estímulos binaurais, 14 estudos de EEG deram 5 resultados favoráveis, 8 contrários e 1 misto. Ouvir música pode fazer parte de uma rotina por gosto; isso não mostra que uma frequência atraia dinheiro, pessoas ou oportunidades.</p>
+<p>Perto de seis respirações por minuto (um ciclo de dez segundos), a variação entre batimentos pode aumentar. Um relógio que mostra mais variabilidade durante a prática pode estar captando o próprio ritmo da respiração.</p>
+<h2>A questão do observador</h2>
+<p>Na dupla fenda, o detector interage fisicamente com a partícula. Passar daí para "o desejo escolhe acontecimentos" exigiria um mecanismo e uma previsão testada. Em 380 estudos sobre intenção e geradores aleatórios, o efeito foi muito pequeno, concentrado nos estudos menores e compatível com publicação seletiva. Com 12.571 participantes, os dados favoreceram a ausência de efeito por cerca de 10 para 1.</p>
+<h3>Um teste pessoal de previsão</h3>
+<p>Antes de cada rodada, anote um alvo sorteado: cara ou coroa. Outra pessoa, sem conhecer o alvo, lança a moeda e anota. Fixe o número de rodadas antes de começar e não pare quando surgir uma sequência favorável. No longo prazo, a expectativa é acertar metade.</p>
+<h2>Experiência e expectativa</h2>
+<p>Num ensaio com 400 pessoas, respirar a 5,5 ou a 12 ciclos por minuto, dez minutos por dia durante quatro semanas, reduziu o estresse relatado nos dois grupos, sem vantagem da cadência lenta. Por isso o caderno registra tensão, disposição e ação separadas.</p>
+<p>Crer mais em manifestação veio junto com mais sucesso percebido e otimismo, mas não com renda ou escolaridade, e com mais atração por investimentos arriscados. O desenho mede associação, não causa. Afirmações muito positivas fizeram algumas pessoas com baixa autoestima se sentirem pior. Prefira uma frase que dá para verificar: "se eu sentir vontade de interromper, vou esperar a pessoa terminar".</p>
+<h2>Sobre a respiração</h2>
+<p>Nas rotinas B e D, você pode experimentar cinco segundos para inspirar e cinco para expirar, se for confortável. Respire suavemente, sem encher os pulmões ao máximo nem prender o ar. Se houver tontura ou desconforto, volte à respiração espontânea. O caderno não substitui acompanhamento profissional.</p>
+<h2>Fontes citadas</h2>
+${REFS.map(([a,b])=>`<p class="ref"><b>${esc(a)}</b>. ${esc(b)}.</p>`).join('')}
+<p class="dica">O desenho de quatro semanas é uma proposta prática, sem validação própria. Um resultado pessoal orienta uma escolha; a hipótese de influência física à distância exige outro tipo de teste.</p>`;
+}
+
+/* ---------- preparação guiada ---------- */
+function fasesDe(l){
+  const op=S.cfg.oport||'a situação',ac=S.cfg.acao||'a sua parte';
+  const nat=(t,txt)=>({t,tipo:'natural',txt});
+  const lenta={t:120,tipo:'lenta',txt:['Respire mais devagar.','Cinco segundos para inspirar, cinco para expirar, se for confortável.','Suave, sem encher os pulmões ao máximo.','Sem prender o ar.']};
+  const imag={t:120,tipo:'imagina',txt:['Imagine em primeira pessoa: '+op+'.','Onde você está? O que vê, o que ouve?','Chega o instante de dúvida. Perceba-o.','Agora faça a sua parte: '+ac+'.','Deixe em aberto a reação da outra pessoa.']};
+  if(l==='A')return[nat(240,['Sente-se de um jeito confortável.','Respire naturalmente.','Não ensaie a situação. Só fique aqui.','Se a mente for para a situação, volte para a respiração.'])];
+  if(l==='B')return[lenta,nat(120,['Volte ao seu ritmo natural.','Continue sentado.','Não ensaie a situação.'])];
+  if(l==='C')return[nat(120,['Sente-se de um jeito confortável.','Respire naturalmente.','Deixe a respiração no ritmo dela.']),imag];
+  return[lenta,{...imag,txt:['Volte ao ritmo natural.'].concat(imag.txt)}];
+}
+let G=null,lock=null,ctxA=null;
+function bip(){try{if(!ctxA)return;const o=ctxA.createOscillator(),g=ctxA.createGain();o.frequency.value=528;g.gain.setValueAtTime(.0001,ctxA.currentTime);g.gain.exponentialRampToValueAtTime(.18,ctxA.currentTime+.05);g.gain.exponentialRampToValueAtTime(.0001,ctxA.currentTime+1.4);o.connect(g).connect(ctxA.destination);o.start();o.stop(ctxA.currentTime+1.5)}catch(e){}}
+function abrirGuia(n){
+  const l=letraDo(n);G={n,l,f:fasesDe(l),ini:0,acum:0,rodando:false,fim:false,ultFase:-1,som:G?G.som:true};
+  $('guia').hidden=false;document.body.style.overflow='hidden';
+  $('guia').innerHTML=`<p class="fase">${l} · ${ROT[l].n} · 4 minutos</p><p class="txt" style="min-height:0">${esc(ROT[l].d)}</p>
+<p class="dica" style="color:#DCE3D9;max-width:32ch">Sente-se. Deixe o celular onde você consiga ver a tela.</p>
+<label style="font:15px Lato,sans-serif;display:flex;gap:8px;align-items:center;margin:8px 0 18px"><input type="checkbox" id="g-som" ${G.som?'checked':''} style="width:22px;height:22px"> Sinal sonoro na troca de fase</label>
+<div class="linhab" style="justify-content:center"><button class="pri" type="button" id="g-ir">Começar</button><button type="button" id="g-sair">Voltar</button></div>`;
+  $('g-ir').focus();
+}
+async function iniciarGuia(){
+  G.som=$('g-som').checked;if(G.som){try{ctxA=ctxA||new (window.AudioContext||window.webkitAudioContext)();ctxA.resume()}catch(e){}}
+  try{lock=await navigator.wakeLock?.request('screen')}catch(e){}
+  $('guia').innerHTML=`<p class="fase" id="g-fase"></p><div class="circ" id="g-circ"><span id="g-resp"></span></div><p class="txt" id="g-txt"></p><div class="prog"><i id="g-prog"></i></div><p class="tempo" id="g-tempo"></p>
+<div class="linhab" style="justify-content:center"><button type="button" id="g-pausa">Pausar</button><button type="button" id="g-pular">Ir para o fim</button><button type="button" id="g-sair">Encerrar</button></div>`;
+  G.rodando=true;G.ini=performance.now();tique();G.t=setInterval(tique,250);
+}
+const total=()=>G.f.reduce((s,f)=>s+f.t,0);
+function tique(){
+  if(!G||G.fim)return;
+  const pass=G.acum+(G.rodando?(performance.now()-G.ini)/1000:0),T=total();
+  if(pass>=T){fimGuia();return}
+  let a=0,i=0;while(i<G.f.length&&pass>=a+G.f[i].t){a+=G.f[i].t;i++}
+  const f=G.f[i],dentro=pass-a;
+  if(i!==G.ultFase){if(G.ultFase>=0&&G.som)bip();G.ultFase=i}
+  $('g-fase').textContent=(f.tipo==='lenta'?'Respiração lenta':f.tipo==='imagina'?'Imaginação':'Respiração natural')+` · parte ${i+1} de ${G.f.length}`;
+  const ti=Math.min(f.txt.length-1,Math.floor(dentro/(f.t/f.txt.length)));
+  if($('g-txt').textContent!==f.txt[ti])$('g-txt').textContent=f.txt[ti];
+  const c=$('g-circ'),r=$('g-resp');
+  if(f.tipo==='lenta'){const fase=Math.floor(dentro/5)%2===0;c.classList.toggle('cheio',fase);r.textContent=fase?'Inspire':'Expire';c.style.opacity=1}
+  else{c.classList.remove('cheio');r.textContent='';c.style.opacity=f.tipo==='imagina'?.35:.6}
+  const falta=Math.ceil(T-pass);$('g-tempo').textContent=`${Math.floor(falta/60)}:${String(falta%60).padStart(2,'0')}`;
+  $('g-prog').style.width=(pass/T*100)+'%';
+}
+function pausar(){if(G.rodando){G.acum+=(performance.now()-G.ini)/1000;G.rodando=false;$('g-pausa').textContent='Continuar'}else{G.ini=performance.now();G.rodando=true;$('g-pausa').textContent='Pausar'}tique()}
+function fimGuia(){
+  G.fim=true;clearInterval(G.t);if(G.som)bip();
+  $('guia').innerHTML=`<p class="fase">Para terminar, diga para si</p><p class="txt" style="font-size:30px;max-width:22ch">${esc(frase())}</p>
+<div class="linhab" style="justify-content:center"><button class="pri" type="button" id="g-ok">Concluir a preparação</button></div>`;
+  $('g-ok').focus();
+}
+function fecharGuia(){if(G)clearInterval(G.t);G&&(G.fim=true);$('guia').hidden=true;$('guia').innerHTML='';document.body.style.overflow='';try{lock?.release()}catch(e){}lock=null}
+
+/* ---------- roteamento ---------- */
+let confirmaNovo=false;
+function rota(){const h=location.hash.slice(1)||'hoje';return h}
+function render(){
+  const h=rota();let html,aba=h;
+  const foco=document.activeElement&&document.activeElement.id;
+  if(h==='ciclo'){html=telaConfig();aba=''}
+  else if(h==='diario')html=telaDiario();
+  else if(h==='resultados')html=telaResultados();
+  else if(h==='saber')html=telaSaber();
+  else if(/^dia-\d+$/.test(h)){const n=+h.slice(4);html=n>=1&&n<=28?telaDia(n):telaDia(null);aba='diario'}
+  else{html=telaDia(null);aba='hoje'}
+  $('app').innerHTML=html;
+  document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')==='#'+aba?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  if(foco&&$(foco)&&/^(c-|obs-|fato-|dec-)/.test(foco))$(foco).focus();
+}
+addEventListener('hashchange',()=>{confirmaNovo=false;render();scrollTo(0,0)});
+
+/* ---------- eventos ---------- */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.k){const n=+b.dataset.n,k=b.dataset.k;let v=b.dataset.v;if(/^(disp|tens)/.test(k))v=+v;
+    if(k!=='semReg'&&reg(n)[k]===v)v=undefined;if(k==='semReg')v=true;
+    const y=scrollY;mudar(n,k,v);render();scrollTo(0,y);return}
+  if(b.dataset.guia){abrirGuia(+b.dataset.guia);return}
+  if(b.id==='g-ir'){iniciarGuia();return}
+  if(b.id==='g-pausa'){pausar();return}
+  if(b.id==='g-pular'){G.acum=total();G.rodando=false;tique();return}
+  if(b.id==='g-sair'){fecharGuia();return}
+  if(b.id==='g-ok'){const n=G.n;fecharGuia();mudar(n,'pratica','sim');render();return}
+  if(b.id==='b-resortear'){S.grade=sortear();salvar();render();return}
+  if(b.id==='b-copiar'){navigator.clipboard?.writeText(JSON.stringify(S)).then(()=>{b.textContent='Copiado'},()=>{$('trazer').innerHTML=`<label class="lab" for="t-copia">Selecione e copie</label><textarea id="t-copia" readonly>${esc(JSON.stringify(S))}</textarea>`});return}
+  if(b.id==='b-trazer'){$('trazer').innerHTML=`<label class="lab" for="t-cola">Cole aqui o texto copiado</label><textarea id="t-cola"></textarea><div class="linhab"><button type="button" class="pri" id="b-cola">Trazer estes registros</button></div><p class="dica" id="t-msg"></p>`;return}
+  if(b.id==='b-cola'){try{const v=JSON.parse($('t-cola').value);if(!v||!v.cfg||!v.dias)throw 0;S=Object.assign(novo(),v);salvar();location.hash='#hoje';render()}catch(x){$('t-msg').textContent='Esse texto não parece uma cópia do caderno.'}return}
+  if(b.id==='b-novo'){if(!confirmaNovo){confirmaNovo=true;render();return}
+    S.antes=[{cfg:S.cfg,dias:S.dias,obs:S.obs,decisao:S.decisao,grade:S.grade}].concat(S.antes).slice(0,10);
+    const c=Object.assign({},S.cfg);delete c.inicio;S.cfg=c;S.grade=null;S.dias={};S.obs={};S.decisao={};confirmaNovo=false;salvar();location.hash='#ciclo';render();return}
+  if(b.id==='b-novo-nao'){confirmaNovo=false;render();return}
+});
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.dataset.fato){mudar(+t.dataset.fato,'fato',t.value.trim()?t.value:undefined)}
+  else if(t.dataset.obs){S.obs[t.dataset.obs]=t.value;salvar()}
+  else if(t.dataset.dec){S.decisao[t.dataset.dec]=t.value;salvar()}
+});
+document.addEventListener('submit',e=>{
+  if(e.target.id!=='fcfg')return;e.preventDefault();
+  const v=id=>$(id).value.trim();
+  if(!v('c-oport')||!v('c-acao')){$('c-erro').textContent='Preencha a oportunidade e a ação: elas formam a frase "Quando ocorrer ___, vou ___".';return}
+  const ini=v('c-inicio')||hojeISO();
+  if(S.grade&&ini!==S.cfg.inicio&&Object.keys(S.dias).length){$('c-erro').textContent='O ciclo já tem registros; o primeiro dia não muda agora.';return}
+  S.cfg={desejo:v('c-desejo'),oport:v('c-oport'),acao:v('c-acao'),crit:v('c-crit'),ganho:v('c-ganho'),inicio:Object.keys(S.dias).length?S.cfg.inicio:ini};
+  if(!S.grade)S.grade=sortear();
+  salvar();location.hash='#hoje';render();scrollTo(0,0);
+});
+render();
+}
+</script>
+</body>
+</html>
