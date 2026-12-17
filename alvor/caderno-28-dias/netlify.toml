@@ -1,5 +1,22 @@
+# Caderno 28 dias (caderno-alvor.netlify.app). Página única + a function /api/caderno,
+# que guarda o caderno de cada conta no Netlify Blobs (login: Firebase do Team Yoda, projeto metodologia-mty).
+[build]
+  publish = "."
+  command = "echo sem build"
+
+[functions]
+  directory = "netlify/functions"
+
+# configuração do Firebase do Team Yoda (um lugar só: mty/mty-nuvem.js)
+[[redirects]]
+  from = "/mty-nuvem.js"
+  to = "https://app.39tennis.com.br/mty-nuvem.js"
+  status = 200
+  force = true
+
 [[headers]]
   for = "/*"
   [headers.values]
     X-Robots-Tag = "noindex"
     Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Content-Type-Options = "nosniff"

@@ -52,7 +52,7 @@ button.leve{border-color:transparent;text-decoration:underline;padding-inline:6p
 .esc button{min-width:44px;padding:0;border-radius:10px;border-color:var(--linha);color:var(--ink);font-weight:400}
 .esc button[aria-pressed=true],.op button[aria-pressed=true]{background:var(--verde);border-color:var(--verde);color:var(--papel);font-weight:700}
 .op{display:flex;flex-wrap:wrap;gap:8px}.op button{border-color:var(--linha);color:var(--ink);font-weight:400}
-input[type=text],input[type=date],textarea{width:100%;font:16px/1.5 "Source Serif 4",Georgia,serif;color:var(--ink);background:var(--bg);border:1px solid var(--linha);border-radius:10px;padding:10px 12px}
+input[type=text],input[type=date],input[type=password],textarea{width:100%;font:16px/1.5 "Source Serif 4",Georgia,serif;color:var(--ink);background:var(--bg);border:1px solid var(--linha);border-radius:10px;padding:10px 12px}
 textarea{min-height:84px;resize:vertical}
 .passo{display:flex;gap:12px;align-items:baseline}.passo i{font:600 26px "Cormorant Garamond",serif;font-style:normal;color:var(--ouro);flex:none;width:22px}
 .duas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:4px 22px}
@@ -97,6 +97,9 @@ nav a[aria-current=page]{color:var(--verde);font-weight:700;box-shadow:inset 0 3
 <a href="#hoje">Hoje</a><a href="#diario">Diário</a><a href="#resultados">Resultados</a><a href="#saber">Saber mais</a>
 </nav>
 <section id="guia" hidden aria-live="polite"></section>
+<script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-auth-compat.js"></script>
+<script src="/mty-nuvem.js"></script>
 
 <script>
 {
@@ -125,7 +128,7 @@ const novo=()=>({cfg:{},grade:null,dias:{},obs:{},decisao:{},antes:[],salvoEm:0}
 let S;try{S=JSON.parse(localStorage.getItem(K))||novo()}catch(e){S=novo()}
 let ref=null,gravando=false,pendente=false,tGrava=null,nuvem='aparelho';
 function salvar(){S.salvoEm=Date.now();try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}
-  clearTimeout(tGrava);tGrava=setTimeout(empurrar,700)}
+  clearTimeout(tGrava);tGrava=setTimeout(()=>{empurrar();enviarConta()},700)}
 async function empurrar(){if(!ref)return;if(gravando){pendente=true;return}
   gravando=true;try{await ref.set({json:JSON.stringify(S),salvoEm:S.salvoEm});nuvem='conta'}catch(e){nuvem='falhou'}
   gravando=false;if(pendente){pendente=false;empurrar()}}
@@ -138,6 +141,86 @@ async function empurrar(){if(!ref)return;if(gravando){pendente=true;return}
   if(snap.exists&&(snap.data().salvoEm||0)<(S.salvoEm||0))empurrar();
   else if(!snap.exists&&S.cfg.inicio)empurrar();
   render()}catch(e){}})();
+
+/* ---------- conta (site no Netlify): login do Firebase + /api/caderno ---------- */
+let auth=null,usuario=null,conta={estado:'',em:0,conflito:null,modo:'entrar',msg:''},enviando=false,reenviar=false;
+try{if(window.firebase&&typeof MTY_CONFIG!=='undefined'){if(!firebase.apps.length)firebase.initializeApp(MTY_CONFIG);auth=firebase.auth()}}catch(e){auth=null}
+const temDados=x=>!!(x&&(x.cfg&&x.cfg.inicio||x.dias&&Object.keys(x.dias).length||x.antes&&x.antes.length));
+async function api(metodo,corpo){
+  const t=await usuario.getIdToken();
+  const r=await fetch('/api/caderno',{method:metodo,headers:{authorization:'Bearer '+t,'content-type':'application/json'},body:corpo?JSON.stringify(corpo):undefined});
+  let j={};try{j=await r.json()}catch(e){}
+  return Object.assign({status:r.status},j)}
+function adotar(e){S=Object.assign(novo(),JSON.parse(e.json));S.salvoEm=e.salvoEm||S.salvoEm;try{localStorage.setItem(K,JSON.stringify(S))}catch(x){}}
+async function enviarConta(forcar){
+  if(!usuario||conta.conflito)return;if(enviando){reenviar=true;return}
+  enviando=true;
+  try{const r=await api('PUT',{json:JSON.stringify(S),salvoEm:S.salvoEm,forcar:!!forcar});
+    if(r.status===200){conta.estado='ok';conta.em=Date.now()}
+    else if(r.status===409&&r.estado){adotar(r.estado);conta.estado='ok';conta.em=Date.now();render()}
+    else conta.estado='falhou'}
+  catch(e){conta.estado='falhou'}
+  enviando=false;if(reenviar){reenviar=false;enviarConta()}
+  pintarConta()}
+async function puxarConta(){
+  if(!usuario)return;conta.estado='lendo';pintarConta();
+  let r;try{r=await api('GET')}catch(e){conta.estado='falhou';pintarConta();return}
+  if(r.status!==200){conta.estado='falhou';pintarConta();return}
+  const rem=r.estado;
+  if(!rem){if(temDados(S))await enviarConta(true);else{conta.estado='ok';conta.em=Date.now()}}
+  else{let v=null;try{v=JSON.parse(rem.json)}catch(e){}
+    if(!temDados(S)){adotar(rem)}
+    else if(v&&temDados(v)&&(v.cfg||{}).inicio!==(S.cfg||{}).inicio&&JSON.stringify(v.dias||{})!==JSON.stringify(S.dias||{})){conta.conflito={rem,v}}
+    else if((rem.salvoEm||0)>(S.salvoEm||0))adotar(rem);
+    else if((rem.salvoEm||0)<(S.salvoEm||0)){await enviarConta()}
+    if(!conta.conflito){conta.estado='ok';conta.em=Date.now()}}
+  render()}
+function pintarConta(){const el=$('linhaConta');if(el)el.innerHTML=textoConta()}
+function textoConta(){
+  if(!auth)return '';
+  if(!usuario)return 'Seus registros estão só neste aparelho. <a href="#conta">Guardar na conta</a>';
+  if(conta.conflito)return '<b>Escolha qual ciclo fica.</b> <a href="#conta">Resolver</a>';
+  if(conta.estado==='lendo')return 'Lendo a sua conta…';
+  if(conta.estado==='falhou')return 'Não consegui falar com a conta agora. Fica guardado neste aparelho e envio quando der. <a href="#conta">Ver</a>';
+  const h=conta.em?new Date(conta.em):null;
+  return `✓ Guardado na conta${h?' às '+String(h.getHours()).padStart(2,'0')+':'+String(h.getMinutes()).padStart(2,'0'):''}. <a href="#conta">${esc(usuario.email||'Conta')}</a>`}
+if(auth){
+  auth.onAuthStateChanged(u=>{usuario=u;conta.conflito=null;if(u){puxarConta()}else{conta.estado='';render()}});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&usuario&&!conta.conflito)puxarConta()});
+  addEventListener('online',()=>{if(usuario)enviarConta()});
+}
+const MOTIVO=e=>{const c=(e&&e.code)||'';
+  if(/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c))return 'E-mail ou senha não conferem. Sem conta ainda? Toque em "Criar minha conta".';
+  if(/too-many-requests/.test(c))return 'Muitas tentativas seguidas. Espere alguns minutos ou use "Esqueci a senha".';
+  if(/network/.test(c))return 'Sem conexão com a internet agora. Tente de novo.';
+  if(/invalid-email/.test(c))return 'Este e-mail parece incompleto. Confira.';
+  if(/email-already-in-use/.test(c))return 'Já existe uma conta com este e-mail. Toque em "Já tenho conta: entrar".';
+  if(/weak-password/.test(c))return 'Senha fraca demais. Use pelo menos 6 caracteres.';
+  return 'Não deu certo agora. Tente de novo.'};
+function telaConta(){
+  topo(`<h1>Sua conta</h1><p>Com a conta, seus registros ficam guardados e abrem em outro celular ou computador.</p>`);
+  if(!auth)return `<div class="card"><p>A conta funciona no endereço caderno-alvor.netlify.app. Aqui, seus registros ficam neste navegador.</p></div>`;
+  if(usuario){
+    const cf=conta.conflito;
+    return `${cf?`<div class="card aviso"><h3 style="margin-top:0">Dois ciclos diferentes</h3>
+<p>Na conta há um ciclo que começou em <b>${cf.v.cfg&&cf.v.cfg.inicio?ddmm(cf.v.cfg.inicio):'—'}</b>, com ${Object.keys(cf.v.dias||{}).length} dias registrados. Neste aparelho há outro, que começou em <b>${S.cfg.inicio?ddmm(S.cfg.inicio):'—'}</b>, com ${Object.keys(S.dias||{}).length} dias.</p>
+<p>O que você não escolher fica guardado em "Ciclos anteriores".</p>
+<div class="linhab"><button type="button" class="pri" id="cf-conta">Ficar com o da conta</button><button type="button" id="cf-aparelho">Ficar com o deste aparelho</button></div></div>`:''}
+<div class="card"><p style="margin-top:0">Conectado como <b>${esc(usuario.email||'')}</b>.</p><p class="dica" id="linhaConta">${textoConta()}</p>
+<div class="linhab"><button type="button" id="ct-agora">Guardar agora</button><button type="button" class="leve" id="ct-sair">Sair desta conta</button></div>
+<p class="dica">Ao sair, os registros saem deste aparelho e continuam na conta.</p></div>`}
+  const criar=conta.modo==='criar';
+  return `<div class="card"><p style="margin-top:0">${temDados(S)?'Os registros que você já fez neste aparelho vão para a conta assim que você entrar.':'Entre para ver os registros que você já guardou.'}</p>
+<p class="dica">É a mesma conta do Percebi e do app do Team Yoda.</p>
+<form id="fconta">
+<label class="lab" for="ct-email">E-mail</label><input type="text" id="ct-email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false">
+<label class="lab" for="ct-senha">Senha${criar?' (6 ou mais caracteres)':''}</label><input type="password" id="ct-senha" autocomplete="${criar?'new-password':'current-password'}">
+${criar?'<label class="lab" for="ct-senha2">Repita a senha</label><input type="password" id="ct-senha2" autocomplete="new-password">':''}
+<p class="dica" id="ct-msg" role="status">${esc(conta.msg)}</p>
+<div class="linhab"><button class="pri" type="submit">${criar?'Criar minha conta':'Entrar'}</button>
+<button type="button" class="leve" id="ct-modo">${criar?'Já tenho conta: entrar':'Não tenho conta: criar minha conta'}</button>
+${criar?'':'<button type="button" class="leve" id="ct-esqueci">Esqueci a senha</button>'}</div>
+</form></div>`}
 
 /* ---------- ciclo ---------- */
 const embaralha=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -159,7 +242,7 @@ const BAMBU=`<svg class="bambu" viewBox="0 0 200 300" preserveAspectRatio="xMaxY
 ${[[60,.35,9],[95,.55,12],[130,.8,14],[168,.5,10]].map(([x,o,w])=>`<g opacity="${o}"><line x1="${x}" y1="-5" x2="${x-6}" y2="310" stroke="#9FB89F" stroke-width="${w}"/>${[40,105,170,235].map(y=>`<line x1="${x-w/2-1-y*.02}" y1="${y}" x2="${x+w/2+1-y*.02}" y2="${y}" stroke="#1F3829" stroke-width="2.4"/>`).join('')}</g>`).join('')}
 ${[[128,60,-1],[132,64,1],[94,128,-1],[166,150,1],[128,196,-1],[60,90,1]].map(([x,y,s])=>`<path d="M${x} ${y} q${s*22} -6 ${s*44} 12 q${-s*24} 2 ${-s*44} -12z" fill="#B9CDB4" opacity=".55"/>`).join('')}
 </g></svg>`;
-function topo(html){$('topo').innerHTML=BAMBU+`<div class="in"><div class="marca"><span>Alvor by Tsukada</span>${S.cfg.inicio?'<a href="#ciclo">Meu ciclo</a>':''}</div>${html}</div>`}
+function topo(html){$('topo').innerHTML=BAMBU+`<div class="in"><div class="marca"><span>Alvor by Tsukada</span><span style="display:flex;gap:14px">${auth?`<a href="#conta">${usuario?'Conta':'Entrar'}</a>`:''}${S.cfg.inicio?'<a href="#ciclo">Meu ciclo</a>':''}</span></div>${html}</div>`}
 
 /* ---------- telas ---------- */
 const escala=(n,k,rot)=>`<div><span class="lab">${rot}</span><div class="esc" role="group" aria-label="${rot}">${Array.from({length:11},(_,i)=>`<button type="button" data-n="${n}" data-k="${k}" data-v="${i}" aria-pressed="${reg(n)[k]===i}">${i}</button>`).join('')}</div></div>`;
@@ -184,7 +267,7 @@ function telaConfig(){
 <div class="linhab"><button class="pri" type="submit">${S.grade?'Guardar o ciclo':'Sortear as rotinas e começar'}</button></div>
 </form>
 ${S.grade?calendario():''}
-${S.grade?`<h3>Copiar ou trazer seus registros</h3><p class="dica">Seus registros ficam ${nuvem==='conta'?'na sua conta do Claude e neste navegador':'neste navegador'}. Para guardar uma cópia, copie o texto abaixo.</p>
+${S.grade?`<h3>Copiar ou trazer seus registros</h3><p class="dica">Seus registros ficam ${usuario?'na sua conta e neste aparelho':nuvem==='conta'?'na sua conta do Claude e neste navegador':'só neste navegador'+(auth?' (<a href="#conta">guardar na conta</a>)':'')}. Para guardar uma cópia, copie o texto abaixo.</p>
 <div class="linhab"><button type="button" id="b-copiar">Copiar meus registros</button><button type="button" id="b-trazer">Colar registros de outra cópia</button></div><div id="trazer"></div>`:''}`;
 }
 function calendario(){
@@ -209,6 +292,7 @@ function telaDia(n){
 <div class="letra"><b>${l}</b><div><span>Rotina do dia</span><strong>${ROT[l].n}</strong></div></div>`);
   const obs=n%7===0?`<div class="card"><h3 style="margin-top:0">Uma observação da semana</h3><label class="lab" for="obs-${sem}">O que aconteceu no momento em que você precisou agir?</label><textarea id="obs-${sem}" data-obs="${sem}">${esc(S.obs[sem])}</textarea></div>`:'';
   return `${futuro?'<p class="card aviso">Este dia ainda não chegou. Você pode olhar, mas registre só no dia.</p>':''}
+${auth?`<p class="dica" id="linhaConta" style="margin:14px 0 0">${textoConta()}</p>`:''}
 <div class="card"><p class="dica" style="margin:0">Sua intenção</p><p class="intencao" style="margin:.2em 0 0">${esc(frase())}</p></div>
 <div class="card"><div class="passo"><i>1</i><div><h3 style="margin-top:0">Antes da preparação</h3><p class="dica">De 0 (nenhuma) a 10 (o máximo que você reconhece em si).</p></div></div>
 <div class="duas">${escala(n,'dispA','Disposição')}${escala(n,'tensA','Tensão')}</div></div>
@@ -413,11 +497,12 @@ function render(){
   else if(h==='diario')html=telaDiario();
   else if(h==='resultados')html=telaResultados();
   else if(h==='saber')html=telaSaber();
+  else if(h==='conta'){html=telaConta();aba=''}
   else if(/^dia-\d+$/.test(h)){const n=+h.slice(4);html=n>=1&&n<=28?telaDia(n):telaDia(null);aba='diario'}
   else{html=telaDia(null);aba='hoje'}
   $('app').innerHTML=html;
   document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')==='#'+aba?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
-  if(foco&&$(foco)&&/^(c-|obs-|fato-|dec-)/.test(foco))$(foco).focus();
+  if(foco&&$(foco)&&/^(c-|obs-|fato-|dec-|ct-)/.test(foco))$(foco).focus();
 }
 addEventListener('hashchange',()=>{const h=location.hash.slice(1)||'hoje';if(h!==ROTA)ir(h)});
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;e.preventDefault();e.stopPropagation();ir(a.getAttribute('href').slice(1))},true);
@@ -442,6 +527,17 @@ document.addEventListener('click',e=>{
     S.antes=[{cfg:S.cfg,dias:S.dias,obs:S.obs,decisao:S.decisao,grade:S.grade}].concat(S.antes).slice(0,10);
     const c=Object.assign({},S.cfg);delete c.inicio;S.cfg=c;S.grade=null;S.dias={};S.obs={};S.decisao={};confirmaNovo=false;salvar();ir('ciclo');return}
   if(b.id==='b-novo-nao'){confirmaNovo=false;render();return}
+  if(b.id==='ct-modo'){conta.modo=conta.modo==='criar'?'entrar':'criar';conta.msg='';render();return}
+  if(b.id==='ct-esqueci'){const em=$('ct-email').value.trim();if(!em){$('ct-msg').textContent='Escreva o seu e-mail no campo acima e toque de novo em "Esqueci a senha".';$('ct-email').focus();return}
+    auth.sendPasswordResetEmail(em).catch(()=>{}).then(()=>{$('ct-msg').textContent='Se houver uma conta com este e-mail, chega nele um link para criar uma nova senha (olhe também o spam).'});return}
+  if(b.id==='ct-agora'){enviarConta();return}
+  if(b.id==='ct-sair'){const sair=()=>{auth.signOut();S=novo();try{localStorage.removeItem(K)}catch(e){}conta={estado:'',em:0,conflito:null,modo:'entrar',msg:''};ir('conta')};
+    if(conta.estado==='ok'||!temDados(S))sair();else enviarConta().then(()=>{if(conta.estado==='ok')sair();else $('linhaConta').textContent='Ainda não consegui guardar tudo na conta. Tente sair de novo com internet.'});return}
+  if(b.id==='cf-conta'||b.id==='cf-aparelho'){const cf=conta.conflito;conta.conflito=null;
+    const local=JSON.parse(JSON.stringify(S));
+    if(b.id==='cf-conta'){adotar(cf.rem);S.antes=[{cfg:local.cfg,dias:local.dias,obs:local.obs,decisao:local.decisao,grade:local.grade}].concat(S.antes||[]).slice(0,10)}
+    else{S.antes=[{cfg:cf.v.cfg,dias:cf.v.dias,obs:cf.v.obs||{},decisao:cf.v.decisao||{},grade:cf.v.grade}].concat(S.antes||[]).slice(0,10)}
+    salvar();enviarConta(true);ir('hoje');return}
 });
 document.addEventListener('input',e=>{
   const t=e.target;
@@ -449,7 +545,13 @@ document.addEventListener('input',e=>{
   else if(t.dataset.obs){S.obs[t.dataset.obs]=t.value;salvar()}
   else if(t.dataset.dec){S.decisao[t.dataset.dec]=t.value;salvar()}
 });
-document.addEventListener('submit',e=>{
+document.addEventListener('submit',async e=>{
+  if(e.target.id==='fconta'){e.preventDefault();const em=$('ct-email').value.trim(),se=$('ct-senha').value,msg=$('ct-msg');
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){msg.textContent='Confira o e-mail.';return}
+    if(conta.modo==='criar'){if(se.length<6){msg.textContent='Use pelo menos 6 caracteres na senha.';return}if(se!==$('ct-senha2').value){msg.textContent='As duas senhas não estão iguais.';return}}
+    msg.textContent='Um momento…';
+    try{if(conta.modo==='criar')await auth.createUserWithEmailAndPassword(em,se);else await auth.signInWithEmailAndPassword(em,se);conta.msg='';ir('hoje')}catch(x){msg.textContent=MOTIVO(x)}
+    return}
   if(e.target.id!=='fcfg')return;e.preventDefault();
   const v=id=>$(id).value.trim();
   if(!v('c-oport')||!v('c-acao')){$('c-erro').textContent='Preencha a oportunidade e a ação: elas formam a frase "Quando ocorrer ___, vou ___".';return}
