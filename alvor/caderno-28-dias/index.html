@@ -78,7 +78,7 @@ tr:nth-child(even) td{background:var(--papel)}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--papel);border-top:1px solid var(--linha);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
 nav a{text-align:center;text-decoration:none;color:var(--suave);font-size:14px;padding:12px 2px;min-height:52px}
 nav a[aria-current=page]{color:var(--verde);font-weight:700;box-shadow:inset 0 3px 0 var(--verde)}
-#guia{position:fixed;inset:0;background:var(--faixa);color:var(--creme);z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px max(20px,env(safe-area-inset-left,0px)) calc(24px + env(safe-area-inset-bottom,0px))}
+#guia{position:fixed;inset:0;background:var(--faixa);color:var(--creme);z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:safe center;overflow-y:auto;text-align:center;padding:24px max(20px,env(safe-area-inset-left,0px)) calc(24px + env(safe-area-inset-bottom,0px))}
 #guia[hidden]{display:none}
 #guia .fase{font:700 14px Lato,sans-serif;color:#CDB78C}
 #guia .circ{width:min(58vw,240px);aspect-ratio:1;border-radius:50%;border:1.5px solid #CDB78C;display:grid;place-items:center;margin:26px 0;transition:transform 5s ease-in-out;transform:scale(.72);background:radial-gradient(circle,#2C4C38 0%,#1F3829 70%)}
@@ -87,6 +87,7 @@ nav a[aria-current=page]{color:var(--verde);font-weight:700;box-shadow:inset 0 3
 #guia .txt{font:500 26px/1.3 "Cormorant Garamond",serif;max-width:24ch;min-height:3.9em}
 #guia .tempo{font:700 15px Lato,sans-serif;color:#CDB78C;margin:12px 0}
 #guia button{border-color:#CDB78C;color:var(--creme)}#guia button.pri{background:var(--creme);color:var(--faixa);border-color:var(--creme)}
+#guia .rotg{list-style:none;padding:0;margin:4px 0 14px;width:min(86vw,340px);font:14px Lato,sans-serif;color:#DCE3D9;text-align:left}#guia .rotg li{display:flex;gap:10px;padding:5px 0;border-bottom:1px solid #ffffff1f}#guia .rotg span{color:#CDB78C;font-weight:700;min-width:3.2em}#guia .rotg b{flex:1;font-weight:600}#guia .rotg i{font-style:normal;color:#CDB78C}
 #guia .prog{width:min(80vw,320px);height:4px;background:#ffffff26;border-radius:4px;overflow:hidden}#guia .prog i{display:block;height:100%;background:#CDB78C;width:0}
 .aviso{border-color:var(--ouro)}
 @media(max-width:600px){table{font-size:14px}.cal small{display:none}.stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{display:flow-root;border:0;padding:3px 10px;padding-inline-start:10.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:10em;margin-inline-start:-10em;color:var(--suave)}.stack td:empty{display:none}}
@@ -533,6 +534,25 @@ E:{n:'Ansiedade por resultado',treino:'Passo pequeno que dura',
   apoio:'WOOP: desejo, melhor resultado, obstáculo em você e o plano “se [obstáculo], então [ação]”, em 5 minutos.',
   habito:'Hábito de 1 minuto e o diário de 3 linhas: o passo, o que percebi, uma palavra.',
   ex:['quando eu sentar para o projeto principal','trabalhar 10 minutos nele antes de abrir qualquer outra coisa']}};
+const lenta2=(t,rot,txt,ins=4,exp=6)=>({t,rot,tipo:'lenta',ins,exp,txt});
+const GBASE=[
+[nat2(20,'Chegar',['Pare onde está.','Você vai aprender as três respirações conscientes.']),lenta2(30,'Três respirações',['Primeira: sinta o ar entrar.','Segunda: solte mais devagar do que puxou.','Terceira: perceba o corpo apoiado.']),nat2(20,'Perceber',['Volte ao ritmo natural.','O que mudou, mesmo pouco?']),lenta2(30,'De novo, três',['Uma.','Duas.','Três.']),nat2(20,'Para hoje',['Faça isso mais três vezes hoje.','Antes de abrir o celular, numa fila, antes de uma conversa.'])],
+[nat2(20,'Escolher',['Comece uma atividade simples: café, louça, banho ou caminhada.','Faça devagar, junto com a tela.']),nat2(50,'Dentro da atividade',['Sinta as mãos, o peso, a temperatura.','Os sons dela. O cheiro.','Só isso, nada mais.']),nat2(50,'Quando fugir',['A mente foi embora? Isso é esperado.','Diga por dentro: “viajei”.','E volte para as mãos.']),nat2(40,'Voltar',['Cada volta conta.','Voltar sem irritação é o exercício.']),nat2(20,'Fechar',['Quantas vezes você voltou?','Hoje, faça o mesmo numa atividade inteira.'])],
+[nat2(20,'Chegar',['Sente-se e respire naturalmente.','Olhos fechados ou olhando para baixo.']),nat2(40,'O céu',['Imagine um céu amplo.','Os pensamentos são nuvens passando.']),nat2(60,'Nuvens',['Veio um pensamento? Veja-o como nuvem.','Não empurre, não siga.','Deixe atravessar o céu.']),nat2(40,'Sem brigar',['Se voltar, deixe voltar.','O céu não briga com a nuvem.']),nat2(20,'Para hoje',['Quando vier um pensamento incômodo hoje:','deixe passar como nuvem.'])],
+[nat2(20,'Chegar',['Sente-se. Respire naturalmente.','Você vai procurar tensão e soltar na expiração.']),lenta2(40,'Mandíbula',['Procure tensão na mandíbula.','Solte quando o ar sair.']),lenta2(40,'Ombros',['Os ombros estão subidos?','Deixe descer na expiração.']),lenta2(40,'Mãos',['Abra as mãos.','Solte os dedos na expiração.']),lenta2(40,'Testa e olhos',['A testa está franzida?','Solte, como quem desamarra um nó.']),lenta2(40,'Barriga',['Deixe a barriga solta.','Ela sobe e desce sozinha.']),nat2(20,'Para hoje',['Onde mora a sua tensão?','Repita isso mais duas vezes hoje.'])],
+[nat2(30,'Escolher',['Pegue algo simples: um copo d’água, uma fruta ou uma xícara.','Como se fosse a primeira e a última vez.']),nat2(50,'Olhar',['Olhe de verdade.','Cor, forma, luz, reflexo.']),nat2(50,'Tocar',['Sinta o peso, a temperatura, a textura.']),nat2(40,'Cheiro',['Aproxime.','Que cheiro tem, mesmo fraco?']),nat2(70,'Provar',['Um gole ou uma mordida, bem devagar.','O primeiro gosto, como muda, o que fica.']),nat2(40,'Depois',['O que você notou que nunca tinha notado?']),nat2(20,'Para hoje',['Este momento acontece uma vez só.','Viva mais um gesto comum assim hoje.'])],
+[nat2(20,'Chegar',['Sente-se. Feche os olhos se quiser.','Hoje você treina ouvir.']),nat2(60,'Sons perto',['Ouça os sons mais próximos.','A respiração, a roupa, o ambiente.']),nat2(60,'Sons longe',['Agora os mais distantes.','Rua, vizinhos, vento.']),nat2(60,'Sem nomear',['Ouça sem dar nome ao som.','Só o som, chegando e indo embora.']),nat2(60,'A conversa',['Hoje, numa conversa, ouça assim.','Sem preparar a resposta. Sem tela.','Quando perceber que está ensaiando, volte para a voz.']),nat2(40,'Para hoje',['Escolha agora com quem vai ser essa conversa.'])],
+[nat2(30,'Chegar',['Sente-se.','Você vai olhar para a semana.']),nat2(70,'Dias 1 a 3',['Três respirações, a arte de voltar, deixar passar.','Qual foi mais fácil? Qual pegou?']),nat2(70,'Dias 4 a 6',['Soltar a tensão, o momento único, ouvir de verdade.','O que você notou de diferente?']),nat2(70,'Escolher',['Qual prática você leva adiante?','Escolha uma só.']),nat2(60,'Fechar',['Escreva a sua escolha abaixo, à noite.','Voltar já é a prática.'])]];
+const GAPOIO={
+A:{t:'Hora da preocupação',min:15,f:[nat2(30,'Chegar',['Papel e caneta, ou as notas do celular.','Este é o horário marcado para preocupar.']),nat2(360,'Escrever',['Escreva cada preocupação que guardou hoje.','Uma por linha.','Não resolva ainda, só escreva.']),nat2(360,'Próximo passo',['Ao lado de cada uma: existe um próximo passo possível?','Se existe, escreva o passo.','Se não depende de você, marque e deixe.']),nat2(150,'Fechar',['O horário acabou.','O que ficou espera a próxima hora marcada.'])]},
+B:{t:'Expiração mais longa',min:4,f:[nat2(20,'Chegar',['Sente-se. Ombros soltos.']),lenta2(200,'4 e 6',['Inspire em quatro.','Solte em seis, devagar.','Sem prender o ar.','Se houver tontura, volte ao ritmo natural.']),nat2(20,'Fechar',['Volte ao ritmo natural.','Perceba o corpo agora.'])]},
+C:{t:'Três coisas boas',min:3,f:[nat2(20,'Chegar',['Lembre do seu dia, do começo até agora.']),nat2(50,'A primeira',['Uma coisa boa e específica.','Não “minha família”, mas “a risada no almoço”.','Por que ela aconteceu?']),nat2(50,'A segunda',['Outra, mesmo pequena.','Onde você estava? Quem estava junto?']),nat2(50,'A terceira',['Mais uma.','Fique alguns segundos com ela.']),nat2(10,'Fechar',['Anote as três antes de dormir.'])]},
+D:{t:'Pausa da autocompaixão',min:3,f:[nat2(20,'Chegar',['Lembre de algo difícil de hoje, não o mais pesado.','Sinta onde pesa no corpo.']),nat2(40,'Isto é difícil',['Diga por dentro: “isto é difícil”.','Só reconhecer.']),nat2(40,'Faz parte',['“Dificuldade faz parte de ser gente.”','Outras pessoas passam por isso também.']),nat2(50,'Gentileza',['Mão no peito.','“Que eu seja gentil comigo agora.”','Como você falaria com um amigo?']),nat2(30,'Fechar',['Respire mais uma vez com a mão no peito.'])]},
+E:{t:'WOOP',min:5,f:[nat2(45,'Desejo',['O que você quer, de verdade e possível, nas próximas semanas?','Em poucas palavras.']),{t:75,rot:'Resultado',tipo:'imagina',txt:['Imagine que conseguiu.','O que muda? Como você se sente?','Veja a cena pelos seus olhos.']},{t:75,rot:'Obstáculo',tipo:'imagina',txt:['Agora o que EM VOCÊ atrapalha.','Um hábito, uma emoção, uma desculpa.','Veja o momento em que ele aparece.']},nat2(75,'Plano',['Monte a frase: “se [obstáculo], então [ação]”.','Uma ação pequena e concreta.','Repita o plano por dentro três vezes.']),nat2(30,'Fechar',['Escreva o seu “se… então…”.'])]}};
+function abrirBase(d){const[t,min]=BASE7[d-1];
+  abrirG({f:GBASE[d-1],sub:`Dia ${d} · ${t} · ${min} minutos`,desc:BASE7[d-1][3],fimRot:'Prática feita',fimTxt:'Voltar já é a prática.',ok:'Concluir a prática',onOk:()=>pmudar(d,'feito','1')})}
+function abrirApoio(d){const l=S.prot.dom||'A',a=GAPOIO[l];
+  abrirG({f:a.f,sub:`Apoio · ${a.t} · ${a.min} minutos`,desc:ESTADOS[l].apoio,fimRot:a.t,fimTxt:'Feito. Use quando precisar.',ok:'Concluir',onOk:()=>pmudar(d,'apoio','1')})}
 const BASE7=[
 ['O primeiro respiro',2,'Kaizen','Três vezes hoje, pare e faça três respirações conscientes.','Em qual pausa foi mais difícil parar?'],
 ['A arte de voltar',3,'Zanshin','Numa atividade do dia (café, banho, caminhada), mantenha a atenção nela. Quando a mente fugir, volte.','Quantas vezes você percebeu? Voltar foi irritado ou tranquilo?'],
@@ -580,7 +600,8 @@ function telaBase(d){
 ${auth?`<p class="dica" id="linhaConta" style="margin:14px 0 0">${textoConta()}</p>`:''}
 ${eHoje&&d===1?`<div class="card"><h3 style="margin-top:0">A semana da base</h3><p style="margin:0">Sete práticas curtas, uma por dia, na ordem. Se falhar um dia, siga de onde parou. Não espere nada espetacular: o que conta é voltar.</p></div>`:''}
 <div class="card"><p class="quando">Prática do dia · ${min} min · ${peca}</p><h2 style="margin-top:0">${t}</h2><p>${fazer}</p>
-${r.feito?'<p class="feito">✓ Feito hoje</p>':''}<div class="linhab"><button type="button" class="${r.feito?'':'pri'}" data-pd="${d}" data-k="feito" data-v="1">${r.feito?'Desmarcar':'Fiz hoje'}</button></div>
+<p class="dica">A tela guia cada parte, com o tempo de cada uma.</p>
+${r.feito?'<p class="feito">✓ Feito hoje</p>':''}<div class="linhab"><button type="button" class="pri" data-gbase="${d}">${r.feito?'Fazer de novo':'Começar a prática guiada · '+min+' min'}</button><button type="button" class="leve" data-pd="${d}" data-k="feito" data-v="1">${r.feito?'Desmarcar':'Fiz sem o app'}</button></div>
 <label class="lab" for="pn-${d}">À noite: ${noite}</label><textarea id="pn-${d}" data-pt="${d}" data-k="noite">${esc(r.noite)}</textarea></div>
 <div class="card"><h3 style="margin-top:0">O básico da semana</h3><p class="dica">O que mais ajuda, segundo as pesquisas. Marque o que fez hoje.</p>
 ${popc(d,'sono',[['1','Dormi no horário']])}<div style="height:8px"></div>${popc(d,'corpo',[['1','Mexi o corpo']])}<div style="height:8px"></div>${popc(d,'resp',[['1','Respiração lenta']])}
@@ -593,10 +614,10 @@ function telaEstadoDia(d){
   return `${d>hoje?'<p class="card aviso">Este dia ainda não chegou. Você pode olhar, mas registre só no dia.</p>':''}
 ${auth?`<p class="dica" id="linhaConta" style="margin:14px 0 0">${textoConta()}</p>`:''}
 <div class="card"><p class="quando">Seu estado: ${l} · ${PECA[l]} ${JP[l]}</p><h2 style="margin-top:0">${E.n} · ${E.treino}</h2>
-<h3>Prática principal · ${E.pratica.min} min</h3><p>${E.pratica.t}. A tela guia cada passo.</p>
+<h3>Prática principal · ${E.pratica.min} min</h3><p>${E.pratica.t}. A tela guia cada parte, com o tempo de cada uma.</p>
 ${r.feito?'<p class="feito">✓ Feito hoje</p>':''}
 <div class="linhab"><button type="button" class="pri" data-est="${d}">${r.feito?'Fazer de novo':'Começar a prática'}</button>${r.feito?`<button type="button" class="leve" data-pd="${d}" data-k="feito" data-v="1">Desmarcar</button>`:`<button type="button" class="leve" data-pd="${d}" data-k="feito" data-v="1">Fiz sem o app</button>`}</div>
-<h3>Apoio, quando precisar</h3><p>${E.apoio}</p><h3>Hábito do dia</h3><p>${E.habito}</p></div>
+<h3>Apoio, quando precisar</h3><p>${E.apoio}</p><div class="linhab"><button type="button" data-apoio="${d}">${r.apoio?'✓ ':''}Guiar o apoio · ${GAPOIO[S.prot.dom||'A'].min} min</button></div><h3>Hábito do dia</h3><p>${E.habito}</p></div>
 <div class="card"><h3 style="margin-top:0">Diário de três linhas · à noite</h3>
 <label class="lab" for="p3a-${d}">O passo que dei</label><input type="text" id="p3a-${d}" data-pt="${d}" data-k="passo" value="${esc(r.passo)}">
 <label class="lab" for="p3b-${d}">O que percebi</label><input type="text" id="p3b-${d}" data-pt="${d}" data-k="percebi" value="${esc(r.percebi)}">
@@ -738,19 +759,24 @@ let G=null,lock=null,ctxA=null;
 function bip(){try{if(!ctxA)return;const o=ctxA.createOscillator(),g=ctxA.createGain();o.frequency.value=528;g.gain.setValueAtTime(.0001,ctxA.currentTime);g.gain.exponentialRampToValueAtTime(.18,ctxA.currentTime+.05);g.gain.exponentialRampToValueAtTime(.0001,ctxA.currentTime+1.4);o.connect(g).connect(ctxA.destination);o.start();o.stop(ctxA.currentTime+1.5)}catch(e){}}
 function abrirGuia(n){const l=letraDo(n);
   abrirG({n,f:fasesDe(l),sub:`${l} · ${ROT[l].n} · 4 minutos`,desc:ROT[l].d,fimRot:'Para terminar, diga para si',fimTxt:frase(),ok:'Concluir a preparação'})}
+const mmss=x=>`${Math.floor(x/60)}:${String(Math.round(x)%60).padStart(2,'0')}`;
+const rotF=f=>f.rot||(f.tipo==='lenta'?'Respiração lenta':f.tipo==='imagina'?'Imaginação':'Respiração natural');
+function partesG(f){const p=[];let a=0;f.forEach(x=>{const r=rotF(x),u=p[p.length-1];if(u&&u.r===r)u.t+=x.t;else p.push({r,ini:a,t:x.t,x});a+=x.t});return p}
+function roteiroG(f){const p=partesG(f),T=f.reduce((s,x)=>s+x.t,0);
+  return `<ol class="rotg">${p.map(q=>`<li><span>${mmss(q.ini)}</span><b>${esc(q.r)}</b><i>${mmss(q.t)}${q.x.tipo==='lenta'?` · ${q.x.ins||5}s/${q.x.exp||5}s`:''}</i></li>`).join('')}<li><span>${mmss(T)}</span><b>Fim</b><i></i></li></ol>`}
 function abrirG(o){
   G=Object.assign({ini:0,acum:0,rodando:false,fim:false,ultFase:-1,som:G?G.som:true},o);
   $('guia').hidden=false;document.body.style.overflow='hidden';
   $('guia').innerHTML=`<p class="fase">${esc(G.sub)}</p><p class="txt" style="min-height:0">${esc(G.desc)}</p>
-<p class="dica" style="color:#DCE3D9;max-width:32ch">Sente-se. Deixe o celular onde você consiga ver a tela.</p>
-<label style="font:15px Lato,sans-serif;display:flex;gap:8px;align-items:center;margin:8px 0 18px"><input type="checkbox" id="g-som" ${G.som?'checked':''} style="width:22px;height:22px"> Sinal sonoro na troca de fase</label>
+${roteiroG(G.f)}<p class="dica" style="color:#DCE3D9;max-width:32ch">Deixe o celular onde você consiga ver a tela. Um sinal marca cada troca de parte.</p>
+<label style="font:15px Lato,sans-serif;display:flex;gap:8px;align-items:center;margin:8px 0 18px"><input type="checkbox" id="g-som" ${G.som?'checked':''} style="width:22px;height:22px"> Sinal sonoro na troca de parte</label>
 <div class="linhab" style="justify-content:center"><button class="pri" type="button" id="g-ir">Começar</button><button type="button" id="g-sair">Voltar</button></div>`;
   $('g-ir').focus();
 }
 async function iniciarGuia(){
   G.som=$('g-som').checked;if(G.som){try{ctxA=ctxA||new (window.AudioContext||window.webkitAudioContext)();ctxA.resume()}catch(e){}}
   try{lock=await navigator.wakeLock?.request('screen')}catch(e){}
-  $('guia').innerHTML=`<p class="fase" id="g-fase"></p><div class="circ" id="g-circ"><span id="g-resp"></span></div><p class="txt" id="g-txt"></p><div class="prog"><i id="g-prog"></i></div><p class="tempo" id="g-tempo"></p>
+  $('guia').innerHTML=`<p class="fase" id="g-fase"></p><p class="tempo" id="g-parte" style="margin:4px 0 0"></p><div class="circ" id="g-circ"><span id="g-resp"></span></div><p class="txt" id="g-txt"></p><div class="prog"><i id="g-prog"></i></div><p class="tempo" id="g-tempo"></p>
 <div class="linhab" style="justify-content:center"><button type="button" id="g-pausa">Pausar</button><button type="button" id="g-pular">Ir para o fim</button><button type="button" id="g-sair">Encerrar</button></div>`;
   G.rodando=true;G.ini=performance.now();tique();G.t=setInterval(tique,250);
 }
@@ -761,14 +787,16 @@ function tique(){
   if(pass>=T){fimGuia();return}
   let a=0,i=0;while(i<G.f.length&&pass>=a+G.f[i].t){a+=G.f[i].t;i++}
   const f=G.f[i],dentro=pass-a;
-  if(i!==G.ultFase){if(G.ultFase>=0&&G.som)bip();G.ultFase=i}
-  $('g-fase').textContent=(f.rot||(f.tipo==='lenta'?'Respiração lenta':f.tipo==='imagina'?'Imaginação':'Respiração natural'))+` · parte ${i+1} de ${G.f.length}`;
+  const P=G.P||(G.P=partesG(G.f));let k=0;while(k<P.length-1&&pass>=P[k+1].ini)k++;const q=P[k];
+  if(k!==G.ultFase){if(G.ultFase>=0&&G.som)bip();G.ultFase=k}
+  $('g-fase').textContent=q.r+` · parte ${k+1} de ${P.length}`;
+  $('g-parte').textContent='Esta parte: '+mmss(Math.max(0,Math.ceil(q.ini+q.t-pass)));
   const ti=Math.min(f.txt.length-1,Math.floor(dentro/(f.t/f.txt.length)));
   if($('g-txt').textContent!==f.txt[ti])$('g-txt').textContent=f.txt[ti];
   const c=$('g-circ'),r=$('g-resp');
-  if(f.tipo==='lenta'){const fase=Math.floor(dentro/5)%2===0;c.classList.toggle('cheio',fase);r.textContent=fase?'Inspire':'Expire';c.style.opacity=1}
+  if(f.tipo==='lenta'){const ins=f.ins||5,ex=f.exp||5,m=dentro%(ins+ex),fase=m<ins,resto=Math.ceil(fase?ins-m:ins+ex-m);c.style.transitionDuration=(fase?ins:ex)+'s';c.classList.toggle('cheio',fase);r.textContent=(fase?'Inspire ':'Expire ')+resto;c.style.opacity=1}
   else{c.classList.remove('cheio');r.textContent='';c.style.opacity=f.tipo==='imagina'?.35:.6}
-  const falta=Math.ceil(T-pass);$('g-tempo').textContent=`${Math.floor(falta/60)}:${String(falta%60).padStart(2,'0')}`;
+  const falta=Math.ceil(T-pass);$('g-tempo').textContent=`${mmss(Math.floor(pass))} de ${mmss(T)} · faltam ${mmss(falta)}`;
   $('g-prog').style.width=(pass/T*100)+'%';
 }
 function pausar(){if(G.rodando){G.acum+=(performance.now()-G.ini)/1000;G.rodando=false;$('g-pausa').textContent='Continuar'}else{G.ini=performance.now();G.rodando=true;$('g-pausa').textContent='Pausar'}tique()}
@@ -820,6 +848,8 @@ document.addEventListener('click',e=>{
     const y=scrollY;mudar(n,k,v);render();scrollTo(0,y);return}
   if(b.dataset.guia){abrirGuia(+b.dataset.guia);return}
   if(b.dataset.lenta){abrirLenta(+b.dataset.lenta);return}
+  if(b.dataset.gbase){abrirBase(+b.dataset.gbase);return}
+  if(b.dataset.apoio){abrirApoio(+b.dataset.apoio);return}
   if(b.dataset.est){abrirEstado(+b.dataset.est);return}
   if(b.dataset.rq){const g=b.dataset.rq,i=+b.dataset.i,v=+b.dataset.v,y=scrollY;
     if(g==='sest'||g==='swho'){const P=S.prot;P.saida=P.saida||{est:Array(20).fill(null),who:Array(5).fill(null)};const a=P.saida[g==='sest'?'est':'who'];a[i]=a[i]===v?null:v;salvar()}
@@ -837,7 +867,7 @@ document.addEventListener('click',e=>{
   if(b.id==='g-pular'){G.acum=total();G.rodando=false;tique();return}
   if(b.id==='g-sair'){fecharGuia();return}
   if(b.id==='g-ok'){const g=G;fecharGuia();if(g.n)mudar(g.n,'pratica','sim');else if(g.onOk)g.onOk();render();return}
-  if(b.id==='g-repetir'){const g=G;fecharGuia();abrirG(Object.assign({},g,{ini:0,acum:0,rodando:false,fim:false,ultFase:-1}));return}
+  if(b.id==='g-repetir'){const g=G;fecharGuia();abrirG(Object.assign({},g,{ini:0,acum:0,rodando:false,fim:false,ultFase:-1,P:null}));return}
   if(b.id==='b-resortear'){S.grade=sortear();salvar();render();return}
   if(b.id==='b-copiar'){navigator.clipboard?.writeText(JSON.stringify(S)).then(()=>{b.textContent='Copiado'},()=>{$('trazer').innerHTML=`<label class="lab" for="t-copia">Selecione e copie</label><textarea id="t-copia" readonly>${esc(JSON.stringify(S))}</textarea>`});return}
   if(b.id==='b-trazer'){$('trazer').innerHTML=`<label class="lab" for="t-cola">Cole aqui o texto copiado</label><textarea id="t-cola"></textarea><div class="linhab"><button type="button" class="pri" id="b-cola">Trazer estes registros</button></div><p class="dica" id="t-msg"></p>`;return}
