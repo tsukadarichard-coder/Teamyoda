@@ -323,8 +323,12 @@ function estado(n,hoje){
   h+=r.acao?`<span class="chip ${r.acao==='completa'?'s':r.acao==='parcial'?'m':'n'}">ação ${r.acao}</span>`:'';
   return h||'<span class="chip">em andamento</span>';
 }
+function semCiclo(t,txt){
+  topo(`<h1>${t}</h1><p>O ciclo ainda não começou.</p>`);
+  return `<div class="card"><p style="margin-top:0">${txt}</p><p class="dica">Para começar, escolha a situação que você vai contar e a ação que quer fazer nela.</p>
+<div class="linhab"><a href="#hoje" class="pri" style="display:inline-flex;align-items:center;min-height:44px;padding:10px 20px;border-radius:999px;background:var(--verde);color:var(--papel);font:700 16px Lato,sans-serif;text-decoration:none">Começar o ciclo</a></div></div>`}
 function telaDiario(){
-  if(!S.grade)return telaConfig();
+  if(!S.grade)return semCiclo('Diário de prática','Aqui ficam os 28 dias do ciclo: a rotina sorteada de cada dia, se a preparação foi feita, se houve oportunidade e como foi a ação. Toque num dia para ver ou completar.');
   const hoje=diaHoje();
   topo(`<h1>Diário de prática</h1><p>${hoje<1?'O ciclo ainda não começou.':hoje>28?'Ciclo completo.':'Dia '+hoje+' de 28.'} Toque num dia para ver ou completar.</p>`);
   return [1,2,3,4].map(s=>`<h2>Semana ${s}</h2>${Array.from({length:7},(_,i)=>{const n=(s-1)*7+i+1,d=dataDo(n),l=letraDo(n);
@@ -355,7 +359,7 @@ function compara(t,a,b,R){
   return `<div><b>${a} × ${b}</b>${[a,b].map(l=>`<div style="margin-top:6px"><small>${l} · ${ROT[l].n}: ${fracao(R[l])}</small><div class="barra"><i style="width:${R[l].op?Math.round(R[l].comp/R[l].op*100):0}%"></i></div></div>`).join('')}<p class="dica">${leitura}</p></div>`;
 }
 function telaResultados(){
-  if(!S.grade)return telaConfig();
+  if(!S.grade)return semCiclo('Leitura dos resultados','Aqui o app conta, para cada rotina, as ações completas nas oportunidades e a mudança de disposição e tensão. Depois compara: C com A e D com B (o que a imaginação acrescenta), B com A e D com C (o que a respiração acrescenta).');
   const hoje=diaHoje(),R=contas(),fim=hoje>28;
   topo(`<h1>Leitura dos resultados</h1><p>${fim?'Ciclo completo: as 28 marcações já contam.':hoje<1?'O ciclo ainda não começou.':'Leitura parcial, dia '+Math.max(hoje,1)+' de 28. Ela fica completa no fim do ciclo.'}</p>`);
   return `<p>Para cada rotina, o app conta as ações completas nas oportunidades com registro válido. Um dia sem oportunidade fica fora dessa fração. Os dias continuam na rotina sorteada, mesmo quando a preparação não foi feita.</p>
