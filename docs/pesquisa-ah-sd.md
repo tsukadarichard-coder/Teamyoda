@@ -85,6 +85,48 @@ A maior parte do sofrimento ligado à AH/SD vem do desencontro entre a pessoa e 
 4. tratar o medo de errar;
 5. olhar com cuidado a dupla excepcionalidade.
 
+## Aprofundamento (2ª rodada, 17/12/2026)
+
+**Quem fica de fora da identificação.** Num grande distrito dos EUA, a escola trocou a indicação por professores e pais por um teste aplicado a **todos** os alunos do 2º ano (Card e Giuliano, PNAS 2016). Os identificados passaram de 3,3% para 5,5%, com +130% de alunos hispânicos e +80% de negros. O corte de nota não mudou, e os novos identificados avançaram mais em leitura e matemática que os indicados pelo caminho antigo. Quando o teste para todos foi cortado por falta de verba, a participação dos alunos pobres voltou ao nível anterior. Isso pesa no Brasil: a Lei 15.436 teve vetada justamente a triagem com instrumentos validados, e a identificação continua dependendo de alguém notar e indicar.
+
+**Meninas.** São menos indicadas. Um estudo de economia (ainda não revisado por pares) atribui cerca de 70% da diferença ao comportamento em sala: elas chamam menos atenção. Só uma parte menor vem do critério do professor. Há relatos de meninas que escondem a capacidade para se encaixar; o número clássico (65% das meninas contra 15% dos meninos) é de 1987 e só achei em fonte secundária. Também se descreve queda da autoconfiança na adolescência das meninas identificadas.
+
+**Como se identifica no Brasil.** A base usada pelo MEC é o modelo dos Três Anéis de Renzulli: habilidade acima da média, envolvimento com a tarefa e criatividade. O atendimento segue o Modelo de Enriquecimento Escolar, com os Núcleos de Atividades de Altas Habilidades/Superdotação (NAAH/S) nos estados. A recomendação é usar vários critérios: observação do professor, portfólio, produções, entrevista com família e aluno, e testes quando possível. Não se decide por um número de QI só.
+
+**O rótulo.** Ser chamado de "superdotado" tem efeito misto, e o ambiente decide para que lado vai. Com escola e família que apoiam, ajuda; sem esse apoio, pode pesar. Um estudo encontrou mais problemas emocionais nas crianças rotuladas, que sumiram na idade adulta. Outro mostrou que o autoconceito caía com a série e dependia do tipo de programa e de **como a família foi avisada** da identificação. Na prática: contar a notícia como "você aprende de um jeito diferente e merece desafio", e não como "você é gênio".
+
+**Longo prazo.** O estudo SMPY acompanhou 1.636 jovens muito precoces em matemática por 35 anos. Quem foi acelerado não teve perda de bem-estar aos ~50 anos: propósito, autonomia, autoaceitação e satisfação com a vida ficaram iguais (Bernstein, Lubinski e Benbow, 2020). E quem foi mais acelerado produziu mais obras criativas depois (patentes, publicações). É a resposta mais forte ao medo de "queimar etapas".
+
+**Elogio e "mentalidade de crescimento".** O conselho de elogiar o esforço continua sensato, mas a ciência é mais modesta do que a fama. Em meta-análises com centenas de milhares de alunos, a ligação entre mentalidade e nota é fraca, e as intervenções de mentalidade têm efeito pequeno ou incerto (Sisk e cols., 2018; Macnamara e Burgoyne, 2023). Não vender como solução.
+
+**Mentoria.** Em 73 avaliações de programas para crianças e jovens, a mentoria ajudou nas áreas de comportamento, social, emocional e escolar (DuBois e cols., 2011). Os efeitos foram maiores quando havia apoio emocional e quando mentor e jovem tinham **interesses em comum**, o que combina com o que o superdotado procura. Não achei estudos só com superdotados.
+
+**Suicídio.** Não há dados para dizer se o risco é maior ou menor. Os estudos somam menos de 640 jovens superdotados, e pesquisadores da área (Cross) discordam da ideia de que a inteligência protege. Os fatores de risco que aparecem são perfeccionismo, isolamento, falta de acomodação na escola e pressão por desempenho. Em sinal de risco, procurar ajuda: CVV 188.
+
+**Sono e sensibilidade.** Os resultados se contradizem.
+- Sono: um estudo com sensor de pulso (2023) achou sono mais interrompido nos superdotados; um estudo chinês (2024) achou menos problemas de sono nos mais superdotados; um estudo que acompanhou crianças ao longo da infância não achou diferença.
+- Sensibilidade aos estímulos: um estudo não achou diferença geral.
+
+A queixa individual merece atenção, mas não é regra do grupo.
+
+## O que a ciência ainda não sabe
+
+- O tamanho real da dupla excepcionalidade (as estimativas vão de menos de 1% a 20% dos superdotados) e quais apoios funcionam nesse grupo.
+- Se mindfulness, grupos de pais e terapias "para superdotados" funcionam melhor que as terapias comuns. Quase não há ensaios.
+- Dados brasileiros: quase toda a pesquisa forte é dos EUA, da Europa e da Ásia.
+- Adultos identificados tarde: se saber ajuda e como ajudar. Há muito relato e pouco estudo.
+
+### Fontes da 2ª rodada
+- Card e Giuliano, 2016: https://pmc.ncbi.nlm.nih.gov/articles/PMC5137751 · https://www.nber.org/papers/w21519
+- Meninas (working paper CESifo): https://www.ifo.de/sites/default/files/docbase/docs/cesifo1_wp12382.pdf · UConn: https://gifted.uconn.edu/schoolwide-enrichment-model/internal_barriers_gifted_females/
+- Renzulli e NAAH/S: https://www.udesc.br/arquivos/faed/id_cpmenu/4477/Livro_NAAHS_AHSD_2016_15838675610644_4477.pdf · https://www.redalyc.org/pdf/3131/313132120004.pdf
+- Rótulo e autoconceito: https://nrcgt.uconn.edu/research-based_resources/hogerenz/ · https://digital.lib.washington.edu/researchworks/handle/1773/23616
+- SMPY, 35 anos: https://news.vanderbilt.edu/2020/08/03/academic-acceleration-has-no-negative-long-term-effects-on-the-psychological-well-being-of-gifted-youth/ · https://wku.edu/academy/about/research_articles/bernstein_2020.pdf
+- Mentalidade de crescimento: https://pubmed.ncbi.nlm.nih.gov/29505339/ · https://pubmed.ncbi.nlm.nih.gov/36326645/
+- Mentoria, DuBois e cols., 2011: https://pubmed.ncbi.nlm.nih.gov/26167708/
+- Suicídio: https://wm.edu/news/stories/2017/in-giftedness,-is-there-more-darkness.php · https://nrcgt.uconn.edu/?p=1617
+- Sono: https://pubmed.ncbi.nlm.nih.gov/33008092/ · https://gwern.net/doc/iq/high/2024-sun-2.pdf
+
 ## Fontes
 
 - Lei 15.436/2026: https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/lei/l15436.htm · notícia da Câmara: https://www.camara.leg.br/noticias/1283822-NOVA-LEI-CRIA-POLITICA-NACIONAL-PARA-ESTUDANTES-COM-ALTAS-HABILIDADES · críticas: https://www.gazetadopovo.com.br/vida-e-cidadania/ser-superdotado-e-um-problema-medico-especialistas-criticam-nova-politica/
