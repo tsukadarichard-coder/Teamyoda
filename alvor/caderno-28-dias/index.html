@@ -237,7 +237,8 @@ const dataDo=n=>soma(S.cfg.inicio,n-1);
 const diaHoje=()=>S.cfg.inicio?entre(S.cfg.inicio,hojeISO())+1:0;
 const reg=n=>S.dias[n]||{};
 const vazio=r=>!r.pratica&&!r.oport&&!r.acao&&!r.fato&&r.dispA==null&&r.dispD==null&&r.tensA==null&&r.tensD==null&&!r.semReg;
-const frase=()=>`Quando acontecer ${S.cfg.oport||'___'}, vou ${S.cfg.acao||'___'}.`;
+const fraseDe=(o,a)=>{o=(o||'___').replace(/[.\s]+$/,'');a=(a||'___').replace(/[.\s]+$/,'');return (/^(quando|no |na |nos |nas |ao |antes |depois |sempre )/i.test(o)?o[0].toUpperCase()+o.slice(1):'Quando acontecer '+o)+', vou '+a+'.'};
+const frase=()=>fraseDe(S.cfg.oport,S.cfg.acao);
 function mudar(n,k,v){const r=Object.assign({},reg(n));if(v===undefined||v===null||v==='')delete r[k];else r[k]=v;
   if(k==='oport'&&v!=='sim'){delete r.acao}
   if(k!=='semReg'&&k!=='em')delete r.semReg;
@@ -249,7 +250,7 @@ const BAMBU=`<svg class="bambu" viewBox="0 0 200 300" preserveAspectRatio="xMaxY
 ${[[60,.35,9],[95,.55,12],[130,.8,14],[168,.5,10]].map(([x,o,w])=>`<g opacity="${o}"><line x1="${x}" y1="-5" x2="${x-6}" y2="310" stroke="#9FB89F" stroke-width="${w}"/>${[40,105,170,235].map(y=>`<line x1="${x-w/2-1-y*.02}" y1="${y}" x2="${x+w/2+1-y*.02}" y2="${y}" stroke="#1F3829" stroke-width="2.4"/>`).join('')}</g>`).join('')}
 ${[[128,60,-1],[132,64,1],[94,128,-1],[166,150,1],[128,196,-1],[60,90,1]].map(([x,y,s])=>`<path d="M${x} ${y} q${s*22} -6 ${s*44} 12 q${-s*24} 2 ${-s*44} -12z" fill="#B9CDB4" opacity=".55"/>`).join('')}
 </g></svg>`;
-function topo(html){$('topo').innerHTML=BAMBU+`<div class="in"><div class="marca"><span>Alvor by Tsukada · Protocolo Zanshin</span><span style="display:flex;gap:14px;flex-wrap:wrap"><a href="#aperta">Quando aperta</a><a href="#como">Como funciona</a>${auth?`<a href="#conta">${usuario?'Conta':'Entrar'}</a>`:''}${S.cfg.inicio?'<a href="#ciclo">Meu ciclo</a>':''}</span></div>${html}</div>`}
+function topo(html){$('topo').innerHTML=BAMBU+`<div class="in"><div class="marca"><span>Alvor by Tsukada · Protocolo Zanshin</span><span style="display:flex;gap:14px;flex-wrap:wrap"><a href="#aperta">Quando aperta</a><a href="#como">Como funciona</a>${auth?`<a href="#conta">${usuario?'Conta':'Entrar'}</a>`:''}${V2ativo()?'<a href="#ajustar">Minha situação</a>':S.cfg.inicio?'<a href="#ciclo">Meu ciclo</a>':''}</span></div>${html}</div>`}
 
 /* ---------- telas ---------- */
 const escala=(n,k,rot)=>`<div><span class="lab">${rot}</span><div class="esc" role="group" aria-label="${rot}">${Array.from({length:11},(_,i)=>`<button type="button" data-n="${n}" data-k="${k}" data-v="${i}" aria-pressed="${reg(n)[k]===i}">${i}</button>`).join('')}</div></div>`;
@@ -262,6 +263,12 @@ const COMO=`<ol class="comofaz">
 <li><b>Depois da situação (1 minuto):</b> volte em Hoje e conte se ela apareceu e se você fez a ação: completa, parcial ou ausente. Conte só a primeira vez do dia. Escreva um fato, o que aconteceu de verdade. Se a situação não apareceu, marque “Não houve”; registre à noite, se preferir.</li>
 <li><b>No fim dos 28 dias,</b> a aba Resultados compara as quatro preparações e mostra qual ajudou você a agir, e você decide o que manter no próximo ciclo.</li></ol>`;
 function telaComo(){
+  const antigo=S.prot&&S.prot.entrada&&!S.prot.fechado;
+  if(!antigo&&!S.grade){topo(`<h1>Como funciona</h1><p>28 dias, uns 5 minutos por dia.</p>`);
+    return `<div class="card">${COMO2}</div>
+<div class="card"><h2 style="margin-top:0">As quatro preparações (semanas 2 a 4)</h2>${LET.map(l=>`<p><b>${l} · ${ROT[l].n}.</b> ${ROT[l].d}</p>`).join('')}<p class="dica">A tela guia cada uma, com o tempo de cada parte. O calendário já diz qual é a do dia.</p></div>
+<div class="card"><h2 style="margin-top:0">Por que comparar</h2><p style="margin:0">Na semana 1 você age sem preparação. Nas semanas 2 a 4, com. No fim, o app mostra se a preparação fez você agir mais. É a sua própria prova, com números simples.</p></div>
+<div class="linhab"><a href="#hoje" class="pri btnlink">${V2ativo()?'Ir para Hoje':'Começar'}</a></div>`}
   topo(`<h1>Como funciona</h1><p>O Protocolo Zanshin: 6 semanas, de 5 a 15 minutos por dia, para treinar a presença e transformar intenção em ação.</p>`);
   return `<div class="card"><h2 style="margin-top:0">As 6 semanas</h2>${COMOP}</div>
 <div class="card"><h2 style="margin-top:0">Os sete princípios</h2><ol class="comofaz">
@@ -721,6 +728,95 @@ ${EL.map(l=>`<tr><td>${l} · ${PECA[l]}${l===P.dom?' (seu estado)':''}</td><td>$
 <div class="linhab"><button type="button" class="pri" id="f-fechar">Fechar a volta</button></div>
 <p class="dica">Depois de fechar, você começa uma nova volta: outro caderno de 28 dias, com a mesma ou outra situação, ou o protocolo inteiro de novo.</p>`}
 
+
+/* ---------- Protocolo simples (v2): 28 dias, dois toques por dia ---------- */
+const V2=()=>!!(S.prot&&S.prot.v===2&&S.prot.inicio);
+const V2ativo=()=>V2()&&!S.prot.fechado;
+const FRASE5={A:'Minha cabeça vive em outro lugar',B:'Vivo tenso, forçando as coisas',C:'Os dias passam no automático',D:'Fico preso no que já passou',E:'Começo com tudo e logo abandono'};
+const letraV2=d=>d>=8&&d<=28?CAL[d-8]:null;
+const SIT=[['fiz','Fiz'],['parte','Em parte'],['nao','Não fiz'],['naoapareceu','Não apareceu']];
+const SITX={fiz:'Fiz',parte:'Em parte',nao:'Não fiz',naoapareceu:'Não apareceu'};
+const COMO2=`<ol class="comofaz">
+<li><b>Hoje, 1 minuto:</b> escolha uma situação do seu dia e o que você quer fazer nela.</li>
+<li><b>Semana 1:</b> uma prática curta por dia (2 a 5 minutos), guiada pela tela. À noite, um toque: fiz, em parte, não fiz ou não apareceu.</li>
+<li><b>Semanas 2 a 4:</b> 4 minutos de preparação pouco antes da situação, guiados pela tela. À noite, o mesmo toque.</li>
+<li><b>Dia 29:</b> o app mostra se você agiu mais com a preparação do que sem, e qual preparação ajudou mais.</li></ol>
+<p class="dica">Esqueceu um dia? Siga de onde está. Nada zera.</p>`;
+let R2=null;
+function telaEntradaV2(){
+  R2=R2||Object.assign({dom:null},S.rascV2||{});const c=S.cfg||{},E=R2.dom?ESTADOS[R2.dom]:null;
+  topo(`<h1>Começar · 1 minuto</h1><p>Duas escolhas e pronto.</p>`);
+  return `<div class="card"><h3 style="margin-top:0">1. O que mais parece com você hoje?</h3>
+<div class="op" role="group" style="flex-direction:column;align-items:stretch">${EL.map(l=>`<button type="button" data-dom2="${l}" aria-pressed="${R2.dom===l}" style="text-align:left">${FRASE5[l]}</button>`).join('')}</div></div>
+<form id="fent2" class="card"><h3 style="margin-top:0">2. Em que situação você quer agir diferente?</h3>
+${E?`<p class="dica">Exemplo: ${esc(fraseDe(E.ex[0],E.ex[1]))} <button type="button" class="leve" id="e2-exemplo">Usar o exemplo</button></p>`:''}
+<label class="lab" for="c-oport">A situação</label><input type="text" id="c-oport" value="${esc(c.oport)}" placeholder="Ex.: no jantar em casa">
+<label class="lab" for="c-acao">O que você vai fazer</label><input type="text" id="c-acao" value="${esc(c.acao)}" placeholder="Ex.: guardar o celular e ouvir">
+<p class="dica">Uma situação que aparece quase todo dia. Uma ação que dê para saber se você fez.</p>
+<p class="dica" id="e-erro"></p>
+<div class="linhab"><button class="pri" type="submit">Começar hoje</button></div></form>
+<p class="dica">Não é tratamento e não substitui terapia. Em sofrimento forte, ligue 188 (CVV, 24 horas).</p>`}
+function iniciarV2(){
+  const v=id=>$(id).value.trim();
+  if(!v('c-oport')||!v('c-acao')){$('e-erro').textContent='Preencha a situação e o que você vai fazer.';return}
+  if((S.grade&&Object.keys(S.dias||{}).length)||(S.prot&&Object.keys(S.pdias||{}).length))S.antes=[{cfg:S.cfg,dias:S.dias,obs:S.obs,decisao:S.decisao,grade:S.grade,prot:S.prot,pdias:S.pdias}].concat(S.antes||[]).slice(0,10);
+  S.prot={v:2,inicio:hojeISO(),dom:(R2&&R2.dom)||'A'};S.pdias={};S.dias={};S.obs={};S.decisao={};S.grade=null;
+  S.cfg={oport:v('c-oport'),acao:v('c-acao')};delete S.rascV2;R2=null;salvar();ir('hoje')}
+function telaAjustarV2(){
+  topo(`<h1>Minha situação</h1><p>Mudar no meio vale, mas a comparação fica mais justa se a situação continuar a mesma.</p>`);
+  return `<form id="fajus" class="card"><label class="lab" for="c-oport">Quando acontecer…</label><input type="text" id="c-oport" value="${esc(S.cfg.oport)}">
+<label class="lab" for="c-acao">vou…</label><input type="text" id="c-acao" value="${esc(S.cfg.acao)}">
+<div class="linhab"><button class="pri" type="submit">Guardar</button><a href="#hoje">Voltar</a></div></form>
+<div class="card"><p style="margin-top:0">Quer recomeçar do zero?</p><div class="linhab"><a href="#recomecar">Recomeçar os 28 dias</a></div></div>`}
+function pratica2(d){
+  const r=preg(d);
+  if(d<=7){const[t,min]=BASE7[d-1];
+    return `<div class="card"><p class="quando">1 · Prática de hoje · ${min} min · quando puder</p><h2 style="margin-top:0">${t}</h2><p>${BASE7[d-1][3]}</p>
+${r.feito?'<p class="feito">✓ Feito</p>':''}<div class="linhab"><button type="button" class="${r.feito?'':'pri'}" data-gbase="${d}">${r.feito?'Fazer de novo':'Começar · '+min+' min'}</button><button type="button" class="leve" data-pd="${d}" data-k="feito" data-v="1">${r.feito?'Desmarcar':'Fiz sem o app'}</button></div></div>`}
+  const l=letraV2(d);
+  return `<div class="card"><p class="quando">1 · Pouco antes da situação · 4 min</p><h2 style="margin-top:0">${l} · ${ROT[l].n}</h2><p>${ROT[l].d}</p>
+<p class="dica">Não sabe quando a situação vem? Faça de manhã.</p>
+${r.feito?'<p class="feito">✓ Feito</p>':''}<div class="linhab"><button type="button" class="${r.feito?'':'pri'}" data-prep="${d}">${r.feito?'Fazer de novo':'Começar · 4 min'}</button><button type="button" class="leve" data-pd="${d}" data-k="feito" data-v="1">${r.feito?'Desmarcar':'Fiz sem o app'}</button></div></div>`}
+function telaDiaV2(d){
+  const hoje=diaProt(),eHoje=d===hoje,r=preg(d),data=soma(S.prot.inicio,d-1);
+  topo(`<div class="rot" style="font:700 14px Lato,sans-serif;color:#CDB78C">${eHoje?'Hoje':SEM[deISO(data).getDay()]+', '+ddmm(data)} · semana ${Math.ceil(d/7)} de 4</div><h1>Dia ${d} de 28</h1><p class="intencao" style="margin:.4em 0 0">${esc(frase())}</p>`);
+  return `${d>hoje?'<p class="card aviso">Este dia ainda não chegou.</p>':''}
+${auth?`<p class="dica" id="linhaConta" style="margin:14px 0 0">${textoConta()}</p>`:''}
+${d===1&&eHoje?'<p class="dica" style="margin-top:14px">Nesta primeira semana você só pratica e observa. A preparação antes da situação começa no dia 8, para comparar.</p>':''}
+${d===8&&eHoje?'<p class="dica" style="margin-top:14px">A partir de hoje, a prática é uma preparação de 4 minutos pouco antes da situação. Uma das quatro por dia, num calendário pronto.</p>':''}
+${pratica2(d)}
+<div class="card"><p class="quando">2 · Depois da situação, ou à noite</p><h3 style="margin-top:0">Você fez o que queria na situação?</h3>
+<div class="op" role="group">${SIT.map(([v,t])=>`<button type="button" data-pd="${d}" data-k="sit" data-v="${v}" aria-pressed="${r.sit===v}">${t}</button>`).join('')}</div>
+${r.sit?'<p class="feito" style="margin-bottom:0">✓ Registrado. Até amanhã.</p>':''}
+<details style="margin-top:12px"${r.fato?' open':''}><summary>Anotar mais (opcional)</summary><textarea id="pf-${d}" data-pt="${d}" data-k="fato" placeholder="O que aconteceu, como um fato.">${esc(r.fato)}</textarea></details></div>
+<p class="dica">Precisando agora? <a href="#aperta">Quando aperta · 2 min e meio</a>. Para os dias difíceis: <button type="button" class="leve" data-est2="1">${ESTADOS[S.prot.dom||'A'].pratica.t} · ${ESTADOS[S.prot.dom||'A'].pratica.min} min</button></p>
+${!eHoje?'<div class="linhab"><a href="#diario">← Todos os dias</a></div>':''}`}
+function contasV2(){
+  const z=()=>({ap:0,fiz:0,parte:0,prat:0,dias:0}),R={s1:z(),s2:z(),L:{A:z(),B:z(),C:z(),D:z()}};
+  for(let d=1;d<=28;d++){const r=preg(d),g=d<=7?R.s1:R.s2,L=letraV2(d),add=x=>{if(r.feito)x.prat++;if(r.sit&&r.sit!=='naoapareceu'){x.ap++;if(r.sit==='fiz')x.fiz++;if(r.sit==='parte')x.parte++}};
+    add(g);if(L&&r.feito)add(R.L[L])}
+  return R}
+const pct=x=>x.ap?Math.round(x.fiz/x.ap*100):null;
+function linhaV2(rot,x){return `<p style="margin:.5em 0"><b>${rot}:</b> ${x.ap?`fez ${x.fiz} de ${x.ap} vezes (${pct(x)}%)${x.parte?`, em parte ${x.parte}`:''}`:'a situação ainda não apareceu'}.</p><div class="barra"><i style="width:${pct(x)||0}%"></i></div>`}
+function telaResultadosV2(){
+  const d=diaProt(),R=contasV2(),fim=d>28;
+  topo(`<h1>${fim?'Seus 28 dias':'Como está indo'}</h1><p>${fim?'Veja o que a preparação mudou e escolha o que levar.':'Dia '+Math.min(d,28)+' de 28. A leitura fica completa no dia 29.'}</p>`);
+  const a=pct(R.s1),b=pct(R.s2);
+  let leit='';
+  if(R.s1.ap>=3&&R.s2.ap>=5){const df=b-a;leit=df>=15?'Com a preparação você agiu bem mais vezes. Vale manter.':df>=5?'Com a preparação você agiu um pouco mais. Vale testar mais uma volta.':df>-5?'Quase igual com e sem preparação. Talvez a situação ou a ação precisem mudar.':'Você agiu menos com a preparação. Vale trocar a situação, a ação ou o horário da prática.'}
+  const melhores=LET.filter(l=>R.L[l].ap>=3).sort((x,y)=>pct(R.L[y])-pct(R.L[x]));
+  return `<div class="card"><h3 style="margin-top:0">Fez o que queria na situação</h3>${linhaV2('Semana 1, sem preparação',R.s1)}${linhaV2('Semanas 2 a 4, com a preparação antes',R.s2)}${leit?`<p style="margin-bottom:0"><b>${leit}</b></p>`:'<p class="dica" style="margin-bottom:0">A leitura aparece com pelo menos 3 situações na semana 1 e 5 nas semanas 2 a 4.</p>'}</div>
+<div class="card"><h3 style="margin-top:0">Qual preparação ajudou mais</h3>${LET.map(l=>linhaV2(l+' · '+ROT[l].n,R.L[l])).join('')}
+<p class="dica" style="margin-bottom:0">${melhores.length?'Até agora, a que mais ajudou: <b>'+melhores[0]+' · '+ROT[melhores[0]].n+'</b>.':'Conta só os dias em que a preparação foi feita e a situação apareceu (pelo menos 3 por preparação).'}</p></div>
+<div class="card"><p style="margin:0">Práticas feitas: <b>${R.s1.prat+R.s2.prat} de ${Math.min(Math.max(d,0),28)}</b> dias.</p></div>
+${fim?`<div class="card"><label class="lab" for="f-leva" style="margin-top:0">O que você leva destes 28 dias?</label><textarea id="f-leva" data-fx="leva">${esc(S.prot.leva)}</textarea>
+<div class="linhab"><button type="button" class="pri" id="f-fechar2">Fechar e começar outra volta</button></div></div>`:''}`}
+function telaDiarioV2(){
+  const dp=diaProt();
+  topo(`<h1>Diário</h1><p>Toque num dia para ver ou completar.</p>`);
+  return [1,2,3,4].map(w=>`<h2>Semana ${w}${w===1?' · sem preparação':''}</h2><div class="card" style="padding:4px 16px">${[1,2,3,4,5,6,7].map(i=>{const d=(w-1)*7+i,r=preg(d),fut=d>dp,L=letraV2(d);
+    return `<p style="display:flex;justify-content:space-between;gap:10px;margin:0;padding:10px 0;border-bottom:1px solid var(--linha,#e5e0d4)"><span>${fut?'':`<a href="#p-${d}">`}Dia ${d} · ${ddmm(soma(S.prot.inicio,d-1))}${L?' · '+L:''}${fut?'':'</a>'}</span><span class="dica" style="margin:0">${fut?'':(r.feito?'prática ✓ · ':'prática — · ')+(r.sit?SITX[r.sit]:'sem registro')}</span></p>`}).join('')}</div>`).join('')}
+
 /* quando aperta e respiração lenta */
 function abrirAperta(){abrirG({f:[{t:30,rot:'Soltar o ar',tipo:'natural',txt:['Inspire pelo nariz até a metade…','puxe mais um pouquinho por cima…','e solte tudo pela boca, bem devagar.']},nat2(60,'Voltar para o corpo',['Pés no chão: pressão, temperatura, contato.','Mãos encostadas ou levemente apertadas.','O peso do corpo apoiado. Você está aqui.']),nat2(60,'Olhar ao redor',['Cinco coisas que você vê.','Quatro sons.','Três sensações na pele.'])],
   sub:'Quando aperta · 2 minutos e meio',desc:'Soltar o ar, voltar para o corpo, olhar ao redor. Comece agora, onde estiver.',fimRot:'A ansiedade leva você para o futuro.',fimTxt:'Os sentidos trazem você de volta para agora.',
@@ -729,12 +825,11 @@ function abrirLenta(d){abrirG({f:[{t:300,tipo:'lenta',txt:['Inspire em cinco tem
 function abrirEstado(d){const l=S.prot.dom||'A',p=ESTADOS[l].pratica;
   abrirG({f:p.f,sub:`${l} · ${PECA[l]} · ${p.min} minutos`,desc:p.t,fimRot:PECA[l]+' '+JP[l],fimTxt:p.frase,ok:'Concluir a prática',onOk:()=>pmudar(d,'feito','1')})}
 function telaInicio(){
-  topo(`<h1>Protocolo Zanshin</h1><p>Seis semanas para treinar a presença e transformar intenção em ação. Com o caderno “Manifestação, mente e corpo”.</p>`);
-  return `<div class="card"><p class="cit" style="margin-top:0">Não é sobre nunca se distrair. É sobre perceber e voltar.</p>
-<p>Zanshin (残心) é “a mente que permanece”: a atenção que continua depois do golpe e sabe voltar.</p></div>
-<div class="card"><h2 style="margin-top:0">Como são as 6 semanas</h2>${COMOP}</div>
-<div class="linhab"><a href="#entrada" class="btnlink">Começar pela entrada · 10 min</a></div>
-<p class="dica">Prefere só o experimento de 28 dias, sem as semanas 1 e 2? <a href="#ciclo">Começar só o caderno</a>.</p>
+  topo(`<h1>Protocolo Zanshin</h1><p>28 dias, uns 5 minutos por dia, para fazer na hora certa aquilo que você já sabe que quer fazer.</p>`);
+  return `<div class="card"><h2 style="margin-top:0">Como funciona</h2>${COMO2}</div>
+<div class="linhab"><a href="#entrada" class="btnlink">Começar · 1 minuto</a></div>
+<p class="cit">Não é sobre nunca se distrair. É sobre perceber e voltar.</p>
+<p class="dica">Outros formatos: <a href="#entrada6">protocolo completo de 6 semanas, com testes</a> · <a href="#ciclo">só o caderno de 28 dias</a>.</p>
 <p class="dica">Não é tratamento e não substitui terapia. Em sofrimento forte, ligue 188 (CVV).</p>`}
 const COMOP=`<ol class="comofaz">
 <li><b>Entrada (10 minutos).</b> Quatro perguntas de cuidado, o teste “Onde está a sua presença?” (20 frases), uma medida de bem-estar e a escolha de uma situação real e de uma ação sua.</li>
@@ -814,21 +909,28 @@ let ROTA=(location.hash||'').slice(1)||'hoje';if(ROTA==='aperta'){ROTA='hoje';se
 function rota(){return ROTA}
 function ir(h){ROTA=h||'hoje';confirmaNovo=false;try{history.replaceState(null,'','#'+ROTA)}catch(e){}render();scrollTo(0,0)}
 function telaHoje(){
+  if(V2ativo()){const d=diaProt();return d>28?telaResultadosV2():telaDiaV2(Math.max(d,1))}
   if(protAtivo()){const d=diaProt(),f=faseDoDia(d);
     if(f==='antes')return telaAntesProt();if(f==='base')return telaBase(d);if(f==='estado')return telaEstadoDia(d);if(f==='caderno')return telaDia(null);return telaFechar()}
-  if(!S.grade)return S.prot||(S.antes&&S.antes.length)?telaConfig():telaInicio();
+  if(!S.grade)return (S.prot&&S.prot.v!==2)||(!S.prot&&S.antes&&S.antes.length)?telaConfig():telaInicio();
   return telaDia(null)}
 function render(){
   const h=rota();let html,aba=h;
   const foco=document.activeElement&&document.activeElement.id;
   if(h==='ciclo'){html=telaConfig();aba=''}
-  else if(h==='diario')html=telaDiario();
-  else if(h==='resultados')html=telaResultados();
+  else if(h==='diario')html=V2()?telaDiarioV2():telaDiario();
+  else if(h==='resultados')html=V2()?telaResultadosV2():telaResultados();
   else if(h==='saber')html=telaSaber();
   else if(h==='como'){html=telaComo();aba=''}
   else if(h==='conta'){html=telaConta();aba=''}
   else if(/^dia-\d+$/.test(h)){const n=+h.slice(4);html=n>=1&&n<=28?telaDia(n):telaDia(null);aba='diario'}
-  else if(h==='entrada'){html=telaEntrada();aba=''}
+  else if(h==='entrada'){html=S.prot&&S.prot.entrada&&!S.prot.fechado?resumoEntrada():V2ativo()?telaAjustarV2():telaEntradaV2();aba=''}
+  else if(h==='entrada6'){html=telaEntrada();aba=''}
+  else if(h==='ajustar'&&V2ativo()){html=telaAjustarV2();aba=''}
+  else if(h==='recomecar'){html=telaEntradaV2();aba=''}
+  else if(V2()&&h==='diario')html=telaDiarioV2();
+  else if(V2()&&h==='resultados')html=telaResultadosV2();
+  else if(V2()&&/^p-\d+$/.test(h)){const d=+h.slice(2);html=d>=1&&d<=Math.min(28,diaProt())?telaDiaV2(d):telaHoje();aba='diario'}
   else if(h==='fechar'&&S.prot&&S.prot.entrada){html=telaFechar();aba='resultados'}
   else if(/^p-\d+$/.test(h)&&S.prot&&S.prot.inicio){const d=+h.slice(2);html=d>=1&&d<=7?telaBase(d):d<=14?telaEstadoDia(d):telaHoje();aba='diario'}
   else{html=telaHoje();aba='hoje'}
@@ -849,6 +951,11 @@ document.addEventListener('click',e=>{
   if(b.dataset.guia){abrirGuia(+b.dataset.guia);return}
   if(b.dataset.lenta){abrirLenta(+b.dataset.lenta);return}
   if(b.dataset.gbase){abrirBase(+b.dataset.gbase);return}
+  if(b.dataset.prep){const d=+b.dataset.prep,l=letraV2(d);abrirG({f:fasesDe(l),sub:`${l} · ${ROT[l].n} · 4 minutos`,desc:ROT[l].d,fimRot:'Para terminar, diga para si',fimTxt:frase(),ok:'Concluir a preparação',onOk:()=>pmudar(d,'feito','1')});return}
+  if(b.dataset.est2){const l=S.prot.dom||'A',p=ESTADOS[l].pratica;abrirG({f:p.f,sub:`${PECA[l]} · ${p.min} minutos`,desc:p.t,fimRot:PECA[l]+' '+JP[l],fimTxt:p.frase,ok:'Voltar',repetir:true});return}
+  if(b.dataset.dom2){R2=R2||{dom:null};R2.dom=b.dataset.dom2;S.rascV2={dom:R2.dom};salvar();const o=$('c-oport').value,a=$('c-acao').value,y=scrollY;render();$('c-oport').value=o;$('c-acao').value=a;scrollTo(0,y);return}
+  if(b.id==='e2-exemplo'){const E=ESTADOS[R2.dom];$('c-oport').value=E.ex[0];$('c-acao').value=E.ex[1];return}
+  if(b.id==='f-fechar2'){S.prot.fechado=true;S.prot.fechadoEm=hojeISO();salvar();ir('hoje');return}
   if(b.dataset.apoio){abrirApoio(+b.dataset.apoio);return}
   if(b.dataset.est){abrirEstado(+b.dataset.est);return}
   if(b.dataset.rq){const g=b.dataset.rq,i=+b.dataset.i,v=+b.dataset.v,y=scrollY;
@@ -898,6 +1005,8 @@ document.addEventListener('input',e=>{
   else if(t.dataset.dec){S.decisao[t.dataset.dec]=t.value;salvar()}
 });
 document.addEventListener('submit',async e=>{
+  if(e.target.id==='fent2'){e.preventDefault();iniciarV2();return}
+  if(e.target.id==='fajus'){e.preventDefault();const o=$('c-oport').value.trim(),a=$('c-acao').value.trim();if(o&&a){S.cfg.oport=o;S.cfg.acao=a;salvar()}ir('hoje');return}
   if(e.target.id==='fconta'){e.preventDefault();const em=$('ct-email').value.trim(),se=$('ct-senha').value,msg=$('ct-msg');
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){msg.textContent='Confira o e-mail.';return}
     if(conta.modo==='criar'){if(se.length<6){msg.textContent='Use pelo menos 6 caracteres na senha.';return}if(se!==$('ct-senha2').value){msg.textContent='As duas senhas não estão iguais.';return}}
