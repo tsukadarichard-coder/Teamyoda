@@ -68,3 +68,7 @@ Ajustes que as pesquisas pedem ao caderno (detalhes em `pesquisa-caderno-28-dias
 - Mindfulness não tem evidência específica para superdotados. Funciona como para qualquer pessoa, sem promessa extra.
 - **Sinais para encaminhar.** Mente acelerada que vem em fases, com menos sono e mais energia, pode ser hipomania. Prejuízo desde a infância pode ser TDAH. Também encaminhar insônia constante ou angústia forte. As práticas do Mujō podem tocar emoções profundas. Em risco: CVV 188.
 - Não substitui terapia.
+
+## Versão de trabalho
+
+O protocolo completo (Protocolo Zanshin 1.0: princípios, fases, práticas com dose e evidência, trilha Mentes intensas, segurança, medidas e plano de validação) está em https://claude.ai/artifact/BnkpTYoypccPyG1nwiysWv
