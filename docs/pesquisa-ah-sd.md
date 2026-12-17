@@ -156,6 +156,46 @@ Ser superdotado não explica tudo, e um diagnóstico não apaga o outro.
 - Terapia metacognitiva: https://pmc.ncbi.nlm.nih.gov/articles/PMC6246690
 - Adiar a preocupação, 2025: https://eprints.whiterose.ac.uk/id/eprint/235230 · preocupação construtiva: https://pmc.ncbi.nlm.nih.gov/articles/PMC3624829
 
+## Como potencializar (4ª rodada, 17/12/2026)
+
+O que a pesquisa diz sobre transformar potencial em vida boa e em realização.
+
+**1. Capacidade só rende com oportunidade e compromisso.** Num estudo com 259 jovens igualmente superdotados (Makel e cols., 2016), o que separou quem fez coisas notáveis foi a combinação de três coisas: capacidade, compromisso e oportunidade disponível. Mesmo os mais brilhantes tendem a seguir aquilo em que são melhores. Na prática: escolher um eixo onde a capacidade é mais alta e buscar ambientes que abram portas (cursos avançados, projetos, mentores, gente boa por perto).
+
+**2. Talento é uma trajetória, não um dom pronto.** O modelo de Subotnik, Olszewski-Kubilius e Worrell descreve um caminho: potencial → competência → especialização → às vezes, eminência. Cada etapa pede coisas diferentes. As habilidades psicossociais (lidar com crítica e fracasso, persistir, se mostrar, construir relações na área) podem ser treinadas como qualquer habilidade técnica. Em adultos, quem tinha potencial e parou costuma ter parado nessas habilidades, não na inteligência.
+
+**3. Prática de qualidade conta, mas não explica tudo.** Na meta-análise de Macnamara e cols. (2014), a prática deliberada explicou cerca de 26% do desempenho em jogos, 21% em música e 18% em esportes, mas pouco na educação e nas profissões. Prática focada, com retorno e nível de dificuldade certo, é necessária; sozinha não decide. Ela vale mais nas fases de formação de uma habilidade.
+
+**4. Bem-estar: sentido, autocontrole e autocompaixão.** Num estudo longitudinal com 100 adultos superdotados, o sentido de vida se ligou mais ao bem-estar quando havia autocontrole, e isso valeu para os superdotados e não para o grupo de comparação. Num outro estudo, o melhor preditor de bem-estar dos superdotados foi a **autocompaixão** (tratar a si com a gentileza que trataria um amigo); nos "só bons alunos" foi crescer e se desenvolver. Também se ligou a bem-estar a *generatividade*: contribuir com os outros, ensinar, deixar algo. Combina com o perfeccionismo da 1ª pesquisa: cobrança dura atrapalha, gentileza consigo ajuda.
+
+**5. O trabalho certo.** Adultos superdotados relataram menos sentido e alegria no trabalho, por falta de encaixe entre o que sabem e querem fazer e o cargo que ocupam. Ajuda:
+- buscar ou redesenhar funções com autonomia e complexidade;
+- ter projetos próprios além do emprego;
+- para quem tem muitos interesses, um trabalho que junte vários, ou um eixo com projetos paralelos.
+
+**6. Juntando com as rodadas anteriores.**
+- Buscar desafio cedo e não ter medo de pular etapas: a aceleração não prejudica e se liga a mais produção.
+- Ter pares e mentores com interesses em comum.
+- Tratar a ruminação: adiar a preocupação, terapia metacognitiva.
+- Cuidar do básico: sono, exercício e pausas.
+
+### Resumo prático
+1. Escolher um eixo onde se é melhor e onde há interesse, e investir anos nele.
+2. Procurar oportunidade de verdade: ambientes exigentes, mentor, pares.
+3. Praticar com foco e retorno, aumentando a dificuldade.
+4. Treinar as habilidades de relação com a área: aguentar crítica, terminar, mostrar.
+5. Ter um sentido maior: o que esse talento faz pelos outros.
+6. Autocompaixão no lugar da cobrança.
+7. Mente com descanso: adiar a ruminação, dormir, mover o corpo.
+
+### Fontes da 4ª rodada
+- Makel e cols., 2016: https://www.psychologicalscience.org/journals/psychological-science/0956797616644735/ · https://www.gwern.net/doc/iq/high/smpy/2016-makel.pdf
+- Lubinski e Kell, 2018: https://cdn.vanderbilt.edu/t2-my/my-prd/wp-content/uploads/sites/826/2024/02/Lubinski-Kell-2018.pdf
+- Modelo de desenvolvimento de talento: https://pmc.ncbi.nlm.nih.gov/articles/PMC6930243 · https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2019.02804/full
+- Prática deliberada: https://pubmed.ncbi.nlm.nih.gov/24986855/
+- Sentido, autocontrole, generatividade: https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6753398/
+- Autocompaixão em adultos superdotados: https://link.springer.com/article/10.1007/s10902-016-9783-4
+
 ## O que a ciência ainda não sabe
 
 - O tamanho real da dupla excepcionalidade (as estimativas vão de menos de 1% a 20% dos superdotados) e quais apoios funcionam nesse grupo.
