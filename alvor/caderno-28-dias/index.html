@@ -396,7 +396,9 @@ function fecharGuia(){if(G)clearInterval(G.t);G&&(G.fim=true);$('guia').hidden=t
 
 /* ---------- roteamento ---------- */
 let confirmaNovo=false;
-function rota(){const h=location.hash.slice(1)||'hoje';return h}
+let ROTA=(location.hash||'').slice(1)||'hoje';
+function rota(){return ROTA}
+function ir(h){ROTA=h||'hoje';confirmaNovo=false;try{history.replaceState(null,'','#'+ROTA)}catch(e){}render();scrollTo(0,0)}
 function render(){
   const h=rota();let html,aba=h;
   const foco=document.activeElement&&document.activeElement.id;
@@ -410,7 +412,8 @@ function render(){
   document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')==='#'+aba?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   if(foco&&$(foco)&&/^(c-|obs-|fato-|dec-)/.test(foco))$(foco).focus();
 }
-addEventListener('hashchange',()=>{confirmaNovo=false;render();scrollTo(0,0)});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1)||'hoje';if(h!==ROTA)ir(h)});
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;e.preventDefault();e.stopPropagation();ir(a.getAttribute('href').slice(1))},true);
 
 /* ---------- eventos ---------- */
 document.addEventListener('click',e=>{
@@ -427,10 +430,10 @@ document.addEventListener('click',e=>{
   if(b.id==='b-resortear'){S.grade=sortear();salvar();render();return}
   if(b.id==='b-copiar'){navigator.clipboard?.writeText(JSON.stringify(S)).then(()=>{b.textContent='Copiado'},()=>{$('trazer').innerHTML=`<label class="lab" for="t-copia">Selecione e copie</label><textarea id="t-copia" readonly>${esc(JSON.stringify(S))}</textarea>`});return}
   if(b.id==='b-trazer'){$('trazer').innerHTML=`<label class="lab" for="t-cola">Cole aqui o texto copiado</label><textarea id="t-cola"></textarea><div class="linhab"><button type="button" class="pri" id="b-cola">Trazer estes registros</button></div><p class="dica" id="t-msg"></p>`;return}
-  if(b.id==='b-cola'){try{const v=JSON.parse($('t-cola').value);if(!v||!v.cfg||!v.dias)throw 0;S=Object.assign(novo(),v);salvar();location.hash='#hoje';render()}catch(x){$('t-msg').textContent='Esse texto não parece uma cópia do caderno.'}return}
+  if(b.id==='b-cola'){try{const v=JSON.parse($('t-cola').value);if(!v||!v.cfg||!v.dias)throw 0;S=Object.assign(novo(),v);salvar();ir('hoje')}catch(x){$('t-msg').textContent='Esse texto não parece uma cópia do caderno.'}return}
   if(b.id==='b-novo'){if(!confirmaNovo){confirmaNovo=true;render();return}
     S.antes=[{cfg:S.cfg,dias:S.dias,obs:S.obs,decisao:S.decisao,grade:S.grade}].concat(S.antes).slice(0,10);
-    const c=Object.assign({},S.cfg);delete c.inicio;S.cfg=c;S.grade=null;S.dias={};S.obs={};S.decisao={};confirmaNovo=false;salvar();location.hash='#ciclo';render();return}
+    const c=Object.assign({},S.cfg);delete c.inicio;S.cfg=c;S.grade=null;S.dias={};S.obs={};S.decisao={};confirmaNovo=false;salvar();ir('ciclo');return}
   if(b.id==='b-novo-nao'){confirmaNovo=false;render();return}
 });
 document.addEventListener('input',e=>{
@@ -447,7 +450,7 @@ document.addEventListener('submit',e=>{
   if(S.grade&&ini!==S.cfg.inicio&&Object.keys(S.dias).length){$('c-erro').textContent='O ciclo já tem registros; o primeiro dia não muda agora.';return}
   S.cfg={desejo:v('c-desejo'),oport:v('c-oport'),acao:v('c-acao'),crit:v('c-crit'),ganho:v('c-ganho'),inicio:Object.keys(S.dias).length?S.cfg.inicio:ini};
   if(!S.grade)S.grade=sortear();
-  salvar();location.hash='#hoje';render();scrollTo(0,0);
+  salvar();ir('hoje');
 });
 render();
 }
