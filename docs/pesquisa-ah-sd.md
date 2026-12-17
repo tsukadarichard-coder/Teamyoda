@@ -109,6 +109,53 @@ A maior parte do sofrimento ligado à AH/SD vem do desencontro entre a pessoa e 
 
 A queixa individual merece atenção, mas não é regra do grupo.
 
+## Mente que não para: pensamento acelerado, "arborescente", muitos interesses (3ª rodada, 17/12/2026)
+
+**"Pensamento arborescente" não é conceito científico.** A expressão vem da psicóloga francesa Jeanne Siaud-Facchin e se espalhou pela divulgação. Não achei estudo que a meça. Neuropsicólogos franceses dizem que ela não é exclusiva de quem tem AH/SD e que é um dos principais motivos de autodiagnóstico errado em adultos. O que a ciência mede e chega perto é:
+- pensamento divergente (criatividade);
+- "necessidade de cognição": gostar de pensar;
+- curiosidade;
+- divagação mental;
+- e, no lado difícil, ruminação (remoer o passado) e preocupação (antecipar o futuro).
+
+**O que se sabe sobre inteligência e "pensar demais".** Num estudo com 126 universitários, a inteligência verbal se associou um pouco mais a preocupação e ruminação: explicou cerca de 2–4% da diferença entre as pessoas (Penney e cols., 2015). É um efeito pequeno, num estudo preliminar. Em crianças e adolescentes, outro estudo achou o contrário: mais inteligência verbal, menos preocupação, por meio de mais tolerância à incerteza. Ou seja: pensar muito não é, por si, o problema. O problema é quando o pensamento vira ruminação, girando sem chegar a lugar nenhum.
+
+**O lado bom tem evidência.** Gostar de pensar se associa a mais bem-estar (r = 0,20, meta-análise de 52 amostras; Lua e cols., 2024): satisfação com a vida, propósito e crescimento pessoal. Curiosidade também. A meta não é desligar a mente, é tirar o freio de mão da ruminação.
+
+**Os estudos com membros da Mensa.** Uma replicação pré-registrada com 615 membros de cinco países (Fries e cols., 2022) achou mais depressão, ansiedade generalizada, autismo, fadiga crônica e intestino irritável que na população geral. Não achou mais alergia, asma ou doença autoimune. Os próprios autores avisam que isso pode refletir quem procura uma sociedade de alto QI, não o QI em si. Estudos com amostras da população (meta-análise de Duplenne, 2024) não mostram mais ansiedade e depressão nos superdotados. A conclusão provável: existe um subgrupo que sofre, e ele aparece mais em quem se identifica, busca grupos e busca ajuda.
+
+**Sensibilidade e sofrimento.** Em 738 adultos superdotados holandeses, a alta sensibilidade ao processamento (sentir tudo com mais intensidade) previu mais ansiedade, depressão, cansaço e sintomas físicos um tempo depois (2024). Nesse estudo, o que pesou foi a sensibilidade, não o QI.
+
+**Muitos interesses (multipotencialidade).** Os estudos de acompanhamento (SMPY; 180 jovens por 9 anos) acharam pouca prova de que ter muitos interesses atrapalhe a escolha da carreira. Em geral, mesmo os superdotados têm um perfil com picos, não "bons em tudo igual". Um estudo pequeno na Nova Zelândia (23 alunos) viu mais estresse, perfeccionismo e indecisão nas meninas com muitos interesses. Leitura prática: o sofrimento costuma vir do medo de escolher errado e de "desperdiçar" o resto, não da quantidade de interesses. Ajuda quando há um eixo principal com os outros interesses como projetos paralelos, ou um trabalho que junte vários.
+
+**Quando "mente acelerada" pede avaliação.** Pensamentos acelerados também são sintoma de ansiedade, TDAH, hipomania/bipolaridade, privação de sono, apneia do sono, hipertireoidismo e excesso de cafeína ou estimulantes. Pistas para procurar um médico:
+- vem em fases (dias ou semanas diferentes do normal), com menos necessidade de sono, mais energia, gastos ou riscos;
+- é constante desde a infância, com prejuízo em várias áreas (pode ser TDAH; AH/SD e TDAH são confundidos nos dois sentidos e podem coexistir);
+- tira o sono sempre, ou vem com angústia forte.
+
+Ser superdotado não explica tudo, e um diagnóstico não apaga o outro.
+
+## O que ajuda com a mente que não para
+
+1. **Terapia metacognitiva (Wells).** Não discute o conteúdo dos pensamentos: treina a pessoa a perceber que remoer é uma escolha que pode ser adiada, e a soltar. Numa meta-análise de 25 estudos (Normann e Morina, 2018), o efeito foi grande contra lista de espera e um pouco maior que o da terapia cognitivo-comportamental. Os estudos são pequenos, então é uma opção promissora, não definitiva. Combina com quem "pensa sobre o pensamento".
+2. **Hora marcada para a preocupação.** Anotar a preocupação e deixar para um horário fixo, de 15 a 20 minutos. Um ensaio de 2025 mostrou que isso, somado a um plano "se… então…" (quando e como adiar), reduziu cerca de 15 minutos de preocupação por dia. Não melhorou o sono.
+3. **Antes de dormir, preocupação construtiva.** Cedo à noite, escrever a preocupação e o próximo passo possível de cada uma. Num estudo pequeno, isso reduziu a agitação mental ao deitar. Para insônia de verdade, o tratamento com mais evidência continua sendo a terapia cognitivo-comportamental para insônia.
+4. **Pôr a mente para fora.** Lista única de ideias e interesses (para a mente parar de "segurar" tudo), um projeto por vez em foco, prazos curtos. Desafio de verdade no trabalho e no estudo: o tédio alimenta a ruminação.
+5. **Corpo e pausa.** Exercício, sono regular, menos cafeína à tarde, respiração lenta (os dados da 1ª pesquisa sobre respiração valem aqui).
+6. **Pares.** Conversar com gente que pensa no mesmo ritmo reduz a sensação de "ser demais".
+
+### Fontes da 3ª rodada
+- Crítica ao "pensamento arborescente": https://podcast.ausha.co/intensement/la-pensee-en-arborescence-est-elle-une-realite-avec-sebastien-hague
+- Penney e cols., 2015: https://roam.macewan.ca/items/5406bd1d-d573-4cff-b066-f6402792c090 · https://www.bps.org.uk/research-digest/being-worrier-sign-intelligence
+- Fries e cols., 2022 (Mensa): https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2022.1051910/full
+- Sensibilidade em adultos superdotados, 2024: https://link.springer.com/article/10.1007/s12144-024-05771-6
+- Necessidade de cognição e bem-estar (Lua e cols., 2024): https://ink.library.smu.edu.sg/soss_research/3864
+- Multipotencialidade: https://www.gwern.net/doc/iq/high/smpy/1997-achter.pdf · https://mro.massey.ac.nz/handle/10179/14433
+- AH/SD e TDAH: https://www.doi.org/10.1007/s11469-019-00125-x · https://www.davidsongifted.org/search-database/entry/a10226
+- Pensamentos acelerados (diagnóstico diferencial): https://pmc.ncbi.nlm.nih.gov/articles/PMC10184890
+- Terapia metacognitiva: https://pmc.ncbi.nlm.nih.gov/articles/PMC6246690
+- Adiar a preocupação, 2025: https://eprints.whiterose.ac.uk/id/eprint/235230 · preocupação construtiva: https://pmc.ncbi.nlm.nih.gov/articles/PMC3624829
+
 ## O que a ciência ainda não sabe
 
 - O tamanho real da dupla excepcionalidade (as estimativas vão de menos de 1% a 20% dos superdotados) e quais apoios funcionam nesse grupo.
