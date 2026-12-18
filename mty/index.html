@@ -21435,7 +21435,7 @@ function abrirHTMLParaImprimir(html) {
   if (!janela) { alert("O navegador bloqueou a janela do relatório. Permita pop-ups para este site e tente de novo."); return; }
   janela.document.write(html); janela.document.close();
 }
-function TelaFechamentoMes({ ocorrencias, setOcorrencias, alunos, setAlunos, turmas, setTurmas, quadras, reservas, bloqueiosAula, regrasReposicao, papelAtual, uidAtual, identidade, irParaReposicoes, irParaAluno }) {
+function TelaFechamentoMes({ ocorrencias, setOcorrencias, alunos, setAlunos, turmas, setTurmas, quadras, reservas, bloqueiosAula, regrasReposicao, papelAtual, uidAtual, identidade, irParaReposicoes, irParaAluno, verTudo }) {
   const hoje = new Date().toISOString().slice(0, 10);
   /* período do relatório: semana, mês ou trimestre, navegável */
   const [tipoPer, setTipoPer] = useState("mes");
@@ -21449,8 +21449,12 @@ function TelaFechamentoMes({ ocorrencias, setOcorrencias, alunos, setAlunos, tur
   const [profAberto, setProfAberto] = useState(null);
   const [verAulas, setVerAulas] = useState(false);
   const [todasPendentes, setTodasPendentes] = useState(false);
-  const ehCoordenador = papelAtual === "coordenador";
+  const [turmaAberta, setTurmaAberta] = useState(null);
+  const [buscaTurma, setBuscaTurma] = useState("");
+  /* no painel de gestão, o Richard e o administrativo veem a academia toda (antes, com conta de professor, viam só as aulas deles) */
+  const ehCoordenador = papelAtual === "coordenador" || !!verTudo;
   const academia = identidade && identidade.nome;
+  const marcoRel = QLAulasMes.marco();
 
   /* o que a grade de horários já previa para o mês (até hoje) e ninguém abriu na Agenda — sem gravar nada */
   const previstas = useMemo(() => {
@@ -21460,7 +21464,7 @@ function TelaFechamentoMes({ ocorrencias, setOcorrencias, alunos, setAlunos, tur
   }, [per.inicio, per.fim, ocorrencias, alunos, turmas, hoje]);
   const f = useMemo(() => QLAulasMes.fechamento({ ocorrencias, alunos, turmas, mes, inicio: per.inicio, fim: per.fim, rotulo: per.rotulo, hoje, extras: previstas, soProfessor: ehCoordenador ? null : uidAtual }),
     [ocorrencias, alunos, turmas, mes, per.inicio, per.fim, per.rotulo, hoje, previstas, ehCoordenador, uidAtual]);
-  const mudarPeriodo = (tipo, novaRef) => { setTipoPer(tipo); setRef(novaRef); setAlunoAberto(null); setProfAberto(null); };
+  const mudarPeriodo = (tipo, novaRef) => { setTipoPer(tipo); setRef(tipo === "desde" ? hoje : novaRef); setAlunoAberto(null); setProfAberto(null); setTurmaAberta(null); };
 
   function atualizarAula(aula, patch) {
     const agora = new Date().toISOString();
@@ -21486,7 +21490,20 @@ function TelaFechamentoMes({ ocorrencias, setOcorrencias, alunos, setAlunos, tur
   function nomeArquivo(base) { return base + "-" + (mes || per.inicio + "_" + per.fim) + ".csv"; }
 
   const t = f.totais;
-  const seletorVista = [{ v: "geral", r: "Visão geral" }, { v: "reposicoes", r: "Reposições" + (f.repo.totais.aRepor ? " (" + f.repo.totais.aRepor + " a repor)" : "") }, { v: "alunos", r: "Alunos" }, { v: "professores", r: ehCoordenador ? "Professores" : "Minhas aulas dadas" }];
+  const seletorVista = [{ v: "geral", r: "Visão geral" }, { v: "reposicoes", r: "Reposições" + (f.repo.totais.aRepor ? " (" + f.repo.totais.aRepor + " a repor)" : "") }, { v: "turmas", r: "Turmas" }, { v: "alunos", r: "Alunos" }, { v: "professores", r: ehCoordenador ? "Professores" : "Minhas aulas dadas" }];
+  const semAcento = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const turmasFiltradas = (f.porTurma || []).filter((x) => !buscaTurma.trim() || semAcento(x.nome).includes(semAcento(buscaTurma.trim())) || x.alunos.some((a) => semAcento(a.nome).includes(semAcento(buscaTurma.trim()))));
+  const corSituacao = { reposta: C.quadra, marcada: QLAulasMes.COR.reposicao, aRepor: "#8A6100", semReposicao: C.grafite };
+  /* caixinhas de número usadas nas linhas de turma e de aluno */
+  const Numeros = ({ itens }) => (
+    <div className="flex flex-wrap gap-2" style={{ margin: "4px 0 6px" }}>
+      {itens.filter(Boolean).map(([r, v, cor]) => (
+        <span key={r} style={{ ...prosa, fontSize: 12, border: "1px solid " + C.linha, borderRadius: 8, padding: "3px 8px", background: C.papel, whiteSpace: "nowrap" }}>
+          {r} <b style={{ fontFamily: ARCH, color: cor || C.tinta }}>{v}</b>
+        </span>
+      ))}
+    </div>
+  );
   const alunosFiltrados = f.porAluno.filter((l) => !busca.trim() || l.nome.toLowerCase().includes(busca.trim().toLowerCase()));
   const tileBase = { background: C.cal, border: "1px solid " + C.linha, borderRadius: 10, padding: "9px 12px", minWidth: 104, flex: "1 1 104px" };
   const Tile = ({ r, v, cor }) => (
@@ -21516,22 +21533,22 @@ function TelaFechamentoMes({ ocorrencias, setOcorrencias, alunos, setAlunos, tur
     <div data-fechamento-mes>
       <h1 style={{ fontFamily: ARCH, fontSize: 24, fontWeight: 700, marginBottom: 4 }}>Relatório de aulas</h1>
       <p style={{ ...prosa, fontSize: 14, color: C.grafite, marginBottom: 14 }}>
-        Aulas realizadas, faltas, cancelamentos e reposições de {ehCoordenador ? "toda a academia" : "suas aulas"} na semana, no mês ou no trimestre: o que ainda falta repor, as reposições dadas e o que cada uma repôs, por aluno e por professor. A aula registrada no caderno já conta como realizada.
+        Aulas realizadas, faltas, cancelamentos e reposições de {ehCoordenador ? "toda a academia" : "suas aulas"} na semana, no mês ou no trimestre: o que ainda falta repor, as reposições dadas e o que cada uma repôs, por turma, por aluno e por professor. A aula registrada no caderno já conta como realizada.
       </p>
 
       <div className="flex gap-2 mb-3" role="tablist" aria-label="Período">
-        {[{ v: "semana", r: "Semana" }, { v: "mes", r: "Mês" }, { v: "trimestre", r: "Trimestre" }].map((x) => (
+        {[{ v: "semana", r: "Semana" }, { v: "mes", r: "Mês" }, { v: "trimestre", r: "Trimestre" }, { v: "desde", r: marcoRel ? "Desde " + QLAulasMes.dataBR(marcoRel).slice(0, 5) : "No ano" }].map((x) => (
           <button key={x.v} type="button" role="tab" aria-selected={tipoPer === x.v} data-periodo={x.v} onClick={() => mudarPeriodo(x.v, ref)}
             style={{ fontFamily: ARCH, fontSize: 12.5, fontWeight: 700, padding: "8px 14px", borderRadius: 10, cursor: "pointer", minHeight: 38,
               border: "1px solid " + (tipoPer === x.v ? C.quadra : C.linha), background: tipoPer === x.v ? C.quadra : C.cal, color: tipoPer === x.v ? "#fff" : C.grafite }}>{x.r}</button>
         ))}
       </div>
       <div className="flex items-center gap-2 mb-4" data-seletor-mes>
-        <button type="button" aria-label="Período anterior" onClick={() => mudarPeriodo(tipoPer, QLAulasMes.navegarPeriodo(tipoPer, ref, -1))}
-          style={{ width: 40, height: 40, borderRadius: 10, border: "1px solid " + C.linha, background: C.cal, cursor: "pointer", fontSize: 18 }}>‹</button>
+        {tipoPer !== "desde" && <button type="button" aria-label="Período anterior" onClick={() => mudarPeriodo(tipoPer, QLAulasMes.navegarPeriodo(tipoPer, ref, -1))}
+          style={{ width: 40, height: 40, borderRadius: 10, border: "1px solid " + C.linha, background: C.cal, cursor: "pointer", fontSize: 18 }}>‹</button>}
         <span data-rotulo-periodo style={{ fontFamily: ARCH, fontSize: 15, fontWeight: 700, minWidth: 170, textAlign: "center" }}>{per.rotulo}</span>
-        <button type="button" aria-label="Próximo período" onClick={() => mudarPeriodo(tipoPer, QLAulasMes.navegarPeriodo(tipoPer, ref, 1))}
-          style={{ width: 40, height: 40, borderRadius: 10, border: "1px solid " + C.linha, background: C.cal, cursor: "pointer", fontSize: 18 }}>›</button>
+        {tipoPer !== "desde" && <button type="button" aria-label="Próximo período" onClick={() => mudarPeriodo(tipoPer, QLAulasMes.navegarPeriodo(tipoPer, ref, 1))}
+          style={{ width: 40, height: 40, borderRadius: 10, border: "1px solid " + C.linha, background: C.cal, cursor: "pointer", fontSize: 18 }}>›</button>}
       </div>
       <ModalAgendar aberto={!!repoDe} aoFechar={() => setRepoDe(null)} tipoInicial="reposicao" alvoInicial={repoDe ? repoDe.alvo : null} repoeInicial={repoDe ? repoDe.repoe : null}
         alunos={alunos} setAlunos={setAlunos} turmas={turmas} setTurmas={() => {}} quadras={quadras || []} reservas={reservas || []} setReservas={() => {}}
@@ -21638,6 +21655,77 @@ function TelaFechamentoMes({ ocorrencias, setOcorrencias, alunos, setAlunos, tur
         </div>
       )}
 
+      {vista === "turmas" && (
+        <div data-vista-turmas>
+          <p style={{ ...prosa, fontSize: 12.5, color: C.grafite, marginBottom: 10 }}>
+            Cada turma (e dupla) com as aulas do período e, por aluno, as presenças, as faltas e o que aconteceu com cada aula perdida: reposta, reposição marcada, a repor ou sem reposição. "A repor agora" conta o que ainda está pendente desta turma, também de antes do período.
+          </p>
+          <div className="flex gap-2 flex-wrap items-center mb-3">
+            <input style={{ ...entrada, maxWidth: 260 }} placeholder="Buscar turma ou aluno" value={buscaTurma} onChange={(e) => setBuscaTurma(e.target.value)} />
+            <Botao pequeno variante="vazio" onClick={() => baixarCSV(nomeArquivo("turmas"), QLAulasMes.csvTurmas(f))}>Planilha das turmas</Botao>
+          </div>
+          {turmasFiltradas.length === 0 && <p style={{ ...prosa, fontSize: 13, color: C.grafite }}>Nenhuma turma com aula neste período.</p>}
+          {turmasFiltradas.map((tm) => {
+            const aberto = turmaAberta === tm.id;
+            return (
+              <div key={tm.id} data-linha-turma={tm.id} style={{ background: C.cal, border: "1px solid " + C.linha, borderRadius: 10, padding: "10px 13px", marginBottom: 8 }}>
+                <button type="button" onClick={() => setTurmaAberta(aberto ? null : tm.id)} className="w-full text-left" aria-expanded={aberto} style={{ border: "none", background: "none", cursor: "pointer", padding: 0 }}>
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span style={{ fontFamily: ARCH, fontSize: 14, fontWeight: 700 }}>{tm.dupla ? "Dupla · " : ""}{tm.nome}{tm.professorNome ? <span style={{ ...prosa, fontWeight: 400, fontSize: 12.5, color: C.grafite }}> · {tm.professorNome}</span> : null}</span>
+                    {tm.aReporAgora > 0 && <Etiqueta cor="#8A6100">{tm.aReporAgora} a repor</Etiqueta>}
+                  </div>
+                  <Numeros itens={[
+                    ["Aulas dadas", tm.dadas, C.quadra],
+                    tm.canceladas ? ["Canceladas", tm.canceladas] : null,
+                    tm.pendentes ? ["Sem registro", tm.pendentes, "#B8860B"] : null,
+                    tm.futuras ? ["Ainda vão acontecer", tm.futuras] : null,
+                    ["Presenças", tm.presencas],
+                    ["Faltas", tm.faltas, tm.faltas ? "#B23A2E" : null],
+                    tm.presencaPct != null ? ["Presença", tm.presencaPct + "%"] : null,
+                    ["Repostas", tm.repostas, QLAulasMes.COR.reposicao],
+                    tm.marcadas ? ["Marcadas", tm.marcadas, QLAulasMes.COR.reposicao] : null,
+                    ["A repor agora", tm.aReporAgora, tm.aReporAgora ? "#8A6100" : null],
+                  ]} />
+                  <p style={{ ...prosa, fontSize: 12, color: C.grafite }}>{aberto ? "▾ Fechar" : "▸ Ver os " + tm.alunos.length + " aluno" + (tm.alunos.length === 1 ? "" : "s")}</p>
+                </button>
+                {aberto && (
+                  <div className="mt-3" style={{ borderTop: "1px solid " + C.linha, paddingTop: 10 }}>
+                    {tm.alunos.map((a) => (
+                      <div key={a.id} data-turma-aluno={a.id} style={{ background: C.papel, border: "1px solid " + C.linha, borderRadius: 8, padding: "8px 10px", marginBottom: 6 }}>
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <span style={{ fontFamily: ARCH, fontSize: 13.5, fontWeight: 700 }}>{a.nome}{!a.naTurma ? <span style={{ ...prosa, fontWeight: 400, fontSize: 12, color: C.grafite }}> · não está mais na turma</span> : null}</span>
+                          {irParaAluno && a.existe && <Botao pequeno variante="vazio" onClick={() => irParaAluno(a.id)}>Abrir ficha</Botao>}
+                        </div>
+                        <Numeros itens={[
+                          ["Feitas", a.presencas, C.quadra],
+                          ["Faltas", a.faltas, a.faltas ? "#B23A2E" : null],
+                          a.canceladas ? ["Canceladas", a.canceladas] : null,
+                          ["Repostas", a.repostas, QLAulasMes.COR.reposicao],
+                          a.marcadas ? ["Marcadas", a.marcadas, QLAulasMes.COR.reposicao] : null,
+                          ["A repor agora", a.aReporAgora, a.aReporAgora ? "#8A6100" : null],
+                          a.saldoAulas && a.saldoAulas.credito ? ["Crédito", QLAulasMes.numAulas(a.saldoAulas.credito), C.quadra] : null,
+                        ]} />
+                        <MapaMesAluno itens={a.aulas} />
+                        {a.perdidas.length > 0 && (
+                          <div className="mt-2">
+                            {a.perdidas.map((pd) => (
+                              <p key={pd.aula.id} data-perdida-situacao={pd.situacao} style={{ ...prosa, fontSize: 12.5, padding: "3px 0", borderBottom: "1px solid " + C.linha }}>
+                                {QLAulasMes.dataBR(pd.aula.data)} {QLAulasMes.diaSemanaCurto(pd.aula.data)}{pd.aula.horaInicio ? " " + pd.aula.horaInicio : ""} · {pd.presenca === "falta" ? "faltou" : "aula cancelada" + (pd.aula.motivo ? " (" + pd.aula.motivo + ")" : "")}
+                                {" · "}<b style={{ color: corSituacao[pd.situacao] }}>{QLAulasMes.SITUACAO_PERDIDA[pd.situacao]}</b>
+                              </p>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                    {irParaReposicoes && tm.aReporAgora > 0 && <div className="mt-2"><Botao pequeno onClick={irParaReposicoes}>Marcar reposições</Botao></div>}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
       {vista === "alunos" && (
         <div>
           <div className="flex gap-2 flex-wrap items-center mb-3">
@@ -21657,13 +21745,22 @@ function TelaFechamentoMes({ ocorrencias, setOcorrencias, alunos, setAlunos, tur
                 <button type="button" onClick={() => setAlunoAberto(aberto ? null : l.id)} className="w-full text-left" style={{ border: "none", background: "none", cursor: "pointer", padding: 0 }}>
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <span style={{ fontFamily: ARCH, fontSize: 14, fontWeight: 700 }}>{l.nome}</span>
-                    {l.aRemarcar > 0 && <Etiqueta cor="#8A6100">{l.aRemarcar} a remarcar</Etiqueta>}
+                    {l.aReporAgora > 0 && <Etiqueta cor="#8A6100">{QLAulasMes.numAulas(l.aReporAgora)} a repor</Etiqueta>}
                   </div>
-                  <p style={{ ...prosa, fontSize: 12.5, color: C.grafite, margin: "3px 0 6px" }}>
-                    ✓ {l.presencas} presença{l.presencas === 1 ? "" : "s"} · ✕ {l.faltas} falta{l.faltas === 1 ? "" : "s"} · ⊘ {l.canceladas} cancelada{l.canceladas === 1 ? "" : "s"}
-                    {l.reposicoesFeitas ? " · ↺ " + l.reposicoesFeitas + " reposição" + (l.reposicoesFeitas === 1 ? "" : "ões") : ""}
-                    {l.pendentes ? " · ? " + l.pendentes + " sem registro" : ""}
-                  </p>
+                  <div data-resumo-aluno>
+                    <Numeros itens={[
+                      ["Feitas", l.presencas, C.quadra],
+                      ["Repostas", l.reposicoesFeitas, QLAulasMes.COR.reposicao],
+                      ["Faltas", l.faltas, l.faltas ? "#B23A2E" : null],
+                      l.canceladas ? ["Canceladas", l.canceladas] : null,
+                      ["A repor", QLAulasMes.numAulas(l.aReporAgora || 0), l.aReporAgora ? "#8A6100" : null],
+                      l.saldoAulas && l.saldoAulas.credito ? ["Crédito", QLAulasMes.numAulas(l.saldoAulas.credito), C.quadra] : null,
+                      l.pendentes ? ["Sem registro", l.pendentes, "#B8860B"] : null,
+                    ]} />
+                    {(l.aulasAntes || (l.saldoAulas && l.saldoAulas.inicial)) ? (
+                      <p style={{ ...prosa, fontSize: 11.5, color: C.grafite, marginBottom: 4 }}>O "a repor" conta também as aulas de antes de {QLAulasMes.dataBR(marcoRel || f.inicio)} que ainda faltam.</p>
+                    ) : null}
+                  </div>
                   <MapaMesAluno itens={l.aulas} />
                 </button>
                 {aberto && (
@@ -26951,7 +27048,7 @@ function TelaEquipes({ alunos, setAlunos, uidAtual, papelAtual, identidade, aoAb
   );
 }
 /* Novidades do Team Yoda (abre ao entrar; nova versão da lista volta a aparecer) */
-const NOVIDADES_TY_VERSAO = "ty-2026-12-trocar-academia";
+const NOVIDADES_TY_VERSAO = "ty-2026-12-relatorio-turmas";
 /* Itens com `so: "financeiro"` só aparecem para o dono e para a parte administrativa. Enquanto o item novo do topo for um
    desses, quem não o vê continua na versão da equipe abaixo (a janela não reabre vazia para os professores). */
 const NOVIDADES_TY_VERSAO_EQUIPE = "ty-2026-12-mover-aula";
@@ -26960,7 +27057,8 @@ function novidadesTYPara(veFinanceiro) {
   return { itens, versao: itens.some((x) => x.novo) ? NOVIDADES_TY_VERSAO : NOVIDADES_TY_VERSAO_EQUIPE };
 }
 const NOVIDADES_TY = [
-  { novo: true, so: "financeiro", t: "Trocar de academia: Team Yoda e 39 Ranch na mesma conta", d: "No início do painel de gestão, “Academia: Team Yoda | 39 Ranch” passa a sua conta para a outra academia e o painel abre nela, com a Agenda, a Cobrança, o Financeiro, as turmas e os pedidos do site daquela unidade. Enquanto estiver na outra, uma faixa amarela no alto avisa “Você está no 39 Ranch” com “Voltar para o Team Yoda”. Na Central, “Gestão do 39 Ranch” já abre direto lá. Só o Richard e o administrativo trocam; o app do celular segue a academia escolhida até você voltar.", onde: "Gestão › início › Academia: Team Yoda | 39 Ranch", aba: "gestao-inicio" },
+  { novo: true, onde: "Agenda › Relatório de aulas › Turmas", aba: "relatorio", t: "Relatório de aulas: cada turma e cada aluno, com o que falta repor", d: "No Relatório de aulas entrou a aba Turmas: cada turma (e dupla) mostra as aulas dadas, as canceladas, as presenças, as faltas, as reposições feitas e o que ainda está a repor; toque na turma para ver cada aluno e, em cada aula que ele perdeu, se já foi reposta, se a reposição está marcada ou se ainda falta repor. Na aba Alunos, cada um mostra numa linha as aulas feitas, as repostas, as faltas, o que falta repor (o mesmo número da tela de Reposições, com as aulas de antes de 1/12) e o crédito. E o período “Desde 1/12” junta tudo desde o começo no app. Professor vê só as turmas e os alunos das aulas dele." },
+  { so: "financeiro", t: "Trocar de academia: Team Yoda e 39 Ranch na mesma conta", d: "No início do painel de gestão, “Academia: Team Yoda | 39 Ranch” passa a sua conta para a outra academia e o painel abre nela, com a Agenda, a Cobrança, o Financeiro, as turmas e os pedidos do site daquela unidade. Enquanto estiver na outra, uma faixa amarela no alto avisa “Você está no 39 Ranch” com “Voltar para o Team Yoda”. Na Central, “Gestão do 39 Ranch” já abre direto lá. Só o Richard e o administrativo trocam; o app do celular segue a academia escolhida até você voltar.", onde: "Gestão › início › Academia: Team Yoda | 39 Ranch", aba: "gestao-inicio" },
   { so: "financeiro", t: "Site: turmas com vaga e pedido de aula experimental", d: "O site do Team Yoda ganhou a seção Aulas, com as duas unidades (Cooper Tênis e 39 Ranch): as turmas que vocês marcarem aparecem com o dia, o horário, o primeiro nome do professor e as vagas, e quem visita pede a aula experimental numa data da turma, a matrícula, um lugar na lista de espera (turma lotada), a aula experimental individual ou o aviso de turma nova. Em Gestão › Site: aulas e pedidos, a aba Turmas no site escolhe qual turma aparece, com o título público, para quem é, o nível e o total de vagas (o nome da turma e os alunos nunca saem); a aba Pedidos mostra o que chegou, com o WhatsApp de mensagem pronta, Aula marcada, Cadastrar como aluno e Arquivar. Sem preço e sem pagamento no site: vocês confirmam pelo WhatsApp. Cada pedido novo avisa no celular pela Central.", onde: "Gestão › Site: aulas e pedidos", aba: "pedidos-site" },
   { t: "Agenda: arraste a aula para mudar o horário", d: "Na Agenda, arraste a aula para outro horário ou outro dia (no celular, segure a aula meio segundo e arraste). A aula fica verde onde cabe e vermelha onde bate com outra aula, dizendo com qual. Ao soltar, escolha o motivo se quiser (Chuva, Professor, Aluno pediu, Outro) e confirme; se mudou de ideia, toque em Desfazer. Também dá para abrir a aula e tocar em Mover esta aula (ou em Para amanhã, mesmo horário). Só aquela aula muda: o horário fixo continua o mesmo, não conta falta nem gera reposição, e o aluno vê a aula no horário novo, marcada como remarcada. Depois de mover, Avisar no WhatsApp traz a mensagem pronta para cada aluno. Em dia de chuva, o botão Choveu hoje passa as aulas das quadras descobertas para outro dia, no mesmo horário (as que batem com outra aula ficam listadas para escolher o horário), ou cancela por chuva. O professor move as aulas dele; a coordenação, todas.", onde: "Agenda", aba: "agenda" },
   { t: "Alto rendimento: rotina de treino antes do plano", d: "Antes de gerar o plano de um atleta do alto rendimento, o app pergunta a rotina de treino: um turno ou dois (manhã e tarde), os dias de treino, em quais dias tem manhã e tarde e quantos minutos tem cada treino. Os minutos da semana saem dessa resposta, a IA recebe a rotina e, com dois turnos, o plano já vem com mais vezes de técnica, movimentação e situações de jogo. Se o atleta está numa turma com horários, aparece “Pela turma” com a rotina pronta para usar. A resposta fica guardada para o próximo ciclo.", onde: "Alto rendimento › atleta › Plano", aba: "equipes" },
@@ -32296,7 +32394,7 @@ function App() {
            irParaSessaoTurma={(id) => { setTurmaAbertaAlvo(id); setAba("turmas"); }} irParaTurmaAR={irParaTurmaAR} /></> :
          aba === "reposicoes" ? <>{topoAgenda}<TelaReposicoes alunos={alunos} setAlunos={setAlunos} turmas={turmas} setTurmas={setTurmas} irParaRelatorio={() => setAba("relatorio")} quadras={quadras} reservas={reservas} bloqueiosAula={bloqueiosAula} ocorrencias={ocorrencias} setOcorrencias={setOcorrencias}
            regrasReposicao={regrasReposicao} setRegrasReposicao={setRegrasReposicao} papelAtual={papelAtual} /></> :
-         aba === "relatorio" ? <TelaFechamentoMes ocorrencias={ocorrencias} setOcorrencias={setOcorrencias} alunos={alunos} setAlunos={setAlunos} turmas={turmas} setTurmas={setTurmas} quadras={quadras} reservas={reservas} bloqueiosAula={bloqueiosAula} regrasReposicao={regrasReposicao} papelAtual={papelAtual} uidAtual={uidAtual} identidade={identidade} irParaReposicoes={() => { setAba("reposicoes"); setAbertoId(null); }} irParaAluno={(id) => { setAba("alunos"); setAbertoId(id); setSubaba("ficha"); }} /> :
+         aba === "relatorio" ? <TelaFechamentoMes ocorrencias={ocorrencias} setOcorrencias={setOcorrencias} alunos={alunos} setAlunos={setAlunos} turmas={turmas} setTurmas={setTurmas} quadras={quadras} reservas={reservas} bloqueiosAula={bloqueiosAula} regrasReposicao={regrasReposicao} papelAtual={papelAtual} uidAtual={uidAtual} identidade={identidade} irParaReposicoes={() => { setAba("reposicoes"); setAbertoId(null); }} irParaAluno={(id) => { setAba("alunos"); setAbertoId(id); setSubaba("ficha"); }} verTudo={PAINEL_GESTAO && (gestaoPainel || headPainel)} /> :
          aba === "dashboard" ? <>{topoHoje}<TelaDashboard quadras={quadras} podePendencias={podePendencias} aoAbrirSecao={(v) => setAba(v)}
            aoAbrirAgendaEm={(data) => { setAgendaDataAlvo(data); setAba("agenda"); }} aoAbrirScout={(id) => { setAba("alunos"); setAbertoId(id); setSubaba("scout"); }} aoDescartarPartida={(id) => { try { localStorage.removeItem(ChaveRascunho(id)); } catch { /* sem armazenamento */ } setAlunos((l) => l.map((a) => (a.id === id ? semRascunhoScout(a) : a))); }} alunos={alunos} turmas={turmas} ocorrencias={ocorrencias} papelAtual={papelAtual} uidAtual={uidAtual} exigeLogin={exigeLogin} usoIA={usoIA} identidade={identidade}
            irPara={(id) => { setAba("alunos"); setAbertoId(id); setSubaba("plano"); }}
