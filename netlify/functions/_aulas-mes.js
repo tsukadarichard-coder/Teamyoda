@@ -593,11 +593,131 @@
     if (soProfessor) porProfessor = porProfessor.filter((p) => p.uid === soProfessor);
 
     const repo = reposicoesDoPeriodo({ ocorrencias, alunos, turmas, inicio, fim, hoje });
+    const pendAluno = pendentesPorAluno(repo, alunos, ocorrencias);
+    /* "a repor agora": o que está na lista de Reposições (o que falta repor, com as de antes do marco e o que o saldo não cobre) */
+    porAluno.forEach((l) => { l.aReporAgora = r2((pendAluno.get(l.id) || []).reduce((t, x) => t + x.aulas, 0)); });
+    const porTurma = turmasDoFechamento({ aulas, alunos, turmas, ocorrencias, repo, porAluno, hoje, pendAluno });
     return {
-      mes, inicio, fim, rotulo: rotulo || (mes ? nomeDoMes(mes) : dataBR(inicio) + " a " + dataBR(fim)), aulas, totais, motivos, porAluno, porProfessor, repo,
+      mes, inicio, fim, rotulo: rotulo || (mes ? nomeDoMes(mes) : dataBR(inicio) + " a " + dataBR(fim)), aulas, totais, motivos, porAluno, porProfessor, porTurma, repo,
       pendentes: aulas.filter((a) => a.status === "pendente"),
     };
   }
+
+  /* ── por turma (18/12/2026, pedido do Richard: "ver como estão as aulas de cada turma ou aluno, aulas feitas e repostas ou
+     a repor"): as aulas da turma no período e, para cada aluno dela, presenças, faltas e a situação de cada aula perdida —
+     reposta (reposição dada ou crédito usado), marcada (reposição agendada ou crédito reservado), a repor (ainda na lista de
+     pendências) ou sem reposição (não vai repor, crédito vencido ou coberta pelo saldo da mensalidade). "A repor agora" conta
+     o que ainda está pendente desta turma, também de antes do período. Só lê: nada grava. ── */
+  function situacaoDaPerdida(a, alunoId, presenca, ent, reposOk, pendentes) {
+    const doAluno = (r) => (r.origemTipo === "individual" && r.origemId === alunoId) || (r.origemTipo === "turma" && r.origemId === a.origemId);
+    const rs = reposOk.filter((r) => r.repoeAulaId === a.id || (a.ocorrenciaId && r.repoeAulaId === a.ocorrenciaId)).filter(doAluno);
+    const cred = ((ent && ent.creditosReposicao) || []).find((c) => c.origemOcorrenciaId === a.id || (a.ocorrenciaId && c.origemOcorrenciaId === a.ocorrenciaId));
+    const dada = r2(rs.filter((r) => r.status === "realizada").reduce((t, r) => t + valeAulasDe(r), 0));
+    if (dada >= 1 || (cred && cred.status === "utilizado")) return "reposta";
+    if (rs.some((r) => r.status !== "realizada") || (cred && cred.status === "reservado")) return "marcada";
+    if (pendentes.has(alunoId + "|" + a.id) || (presenca === "cancelada" && pendentes.has("turma:" + a.origemId + "|" + a.id))) return "aRepor";
+    return "semReposicao";
+  }
+  function chavesPendentes(repo) {
+    const pendLista = (repo.aRepor || []).concat(repo.aReporAntes || []);
+    const pendentes = new Set();
+    pendLista.forEach((p) => pendentes.add((p.entTipo === "turma" ? "turma:" + p.entId : p.entId) + "|" + p.id));
+    return { pendLista, pendentes };
+  }
+  /* pendências de reposição de cada aluno (as dele e as aulas canceladas das turmas dele que ele ainda não repôs), em aulas */
+  function pendentesPorAluno(repo, alunos, ocorrencias) {
+    const { pendLista, pendentes } = chavesPendentes(repo);
+    const reposOk = (ocorrencias || []).filter(reposicaoValida);
+    const out = new Map();
+    const pôr = (id, p) => { if (!out.has(id)) out.set(id, []); out.get(id).push({ p, aulas: r2((p.aulasVale || 1) - (p.reposto || 0)) }); };
+    pendLista.forEach((p) => {
+      if (p.entTipo !== "turma") { pôr(p.entId, p); return; }
+      ((p.aula && p.aula.membros) || []).forEach((id) => {
+        const ent = (alunos || []).find((x) => x.id === id);
+        if (ent && situacaoDaPerdida(p.aula, id, "cancelada", ent, reposOk, pendentes) === "aRepor") pôr(id, p);
+      });
+    });
+    return out;
+  }
+  function turmasDoFechamento({ aulas, alunos, turmas, ocorrencias, repo, porAluno, hoje, pendAluno }) {
+    const { pendentes } = chavesPendentes(repo);
+    const reposOk = (ocorrencias || []).filter(reposicaoValida);
+    const mapa = new Map();
+    function linhaTurma(id, nome) {
+      if (!mapa.has(id)) {
+        const t = (turmas || []).find((x) => x.id === id);
+        mapa.set(id, {
+          id, nome: t ? t.nome || "Turma" : nome || "Turma removida", existe: !!t, dupla: !!(t && t.dupla),
+          professorNome: (t && t.professorNome) || "", professorUid: (t && t.professorUid) || "",
+          aulas: [], dadas: 0, canceladas: 0, pendentes: 0, futuras: 0, reposicoesDaTurma: 0,
+          presencas: 0, faltas: 0, repostas: 0, marcadas: 0, aRepor: 0, semReposicao: 0, aReporAgora: 0, alunos: new Map(),
+        });
+      }
+      return mapa.get(id);
+    }
+    function linhaAlunoT(lt, alunoId) {
+      if (!lt.alunos.has(alunoId)) {
+        const al = (alunos || []).find((x) => x.id === alunoId);
+        const pa = (porAluno || []).find((x) => x.id === alunoId);
+        lt.alunos.set(alunoId, {
+          id: alunoId, nome: al ? al.nome || "Sem nome" : "Jogador removido", existe: !!al,
+          naTurma: !!(lt.existe && ((turmas || []).find((x) => x.id === lt.id).membros || []).includes(alunoId)),
+          presencas: 0, faltas: 0, canceladas: 0, pendentes: 0, futuras: 0, repostas: 0, marcadas: 0, aRepor: 0, semReposicao: 0, aReporAgora: 0,
+          perdidas: [], aulas: [], saldoAulas: pa ? pa.saldoAulas : null, aRemarcarGeral: pa ? pa.aRemarcar : 0,
+        });
+      }
+      return lt.alunos.get(alunoId);
+    }
+    aulas.filter((a) => a.origemTipo === "turma" && a.origemId).forEach((a) => {
+      const lt = linhaTurma(a.origemId, a.nome);
+      lt.aulas.push(a);
+      if (a.status === "realizada") { lt.dadas++; if (a.tipo === "reposicao") lt.reposicoesDaTurma++; }
+      else if (a.status === "cancelada") lt.canceladas++;
+      else if (a.status === "pendente") lt.pendentes++;
+      else if (a.status === "agendada" || a.status === "hoje") lt.futuras++;
+      a.membros.forEach((alunoId) => {
+        const la = linhaAlunoT(lt, alunoId);
+        const p = presencaNaAula(a, alunoId);
+        la.aulas.push({ aula: a, presenca: p });
+        if (p === "presente") la.presencas++;
+        else if (p === "falta") la.faltas++;
+        else if (p === "cancelada") la.canceladas++;
+        else if (p === "pendente") la.pendentes++;
+        else if (p === "agendada") la.futuras++;
+        if ((p === "falta" || p === "cancelada") && a.tipo !== "reposicao") {
+          const ent = (alunos || []).find((x) => x.id === alunoId);
+          const sit = situacaoDaPerdida(a, alunoId, p, ent, reposOk, pendentes);
+          la.perdidas.push({ aula: a, presenca: p, situacao: sit });
+          la[{ reposta: "repostas", marcada: "marcadas", aRepor: "aRepor", semReposicao: "semReposicao" }[sit]]++;
+        }
+      });
+    });
+    /* o que ainda está a repor desta turma, também de aulas de antes do período (a aula cancelada da turma conta para cada
+       aluno que ainda não tem a reposição dele dada ou marcada) */
+    (pendAluno || new Map()).forEach((lista, alunoId) => lista.forEach(({ p, aulas: v }) => {
+      if (!p.aula || p.aula.origemTipo !== "turma" || !mapa.has(p.aula.origemId)) return;
+      const la = mapa.get(p.aula.origemId).alunos.get(alunoId);
+      if (la) la.aReporAgora = r2(la.aReporAgora + v);
+    }));
+    return [...mapa.values()].map((lt) => {
+      const lista = [...lt.alunos.values()].sort((x, y) => (y.naTurma - x.naTurma) || x.nome.localeCompare(y.nome));
+      lista.forEach((la) => {
+        lt.presencas += la.presencas; lt.faltas += la.faltas;
+        lt.repostas += la.repostas; lt.marcadas += la.marcadas; lt.aRepor += la.aRepor; lt.semReposicao += la.semReposicao; lt.aReporAgora = r2(lt.aReporAgora + la.aReporAgora);
+      });
+      const passadas = lt.dadas + lt.pendentes;
+      return { ...lt, alunos: lista, presencaPct: lt.presencas + lt.faltas ? Math.round((lt.presencas / (lt.presencas + lt.faltas)) * 100) : null, passadas };
+    }).sort((x, y) => x.nome.localeCompare(y.nome));
+  }
+  function csvTurmas(f) {
+    const linhas = [["Turma", "Aluno", "Presenças", "Faltas", "Canceladas", "Repostas", "Reposição marcada", "A repor (do período)", "Sem reposição", "A repor agora"]];
+    (f.porTurma || []).forEach((t) => {
+      linhas.push([t.nome, "(turma: " + t.dadas + " aulas dadas, " + t.canceladas + " canceladas, " + t.pendentes + " sem registro)", t.presencas, t.faltas, "", t.repostas, t.marcadas, t.aRepor, t.semReposicao, t.aReporAgora]);
+      t.alunos.forEach((a) => linhas.push([t.nome, a.nome, a.presencas, a.faltas, a.canceladas, a.repostas, a.marcadas, a.aRepor, a.semReposicao, a.aReporAgora]));
+    });
+    return csv(linhas);
+  }
+  const SITUACAO_PERDIDA = { reposta: "reposta", marcada: "reposição marcada", aRepor: "a repor", semReposicao: "sem reposição" };
 
   /* ── períodos (semana, mês, trimestre) ── */
   function isoUTC(d) { return d.toISOString().slice(0, 10); }
@@ -612,10 +732,16 @@
       const t = Math.floor((m - 1) / 3), m1 = t * 3 + 1, ult = new Date(Date.UTC(a, m1 + 2, 0)).getUTCDate();
       return { tipo, inicio: a + "-" + p2(m1) + "-01", fim: a + "-" + p2(m1 + 2) + "-" + p2(ult), rotulo: (t + 1) + "º trimestre de " + a + " (" + MESES[m1 - 1] + " a " + MESES[m1 + 1] + ")" };
     }
+    /* "Desde o marco zero" (18/12/2026): tudo do marco (1/12 no Team Yoda) até hoje; sem marco, do começo do ano */
+    if (tipo === "desde") {
+      const i = marcoAtual || ref.slice(0, 4) + "-01-01";
+      return { tipo, inicio: i, fim: ref, rotulo: "De " + dataBR(i) + " até hoje" };
+    }
     const mes = ref.slice(0, 7), { inicio, fim } = periodoDoMes(mes);
     return { tipo: "mes", inicio, fim, rotulo: nomeDoMes(mes).replace(/^./, (c) => c.toUpperCase()), mes };
   }
   function navegarPeriodo(tipo, ref, n) {
+    if (tipo === "desde") return ref;
     if (tipo === "semana") return somaDias(ref, 7 * n);
     return somarMes(ref.slice(0, 7), tipo === "trimestre" ? 3 * n : n) + "-01";
   }
@@ -821,7 +947,7 @@
   const api = {
     TIPOS_AULA, ROTULO, MOTIVOS, MOTIVO_IGNORAR, COR, SIMBOLO, ROTULO_PRESENCA,
     periodoDoMes, nomeDoMes, somarMes, criadoEmISO, indiceRegistros, chaveDaOcorrencia, aulasParaRegistro, aulaSugeridaParaRegistro, fecharPeloRegistro, JANELA_REGISTRO_ATRASADO, membrosDaAula, statusDaAula,
-    presencaNaAula, aulasDoPeriodo, fechamento, csvAlunos, csvProfessores, csvAulas, htmlAluno, htmlGeral, dataBR, diaSemanaCurto,
+    presencaNaAula, aulasDoPeriodo, fechamento, csvAlunos, csvProfessores, csvAulas, csvTurmas, SITUACAO_PERDIDA, htmlAluno, htmlGeral, dataBR, diaSemanaCurto,
     MARCOS_ZERO, marcoDe, marcoVigente, hojeSP, definirMarco, marco, aplicarMarcoZero,
     aulasPagas, inicioDasAulasPagas, contasDoAluno, aulaDaConta, saldosDeAulas, saldoDeAulas, textoSaldo,
     MINUTOS_REPOSICAO, valeAulasDe, horasDeAulas, numAulas, textoAulas, limparAulasARepor, aulasAntesDoAluno,

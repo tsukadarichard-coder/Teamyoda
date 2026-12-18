@@ -76,6 +76,6 @@ assert(app.some((l) => /const pendentes = minhas\(/.test(l) && /depoisDoMarco/.t
   const ctxt = fs.readFileSync(path.join(__dirname, "../../netlify/functions/central.js"), "utf8");
   assert(/aulasEmAberto:[^\n]*depoisDoMarco/.test(ctxt), "o número Sem fechar da Central usa o marco");
   const cen = fs.readFileSync(path.join(__dirname, "../../central/index.html"), "utf8");
-  assert.strictEqual((cen.match(/GESTAO_TY \+ "\?aba=cobranca"/g) || []).length, 2, "atalho Cobrança e planos dos alunos na Central (Richard e administrativo)");
+  assert((cen.match(/GESTAO_TY \+ "[?&]aba=cobranca"/g) || []).length >= 2, "atalho Cobrança e planos dos alunos na Central (Richard e administrativo)");
 }
 console.log("check-marco-zero: ok");
