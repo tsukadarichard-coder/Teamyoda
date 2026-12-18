@@ -59,9 +59,10 @@ const M = globalThis.MichiDecisoes;
   const txt = () => p.textContent("#tela");
 
   /* 1. conhecer e começar */
+  /* desde 17/12/2026 o Programa de Práticas é o Protocolo de 28 dias; Decisões aparece lá só para quem já começou, e o endereço continua */
   await abrir("praticas");
-  ok((await txt()).includes("Decisões Aprendidas"), "Práticas mostra o programa");
-  await p.click('a[href="#decisoes"]'); await p.waitForTimeout(300);
+  ok(!(await txt()).includes("Decisões Aprendidas") && (await txt()).includes("Protocolo Zanshin"), "Práticas mostra o Protocolo e não oferece Decisões a quem não começou");
+  await abrir("decisoes");
   ok((await txt()).includes("Os 7 dias de observação") || (await txt()).includes("Observar a situação"), "tela do programa explica as etapas");
   ok((await txt()).includes("CVV 188"), "aviso de cuidado com o CVV");
   await p.click('[data-a="dComecar"]'); await p.waitForTimeout(200);

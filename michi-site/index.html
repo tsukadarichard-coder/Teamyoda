@@ -512,6 +512,8 @@ body.rolou .pill-aperta span{display:none}
 .notif-previa{display:flex;gap:.7rem;align-items:flex-start;margin:.8rem 0;padding:.8rem .9rem;border-radius:16px;border:1px solid var(--linha);background:var(--fundo);font-size:.98rem;line-height:1.35}.notif-previa img{width:28px;height:28px;border-radius:7px;flex:none}.notif-previa b{display:block;font-size:.82rem;color:var(--suave);font-weight:600}
 .lembrete .acoes-lemb{display:flex;gap:1.2rem;flex-wrap:wrap;margin-top:.6rem}
 .chave-numeros{width:100%;font:500 .95rem ui-monospace,Menlo,monospace;padding:.6rem .7rem;border:1px solid var(--linha);border-radius:12px;background:var(--campo);color:var(--tinta);overflow-wrap:anywhere}
+.prot-hoje{margin-top:1.2rem;padding:1.1rem 1.15rem;border-radius:18px;border:1.5px solid var(--ouro);background:var(--papel)}.prot-hoje h3{margin:.1rem 0 .3rem;font-size:1.35rem}.prot-hoje .acoes{margin-top:.6rem}.prot-hoje .opcoes{margin-top:.5rem}
+.prot-frase{font-size:1.7rem;line-height:1.25}.barra-prot{display:block;height:6px;border-radius:3px;background:var(--linha);overflow:hidden}.barra-prot i{display:block;height:100%;background:var(--verde)}
 .passo-ontem h3{margin:.1rem 0 0;font-size:1.4rem}.passo-ontem .opcoes{margin-top:.7rem}
 .z-edit{margin-top:1rem}
 .pensamentos{list-style:none;padding:0;margin:.6rem 0 0}
@@ -788,6 +790,7 @@ body.sem-rolar{overflow:hidden}
 <script src="/mty-nuvem.js"></script>
 <script src="presenca.js"></script>
 <script src="decisoes.js"></script>
+<script src="protocolo.js"></script>
 <script src="percebi.js"></script>
 <script>
 {
@@ -961,6 +964,7 @@ function mandalaSVG(c, tam, destaque) {
 /* selos (hanko): ganhos uma vez, para sempre; nenhum se perde */
 /* plataforma de presença (4/12/2026): conteúdo em presenca.js */
 const MP = window.MichiPresenca;
+const MZ = window.MichiProtocolo; /* Protocolo de 28 dias (17/12/2026): conteúdo em protocolo.js */
 const MD = window.MichiDecisoes; /* programa Decisões Aprendidas (7/12/2026): conteúdo em decisoes.js */
 // ---------- Percebi: Juntos, compartilhar, Pausa juntos, mês percebido (8/12/2026, "Faça tudo" das ideias do protótipo) ----------
 /* Regras puras e cartões em imagem: percebi.js (window.Percebi). Ações próprias (data-a começando com "pc").
@@ -1414,6 +1418,7 @@ function presencaTxt() {
   if (u) { const L = MP.leitura(u.p); t += "\nTeste Onde está a sua presença (" + u.em + "): " + MP.ESTADOS.map((e) => e.bloco + " " + (u.p[e.id] || 0) + "/12").join(", ") + (L.todosBaixos ? "" : "; padrão mais forte: " + MP.estado(L.dominante).bloco); }
   if (pf.length) t += "\nPráticas guiadas recentes: " + pf.map((x) => ((MP.pratica(x.id) || {}).nome || x.id) + " em " + x.em + (x.como && COMO_TXT[x.como] ? " (" + COMO_TXT[x.como] + ")" : "")).join("; ");
   const dz = MD.paraIA(decDe(S), HOJE); if (dz) t += "\n" + dz;
+  const zp = MZ.paraIA(S.perfil && S.perfil.protocolo, HOJE); if (zp) t += "\n" + zp;
   return t;
 }
 const SELOS = [
@@ -1817,7 +1822,7 @@ function telaHoje() {
   if (r0 && (r0.etapa || 0) >= 1 && (!temHoje || r0.zDepois)) { rascunho = r0; return etapaHTML(rascunho, "dia"); }
   if (!momento && !demo) momento = lerMomento();
   const outro = !demo && temHoje && !!momento;
-  let h = bandaExemplo() + cabecaHoje(d) + cartaoAjuda(d) + pausaHojeHTML() + passoOntemHTML(d);
+  let h = bandaExemplo() + cabecaHoje(d) + cartaoAjuda(d) + pausaHojeHTML() + passoOntemHTML(d) + protocoloHojeHTML(d);
   if (!demo && (!temHoje || outro)) {
     const r = outro ? momento : garantirRascunho();
     if (!outro) {
@@ -2320,7 +2325,7 @@ function telaPraticas() {
   h += u ? '<p class="nota" style="margin:.7rem 0 0">Pelo seu teste de ' + esc(fmt(u.em)) + '. <a class="link" href="#presenca-resultado">Ver o resultado</a></p>' : '<a class="descobrir" href="#presenca"><span><span class="rotulo">Descobrir · 5 minutos</span><b>Não sabe por onde começar?</b><span class="nota">Vinte frases mostram qual padrão aparece mais em você.</span></span><span class="seta" aria-hidden="true">›</span></a>';
   h += "</div>";
   const tr = ["presenca7", "trabalho21"].sort((a, b) => (estadoDesafio(d, b).ativo ? 1 : 0) - (estadoDesafio(d, a).ativo ? 1 : 0));
-  h += '<div class="secao"><h2>Programa</h2>' + cartaoDec(d) + "</div>";
+  h += '<div class="secao"><h2>Programa</h2>' + cartaoProtocolo(d) + (decDe(d) ? cartaoDec(d) : "") + "</div>";
   h += woopSecaoHTML(d);
   if (!ENXUTO) h += '<div class="secao"><h2>Trilhas</h2><p class="nota" style="margin:.2rem 0 0">Um dia por data. Pulou um dia? Siga de onde parou: nada zera.</p>' + tr.map((id) => cartaoDesafio(d, id)).join("") + "</div>";
   h += '<div class="secao"><h2>Rotinas prontas</h2><p class="nota" style="margin:.2rem 0 0">Uma sessão inteira, guiada do começo ao fim.</p><div class="lista-prat">' + MP.ROTINAS.map((id) => linhaPratica(MP.pratica(id))).join("") + "</div></div>";
@@ -2509,6 +2514,145 @@ function resumoDesafio(d, id, e) {
   if (DESAFIOS[id].depois) t += "<p>" + esc(DESAFIOS[id].depois) + "</p>";
   return t + (id === "presenca7" ? '<a class="btn leve" href="#desafio-trabalho21">Próximo: 21 Dias no Trabalho</a>' : id === "trabalho21" ? '<a class="btn leve" href="#praticas">Ver as práticas</a>' : id === "respirar" ? '<a class="btn leve" href="#desafio-zanshin">Próximo: Desafio Zanshin</a>' : '<a class="btn leve" href="#desafio-respirar">Próximo: 7 dias de respirar</a>');
 }
+/* ---------- Protocolo de 28 dias (17/12/2026): o caderno simples dentro do Percebi; conteúdo e regras em protocolo.js ---------- */
+const protDe = (d) => (demo ? null : (d && d.perfil && d.perfil.protocolo) || null);
+let pzr = null, pzrApagar = false; /* rascunho da entrada (estado escolhido); segundo toque para recomeçar */
+async function salvarProt(p) { const antes = S.perfil.protocolo; S.perfil.protocolo = p; try { await gravar("perfil", S.perfil); return true; } catch (e) { S.perfil.protocolo = antes; return false; } }
+function avisoProt(t) { const st = $("toastSelo"); if (!st) return; st.innerHTML = '<span class="hanko" aria-hidden="true">残</span><span><b>' + esc(t) + '</b><br><span class="nota">Protocolo de 28 dias</span></span>'; st.hidden = false; clearTimeout(avisoProt.t); avisoProt.t = setTimeout(() => { st.hidden = true; }, 3500); }
+const AVISO_P = '<p class="nota" style="margin-top:1.6rem">Não é tratamento e não substitui terapia. Em sofrimento forte, ligue 188 (CVV, 24 horas).</p>';
+function cartaoProtocolo(d) {
+  const p = protDe(d), n = MZ.ativo(p) ? MZ.dia(p, HOJE) : 0;
+  const txt = !n ? "Uns 5 minutos por dia, durante 28 dias, para fazer na hora certa aquilo que você já sabe que quer fazer." : n > 28 ? "Os 28 dias terminaram. Veja o que a preparação mudou." : "Dia " + n + " de 28 · " + MZ.fraseDe(p.oport, p.acao);
+  return '<div class="desafio-card"><p class="rotulo">Programa · 28 dias</p><h3>Protocolo Zanshin</h3><p style="margin:.3rem 0 .8rem">' + esc(txt) + '</p><a class="btn" href="#protocolo">' + (n ? "Abrir" : "Começar · 1 minuto") + "</a></div>";
+}
+/* no Hoje: o que falta do protocolo hoje, com os dois toques ali mesmo */
+function protocoloHojeHTML(d) {
+  const p = protDe(d); if (!MZ.ativo(p)) return "";
+  const n = MZ.dia(p, HOJE); if (n < 1) return "";
+  if (n > 28) return '<a class="jornada-linha" href="#protocolo"><span class="rotulo">Protocolo Zanshin</span><b>Seus 28 dias terminaram</b><span class="seta" aria-hidden="true">›</span></a>';
+  const r = MZ.reg(p, n), x = MZ.doDia(n);
+  if (r.feito && r.sit) return '<a class="jornada-linha" href="#protocolo"><span class="rotulo">Protocolo · dia ' + n + ' de 28</span><b>✓ Hoje feito</b><span class="barra" aria-hidden="true"><i style="width:' + Math.round((n / 28) * 100) + '%"></i></span><span class="seta" aria-hidden="true">›</span></a>';
+  let h = '<div class="prot-hoje"><p class="rotulo">Protocolo · dia ' + n + " de 28" + (n > 7 ? " · antes da situação" : "") + "</p><h3>" + esc(x.titulo) + "</h3>";
+  if (!r.feito) h += '<div class="acoes">' + botaoPratProt(x, n) + "</div>";
+  else h += '<p class="nota" style="margin:.3rem 0 0">✓ Prática feita.</p>';
+  if (!r.sit) h += '<p class="nota" style="margin:.7rem 0 0" id="rSitHoje">Depois da situação: você fez o que queria?</p>' + sitBotoes(n, r.sit, "rSitHoje");
+  return h + "</div>";
+}
+function botaoPratProt(x, n) {
+  return x.tipo === "base"
+    ? '<button class="btn" data-a="guiar" data-id="' + x.id + '" data-prot="' + n + '" type="button">Começar · ' + MP.minutos(MP.pratica(x.id)) + ' min</button><button class="btn leve" data-a="zpFeito" data-n="' + n + '" type="button">Fiz sem o app</button>'
+    : '<button class="btn" data-a="zpPrep" data-n="' + n + '" type="button">Começar · 4 min</button><button class="btn leve" data-a="zpFeito" data-n="' + n + '" type="button">Fiz sem o app</button>';
+}
+const sitBotoes = (n, v, rot) => '<div class="opcoes" role="group" aria-labelledby="' + rot + '">' + MZ.SIT.map(([k, t]) => '<button type="button" data-a="zpSit" data-n="' + n + '" data-v="' + k + '" aria-pressed="' + (v === k) + '">' + t + "</button>").join("") + "</div>";
+function telaProtocolo() {
+  const d = D(), p = protDe(d), volta = '<button class="voltar" data-a="voltar" data-p="praticas" type="button">← Práticas</button>' + bandaExemplo();
+  if (!MZ.ativo(p)) return volta + entradaProtHTML(d);
+  const n = MZ.dia(p, HOJE);
+  if (n > 28) return telaProtResultado();
+  return volta + diaProtHTML(p, Math.max(n, 1), true);
+}
+function entradaProtHTML(d) {
+  const p = (d.perfil && d.perfil.protocolo) || {}, pd = padrao(d), dec = decDe(d);
+  if (!pzr) pzr = { dom: (pd && MZ.FRASE5[pd.id] && pd.id) || null, oport: p.fechado ? "" : p.oport || (dec && dec.oportunidade) || "", acao: p.fechado ? "" : p.acao || (dec && dec.acao) || "" };
+  const ex = pzr.dom && MZ.EXEMPLO[pzr.dom];
+  let h = '<p class="rotulo" style="margin-top:.8rem">Programa · 28 dias</p><h1>Protocolo Zanshin</h1><p class="sub">Uns 5 minutos por dia para fazer, na hora certa, o que você já sabe que quer fazer.</p>' +
+    '<ol class="partes">' + MZ.COMO.map(([a, b]) => "<li><b>" + esc(a) + '</b><span class="nota">' + esc(b) + "</span></li>").join("") + '</ol><p class="nota">Esqueceu um dia? Siga de onde está. Nada zera.</p>';
+  if (demo) return h + '<p class="estado aviso">No exemplo nada é guardado. Toque em Começar minha jornada para usar o seu diário.</p>';
+  h += '<div class="secao"><h2 id="rDom">1. O que mais parece com você hoje?</h2><div class="opcoes coluna" role="group" aria-labelledby="rDom">' + "ABCDE".split("").map((l) => '<button type="button" data-a="zpDom" data-v="' + l + '" aria-pressed="' + (pzr.dom === l) + '">' + esc(MZ.FRASE5[l]) + "</button>").join("") + "</div>" + (pd ? '<p class="nota" style="margin:.5rem 0 0">Marcado pelo seu teste de presença. Pode trocar.</p>' : "") + "</div>";
+  h += '<div class="secao"><h2>2. Em que situação você quer agir diferente?</h2>' + (ex ? '<p class="nota" style="margin:.3rem 0 0">Exemplo: ' + esc(MZ.fraseDe(ex[0], ex[1])) + ' <button class="link" data-a="zpExemplo" type="button">Usar o exemplo</button></p>' : "") +
+    '<label for="zp-oport">A situação<small>Uma que aparece quase todo dia.</small></label><input type="text" id="zp-oport" data-zp="oport" value="' + esc(pzr.oport) + '" placeholder="Ex.: no jantar em casa">' +
+    '<label for="zp-acao">O que você vai fazer<small>Uma ação que dê para saber se você fez.</small></label><input type="text" id="zp-acao" data-zp="acao" value="' + esc(pzr.acao) + '" placeholder="Ex.: guardar o celular e ouvir">' +
+    '<p class="wp-previa" id="zpPrevia" aria-live="polite">' + esc(MZ.fraseDe(pzr.oport, pzr.acao)) + "</p>" +
+    '<div class="acoes"><button class="btn" data-a="zpComecar" id="btnZp" type="button">Começar hoje</button></div><p class="estado" id="estZp" role="status"></p></div>';
+  const antes = (d.perfil.protocolosAntes || []).slice().reverse();
+  if (antes.length) h += '<div class="secao"><h2>Voltas anteriores</h2><ul class="lista">' + antes.map((x) => { const R = MZ.contas(x); return '<li style="padding:.45rem 0"><b>' + esc(MZ.fraseDe(x.oport, x.acao)) + '</b><br><span class="nota">Desde ' + esc(fmt(x.inicio)) + " · sem preparação " + (R.s1.ap ? R.s1.fiz + " de " + R.s1.ap : "—") + " · com preparação " + (R.s2.ap ? R.s2.fiz + " de " + R.s2.ap : "—") + (x.leva ? " · levou: " + esc(x.leva) : "") + "</span></li>"; }).join("") + "</ul></div>";
+  return h + AVISO_P;
+}
+function diaProtHTML(p, n, eHoje) {
+  const x = MZ.doDia(n), r = MZ.reg(p, n);
+  let h = '<p class="rotulo" style="margin-top:.8rem">Dia ' + n + " de 28 · " + (n <= 7 ? "semana 1, sem preparação" : "semana " + Math.ceil(n / 7) + ", com preparação") + (eHoje ? "" : " · " + esc(fmt(MZ.somar(p.inicio, n - 1)))) + '</p><h1 class="prot-frase">' + esc(MZ.fraseDe(p.oport, p.acao)) + "</h1>";
+  h += '<div class="passo-dia"><p class="rotulo">1 · A prática' + (n > 7 ? " · pouco antes da situação" : "") + "</p><h3>" + esc(x.titulo) + '</h3><p style="margin:.3rem 0 .9rem">' + esc(x.faz) + "</p>" + (r.feito ? '<p style="margin:0">✓ Feita. <button class="link" data-a="zpDesfeito" data-n="' + n + '" type="button">Desmarcar</button></p>' : '<div class="acoes">' + botaoPratProt(x, n) + "</div>") + "</div>";
+  h += '<div class="secao"><h2 id="rSit' + n + '">2 · Você fez o que queria na situação?</h2><p class="nota" style="margin:.2rem 0 .6rem">Depois da situação, ou à noite.</p>' + sitBotoes(n, r.sit, "rSit" + n) + (r.sit ? '<p class="nota" style="margin:.6rem 0 0">✓ Registrado' + (eHoje ? ". Até amanhã." : ".") + "</p>" : "") +
+    '<details style="margin-top:.9rem"' + (r.fato ? " open" : "") + '><summary>Anotar mais (opcional)</summary><textarea class="campo" rows="2" data-zpf="' + n + '" placeholder="O que aconteceu, como um fato.">' + esc(r.fato || "") + '</textarea><p class="estado" id="estZpf" role="status"></p></details></div>';
+  const e = MP.estado(p.dom), pr = e && MP.pratica(e.principal);
+  h += '<p class="nota" style="margin-top:1.2rem">Precisando agora? <a class="link" href="#aperta">Quando aperta · 3 min</a>' + (pr ? '. Para os dias difíceis: <a class="link" href="#pratica-' + pr.id + '">' + esc(pr.nome) + " · " + MP.minutos(pr) + " min</a>" : "") + ".</p>";
+  h += '<div class="acoes" style="margin-top:1rem"><a class="btn leve" href="#protocolo-dias">Os 28 dias</a><a class="btn leve" href="#protocolo-resultado">Como está indo</a><a class="btn leve" href="#protocolo-situacao">Minha situação</a></div>';
+  return h + AVISO_P;
+}
+function telaProtDia(n) {
+  const p = protDe(D()); if (!MZ.ativo(p)) return telaProtocolo();
+  const hoje = MZ.dia(p, HOJE); if (!(n >= 1 && n <= Math.min(hoje, 28))) return telaProtocolo();
+  return '<button class="voltar" data-a="voltar" data-p="protocolo-dias" type="button">← Os 28 dias</button>' + diaProtHTML(p, n, n === hoje);
+}
+function telaProtDias() {
+  const p = protDe(D()); if (!MZ.ativo(p)) return telaProtocolo();
+  const hoje = MZ.dia(p, HOJE);
+  let h = '<button class="voltar" data-a="voltar" data-p="protocolo" type="button">← Protocolo</button><h1 style="margin-top:.6rem">Os 28 dias</h1><p class="sub">Toque num dia para ver ou completar.</p>';
+  for (let w = 1; w <= 4; w++) {
+    h += '<div class="secao"><h2>Semana ' + w + (w === 1 ? " · sem preparação" : " · com preparação") + '</h2><ul class="lista">';
+    for (let i = 1; i <= 7; i++) {
+      const n = (w - 1) * 7 + i, r = MZ.reg(p, n), fut = n > hoje, L = MZ.letra(n);
+      const rot = "Dia " + n + " · " + fmt(MZ.somar(p.inicio, n - 1)) + (L ? " · " + L : "");
+      h += '<li style="display:flex;justify-content:space-between;gap:1rem;padding:.5rem 0"><span>' + (fut ? esc(rot) : '<a class="link" href="#protocolo-d' + n + '">' + esc(rot) + "</a>") + '</span><span class="nota">' + (fut ? "" : (r.feito ? "prática ✓" : "prática —") + " · " + (r.sit ? MZ.SITX[r.sit] : "sem registro")) + "</span></li>";
+    }
+    h += "</ul></div>";
+  }
+  return h;
+}
+function linhaProt(rot, x) { const v = MZ.pct(x); return '<p style="margin:.6rem 0 .25rem"><b>' + esc(rot) + ":</b> " + (x.ap ? "fez " + x.fiz + " de " + x.ap + " vezes (" + v + "%)" + (x.parte ? ", em parte " + x.parte : "") : "a situação ainda não apareceu") + '.</p><span class="barra-prot" aria-hidden="true"><i style="width:' + (v || 0) + '%"></i></span>'; }
+function telaProtResultado() {
+  const d = D(), p = protDe(d); if (!MZ.ativo(p)) return telaProtocolo();
+  const n = MZ.dia(p, HOJE), fim = n > 28, R = MZ.contas(p), lt = MZ.leitura(R), mb = MZ.melhor(R);
+  let h = '<button class="voltar" data-a="voltar" data-p="' + (fim ? "praticas" : "protocolo") + '" type="button">← ' + (fim ? "Práticas" : "Protocolo") + "</button>" +
+    '<h1 style="margin-top:.6rem">' + (fim ? "Seus 28 dias" : "Como está indo") + '</h1><p class="sub">' + (fim ? "Veja o que a preparação mudou e escolha o que levar." : "Dia " + Math.max(n, 1) + " de 28. A leitura fica completa no dia 29.") + "</p>";
+  h += '<div class="secao"><h2>Fez o que queria na situação</h2>' + linhaProt("Semana 1, sem preparação", R.s1) + linhaProt("Semanas 2 a 4, com a preparação antes", R.s2) + (lt ? '<p style="margin:.9rem 0 0"><b>' + esc(lt) + "</b></p>" : '<p class="nota" style="margin:.9rem 0 0">A leitura aparece com pelo menos 3 situações na semana 1 e 5 nas semanas 2 a 4.</p>') + "</div>";
+  h += '<div class="secao"><h2>Qual preparação ajudou mais</h2>' + MZ.LETRAS.map((l) => linhaProt(l + " · " + MZ.PREP[l].nome, R.L[l])).join("") + '<p class="nota" style="margin:.9rem 0 0">' + (mb ? "Até agora, a que mais ajudou: <b>" + mb + " · " + esc(MZ.PREP[mb].nome) + "</b>." : "Conta só os dias em que a preparação foi feita e a situação apareceu (pelo menos 3 por preparação).") + "</p></div>";
+  h += '<p style="margin-top:1rem">Práticas feitas: <b>' + (R.s1.prat + R.s2.prat) + " de " + Math.min(Math.max(n, 0), 28) + "</b> dias.</p>";
+  if (fim) h += '<div class="secao"><label for="zp-leva">O que você leva destes 28 dias?</label><textarea id="zp-leva" class="campo" rows="2">' + esc(p.leva || "") + '</textarea><div class="acoes"><button class="btn" data-a="zpFechar" type="button">Fechar e começar outra volta</button><a class="btn leve" href="#protocolo-dias">Os 28 dias</a></div><p class="estado" id="estZp" role="status"></p></div>';
+  h += '<p class="nota" style="margin-top:1.2rem">Um protocolo feito sozinho não prova que foi a preparação que causou a mudança: o tempo e a própria atenção também contam. O que ele mostra é o que você viveu e registrou.</p>';
+  return h;
+}
+function telaProtSituacao() {
+  const p = protDe(D()); if (!MZ.ativo(p)) return telaProtocolo();
+  return '<button class="voltar" data-a="voltar" data-p="protocolo" type="button">← Protocolo</button><h1 style="margin-top:.6rem">Minha situação</h1><p class="sub">Ajuste as palavras quando quiser. Os dias marcados continuam.</p>' +
+    '<label for="zs-oport">A situação</label><input type="text" id="zs-oport" value="' + esc(p.oport) + '"><label for="zs-acao">O que você vai fazer</label><input type="text" id="zs-acao" value="' + esc(p.acao) + '">' +
+    '<div class="acoes"><button class="btn" data-a="zpSalvarSit" type="button">Salvar</button></div><p class="estado" id="estZp" role="status"></p>' +
+    '<div class="secao"><h2>Recomeçar</h2><p class="nota" style="margin:.2rem 0 .6rem">Com outra situação, do dia 1. Esta volta fica guardada em Voltas anteriores.</p><button class="btn leve" data-a="zpRecomecar" type="button">' + (pzrApagar ? "Toque de novo para recomeçar" : "Recomeçar do dia 1") + "</button></div>";
+}
+async function acaoProt(a, b) {
+  const st = $("estZp"), n = Number(b.dataset.n);
+  if (demo) { if (st) st.textContent = "No exemplo nada é guardado."; return; }
+  if (a === "zpDom") { pzr = Object.assign(pzr || {}, { dom: b.dataset.v }); render(true); return; }
+  if (a === "zpExemplo") { const ex = pzr && MZ.EXEMPLO[pzr.dom]; if (!ex) return; pzr.oport = ex[0]; pzr.acao = ex[1]; render(true); return; }
+  if (a === "zpComecar") {
+    if (!pzr || !pzr.dom) { st.textContent = "Escolha a frase que mais parece com você."; st.classList.add("aviso"); return; }
+    if (!String(pzr.oport || "").trim() || !String(pzr.acao || "").trim()) { st.textContent = "Escreva a situação e o que você vai fazer nela."; st.classList.add("aviso"); const c = $(String(pzr.oport || "").trim() ? "zp-acao" : "zp-oport"); if (c) c.focus(); return; }
+    b.disabled = true; st.textContent = "Guardando…";
+    if (await salvarProt(MZ.novo(pzr.dom, pzr.oport, pzr.acao, HOJE))) { pzr = null; render(true); window.scrollTo(0, 0); avisoProt("Dia 1 de 28"); }
+    else { b.disabled = false; st.textContent = "Não consegui guardar. Tente de novo."; }
+    return;
+  }
+  const p = S.perfil.protocolo; if (!MZ.ativo(p)) return;
+  if (a === "zpFeito" || a === "zpDesfeito") { await salvarProt(MZ.marcar(p, n, "feito", a === "zpFeito")); render(true); if (a === "zpFeito") avisoProt("Prática do dia " + n + " feita"); return; }
+  if (a === "zpSit") { const v = b.getAttribute("aria-pressed") === "true" ? "" : b.dataset.v; await salvarProt(MZ.marcar(p, n, "sit", v)); render(true); if (v) avisoProt(v === "naoapareceu" ? "Anotado: não apareceu" : "Dia " + n + " registrado"); return; }
+  if (a === "zpPrep") { const l = MZ.letra(n); if (l) abrirGuiado(MZ.preparacao(l, p.oport, p.acao), vozGuardada(), n); return; }
+  if (a === "zpSalvarSit") { const o = $("zs-oport").value.trim(), c = $("zs-acao").value.trim(); if (!o || !c) { st.textContent = "Escreva a situação e o que você vai fazer."; return; } st.textContent = (await salvarProt(Object.assign({}, p, { oport: o.slice(0, 300), acao: c.slice(0, 300) }))) ? "Guardado." : "Não consegui guardar."; return; }
+  if (a === "zpRecomecar") { if (!pzrApagar) { pzrApagar = true; render(true); return; } pzrApagar = false; await fecharProt(p, ""); pzr = { dom: p.dom, oport: "", acao: "" }; location.hash = "protocolo"; return; }
+  if (a === "zpFechar") { const lv = ($("zp-leva") || {}).value || ""; if (await fecharProt(p, lv.trim().slice(0, 400))) { pzr = { dom: p.dom, oport: p.oport, acao: p.acao }; if (rota() === "protocolo") { render(true); window.scrollTo(0, 0); } else location.hash = "protocolo"; avisoProt("Volta guardada"); } else if (st) st.textContent = "Não consegui guardar."; return; }
+}
+async function fecharProt(p, leva) {
+  const antes = S.perfil.protocolosAntes;
+  S.perfil.protocolosAntes = (antes || []).concat([Object.assign({}, p, { fechado: HOJE }, leva ? { leva } : {})]).slice(-5);
+  if (await salvarProt(null)) return true;
+  S.perfil.protocolosAntes = antes; return false;
+}
+let tZpf = null;
+document.addEventListener("input", (ev) => {
+  const t = ev.target, c = t.dataset && t.dataset.zp;
+  if (c && pzr) { pzr[c] = t.value; const pv = $("zpPrevia"); if (pv) pv.textContent = MZ.fraseDe(pzr.oport, pzr.acao); const st = $("estZp"); if (st) { st.textContent = ""; st.classList.remove("aviso"); } return; }
+  const f = t.dataset && t.dataset.zpf; if (!f || demo) return;
+  clearTimeout(tZpf); tZpf = setTimeout(async () => { const p = S.perfil.protocolo; if (!MZ.ativo(p)) return; const ok = await salvarProt(MZ.marcar(p, Number(f), "fato", t.value)); const x = $("estZpf"); if (x) x.textContent = ok ? "Guardado." : "Não consegui guardar."; }, 1200);
+});
 /* ---------- Decisões Aprendidas (7/12/2026): o programa de 6 semanas para fazer sozinho; só a pessoa vê ---------- */
 let editDec = false, tDec = null;
 const AVISO_D = '<p class="nota" style="margin-top:1.6rem">Se pesar, pare. Este programa não é terapia. CVV 188, 24 horas, gratuito. Em emergência, SAMU 192.</p>';
@@ -2753,7 +2897,7 @@ function telaComo() { const vd = ["hoje", "diario", "praticas", "perfil"].includ
 // ---------- roteador ----------
 const ABAS = ["hoje", "caminhos", "praticas", "diario", "perfil"];
 function ir(r) { origemInterna = true; location.hash = r; }
-function rota() { let h = location.hash.replace(/^#/, ""); if (h === "eu" || h === "primeiro") { h = h === "eu" ? "perfil" : "checkin"; try { history.replaceState(null, "", "#" + h); } catch (e) {} } return /^(hoje|caminhos|diario|perfil|checkin|teste|ajuda|espiral|volta|revisao|ajustes|como|manha|praticas|respirar|zanshin|aperta|pensar|pensamento-[a-z0-9]+|presenca|presenca-resultado|estado-[a-e]|pratica-[a-z0-9]+|desafio-(?:respirar|zanshin|presenca7|trabalho21|percebendo7|percebendo30)|juntos(?:-(?:acompanhar|reconhecer|pausa|teste|corrente))?|pausa|mes-\d{4}-\d{2}|dupla-[A-HJ-NP-Z2-9]{6}|decisoes|decisoes-s[1-6]|decisoes-retorno|woop|woop-[a-z0-9]+|relato-\d{4}-\d{2}-\d{2}|lista-\d+)$/.test(h) ? h : "hoje"; }
+function rota() { let h = location.hash.replace(/^#/, ""); if (h === "eu" || h === "primeiro") { h = h === "eu" ? "perfil" : "checkin"; try { history.replaceState(null, "", "#" + h); } catch (e) {} } return /^(hoje|caminhos|diario|perfil|checkin|teste|ajuda|espiral|volta|revisao|ajustes|como|manha|praticas|respirar|zanshin|aperta|pensar|pensamento-[a-z0-9]+|presenca|presenca-resultado|estado-[a-e]|pratica-[a-z0-9]+|desafio-(?:respirar|zanshin|presenca7|trabalho21|percebendo7|percebendo30)|juntos(?:-(?:acompanhar|reconhecer|pausa|teste|corrente))?|pausa|mes-\d{4}-\d{2}|dupla-[A-HJ-NP-Z2-9]{6}|decisoes|decisoes-s[1-6]|decisoes-retorno|protocolo|protocolo-dias|protocolo-resultado|protocolo-situacao|protocolo-d(?:[1-9]|1\d|2[0-8])|woop|woop-[a-z0-9]+|relato-\d{4}-\d{2}-\d{2}|lista-\d+)$/.test(h) ? h : "hoje"; }
 /* rodapé de todas as telas: termos, ajuda e, no Eu, a saída de cada modo (com conta: Sair da conta; no exemplo: Sair do exemplo; sem conta: criar ou entrar) */
 function peLinks(r) {
   const saida = r !== "perfil" ? "" : usuario ? ' · <button class="link" data-a="sair" type="button">Sair da conta</button>' : demo ? ' · <button class="link" data-a="comecar" type="button">Sair do exemplo</button>' : ' · <a class="link" href="#criar">Criar conta</a> · <a class="link" href="#entrar">Entrar</a>';
@@ -2763,9 +2907,9 @@ function render(manterScroll) {
   const r = rota();
   if (ABAS.includes(telaAtual) && telaAtual !== r) posicao[telaAtual] = window.scrollY;
   if (ABAS.includes(telaAtual) && !ABAS.includes(r)) telaAnterior = telaAtual;
-  const aba0 = ABAS.includes(r) ? r : r === "checkin" ? "hoje" : r === "teste" ? "caminhos" : r === "ajuda" ? "perfil" : r === "espiral" || r === "volta" || r === "manha" ? "hoje" : r === "pensar" ? "hoje" : r.startsWith("pensamento-") ? "diario" : r === "respirar" || r === "zanshin" || r === "aperta" || r.startsWith("presenca") || r.startsWith("estado-") || r.startsWith("pratica-") || r.startsWith("desafio-") || r.startsWith("decisoes") || r === "woop" || r.startsWith("woop-") ? "praticas" : r === "revisao" ? "diario" : r === "ajustes" || r === "como" || r === "juntos" || r.startsWith("juntos-") ? "perfil" : r === "pausa" || r.startsWith("dupla-") ? "hoje" : r.startsWith("mes-") ? "diario" : telaAnterior || "diario";
+  const aba0 = ABAS.includes(r) ? r : r === "checkin" ? "hoje" : r === "teste" ? "caminhos" : r === "ajuda" ? "perfil" : r === "espiral" || r === "volta" || r === "manha" ? "hoje" : r === "pensar" ? "hoje" : r.startsWith("pensamento-") ? "diario" : r === "respirar" || r === "zanshin" || r === "aperta" || r.startsWith("presenca") || r.startsWith("estado-") || r.startsWith("pratica-") || r.startsWith("desafio-") || r.startsWith("decisoes") || r.startsWith("protocolo") || r === "woop" || r.startsWith("woop-") ? "praticas" : r === "revisao" ? "diario" : r === "ajustes" || r === "como" || r === "juntos" || r.startsWith("juntos-") ? "perfil" : r === "pausa" || r.startsWith("dupla-") ? "hoje" : r.startsWith("mes-") ? "diario" : telaAnterior || "diario";
   const aba = aba0 === "caminhos" ? "perfil" : aba0;
-  const html = r === "hoje" ? telaHoje() : r === "caminhos" ? telaCaminhos() : r === "diario" ? telaDiario() : r === "perfil" ? telaPerfil() : r === "checkin" ? telaCheckin() : r === "teste" ? telaTeste() : r === "ajuda" ? telaAjuda() : r === "espiral" ? telaEspiral() : r === "volta" ? telaVolta() : r === "revisao" ? telaRevisao() : r === "ajustes" ? telaAjustes() : r === "como" ? telaComo() : r === "manha" ? telaManha() : r === "praticas" ? telaPraticas() : r === "respirar" ? telaRespirar() : r === "zanshin" ? telaZanshin() : r === "aperta" ? telaAperta() : r === "pensar" ? telaPensar() : r.startsWith("pensamento-") ? telaPensamento(r.slice(11)) : r === "presenca" ? telaPresenca() : r === "presenca-resultado" ? telaPresencaResultado() : r.startsWith("estado-") ? telaEstado(r.slice(7)) : r.startsWith("pratica-") ? telaPratica(r.slice(8)) : r.startsWith("desafio-") ? telaDesafio(r.slice(8)) : r === "juntos" || r.startsWith("juntos-") ? telaJuntos(r.slice(7)) : r === "pausa" ? telaPausa() : r.startsWith("mes-") ? telaMes(r.slice(4)) : r.startsWith("dupla-") ? telaDuplaConvite(r.slice(6)) : r === "woop" ? telaWoop() : r.startsWith("woop-") ? telaWoopVer(r.slice(5)) : r === "decisoes" ? telaDecisoes() : r === "decisoes-retorno" ? telaRetornoDec() : r.startsWith("decisoes-s") ? telaSemanaDec(Number(r.slice(10))) : r.startsWith("relato-") ? telaRelato(r.slice(7)) : telaLista(r.slice(6));
+  const html = r === "hoje" ? telaHoje() : r === "caminhos" ? telaCaminhos() : r === "diario" ? telaDiario() : r === "perfil" ? telaPerfil() : r === "checkin" ? telaCheckin() : r === "teste" ? telaTeste() : r === "ajuda" ? telaAjuda() : r === "espiral" ? telaEspiral() : r === "volta" ? telaVolta() : r === "revisao" ? telaRevisao() : r === "ajustes" ? telaAjustes() : r === "como" ? telaComo() : r === "manha" ? telaManha() : r === "praticas" ? telaPraticas() : r === "respirar" ? telaRespirar() : r === "zanshin" ? telaZanshin() : r === "aperta" ? telaAperta() : r === "pensar" ? telaPensar() : r.startsWith("pensamento-") ? telaPensamento(r.slice(11)) : r === "presenca" ? telaPresenca() : r === "presenca-resultado" ? telaPresencaResultado() : r.startsWith("estado-") ? telaEstado(r.slice(7)) : r.startsWith("pratica-") ? telaPratica(r.slice(8)) : r.startsWith("desafio-") ? telaDesafio(r.slice(8)) : r === "juntos" || r.startsWith("juntos-") ? telaJuntos(r.slice(7)) : r === "pausa" ? telaPausa() : r.startsWith("mes-") ? telaMes(r.slice(4)) : r.startsWith("dupla-") ? telaDuplaConvite(r.slice(6)) : r === "woop" ? telaWoop() : r.startsWith("woop-") ? telaWoopVer(r.slice(5)) : r === "protocolo" ? telaProtocolo() : r === "protocolo-dias" ? telaProtDias() : r === "protocolo-resultado" ? telaProtResultado() : r === "protocolo-situacao" ? telaProtSituacao() : r.startsWith("protocolo-d") ? telaProtDia(Number(r.slice(11))) : r === "decisoes" ? telaDecisoes() : r === "decisoes-retorno" ? telaRetornoDec() : r.startsWith("decisoes-s") ? telaSemanaDec(Number(r.slice(10))) : r.startsWith("relato-") ? telaRelato(r.slice(7)) : telaLista(r.slice(6));
   const mudou = telaAtual !== r; telaAtual = r;
   $("tela").innerHTML = html + peLinks(r);
   if (!document.activeElement || !document.activeElement.matches("textarea,input[type=text]")) document.body.classList.remove("digitando");
@@ -2852,7 +2996,7 @@ document.addEventListener("click", async (ev) => {
   if (a === "salvarManha") { salvarManha(); return; }
   if (a.startsWith("d") && /^d(Comecar|SalvarFrase|Editar|CancelarFrase|Marcar|Desfazer|Opcao|Guardar|RetGuardar|Concluir|RetConcluir|Recomecar)$/.test(a)) { acaoDec(a, b); return; }
   if (a === "iniciarDesafio") { const ir2 = b.dataset.ir; await iniciarDesafio(b.dataset.id); if (ir2) ir(ir2); return; }
-  if (a === "guiar") { const v = b.dataset.voz; abrirGuiado(b.dataset.id, v === undefined ? vozGuardada() : v === "1"); return; }
+  if (a === "guiar") { const v = b.dataset.voz; abrirGuiado(b.dataset.id, v === undefined ? vozGuardada() : v === "1", Number(b.dataset.prot) || 0); return; }
   if (a === "pComecar") { tp = Object.assign({ resp: [], i: 0 }, tp || {}, { comecou: true }); guardarTp(); render(true); window.scrollTo(0, 0); const f = $("fraseT"); if (f) f.focus({ preventScroll: true }); return; }
   if (a === "pRefazer") { tp = { resp: [], i: 0, comecou: true }; guardarTp(); if (rota() === "presenca") render(true); else ir("presenca"); return; }
   if (a === "pVoltar") { if (!tp) return; if (tp.i > 0) tp.i--; else tp.comecou = false; guardarTp(); render(true); const f = $("fraseT"); if (f) f.focus({ preventScroll: true }); return; }
@@ -2867,6 +3011,7 @@ document.addEventListener("click", async (ev) => {
     render(true); window.scrollTo(0, 0); const f = $("zTit"); if (f) f.focus({ preventScroll: true }); return;
   }
   if (a === "pzGuardar") { guardarPensamento(); return; }
+  if (/^zp[A-Z]/.test(a)) { acaoProt(a, b); return; }
   if (a.startsWith("w") && /^w(Comecar|Seguir|Voltar|Guardar|Imaginar|Uso|Refazer|Fim|Reabrir|Apagar|Cancelar)$/.test(a)) { acaoWoop(a, b); return; }
   if (a === "pzApagar") { if (!confirm("Apagar este pensamento? Não dá para desfazer.")) return; S.perfil.pensamentos = (S.perfil.pensamentos || []).filter((x) => x.id !== b.dataset.id); try { await gravar("perfil", S.perfil); } catch (e) {} location.hash = "diario"; return; }
   if (a === "passoFeito") { const x = S.dias[b.dataset.k]; if (!x || demo) return; x.passoFeito = b.dataset.v; render(true); try { await gravar(b.dataset.k, x); } catch (e) {} const st = $("toastSelo"); st.innerHTML = '<span class="hanko" aria-hidden="true">改</span><span><b>' + (b.dataset.v === "nao" ? "Tudo bem. Amanhã é outro passo." : "Guardado. Um passo de cada vez.") + '</b><br><span class="nota">Kaizen</span></span>'; st.hidden = false; setTimeout(() => { st.hidden = true; }, 3500); return; }
@@ -3140,11 +3285,11 @@ async function travarTela() {
 }
 function soltarTela() { try { if (guiWake) guiWake.release(); } catch (e) {} guiWake = null; try { if (acordado) acordado.pause(); } catch (e) {} }
 function botaoVoz() { const b = $("guiVoz"); b.hidden = !temVoz(); b.setAttribute("aria-pressed", String(!!(G && G.voz))); b.textContent = G && G.voz ? "Voz ligada" : "Voz desligada"; }
-function abrirGuiado(id, voz) {
-  const p = MP.pratica(id); if (!p) return;
+function abrirGuiado(id, voz, prot) {
+  const p = typeof id === "string" ? MP.pratica(id) : id; if (!p) return;
   if (G) { clearTimeout(G.timer); calar(); }
   const passos = falasDoRoteiro(MP.montarRoteiro(p)); let acc = 0; const marcos = passos.map((x) => (acc += x.s * 1000));
-  G = { p, passos, marcos, total: acc, acum: 0, ultimo: Date.now(), i: -1, pausado: false, voz: !!voz && temVoz(), timer: null, fim: false, registrado: false };
+  G = { p, prot: prot || 0, passos, marcos, total: acc, acum: 0, ultimo: Date.now(), i: -1, pausado: false, voz: !!voz && temVoz(), timer: null, fim: false, registrado: false };
   try { localStorage.setItem("michi:voz", G.voz ? "1" : "0"); } catch (e) {}
   const o = $("guiado"); o.hidden = false; o.classList.remove("pausado"); o.classList.toggle("sem-anim", prefs().respiracao === "texto");
   document.body.classList.add("guiando");
@@ -3182,6 +3327,7 @@ function guiTerminar(completo) {
   if (!G || G.fim) return;
   clearTimeout(G.timer); G.fim = true; calar();
   G.min = G.acum >= 45000 ? Math.max(1, Math.round(G.acum / 60000)) : 0;
+  if (G.prot && (completo || G.acum >= 45000) && !demo && MZ.ativo(S.perfil.protocolo)) salvarProt(MZ.marcar(S.perfil.protocolo, G.prot, "feito", true)); /* protocolo de 28 dias: a prática do dia */
   if (!completo && G.acum < 45000) { guiFechar(); return; }
   const c = $("guiCirc"); c.style.transitionDuration = "1.5s"; c.className = "gui-circ";
   $("guiAndamento").hidden = true; $("guiParte").textContent = "";
