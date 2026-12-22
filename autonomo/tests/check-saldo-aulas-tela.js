@@ -104,6 +104,7 @@ const base = "http://localhost:" + srv.address().port + "/";
   /* cabeçalho curto (3/12/2026): os números no topo, o cartão completo na aba Aulas */
   await p.waitForSelector("[data-resumo-repor]", { timeout: 15000 });
   const repTopo = await p.innerText("[data-resumo-repor]");
+  assert.ok(await p.$("[data-ver-area-topo]"), "topo sem Ver a área do aluno");
   assert(ESPERADO.aRepor ? new RegExp("Para repor\\s*" + ESPERADO.aRepor + " aula").test(repTopo) : /Nada/.test(repTopo), "para repor no topo: " + repTopo);
   await cap(p, "jogador-topo");
   await p.click("[data-resumo-repor]");

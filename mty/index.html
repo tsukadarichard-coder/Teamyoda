@@ -5012,6 +5012,18 @@ async function dispararPlanoIAAluno(aluno) {
   const { jobId } = await iniciarJobIA(prompt, 16000);
   return { status: "gerando", jobId, iniciadoEm: new Date().toISOString(), estagiosAlvo: [aluno.estagio], golpesProblema: golpesComProblema(aluno) };
 }
+/* Ver a área do aluno como ele vê (22/12/2026, "Quero poder ver como fica a área de cada aluno"): abre a página do link do aluno
+   (a mesma da Área do aluno) com a faixa "Prévia da equipe"; cria a chave do link se ainda não existe (gravarToken). */
+async function abrirAreaAluno(aluno, gravarToken) {
+  const janela = window.open("", "_blank");
+  try {
+    let chave = aluno.linkToken;
+    if (!chave) { chave = MTY.tokenSeguro(); await gravarToken(chave); }
+    const org = await organizacao();
+    const url = ORIGEM_PUBLICA + "/aluno.html?org=" + encodeURIComponent(org || "") + "&id=" + encodeURIComponent(aluno.id) + "&t=" + encodeURIComponent(chave) + "&previa=1";
+    if (janela) janela.location.href = url; else location.href = url;
+  } catch (e) { if (janela) janela.close(); alert("Não deu para abrir a área do aluno agora. Confira a internet e tente de novo."); }
+}
 /* Área do aluno sem link (pedido do Richard em 17/11/2026): até 2 e-mails de acesso na ficha (aluno e/ou responsável) e o convite,
    que manda o e-mail do Firebase para criar a senha. Quem entra em teamyoda.com.br/minha-area com um destes e-mails, confirmado,
    vê o aluno sozinho (netlify/functions/digital.js). Tirar o e-mail daqui corta esse acesso; o link do aluno continua como antes. */
@@ -5023,6 +5035,8 @@ function AcessoAreaAluno({ aluno, salvarAcesso, podeEditar }) {
   const [aviso, setAviso] = useState(null);
   const [ocupado, setOcupado] = useState("");
   const [convidado, setConvidado] = useState("");
+  const [linkGerado, setLinkGerado] = useState(null); // { email, tipo, link }
+  const [copiado, setCopiado] = useState(false);
   const limpos = emailsAcessoLimpos(campos), mudou = limpos.join(",") !== chaveSalvos;
   const nuvem = !!(window.mtyAuth && window.mtyAuth.usuario());
   async function gravar() {
@@ -5051,7 +5065,29 @@ function AcessoAreaAluno({ aluno, salvarAcesso, podeEditar }) {
     } catch (e) { setAviso({ tipo: "erro", texto: (e && e.message) || "Não foi possível enviar o convite agora." }); }
     setOcupado("");
   }
+  /* o e-mail não chegou (Yahoo, spam): a equipe gera o link e manda pelo WhatsApp (digital.js acao linkAcessoAluno) */
+  async function gerarLink(email) {
+    setOcupado("link:" + email); setLinkGerado(null); setCopiado(false); setAviso({ tipo: "aviso", texto: "Gerando o link…" });
+    try {
+      const r = await chamarDigital({ acao: "linkAcessoAluno", alunoId: aluno.id, email });
+      setLinkGerado({ email, tipo: r.tipo, link: r.link || "" });
+      setAviso(r.tipo === "pronto"
+        ? { tipo: "ok", texto: "O e-mail " + email + " já está confirmado: é só entrar em teamyoda.com.br/minha-area com a senha. Se esqueceu a senha, toque em Esqueci a senha lá." }
+        : null);
+    } catch (e) { setAviso({ tipo: "erro", texto: (e && e.message) || "Não foi possível gerar o link agora." }); }
+    setOcupado("");
+  }
+  async function copiarLink() {
+    try { await navigator.clipboard.writeText(linkGerado.link); }
+    catch { const c = document.getElementById("mty-link-acesso"); if (c) { c.select(); document.execCommand("copy"); } }
+    setCopiado(true); setTimeout(() => setCopiado(false), 2000);
+  }
   const primeiro = String(aluno.nome || "").split(/\s+/)[0] || "o aluno";
+  const textoLink = (g) => (g.tipo === "senha"
+    ? "Olá! Este é o link para criar a sua senha da Área do aluno do Team Yoda (" + primeiro + "):\n" + g.link +
+      "\nDepois entre em https://teamyoda.com.br/minha-area/ com o e-mail " + g.email + " e a nova senha. O link vale por 1 hora."
+    : "Olá! Este é o link para confirmar o seu e-mail na Área do aluno do Team Yoda (" + primeiro + "):\n" + g.link +
+      "\nAbra o link e depois entre em https://teamyoda.com.br/minha-area/ com o e-mail " + g.email + " e a sua senha (se a página pedir, toque em Já confirmei).");
   const textoZap = (email) => "Olá! A Área do aluno do Team Yoda de " + primeiro + " está liberada.\n" +
     "1. Abra o e-mail que chegou em " + email + " (veja também o spam) e crie a sua senha.\n" +
     "2. Entre em https://teamyoda.com.br/minha-area/ com esse e-mail e a nova senha.\n" +
@@ -5077,11 +5113,34 @@ function AcessoAreaAluno({ aluno, salvarAcesso, podeEditar }) {
           {salvos.map((e) => <Botao key={e} pequeno variante="vazio" disabled={!!ocupado} onClick={() => convidar(e)}>{ocupado === e ? "Enviando…" : "Enviar convite para " + e}</Botao>)}
         </div>
       ) : <p style={{ ...prosa, fontSize: 12, color: C.grafite }}>O convite sai com a conta da academia (entre com a sua conta para enviar).</p>)}
+      {podeEditar && !mudou && salvos.length > 0 && nuvem && (
+        <div data-link-acesso className="mb-2" style={{ background: "#F7F5EF", borderRadius: 8, padding: "8px 10px" }}>
+          <p style={{ ...prosa, fontSize: 12.5, color: C.grafite, margin: "0 0 6px" }}><b style={{ color: C.tinta }}>O e-mail não chegou?</b> Gere o link e mande pelo WhatsApp: ele cria a senha (ou confirma o e-mail) sem depender do e-mail.</p>
+          <div className="flex gap-2 flex-wrap">
+            {salvos.map((e) => <Botao key={e} pequeno variante="vazio" disabled={!!ocupado} onClick={() => gerarLink(e)} data-gerar-link={e}>{ocupado === "link:" + e ? "Gerando…" : "Gerar link para " + e}</Botao>)}
+          </div>
+          {linkGerado && linkGerado.link && (
+            <div className="mt-2" data-link-gerado={linkGerado.tipo}>
+              <p style={{ ...prosa, fontSize: 12.5, color: C.tinta, fontWeight: 600, margin: "0 0 4px" }}>
+                {linkGerado.tipo === "senha" ? "Link para criar a senha de " + linkGerado.email + " (vale por 1 hora)" : "Link para confirmar o e-mail " + linkGerado.email + " (a pessoa já tem senha)"}
+              </p>
+              <div className="flex gap-2 items-center flex-wrap">
+                <input id="mty-link-acesso" readOnly value={linkGerado.link} style={{ ...entrada, fontSize: 12, flex: 1, minWidth: 160 }} onFocus={(ev) => ev.target.select()} />
+                <Botao pequeno variante="vazio" onClick={copiarLink}>{copiado ? "✓ copiado" : "Copiar"}</Botao>
+              </div>
+              <a href={"https://wa.me/" + fone + "?text=" + encodeURIComponent(textoLink(linkGerado))} target="_blank" rel="noopener" data-zap-link
+                style={{ ...prosa, fontSize: 13, fontWeight: 700, color: C.saibro, display: "inline-block", marginTop: 6 }}>Mandar pelo WhatsApp →</a>
+              <p style={{ ...prosa, fontSize: 11.5, color: C.grafite, marginTop: 4 }}>O link é pessoal: mande só para o aluno ou o responsável deste e-mail.</p>
+            </div>
+          )}
+        </div>
+      )}
       {aviso && <p role="status" style={{ ...prosa, fontSize: 12.5, color: corAviso[aviso.tipo], fontWeight: 600, margin: "6px 0" }}>{aviso.texto}</p>}
       {convidado && (
         <a href={"https://wa.me/" + fone + "?text=" + encodeURIComponent(textoZap(convidado))} target="_blank" rel="noopener" data-zap-convite
           style={{ ...prosa, fontSize: 13, fontWeight: 700, color: C.saibro }}>Avisar pelo WhatsApp →</a>
       )}
+      <div className="mt-2"><Botao pequeno variante="vazio" data-ver-area-aluno onClick={() => abrirAreaAluno(aluno, (chave) => salvarAcesso({ linkToken: chave }))}>👁 Ver a área do aluno</Botao></div>
       <p style={{ ...prosa, fontSize: 11.5, color: C.grafite, marginTop: 8 }}>Para tirar o acesso, apague o e-mail e salve. O link do aluno continua funcionando como antes.</p>
     </div>
   );
@@ -5513,7 +5572,7 @@ function CardPedidosConteudo({ aluno, aoMudar }) {
    na lista qual aula vale hoje. */
 /* cabeçalho curto do jogador (3/12/2026, revisão de UX pedida pelo Richard): o nível numa linha e três números — para repor,
    crédito e próxima aula — no lugar dos cartões grandes; cada um abre a aba dele. Os cartões completos ficam na aba Aulas. */
-function ResumoJogadorTopo({ aluno, alunos, turmas, ocorrencias, aoNivel, aoAulas, aoSessao, semNivel }) {
+function ResumoJogadorTopo({ aluno, alunos, turmas, ocorrencias, aoNivel, aoAulas, aoSessao, semNivel, aoVerArea }) {
   const nivel = aluno.soCadastro || semNivel ? null : resumoNivel(aluno);
   const hojeR = window.QLAulasMes ? QLAulasMes.hojeSP() : dataISO(new Date());
   const numeros = useMemo(() => {
@@ -5561,6 +5620,12 @@ function ResumoJogadorTopo({ aluno, alunos, turmas, ocorrencias, aoNivel, aoAula
         <button type="button" onClick={aoSessao} data-resumo-sessao className="w-full text-left mt-2"
           style={{ background: "none", border: "none", padding: 0, cursor: "pointer", ...prosa, fontSize: 13, color: C.saibro, fontWeight: 600, minHeight: 32 }}>
           Aula em vigor: {emVigor.t} · montar a sessão de hoje →
+        </button>
+      )}
+      {aoVerArea && (
+        <button type="button" onClick={aoVerArea} data-ver-area-topo
+          style={{ background: "none", border: "none", padding: 0, cursor: "pointer", ...prosa, fontSize: 13, color: C.quadra, fontWeight: 600, minHeight: 32, marginTop: 4 }}>
+          👁 Ver a área do aluno ↗
         </button>
       )}
     </div>
@@ -27048,7 +27113,7 @@ function TelaEquipes({ alunos, setAlunos, uidAtual, papelAtual, identidade, aoAb
   );
 }
 /* Novidades do Team Yoda (abre ao entrar; nova versão da lista volta a aparecer) */
-const NOVIDADES_TY_VERSAO = "ty-2026-12-relatorio-turmas";
+const NOVIDADES_TY_VERSAO = "ty-2026-12-area-aluno";
 /* Itens com `so: "financeiro"` só aparecem para o dono e para a parte administrativa. Enquanto o item novo do topo for um
    desses, quem não o vê continua na versão da equipe abaixo (a janela não reabre vazia para os professores). */
 const NOVIDADES_TY_VERSAO_EQUIPE = "ty-2026-12-mover-aula";
@@ -27057,7 +27122,8 @@ function novidadesTYPara(veFinanceiro) {
   return { itens, versao: itens.some((x) => x.novo) ? NOVIDADES_TY_VERSAO : NOVIDADES_TY_VERSAO_EQUIPE };
 }
 const NOVIDADES_TY = [
-  { novo: true, onde: "Agenda › Relatório de aulas › Turmas", aba: "relatorio", t: "Relatório de aulas: cada turma e cada aluno, com o que falta repor", d: "No Relatório de aulas entrou a aba Turmas: cada turma (e dupla) mostra as aulas dadas, as canceladas, as presenças, as faltas, as reposições feitas e o que ainda está a repor; toque na turma para ver cada aluno e, em cada aula que ele perdeu, se já foi reposta, se a reposição está marcada ou se ainda falta repor. Na aba Alunos, cada um mostra numa linha as aulas feitas, as repostas, as faltas, o que falta repor (o mesmo número da tela de Reposições, com as aulas de antes de 1/12) e o crédito. E o período “Desde 1/12” junta tudo desde o começo no app. Professor vê só as turmas e os alunos das aulas dele." },
+  { novo: true, onde: "Jogadores › página do jogador", aba: "alunos", t: "Ver a área do aluno e mandar o acesso pelo WhatsApp", d: "Na página de cada jogador, “👁 Ver a área do aluno” abre a página dele exatamente como o aluno (ou a família) vê, com uma faixa amarela de prévia. E, no cartão Área do aluno (aba Perfil), se o e-mail do convite não chegou, “Gerar link para …” cria o link para criar a senha (ou confirmar o e-mail) e você manda pelo WhatsApp, sem depender do e-mail." },
+  { onde: "Agenda › Relatório de aulas › Turmas", aba: "relatorio", t: "Relatório de aulas: cada turma e cada aluno, com o que falta repor", d: "No Relatório de aulas entrou a aba Turmas: cada turma (e dupla) mostra as aulas dadas, as canceladas, as presenças, as faltas, as reposições feitas e o que ainda está a repor; toque na turma para ver cada aluno e, em cada aula que ele perdeu, se já foi reposta, se a reposição está marcada ou se ainda falta repor. Na aba Alunos, cada um mostra numa linha as aulas feitas, as repostas, as faltas, o que falta repor (o mesmo número da tela de Reposições, com as aulas de antes de 1/12) e o crédito. E o período “Desde 1/12” junta tudo desde o começo no app. Professor vê só as turmas e os alunos das aulas dele." },
   { so: "financeiro", t: "Trocar de academia: Team Yoda e 39 Ranch na mesma conta", d: "No início do painel de gestão, “Academia: Team Yoda | 39 Ranch” passa a sua conta para a outra academia e o painel abre nela, com a Agenda, a Cobrança, o Financeiro, as turmas e os pedidos do site daquela unidade. Enquanto estiver na outra, uma faixa amarela no alto avisa “Você está no 39 Ranch” com “Voltar para o Team Yoda”. Na Central, “Gestão do 39 Ranch” já abre direto lá. Só o Richard e o administrativo trocam; o app do celular segue a academia escolhida até você voltar.", onde: "Gestão › início › Academia: Team Yoda | 39 Ranch", aba: "gestao-inicio" },
   { so: "financeiro", t: "Site: turmas com vaga e pedido de aula experimental", d: "O site do Team Yoda ganhou a seção Aulas, com as duas unidades (Cooper Tênis e 39 Ranch): as turmas que vocês marcarem aparecem com o dia, o horário, o primeiro nome do professor e as vagas, e quem visita pede a aula experimental numa data da turma, a matrícula, um lugar na lista de espera (turma lotada), a aula experimental individual ou o aviso de turma nova. Em Gestão › Site: aulas e pedidos, a aba Turmas no site escolhe qual turma aparece, com o título público, para quem é, o nível e o total de vagas (o nome da turma e os alunos nunca saem); a aba Pedidos mostra o que chegou, com o WhatsApp de mensagem pronta, Aula marcada, Cadastrar como aluno e Arquivar. Sem preço e sem pagamento no site: vocês confirmam pelo WhatsApp. Cada pedido novo avisa no celular pela Central.", onde: "Gestão › Site: aulas e pedidos", aba: "pedidos-site" },
   { t: "Agenda: arraste a aula para mudar o horário", d: "Na Agenda, arraste a aula para outro horário ou outro dia (no celular, segure a aula meio segundo e arraste). A aula fica verde onde cabe e vermelha onde bate com outra aula, dizendo com qual. Ao soltar, escolha o motivo se quiser (Chuva, Professor, Aluno pediu, Outro) e confirme; se mudou de ideia, toque em Desfazer. Também dá para abrir a aula e tocar em Mover esta aula (ou em Para amanhã, mesmo horário). Só aquela aula muda: o horário fixo continua o mesmo, não conta falta nem gera reposição, e o aluno vê a aula no horário novo, marcada como remarcada. Depois de mover, Avisar no WhatsApp traz a mensagem pronta para cada aluno. Em dia de chuva, o botão Choveu hoje passa as aulas das quadras descobertas para outro dia, no mesmo horário (as que batem com outra aula ficam listadas para escolher o horário), ou cancela por chuva. O professor move as aulas dele; a coordenação, todas.", onde: "Agenda", aba: "agenda" },
@@ -32469,7 +32535,8 @@ function App() {
                 <>
                   <ResumoJogadorTopo aluno={aberto} alunos={alunos} turmas={turmas} ocorrencias={ocorrencias} semNivel={subaba === "ficha" || subaba === "avaliacao"}
                     aoNivel={() => tentarNavegar(() => setSubaba("avaliacao"))} aoAulas={() => tentarNavegar(() => setSubaba("aulas"))}
-                    aoSessao={subaba !== "sessao" ? () => tentarNavegar(() => setSubaba("sessao")) : null} />
+                    aoSessao={subaba !== "sessao" ? () => tentarNavegar(() => setSubaba("sessao")) : null}
+                    aoVerArea={() => abrirAreaAluno(aberto, (chave) => setAlunos((l) => l.map((a) => (a.id === aberto.id ? { ...a, linkToken: chave } : a))))} />
                   <CardPedidosReposicao aluno={aberto} aoMudar={(patch) => setAlunos((prev) => prev.map((a) => (a.id === aberto.id ? { ...a, ...patch } : a)))} />
                   <CardPedidosConteudo aluno={aberto} aoMudar={(patch) => setAlunos((prev) => prev.map((a) => (a.id === aberto.id ? { ...a, ...patch } : a)))} />
                 </>

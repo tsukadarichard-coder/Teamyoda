@@ -24,7 +24,8 @@
    e-mails, CONFIRMADO (token com email_verified: criar a senha pelo e-mail do Firebase confirma), vê o aluno sem colar link.
    POST { acao: "primeiroAcesso", email } (sem login) → se o e-mail está numa ficha, garante a conta (o navegador manda em seguida
         o e-mail de criar senha do Firebase); a resposta é sempre a mesma, sem dizer se o e-mail existe.
-   POST (equipe) { acao: "convidarAluno", alunoId, email } → o mesmo para o e-mail de um aluno da unidade do professor. */
+   POST (equipe) { acao: "convidarAluno", alunoId, email } → o mesmo para o e-mail de um aluno da unidade do professor.
+   POST (equipe) { acao: "linkAcessoAluno", alunoId, email } → { tipo: senha|confirmar|pronto, link } para mandar pelo WhatsApp. */
 const LA = require("./_lista-alunos"); // lista de jogadores em partes (26/11/2026)
 const { admin, app } = require("./_firebase-admin");
 const VA = require("./ver-aluno").interno;
@@ -207,6 +208,26 @@ async function convidarAluno(claims, b) {
   if (!emailsDoAluno(al).includes(email)) throw new Erro(409, "Este e-mail ainda não está salvo na ficha do aluno. Espere salvar e tente de novo.");
   await garantirContaDoEmail(email);
   return { ok: true };
+}
+/* Link de acesso sem e-mail (22/12/2026: o e-mail do Firebase não chegava para uma mãe no Yahoo): a equipe gera o link e manda pelo
+   WhatsApp. Conta nunca usada (o convite cria com senha aleatória) → link para criar a senha, que também confirma o e-mail.
+   Conta já usada e ainda sem confirmar → só o link de confirmar o e-mail (a equipe nunca troca a senha de quem já entrou: a mesma
+   conta serve ao Percebi). Já confirmada → nada a gerar. Cada link gerado fica anotado em acessoLinks. */
+async function linkAcessoAluno(claims, b) {
+  if (!claims.orgId || !ORGS[claims.orgId]) throw new Erro(403, "Só a equipe da unidade gera o link de acesso.");
+  const email = emailLimpo(b.email), alunoId = String(b.alunoId || "");
+  if (!EMAIL.test(email)) throw new Erro(400, "E-mail inválido.");
+  const al = (await alunosDaOrg(claims.orgId)).find((a) => a && a.id === alunoId);
+  if (!al) throw new Erro(404, "Não encontrei este aluno na lista da unidade. Espere salvar e tente de novo.");
+  if (!emailsDoAluno(al).includes(email)) throw new Erro(409, "Este e-mail ainda não está salvo na ficha do aluno. Espere salvar e tente de novo.");
+  const u = await garantirContaDoEmail(email);
+  if (u.emailVerified) return { ok: true, tipo: "pronto" };
+  const usada = !!(u.metadata && u.metadata.lastSignInTime);
+  const link = usada ? await admin.auth().generateEmailVerificationLink(email) : await admin.auth().generatePasswordResetLink(email);
+  try {
+    await db().collection("acessoLinks").add({ org: claims.orgId, alunoId, email, tipo: usada ? "confirmar" : "senha", por: claims.uid, porEmail: claims.email || "", em: agora() });
+  } catch (e) { /* a anotação não impede o link */ }
+  return { ok: true, tipo: usada ? "confirmar" : "senha", link };
 }
 /* acesso de quem está logado: equipe › aluno da unidade (ainda na lista) › assinante em dia › cortesia */
 /* Academia Digital PAUSADA para alunos e famílias (pedido do Richard em 16/11/2026: "Desative o acesso da academia digital do Team Yoda
@@ -402,6 +423,7 @@ exports.handler = async function (event) {
       return resposta(200, { ok: true, ...limpo });
     }
     if (b.acao === "convidarAluno") return resposta(200, await convidarAluno(claims, b));
+    if (b.acao === "linkAcessoAluno") return resposta(200, await linkAcessoAluno(claims, b));
     const conta = await lerConta(claims);
     if (b.acao === "vincular") return resposta(200, await vincular(claims, conta, b));
     if (b.acao === "meuLink") return resposta(200, await meuLink(claims, conta, b));
