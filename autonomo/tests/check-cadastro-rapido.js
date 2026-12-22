@@ -15,7 +15,8 @@ const m = { "/aulas-mes.js": path.join(__dirname, "../../mty/aulas-mes.js"), "/r
   const corpo = `async function listaProfessores(){return [{ uid: "u1", nome: "Prof Um" }, { uid: "u2", nome: "Prof Dois" }];} async function organizacao(){return "team-yoda";} var db=null, auth=null;
 window.__chamadas = []; window.__resets = [];
 window.mtyAuth={usuario:()=>({uid:"u1",email:"prof@x.com"}),tokenId:async()=>"tk",recuperarSenha:async(e)=>{window.__resets.push(e);}};
-window.fetch = async (url, o) => { const c = JSON.parse(o.body); window.__chamadas.push(c); return { ok: true, status: 200, json: async () => ({ ok: true }) }; };\n` + ms.slice(0, corte) + `
+window.fetch = async (url, o) => { const c = JSON.parse(o.body); window.__chamadas.push(c); return { ok: true, status: 200, json: async () => (c.acao === "linkAcessoAluno" ? { ok: true, tipo: "senha", link: "https://senha.test/oob" } : { ok: true }) }; };
+window.__abertos = []; window.open = () => { const j = { close() {}, location: { set href(u) { window.__abertos.push(u); } } }; return j; };\n` + ms.slice(0, corte) + `
 function Teste() {
   const [alunos, setAlunos] = useState([{ ...novoAluno(), id: "a0", nome: "Antigo", cadastroConcluido: true, estagio: "C", professorNome: "Prof Um" }]);
   const [aberto, setAberto] = useState(null);
@@ -75,6 +76,20 @@ ReactDOM.createRoot(document.getElementById("root")).render(<Teste />);`;
   assert.deepStrictEqual(await p.evaluate(() => window.__resets), ["lia@exemplo.com"]);
   const zap = decodeURIComponent(await p.getAttribute("[data-zap-convite]", "href"));
   assert.ok(/teamyoda\.com\.br\/minha-area/.test(zap) && /Lia/.test(zap) && /lia@exemplo\.com/.test(zap), zap);
+
+  /* o e-mail não chegou: link para o WhatsApp (22/12/2026) */
+  await p.click('button:text-is("Gerar link para lia@exemplo.com")');
+  await p.waitForSelector('[data-link-gerado="senha"]');
+  assert.strictEqual(await p.inputValue("#mty-link-acesso"), "https://senha.test/oob");
+  const zapL = decodeURIComponent(await p.getAttribute("[data-zap-link]", "href"));
+  assert.ok(/criar a sua senha/.test(zapL) && /https:\/\/senha\.test\/oob/.test(zapL) && /lia@exemplo\.com/.test(zapL) && /minha-area/.test(zapL), zapL);
+  assert.deepStrictEqual((await p.evaluate(() => window.__chamadas)).slice(-1).map((c) => [c.acao, c.email, c.alunoId]), [["linkAcessoAluno", "lia@exemplo.com", await p.evaluate(() => window.__alunos.find((a) => a.nome === "Lia Mendes").id)]]);
+  if (capturas) await p.screenshot({ path: path.join(capturas, "ficha-link-acesso.png"), fullPage: true });
+  /* ver a área do aluno: abre a página do link com a faixa da prévia */
+  await p.click("[data-ver-area-aluno]");
+  await p.waitForFunction(() => window.__abertos.length === 1);
+  const aberto = await p.evaluate(() => window.__abertos[0]), lia = await p.evaluate(() => window.__alunos.find((a) => a.nome === "Lia Mendes"));
+  assert.ok(lia.linkToken && aberto.includes("/aluno.html?org=team-yoda&id=" + encodeURIComponent(lia.id) + "&t=" + lia.linkToken + "&previa=1"), aberto);
 
   /* tirar o e-mail corta o acesso; o rascunho da ficha guarda os e-mails (concluir a ficha não os apaga) */
   await p.fill('[data-email-acesso="1"]', "");
